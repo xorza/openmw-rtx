@@ -88,7 +88,11 @@ ActiveSpells::IterationGuard::~IterationGuard() {
 }
 
 ActiveSpells::ActiveSpellParams::ActiveSpellParams(
-    const MWWorld::Ptr& caster, const ESM::RefId& id, std::string_view sourceName, ESM::RefNum item)
+    const MWWorld::Ptr& caster,
+    const ESM::RefId& id,
+    std::string_view sourceName,
+    ESM::RefNum item
+)
     : mSourceSpellId(id)
     , mDisplayName(sourceName)
     , mItem(item)
@@ -102,7 +106,10 @@ ActiveSpells::ActiveSpellParams::ActiveSpellParams(
 }
 
 ActiveSpells::ActiveSpellParams::ActiveSpellParams(
-    const ESM::Spell* spell, const MWWorld::Ptr& actor, bool ignoreResistances)
+    const ESM::Spell* spell,
+    const MWWorld::Ptr& actor,
+    bool ignoreResistances
+)
     : mSourceSpellId(spell->mId)
     , mDisplayName(spell->mName)
     , mCaster(actor.getCellRef().getRefNum())
@@ -119,7 +126,10 @@ ActiveSpells::ActiveSpellParams::ActiveSpellParams(
 }
 
 ActiveSpells::ActiveSpellParams::ActiveSpellParams(
-    const MWWorld::ConstPtr& item, const ESM::Enchantment* enchantment, const MWWorld::Ptr& actor)
+    const MWWorld::ConstPtr& item,
+    const ESM::Enchantment* enchantment,
+    const MWWorld::Ptr& actor
+)
     : mSourceSpellId(item.getCellRef().getRefId())
     , mDisplayName(item.getClass().getName(item))
     , mCaster(actor.getCellRef().getRefNum())
@@ -300,12 +310,14 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
                 if (enchantment == nullptr || enchantment->mData.mType != ESM::Enchantment::ConstantEffect) {
                     continue;
                 }
-                if (std::find_if(mSpells.begin(), mSpells.end(),
+                if (std::find_if(
+                        mSpells.begin(), mSpells.end(),
                         [&](const ActiveSpellParams& params) {
                             return params.mItem == slot->getCellRef().getRefNum()
                                 && params.hasFlag(ESM::ActiveSpells::Flag_Equipment)
                                 && params.mSourceSpellId == slot->getCellRef().getRefId();
-                        })
+                        }
+                    )
                     != mSpells.end()) {
                     continue;
                 }
@@ -344,7 +356,11 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
 }
 
 bool ActiveSpells::updateActiveSpell(
-    const MWWorld::Ptr& ptr, float duration, Collection::iterator& spellIt, UpdateContext& context) {
+    const MWWorld::Ptr& ptr,
+    float duration,
+    Collection::iterator& spellIt,
+    UpdateContext& context
+) {
     const auto caster = MWBase::Environment::get().getWorldModel()->getPtr(spellIt->mCaster);
     bool removedSpell = false;
     std::vector<ESM::IndexedENAMstruct> reflectedEffects;
@@ -392,7 +408,8 @@ bool ActiveSpells::updateActiveSpell(
         }
         auto reflectCaster = Settings::game().mClassicReflectedAbsorbSpellsBehavior ? caster : ptr;
         MWBase::Environment::get().getLuaManager()->applyMagicEffects(
-            spellIt->mSourceSpellId, reflectCaster, spellIt->mItem, caster, reflectedEffects, true, true, false, true);
+            spellIt->mSourceSpellId, reflectCaster, spellIt->mItem, caster, reflectedEffects, true, true, false, true
+        );
     }
     if (removedSpell) {
         return true;
@@ -524,8 +541,11 @@ void ActiveSpells::purge(EffectPredicate predicate, const MWWorld::Ptr& ptr) {
     }
 }
 
-bool ActiveSpells::applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellParams>::iterator* currentSpell,
-    std::vector<ActiveEffect>::iterator* currentEffect) {
+bool ActiveSpells::applyPurges(
+    const MWWorld::Ptr& ptr,
+    std::list<ActiveSpellParams>::iterator* currentSpell,
+    std::vector<ActiveEffect>::iterator* currentEffect
+) {
     bool removedCurrentSpell = false;
     while (!mPurges.empty()) {
         auto predicate = mPurges.front();
@@ -572,7 +592,8 @@ bool ActiveSpells::applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellPar
                         ++spellIt;
                     }
                 },
-                predicate);
+                predicate
+            );
         }
     }
     return removedCurrentSpell;
@@ -597,7 +618,8 @@ void ActiveSpells::purgeEffect(const MWWorld::Ptr& ptr, ESM::RefId effectId, ESM
             }
             return effect.mEffectId == effectId && effect.getSkillOrAttribute() == effectArg;
         },
-        ptr);
+        ptr
+    );
 }
 
 void ActiveSpells::purge(const MWWorld::Ptr& ptr, ESM::RefNum actor) {

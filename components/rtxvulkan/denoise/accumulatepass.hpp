@@ -31,14 +31,22 @@ public:
     /// blend in the scratch. `DenoiseHistory::discard` has readied what this reads and writes.
     ///
     /// Writes the frame's lamp changes (`DenoiseFrame::mLampChanges`) into the queue ahead of it.
-    void record(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images, const GBuffer& buffer,
-        const DenoiseFrame& frame) const;
+    void record(
+        VkCommandBuffer commands,
+        const DenoiseHistory::AccumulateImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
     /// Holds the blend's slow mean to the fast one (`accumulateclamp.comp`), writes its variance
     /// beside it and writes the fast means. After `record`, behind a dependency on everything it
     /// wrote and read, which the caller records (`DenoisePasses::record`).
-    void recordClamp(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images, const GBuffer& buffer,
-        const DenoiseFrame& frame) const;
+    void recordClamp(
+        VkCommandBuffer commands,
+        const DenoiseHistory::AccumulateImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
 private:
     PipelineLayout mLayout;

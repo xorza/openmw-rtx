@@ -28,8 +28,12 @@ Security::Security(const MWWorld::Ptr& actor)
     mFatigueTerm = creatureStats.getFatigueTerm();
 }
 
-void Security::pickLock(const MWWorld::Ptr& lock, const MWWorld::Ptr& lockpick, std::string_view& resultMessage,
-    std::string_view& resultSound) {
+void Security::pickLock(
+    const MWWorld::Ptr& lock,
+    const MWWorld::Ptr& lockpick,
+    std::string_view& resultMessage,
+    std::string_view& resultSound
+) {
     // If it's unlocked or can not be unlocked back out immediately. Note that we're not strictly speaking checking
     // if the ref is locked, lock levels <= 0 can exist but they cannot be picked
     if (lock.getCellRef().getLockLevel() <= 0 || !lock.getClass().hasToolTip(lock)) {
@@ -75,8 +79,12 @@ void Security::pickLock(const MWWorld::Ptr& lock, const MWWorld::Ptr& lockpick, 
     }
 }
 
-void Security::probeTrap(const MWWorld::Ptr& trap, const MWWorld::Ptr& probe, std::string_view& resultMessage,
-    std::string_view& resultSound) {
+void Security::probeTrap(
+    const MWWorld::Ptr& trap,
+    const MWWorld::Ptr& probe,
+    std::string_view& resultMessage,
+    std::string_view& resultSound
+) {
     if (trap.getCellRef().getTrap().empty()) {
         return;
     }

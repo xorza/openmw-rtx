@@ -123,8 +123,10 @@ TEST(LauncherSettingsTest, shouldMatchProfileKeyOnExactSuffix) {
 }
 
 TEST(LauncherSettingsTest, shouldDropUnknownKeysOfRemovedContentList) {
-    Config::LauncherSettings settings = parse(QString::fromUtf8(sConfig)
-        + "Default/future=yes\nOther/content=Bloodmoon.esm\nOther/future=no\nDefault/Extra/future=maybe\n");
+    Config::LauncherSettings settings = parse(
+        QString::fromUtf8(sConfig)
+        + "Default/future=yes\nOther/content=Bloodmoon.esm\nOther/future=no\nDefault/Extra/future=maybe\n"
+    );
 
     settings.removeContentList("Default");
     const QString written = write(settings);
@@ -150,13 +152,16 @@ TEST(LauncherSettingsTest, shouldKeepOrderOfRepeatedUnknownKeys) {
 
 TEST(LauncherSettingsTest, contentOrderSurvivesAWriteAndRead) {
     Config::LauncherSettings settings;
-    settings.setContentList("Default", { "/games/morrowind/Data Files" }, { "Morrowind.bsa" },
-        { "Morrowind.esm", "Tribunal.esm" }, { "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" });
+    settings.setContentList(
+        "Default", { "/games/morrowind/Data Files" }, { "Morrowind.bsa" }, { "Morrowind.esm", "Tribunal.esm" },
+        { "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }
+    );
 
     const Config::LauncherSettings reread = parse(write(settings));
 
-    EXPECT_EQ(reread.getUserFilesInOrder("Default"),
-        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(
+        reread.getUserFilesInOrder("Default"), QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" })
+    );
     EXPECT_EQ(reread.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
 }
 
@@ -174,8 +179,10 @@ TEST(LauncherSettingsTest, orderKeyDoesNotLeakIntoTheOtherProfileLists) {
               "Default/order=SomethingDisabled.esp\n"
               "Default/order=Tribunal.esm\n");
 
-    EXPECT_EQ(settings.getUserFilesInOrder("Default"),
-        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(
+        settings.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" })
+    );
     EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
     EXPECT_EQ(settings.getDataDirectoryList("Default"), QStringList({ "/games/morrowind/Data Files" }));
     EXPECT_EQ(settings.getArchiveList("Default"), QStringList({ "Morrowind.bsa" }));
@@ -190,8 +197,10 @@ TEST(LauncherSettingsTest, watchdogRestoreShouldAddMissingKeysAndMaintainFileOrd
 
     const Config::LauncherSettings settings = restore(current, backup);
 
-    EXPECT_EQ(settings.getUserFilesInOrder("Default"),
-        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(
+        settings.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" })
+    );
     EXPECT_EQ(settings.getContentListFiles("Default"), QStringList({ "Morrowind.esm", "Tribunal.esm" }));
 }
 
@@ -208,8 +217,10 @@ TEST(LauncherSettingsTest, watchdogRestoreShouldMaintainExistingKeyValues) {
     const Config::LauncherSettings settings = restore(current, backup);
 
     EXPECT_EQ(settings.getCurrentContentListName(), "Default");
-    EXPECT_EQ(settings.getUserFilesInOrder("Default"),
-        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" }));
+    EXPECT_EQ(
+        settings.getUserFilesInOrder("Default"),
+        QStringList({ "Morrowind.esm", "SomethingDisabled.esp", "Tribunal.esm" })
+    );
 }
 
 TEST(LauncherSettingsTest, watchdogShouldBeUnsetByDefault) {

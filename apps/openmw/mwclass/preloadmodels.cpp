@@ -12,8 +12,12 @@
 
 namespace MWClass
 {
-void appendPartModels(const MWWorld::ESMStore& store, const std::vector<ESM::PartReference>& parts, const bool female,
-    std::vector<VFS::Path::NormalizedView>& models) {
+void appendPartModels(
+    const MWWorld::ESMStore& store,
+    const std::vector<ESM::PartReference>& parts,
+    const bool female,
+    std::vector<VFS::Path::NormalizedView>& models
+) {
     for (const ESM::PartReference& partRef : parts) {
         const ESM::RefId& partname = (female && !partRef.mFemale.empty()) || (!female && partRef.mMale.empty())
             ? partRef.mFemale
@@ -27,7 +31,10 @@ void appendPartModels(const MWWorld::ESMStore& store, const std::vector<ESM::Par
 }
 
 void appendRecordWornParts(
-    const MWWorld::ESMStore& store, const ESM::NPC& npc, std::vector<VFS::Path::NormalizedView>& models) {
+    const MWWorld::ESMStore& store,
+    const ESM::NPC& npc,
+    std::vector<VFS::Path::NormalizedView>& models
+) {
     const bool female = (npc.mFlags & ESM::NPC::Female) != 0;
     for (const ESM::ContItem& item : npc.mInventory.mList) {
         if (const ESM::Clothing* clothing = store.get<ESM::Clothing>().search(item.mItem)) {
@@ -39,7 +46,10 @@ void appendRecordWornParts(
 }
 
 void appendLevelledCreatureModels(
-    const MWWorld::ESMStore& store, const ESM::CreatureLevList& list, std::vector<VFS::Path::NormalizedView>& models) {
+    const MWWorld::ESMStore& store,
+    const ESM::CreatureLevList& list,
+    std::vector<VFS::Path::NormalizedView>& models
+) {
     // The lists met, each walked once in the order met: bounded by the lists the content holds, and
     // a loop and not a recursion, since a chain of lists is as deep as content makes it.
     std::vector<const ESM::CreatureLevList*> lists{ &list };

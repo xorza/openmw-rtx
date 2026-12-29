@@ -11,7 +11,10 @@ namespace bpo = boost::program_options;
 
 template <class charT>
 bpo::basic_parsed_options<charT> parse_config_file(
-    std::basic_istream<charT>&, const bpo::options_description&, bool allow_unregistered = false);
+    std::basic_istream<charT>&,
+    const bpo::options_description&,
+    bool allow_unregistered = false
+);
 
 } // namespace Files
 

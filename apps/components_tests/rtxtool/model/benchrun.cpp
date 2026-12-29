@@ -173,8 +173,10 @@ TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTh
     // eye facing north, which no float holds there.
     const Stand far{ .mEye = Misc::WorldPosition(-966934.375, 94475.6875, 8477.25),
         .mLook = Misc::WorldPosition(-966934.375, 95475.6875, 8477.25) };
-    EXPECT_EQ(*far.approachFrom(0.03125f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye,
-        Misc::WorldPosition(-966934.40625, 94475.6875, 8477.25));
+    EXPECT_EQ(
+        *far.approachFrom(0.03125f, 0.0f, 1.0f / 60.0f, 30).mFrom.mEye,
+        Misc::WorldPosition(-966934.40625, 94475.6875, 8477.25)
+    );
 
     // Twice as far in the same frames is twice as fast: the distance matters, and a strafe
     // and a walk add as the sides of a triangle.
@@ -269,9 +271,11 @@ TEST(RtxBenchRunTest, aPlayedRunStopsAtTheFirstFrameThatStoredANaN) {
     SessionRequest played;
     played.mPlayed = true;
     EXPECT_EQ(played.stopAt(clean), std::nullopt);
-    EXPECT_EQ(played.stopAt(stored),
+    EXPECT_EQ(
+        played.stopAt(stored),
         std::optional<std::string>("frame 42: 10 stores not finite: 3 in shadowtiles.comp, 7 in "
-                                   "shadowfilter.comp (first at 812, 403)"));
+                                   "shadowfilter.comp (first at 812, 403)")
+    );
 
     const SessionRequest measured;
     EXPECT_EQ(measured.stopAt(clean), std::nullopt);
@@ -321,10 +325,12 @@ TEST(RtxBenchRunTest, aKeptFrameReadsAsItsImagesFirstsAndWindows) {
 
     kept.mCentre = std::nullopt;
     kept.mImages = { albedo, fast };
-    EXPECT_EQ(describeNotFiniteFrame(kept),
+    EXPECT_EQ(
+        describeNotFiniteFrame(kept),
         "frame 42, 2 by 1: no image held a value not finite, so no window was kept\n"
         "g-albedo: none not finite\n"
-        "accumulate-fast: words, not searched\n");
+        "accumulate-fast: words, not searched\n"
+    );
 }
 
 /// **A run reserves room for its own upscaling mode and for every one a stop takes**, each
@@ -343,7 +349,8 @@ TEST(RtxBenchRunTest, aRunReservesItsOwnUpscaleAndEveryOneAStopTakes) {
     request.mStops[4].mSchedule.mUpscale = Rtx::Upscale::Off;
     const MWRender::RunSetup setup = request.rendererSetup();
     EXPECT_EQ(
-        setup.mRun.mReservedUpscales, (std::vector{ Rtx::Upscale::Off, Rtx::Upscale::Quality, Rtx::Upscale::Native }));
+        setup.mRun.mReservedUpscales, (std::vector{ Rtx::Upscale::Off, Rtx::Upscale::Quality, Rtx::Upscale::Native })
+    );
     EXPECT_EQ(setup.mRun.mProfile.mUpscale, Rtx::Upscale::Quality);
     EXPECT_EQ(setup.mRun.mMemoryBudget, std::optional<std::uint64_t>(6004ull << 20));
     EXPECT_TRUE(request.mSetup.mRun.mReservedUpscales.empty()) << "the request's own setup was changed";
@@ -373,24 +380,30 @@ TEST(RtxBenchRunTest, stopsAskingUnfilteredLightOfADenoisingUpscalerAreRefused) 
 
     profile.mReconstruction.mDenoise = false;
     EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Filtered), std::nullopt);
-    EXPECT_EQ(refusal(stops, profile, Rtx::UpscalerInput::Noisy),
+    EXPECT_EQ(
+        refusal(stops, profile, Rtx::UpscalerInput::Noisy),
         std::optional<std::string>("pier asks for the light unfiltered at the quality mode, and the upscaler "
                                    "filters the light itself there: name --filter=true or another "
-                                   "--upscaler"));
+                                   "--upscaler")
+    );
 
     // **The profile alone is refused as the renderer is made**, ahead of any stop: what a tour's legs are
     // flown at, which name no mode and no reconstruction of their own and are not known until then.
-    EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Noisy),
+    EXPECT_EQ(
+        refusalOf(profile, Rtx::UpscalerInput::Noisy),
         std::optional<std::string>("the run asks for the light unfiltered at the quality mode, and the "
                                    "upscaler filters the light itself there: name --filter=true or another "
-                                   "--upscaler"));
+                                   "--upscaler")
+    );
     EXPECT_EQ(refusalOf(profile, Rtx::UpscalerInput::Filtered), std::nullopt);
     std::vector<Stop> legs(3);
     legs[0].mPlace.mName = "leg-1-land";
-    EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Noisy),
+    EXPECT_EQ(
+        refusal(legs, profile, Rtx::UpscalerInput::Noisy),
         std::optional<std::string>("leg-1-land asks for the light unfiltered at the quality mode, and the "
                                    "upscaler filters the light itself there: name --filter=true or another "
-                                   "--upscaler"));
+                                   "--upscaler")
+    );
     EXPECT_EQ(refusal(legs, profile, Rtx::UpscalerInput::Filtered), std::nullopt);
 
     Rtx::RenderProfile unscaled = profile;

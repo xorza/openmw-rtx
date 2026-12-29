@@ -178,16 +178,20 @@ void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const S
 
     for (std::size_t i = 0; i < notes.mCount; ++i) {
         const NoteCopy& note = notes.mNotes[i];
-        lines.push_back(kind + "note of thread " + std::to_string(note.mThread)
+        lines.push_back(
+            kind + "note of thread " + std::to_string(note.mThread)
             + std::string(note.mThread == notes.mThread ? markOf(facts.mKind) : "") + ": " + note.mText
-            + (note.mWhole ? "" : " (half written)"));
+            + (note.mWhole ? "" : " (half written)")
+        );
     }
     if (notes.mCount == 0) {
         lines.push_back(kind + "no thread noted anything");
     }
     if (notes.mRefused != 0) {
-        lines.push_back(kind + std::to_string(notes.mRefused) + (notes.mRefused == 1 ? " thread" : " threads")
-            + " found the note table full and noted nothing");
+        lines.push_back(
+            kind + std::to_string(notes.mRefused) + (notes.mRefused == 1 ? " thread" : " threads")
+            + " found the note table full and noted nothing"
+        );
     }
 
     for (const auto& [key, value] : facts.mAnnotations) {
@@ -198,7 +202,8 @@ void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const S
         lines.push_back(kind + "no dump was written");
     } else if (readers.mPublic) {
         lines.push_back(
-            kind + "dump " + Files::pathToUnicodeString(Files::pathFromUnicodeString(facts.mDump).filename()));
+            kind + "dump " + Files::pathToUnicodeString(Files::pathFromUnicodeString(facts.mDump).filename())
+        );
     } else {
         lines.push_back(kind + "dump " + facts.mDump);
     }

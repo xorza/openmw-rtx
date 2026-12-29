@@ -54,7 +54,11 @@ public:
     /// @param draws what to draw and what to read while drawing it, in order, the picture
     ///        first. Each texture must be in the layout its draw names.
     void record(
-        VkCommandBuffer commands, const Image& target, const Buffer& vertices, std::span<const GuiDraw> draws) const;
+        VkCommandBuffer commands,
+        const Image& target,
+        const Buffer& vertices,
+        std::span<const GuiDraw> draws
+    ) const;
 
 private:
     /// The pipelines made of one read of their two files, which `code` holds until they are.

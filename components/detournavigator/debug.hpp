@@ -69,7 +69,11 @@ std::ostream& operator<<(std::ostream& stream, const DetourSettings& value);
 class RecastMesh;
 struct RecastSettings;
 
-void writeToFile(const RecastMesh& recastMesh, const std::string& pathPrefix, const std::string& revision,
-    const RecastSettings& settings);
+void writeToFile(
+    const RecastMesh& recastMesh,
+    const std::string& pathPrefix,
+    const std::string& revision,
+    const RecastSettings& settings
+);
 void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const std::string& revision);
 } // namespace DetourNavigator

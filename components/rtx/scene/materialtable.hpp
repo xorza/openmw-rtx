@@ -226,17 +226,30 @@ private:
 
     /// Moves one read's ask from the level a finest footprint `before` made of it to the one `after` makes, and
     /// nothing where the two agree. Nothing for "none".
-    static void moveAsk(TextureTable& textures, const TextureRead& read, std::optional<std::uint8_t> before,
-        std::optional<std::uint8_t> after);
+    static void moveAsk(
+        TextureTable& textures,
+        const TextureRead& read,
+        std::optional<std::uint8_t> before,
+        std::optional<std::uint8_t> after
+    );
 
     /// Asks the textures of `material` at the levels its finest footprint `after` makes of them, and takes back
     /// those `before` made, each slot whose level the two agree on left as it stands. Nothing for "none".
-    void askTextures(TextureTable& textures, const Material& material, std::optional<std::uint8_t> before,
-        std::optional<std::uint8_t> after) const;
+    void askTextures(
+        TextureTable& textures,
+        const Material& material,
+        std::optional<std::uint8_t> before,
+        std::optional<std::uint8_t> after
+    ) const;
 
     /// The same for a run of frames, each read through `row`'s transforms as the map it stands for is.
-    void askFrames(TextureTable& textures, const Material& row, Run frames, std::optional<std::uint8_t> before,
-        std::optional<std::uint8_t> after) const;
+    void askFrames(
+        TextureTable& textures,
+        const Material& row,
+        Run frames,
+        std::optional<std::uint8_t> before,
+        std::optional<std::uint8_t> after
+    ) const;
 
     /// Each material's footprints, parallel to the rows.
     RowVector<FootprintAsks, MaterialIndex> mAsks;

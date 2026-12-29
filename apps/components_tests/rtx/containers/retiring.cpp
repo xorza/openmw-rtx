@@ -39,8 +39,9 @@ TEST(RtxRetiringTest, orderHoldsAcrossTheRingsWrapAndItsGrowth) {
     for (std::int32_t each = 0; each < 100; ++each) {
         held.hold(static_cast<std::uint64_t>(each / 3), each);
         if (each % 3 == 2 && each / 3 >= 2) {
-            held.releaseThrough(
-                static_cast<std::uint64_t>(each / 3 - 2), [&](std::int32_t one) { let.push_back(one); });
+            held.releaseThrough(static_cast<std::uint64_t>(each / 3 - 2), [&](std::int32_t one) {
+                let.push_back(one);
+            });
         }
     }
     held.releaseThrough(100, [&](std::int32_t one) { let.push_back(one); });
@@ -59,7 +60,8 @@ TEST(RtxRetiringTest, aStampUnderOneHeldBeforeItDies) {
             held.hold(5, 1);
             held.hold(4, 2);
         },
-        "a stamp under one held before it");
+        "a stamp under one held before it"
+    );
 }
 } // namespace
 } // namespace Rtx

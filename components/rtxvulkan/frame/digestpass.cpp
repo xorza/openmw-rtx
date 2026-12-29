@@ -44,22 +44,35 @@ std::size_t DigestPass::lanesOf(const std::size_t image) {
 DigestPass::DigestPass(const Device& device)
     : mLayout(computeLayout<Shaders::DigestConstants>(device, sBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "digest.comp.spv", .mName = "digest" })
-    , mLanes(Buffer::deviceLocal(device.getMakers(), sBytes,
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-          "digest lanes"))
+    , mLanes(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sBytes,
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+              "digest lanes"
+          )
+      )
     , mNoFloats(
-          makeStandIn(device.getPool(), VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no floats"))
+          makeStandIn(device.getPool(), VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no floats")
+      )
     , mNoWords(makeStandIn(device.getPool(), VK_FORMAT_R32_UINT, VK_IMAGE_USAGE_STORAGE_BIT, "digest no words")) {}
 
-void DigestPass::record(const VkCommandBuffer commands, const DigestImages& images, const std::uint32_t frame,
-    const Buffer& into, GpuTimer* const timer) const {
+void DigestPass::record(
+    const VkCommandBuffer commands,
+    const DigestImages& images,
+    const std::uint32_t frame,
+    const Buffer& into,
+    GpuTimer* const timer
+) const {
     assert(into.getSize() >= sBytes && "a digest of more images than the frame has room for");
 
     // The denoiser's images were written by its passes, which the frame's own barriers order
     // for whatever composes the frame and not for this.
     if (images.getDenoiserTaken() != 0) {
-        handOver(commands, BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
-            BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT });
+        handOver(
+            commands, BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
+            BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT }
+        );
     }
 
     const GpuZone timed(timer, commands, FrameZone::Digest);
@@ -87,8 +100,10 @@ void DigestPass::record(const VkCommandBuffer commands, const DigestImages& imag
         writes.images(Shaders::DIGEST_BIND_IMAGES, bound.mFloatViews);
         writes.images(Shaders::DIGEST_BIND_WORDS, bound.mWordViews);
         writes.buffer(Shaders::DIGEST_BIND_LANES, mLanes.describe());
-        dispatch(commands, mPipeline, writes, constants,
-            Groups::covering(extent.width, extent.height, Shaders::DIGEST_WORKGROUP));
+        dispatch(
+            commands, mPipeline, writes, constants,
+            Groups::covering(extent.width, extent.height, Shaders::DIGEST_WORKGROUP)
+        );
     }
 
     // The host's read of what `into` held before is behind the submit that carries this — a

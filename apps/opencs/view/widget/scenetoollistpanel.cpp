@@ -48,8 +48,10 @@ void CSVWidget::SceneToolListPanel::setRows(const QList<QStringList>& rows, cons
             mTable->setItem(row, column, item);
         }
 
-        mTable->setItem(row, removeColumn,
-            new QTableWidgetItem(QApplication::style()->standardIcon(QStyle::SP_TitleBarCloseButton), ""));
+        mTable->setItem(
+            row, removeColumn,
+            new QTableWidgetItem(QApplication::style()->standardIcon(QStyle::SP_TitleBarCloseButton), "")
+        );
     }
 
     if (rows.empty()) {

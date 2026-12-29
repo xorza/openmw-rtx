@@ -70,52 +70,75 @@ bpo::options_description makeOptionsDescription() {
 
     addOption("version", "print version information and quit");
 
-    addOption("data",
+    addOption(
+        "data",
         bpo::value<Files::MaybeQuotedPathContainer>()
             ->default_value(Files::MaybeQuotedPathContainer(), "data")
             ->multitoken()
             ->composing(),
-        "set data directories (later directories have higher priority)");
+        "set data directories (later directories have higher priority)"
+    );
 
-    addOption("data-local",
+    addOption(
+        "data-local",
         bpo::value<Files::MaybeQuotedPathContainer::value_type>()->default_value(
-            Files::MaybeQuotedPathContainer::value_type(), ""),
-        "set local data directory (highest priority)");
+            Files::MaybeQuotedPathContainer::value_type(), ""
+        ),
+        "set local data directory (highest priority)"
+    );
 
-    addOption("fallback-archive",
+    addOption(
+        "fallback-archive",
         bpo::value<StringsVector>()->default_value(StringsVector(), "fallback-archive")->multitoken()->composing(),
-        "set fallback BSA archives (later archives have higher priority)");
+        "set fallback BSA archives (later archives have higher priority)"
+    );
 
-    addOption("content", bpo::value<StringsVector>()->default_value(StringsVector(), "")->multitoken()->composing(),
-        "content file(s): esm/esp, or omwgame/omwaddon/omwscripts");
+    addOption(
+        "content", bpo::value<StringsVector>()->default_value(StringsVector(), "")->multitoken()->composing(),
+        "content file(s): esm/esp, or omwgame/omwaddon/omwscripts"
+    );
 
-    addOption("encoding", bpo::value<std::string>()->default_value("win1252"),
+    addOption(
+        "encoding", bpo::value<std::string>()->default_value("win1252"),
         "Character encoding used in OpenMW game messages:\n"
         "\n\twin1250 - Central and Eastern European such as Polish, Czech, Slovak, Hungarian, Slovene, "
         "Bosnian, Croatian, Serbian (Latin script), Romanian and Albanian languages\n"
         "\n\twin1251 - Cyrillic alphabet such as Russian, Bulgarian, Serbian Cyrillic and other languages\n"
-        "\n\twin1252 - Western European (Latin) alphabet, used by default");
+        "\n\twin1252 - Western European (Latin) alphabet, used by default"
+    );
 
-    addOption("fallback",
+    addOption(
+        "fallback",
         bpo::value<Fallback::FallbackMap>()->default_value(Fallback::FallbackMap(), "")->multitoken()->composing(),
-        "fallback values");
+        "fallback values"
+    );
 
-    addOption("threads",
+    addOption(
+        "threads",
         bpo::value<std::size_t>()->default_value(std::max<std::size_t>(std::thread::hardware_concurrency() - 1, 1)),
-        "number of threads for parallel processing");
+        "number of threads for parallel processing"
+    );
 
-    addOption("process-interior-cells", bpo::value<bool>()->implicit_value(true)->default_value(false),
-        "build navmesh for interior cells");
+    addOption(
+        "process-interior-cells", bpo::value<bool>()->implicit_value(true)->default_value(false),
+        "build navmesh for interior cells"
+    );
 
-    addOption("write-binary-log", bpo::value<bool>()->implicit_value(true)->default_value(false),
-        "write progress in binary messages to be consumed by the launcher");
+    addOption(
+        "write-binary-log", bpo::value<bool>()->implicit_value(true)->default_value(false),
+        "write progress in binary messages to be consumed by the launcher"
+    );
 
-    addOption("collect-stats", bpo::value<bool>()->implicit_value(true)->default_value(false),
-        "collect statistics for generated navmesh tiles including existing ones stored in database");
+    addOption(
+        "collect-stats", bpo::value<bool>()->implicit_value(true)->default_value(false),
+        "collect statistics for generated navmesh tiles including existing ones stored in database"
+    );
 
-    addOption("worldspace-filter", bpo::value<std::string>()->default_value(".*"),
+    addOption(
+        "worldspace-filter", bpo::value<std::string>()->default_value(".*"),
         "Regular expression to filter in specified worldspaces in modified ECMAScript grammar (see "
-        "https://en.cppreference.com/w/cpp/regex/ecmascript.html)");
+        "https://en.cppreference.com/w/cpp/regex/ecmascript.html)"
+    );
 
     Files::ConfigurationManager::addCommonOptions(result);
 
@@ -189,7 +212,8 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
     Settings::Manager::load(config);
 
     VFS::registerArchives(
-        &vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames, &encoder.getStatelessEncoder());
+        &vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames, &encoder.getStatelessEncoder()
+    );
 
     const DetourNavigator::AgentBounds agentBounds{
         Settings::game().mActorCollisionShapeType,
@@ -223,7 +247,8 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
     Resource::BgsmFileManager bgsmFileManager(&vfs, expiryDelay);
     Resource::SptFileManager sptFileManager(&vfs, expiryDelay);
     Resource::SceneManager sceneManager(
-        &vfs, &imageManager, &nifFileManager, &bgsmFileManager, &sptFileManager, cacheBudget);
+        &vfs, &imageManager, &nifFileManager, &bgsmFileManager, &sptFileManager, cacheBudget
+    );
     Resource::BulletShapeManager bulletShapeManager(&vfs, &sceneManager, &nifFileManager, cacheBudget);
     DetourNavigator::RecastGlobalAllocator::init();
     DetourNavigator::Settings navigatorSettings
@@ -253,11 +278,13 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
         };
 
         NavMeshTilesGenerator generator(
-            agentBounds, navigatorSettings, generateAllNavMeshTilesOptions, store, workQueue);
+            agentBounds, navigatorSettings, generateAllNavMeshTilesOptions, store, workQueue
+        );
 
         for (const auto& [worldspace, cells] : worldspaceCells) {
             WorldspaceData worldspaceData = gatherWorldspaceData(
-                navigatorSettings, readers, vfs, bulletShapeManager, esmData, writeBinaryLog, worldspace, cells);
+                navigatorSettings, readers, vfs, bulletShapeManager, esmData, writeBinaryLog, worldspace, cells
+            );
 
             const Status worldspaceStatus = generator.addWorldspace(std::move(worldspaceData));
 

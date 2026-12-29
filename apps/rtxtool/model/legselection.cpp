@@ -55,7 +55,8 @@ Result<LegSelection, std::string> LegSelection::parse(const std::string_view leg
             = dash == std::string_view::npos ? first : (after.empty() ? std::nullopt : numberOf<std::size_t>(after));
         if (!first.has_value() || (dash != std::string_view::npos && !after.empty() && !last.has_value())) {
             return Err{ std::format(
-                "--legs names \"{}\", which is no land, rooms or closing, no leg's number and no run of them", item) };
+                "--legs names \"{}\", which is no land, rooms or closing, no leg's number and no run of them", item
+            ) };
         }
         if (*first == 0) {
             return Err{ std::format("--legs names leg 0 in \"{}\": a tour's legs are counted from one", item) };
@@ -72,8 +73,10 @@ Result<std::vector<std::size_t>, std::string> LegSelection::pick(const TourPlan&
     const std::size_t legs = plan.mLegs.size();
     for (const Run& run : mRuns) {
         if (std::max(run.mFirst, run.mLast.value_or(run.mFirst)) > legs) {
-            return Err{ std::format("--legs names leg {}, past the tour's last, {}",
-                std::max(run.mFirst, run.mLast.value_or(run.mFirst)), legs) };
+            return Err{ std::format(
+                "--legs names leg {}, past the tour's last, {}", std::max(run.mFirst, run.mLast.value_or(run.mFirst)),
+                legs
+            ) };
         }
     }
 
@@ -84,8 +87,9 @@ Result<std::vector<std::size_t>, std::string> LegSelection::pick(const TourPlan&
     for (std::size_t number = 0; number < legs; ++number) {
         const LegKind kind = plan.mLegs[number].mKind;
         const bool kinded = std::ranges::find(mKinds, kind) != mKinds.end();
-        const bool ranged = std::ranges::any_of(
-            mRuns, [&](const Run& run) { return number + 1 >= run.mFirst && number + 1 <= run.mLast.value_or(legs); });
+        const bool ranged = std::ranges::any_of(mRuns, [&](const Run& run) {
+            return number + 1 >= run.mFirst && number + 1 <= run.mLast.value_or(legs);
+        });
         if (!everyLeg && !kinded && !ranged) {
             continue;
         }

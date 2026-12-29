@@ -103,9 +103,10 @@ Settings makeSettingsFromSettingsManager(Debug::Level maxLogLevel) {
     result.mEnableNavMeshDiskCache = ::Settings::navigator().mEnableNavMeshDiskCache;
 
     if (result.mMaxTilesNumber < ::Settings::navigator().mMaxTilesNumber.get()) {
-        Log(Debug::Warning)
-            << "Navigator max tiles number is adjusted due to limitation on number of bits for tile identifier: "
-            << result.mMaxTilesNumber;
+        Log(
+            Debug::Warning
+        ) << "Navigator max tiles number is adjusted due to limitation on number of bits for tile identifier: "
+          << result.mMaxTilesNumber;
     }
 
     return result;

@@ -16,7 +16,8 @@
 CSMTools::SearchOperation::SearchOperation(CSMDoc::Document& document)
     : CSMDoc::Operation(CSMDoc::State_Searching) {
     std::vector<CSMWorld::UniversalId::Type> types = CSMWorld::UniversalId::listTypes(
-        CSMWorld::UniversalId::Class_RecordList | CSMWorld::UniversalId::Class_ResourceList);
+        CSMWorld::UniversalId::Class_RecordList | CSMWorld::UniversalId::Class_ResourceList
+    );
 
     for (const auto& type : types) {
         appendStage(new SearchStage(&document.getData().getTableModel<CSMWorld::IdTableBase>(type)));

@@ -69,12 +69,17 @@ void writeDebugRecastMesh(const Settings& settings, const TilePosition& tilePosi
     if (settings.mEnableRecastMeshFileNameRevision) {
         revision = makeRevision(recastMesh.getVersion());
     }
-    writeToFile(recastMesh, std::format("{}{}.{}.", settings.mRecastMeshPathPrefix, tilePosition.x(), tilePosition.y()),
-        revision, settings.mRecast);
+    writeToFile(
+        recastMesh, std::format("{}{}.{}.", settings.mRecastMeshPathPrefix, tilePosition.x(), tilePosition.y()),
+        revision, settings.mRecast
+    );
 }
 
 void writeDebugNavMesh(
-    const Settings& settings, const GuardedNavMeshCacheItem& navMeshCacheItem, const Version& version) {
+    const Settings& settings,
+    const GuardedNavMeshCacheItem& navMeshCacheItem,
+    const Version& version
+) {
     if (!settings.mEnableWriteNavMeshToFile) {
         return;
     }
@@ -98,8 +103,14 @@ std::ostream& operator<<(std::ostream& stream, JobStatus value) {
     return stream << "JobStatus::" << static_cast<std::underlying_type_t<JobStatus>>(value);
 }
 
-Job::Job(const AgentBounds& agentBounds, std::weak_ptr<GuardedNavMeshCacheItem> navMeshCacheItem, ESM::RefId worldspace,
-    const TilePosition& changedTile, ChangeType changeType, std::chrono::steady_clock::time_point processTime)
+Job::Job(
+    const AgentBounds& agentBounds,
+    std::weak_ptr<GuardedNavMeshCacheItem> navMeshCacheItem,
+    ESM::RefId worldspace,
+    const TilePosition& changedTile,
+    ChangeType changeType,
+    std::chrono::steady_clock::time_point processTime
+)
     : mId(getNextJobId())
     , mAgentBounds(agentBounds)
     , mNavMeshCacheItem(std::move(navMeshCacheItem))
@@ -177,16 +188,21 @@ std::optional<JobIt> SpatialJobQueue::popAbsentCloserThan(TilePosition playerTil
     // The square the tiles that near lie in, which keeps the query off every tile queued past it; a distance
     // past what a coordinate holds, as a test's is, reaches every tile.
     const auto coordinate = [&](const std::int32_t player, const std::int64_t sign) {
-        return static_cast<std::int32_t>(std::clamp<std::int64_t>(player + sign * (std::int64_t{ distance } - 1),
-            std::numeric_limits<std::int32_t>::min(), std::numeric_limits<std::int32_t>::max()));
+        return static_cast<std::int32_t>(std::clamp<std::int64_t>(
+            player + sign * (std::int64_t{ distance } - 1), std::numeric_limits<std::int32_t>::min(),
+            std::numeric_limits<std::int32_t>::max()
+        ));
     };
     const boost::geometry::model::box<IndexPoint> reach(
         IndexPoint(coordinate(playerTile.x(), -1), coordinate(playerTile.y(), -1)),
-        IndexPoint(coordinate(playerTile.x(), 1), coordinate(playerTile.y(), 1)));
-    const auto it = mAbsentIndex.qbegin(boost::geometry::index::nearest(IndexPoint(playerTile.x(), playerTile.y()), 1)
+        IndexPoint(coordinate(playerTile.x(), 1), coordinate(playerTile.y(), 1))
+    );
+    const auto it = mAbsentIndex.qbegin(
+        boost::geometry::index::nearest(IndexPoint(playerTile.x(), playerTile.y()), 1)
         && boost::geometry::index::intersects(reach) && boost::geometry::index::satisfies([&](const IndexValue& value) {
                return getManhattanDistance(playerTile, value.second->first) < distance;
-           }));
+           })
+    );
 
     if (it == mAbsentIndex.qend()) {
         return std::nullopt;
@@ -289,8 +305,9 @@ std::optional<JobIt> JobQueue::takeHeld(const MeshTile& tile) {
 }
 
 bool JobQueue::flush(TilePosition playerTile) {
-    const auto flushed = std::ranges::partition(
-        mDelayed, [&](const JobIt job) { return !isRequired(*job, playerTile, mRequiredDistance); });
+    const auto flushed = std::ranges::partition(mDelayed, [&](const JobIt job) {
+        return !isRequired(*job, playerTile, mRequiredDistance);
+    });
     const bool any = !flushed.empty();
     for (const JobIt job : flushed) {
         // The reader hands a job back through `push`, which would put it off again.
@@ -318,9 +335,14 @@ void JobQueue::update(TilePosition playerTile, std::int32_t maxTiles, std::chron
     }
 }
 
-AsyncNavMeshUpdater::AsyncNavMeshUpdater(const Settings& settings, TileCachedRecastMeshManager& recastMeshManager,
-    OffMeshConnectionsManager& offMeshConnectionsManager, std::unique_ptr<NavMeshTileStore>&& store,
-    Resource::CacheBudget& budget, const Clock& clock)
+AsyncNavMeshUpdater::AsyncNavMeshUpdater(
+    const Settings& settings,
+    TileCachedRecastMeshManager& recastMeshManager,
+    OffMeshConnectionsManager& offMeshConnectionsManager,
+    std::unique_ptr<NavMeshTileStore>&& store,
+    Resource::CacheBudget& budget,
+    const Clock& clock
+)
     : mSettings(settings)
     , mRecastMeshManager(recastMeshManager)
     , mOffMeshConnectionsManager(offMeshConnectionsManager)
@@ -341,8 +363,13 @@ AsyncNavMeshUpdater::~AsyncNavMeshUpdater() {
     stop();
 }
 
-void AsyncNavMeshUpdater::post(const AgentBounds& agentBounds, const SharedNavMeshCacheItem& navMeshCacheItem,
-    const TilePosition& playerTile, ESM::RefId worldspace, const std::map<TilePosition, ChangeType>& changedTiles) {
+void AsyncNavMeshUpdater::post(
+    const AgentBounds& agentBounds,
+    const SharedNavMeshCacheItem& navMeshCacheItem,
+    const TilePosition& playerTile,
+    ESM::RefId worldspace,
+    const std::map<TilePosition, ChangeType>& changedTiles
+) {
     bool playerTileChanged = false;
     {
         auto locked = mPlayerTile.lock();
@@ -379,7 +406,8 @@ void AsyncNavMeshUpdater::post(const AgentBounds& agentBounds, const SharedNavMe
             }();
 
             const auto it = mJobs.emplace(
-                mJobs.end(), agentBounds, navMeshCacheItem, worldspace, changedTile, changeType, processTime);
+                mJobs.end(), agentBounds, navMeshCacheItem, worldspace, changedTile, changeType, processTime
+            );
 
             Log(Debug::Debug) << "Post job " << it->mId << " for agent=(" << it->mAgentBounds << ")"
                               << " changedTile=(" << it->mChangedTile << ")"
@@ -450,8 +478,9 @@ void AsyncNavMeshUpdater::waitUntilJobsDoneForNotPresentTiles(Loading::Listener*
     // stands on, each of a tile the mesh lacks.
     std::size_t tilesLeft = 0;
     const auto isDone = [&] {
-        tilesLeft = static_cast<std::size_t>(std::ranges::count_if(
-            mJobs, [&](const Job& job) { return isRequired(job, playerPosition, maxDistanceToPlayer); }));
+        tilesLeft = static_cast<std::size_t>(std::ranges::count_if(mJobs, [&](const Job& job) {
+            return isRequired(job, playerPosition, maxDistanceToPlayer);
+        }));
         if (tilesLeft == 0) {
             return true;
         }
@@ -616,7 +645,8 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
     }
 
     job.mKey = NavMeshTileStore::keyOf(
-        mSettings.get().mRecast, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *recastMesh);
+        mSettings.get().mRecast, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *recastMesh
+    );
     // **A tile that holds what moved is never kept** (`docs/architecture.md`): its mesh is one moment's, so it
     // is neither asked of the store, kept in the cache nor written. Any other is, a tile that changed after it
     // was first made among them: its key is what stands in it, however the job came by it.
@@ -634,7 +664,8 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
         }
 
         preparedNavMeshData = prepareNavMeshTileData(
-            *recastMesh, job.mWorldspace, job.mChangedTile, job.mAgentBounds, mSettings.get().mRecast);
+            *recastMesh, job.mWorldspace, job.mChangedTile, job.mAgentBounds, mSettings.get().mRecast
+        );
 
         if (preparedNavMeshData == nullptr) {
             Log(Debug::Debug) << "Null navmesh data for job " << job.mId;
@@ -658,10 +689,12 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
 
     const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
 
-    const UpdateNavMeshStatus status
-        = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(cachedNavMeshData),
-            makeNavMeshTileData(*preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile,
-                mSettings.get().mRecast));
+    const UpdateNavMeshStatus status = navMeshCacheItem.lock()->updateTile(
+        job.mChangedTile, std::move(cachedNavMeshData),
+        makeNavMeshTileData(
+            *preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile, mSettings.get().mRecast
+        )
+    );
 
     return handleUpdateNavMeshStatus(status, navMeshCacheItem);
 }
@@ -678,7 +711,8 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
 
     if (preparedNavMeshData == nullptr) {
         preparedNavMeshData = prepareNavMeshTileData(
-            *job.mRecastMesh, job.mWorldspace, job.mChangedTile, job.mAgentBounds, mSettings.get().mRecast);
+            *job.mRecastMesh, job.mWorldspace, job.mChangedTile, job.mAgentBounds, mSettings.get().mRecast
+        );
         generatedNavMeshData = true;
     }
 
@@ -704,10 +738,12 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
 
         const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
 
-        const UpdateNavMeshStatus status
-            = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(cachedNavMeshData),
-                makeNavMeshTileData(*preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile,
-                    mSettings.get().mRecast));
+        const UpdateNavMeshStatus status = navMeshCacheItem.lock()->updateTile(
+            job.mChangedTile, std::move(cachedNavMeshData),
+            makeNavMeshTileData(
+                *preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile, mSettings.get().mRecast
+            )
+        );
 
         return handleUpdateNavMeshStatus(status, navMeshCacheItem);
     }();
@@ -720,7 +756,9 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
 }
 
 JobStatus AsyncNavMeshUpdater::handleUpdateNavMeshStatus(
-    UpdateNavMeshStatus status, const GuardedNavMeshCacheItem& navMeshCacheItem) {
+    UpdateNavMeshStatus status,
+    const GuardedNavMeshCacheItem& navMeshCacheItem
+) {
     const Version navMeshVersion = navMeshCacheItem.lockConst()->getVersion();
 
     try {
@@ -837,8 +875,9 @@ void AsyncNavMeshUpdater::removeJob(JobIt job) {
         if (const std::optional<JobIt> held = mWaiting.takeHeld(tile)) {
             // A job whose mesh is gone ends as it is taken, and no wait stands on it.
             const auto navMesh = (*held)->mNavMeshCacheItem.lock();
-            queuePostedJob(*held, navMesh != nullptr && lacksTile(*navMesh->lockConst(), (*held)->mChangedTile),
-                mClock.get().now());
+            queuePostedJob(
+                *held, navMesh != nullptr && lacksTile(*navMesh->lockConst(), (*held)->mChangedTile), mClock.get().now()
+            );
             mHasJob.notify_all();
         }
     }

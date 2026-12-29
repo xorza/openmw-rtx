@@ -27,8 +27,12 @@ CSMWorld::IdTable& CSVWorld::PathgridCreator::getPathgridsTable() const {
     return getData().getTableModel<CSMWorld::IdTable>(getCollectionId());
 }
 
-CSVWorld::PathgridCreator::PathgridCreator(CSMWorld::Data& worldData, QUndoStack& undoStack,
-    const CSMWorld::UniversalId& id, CSMWorld::IdCompletionManager& completionManager)
+CSVWorld::PathgridCreator::PathgridCreator(
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    const CSMWorld::UniversalId& id,
+    CSMWorld::IdCompletionManager& completionManager
+)
     : GenericCreator(worldData, undoStack, id) {
     setManualEditing(false);
 
@@ -85,6 +89,8 @@ void CSVWorld::PathgridCreator::cellChanged() {
 }
 
 CSVWorld::Creator* CSVWorld::PathgridCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id
+) const {
     return new PathgridCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

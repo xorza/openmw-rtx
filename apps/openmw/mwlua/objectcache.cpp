@@ -12,7 +12,8 @@ static_assert(std::numeric_limits<double>::digits >= 53);
 
 constexpr double packId(const ObjectId& id) {
     return static_cast<double>(
-        static_cast<std::int64_t>(id.mIndex) + static_cast<std::int64_t>(id.mContentFile) * (std::int64_t{ 1 } << 33));
+        static_cast<std::int64_t>(id.mIndex) + static_cast<std::int64_t>(id.mContentFile) * (std::int64_t{ 1 } << 33)
+    );
 }
 
 enum CacheSlot

@@ -51,8 +51,13 @@ void clipHeight(const std::vector<osg::Vec3d>& polygon, double height, bool belo
 
 /// Cuts the convex `polygon` along the line through `from` and `to` into the part on its left,
 /// `inside`, and the part on its right, `outside`.
-void splitByLine(const std::vector<osg::Vec2d>& polygon, const osg::Vec2d& from, const osg::Vec2d& to,
-    std::vector<osg::Vec2d>& inside, std::vector<osg::Vec2d>& outside) {
+void splitByLine(
+    const std::vector<osg::Vec2d>& polygon,
+    const osg::Vec2d& from,
+    const osg::Vec2d& to,
+    std::vector<osg::Vec2d>& inside,
+    std::vector<osg::Vec2d>& outside
+) {
     inside.clear();
     outside.clear();
     const osg::Vec2d edge = to - from;
@@ -99,8 +104,13 @@ bool apart(const Box2& a, const Box2& b) {
 }
 } // namespace
 
-bool SlabCover::covers(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices,
-    const std::uint32_t t, std::span<const std::uint32_t> candidates, const float reach) {
+bool SlabCover::covers(
+    std::span<const osg::Vec3f> positions,
+    std::span<const std::uint32_t> indices,
+    const std::uint32_t t,
+    std::span<const std::uint32_t> candidates,
+    const float reach
+) {
     const auto corner = [&](std::uint32_t triangle, std::uint32_t which) {
         return osg::Vec3d(positions[indices[3 * triangle + which]]);
     };

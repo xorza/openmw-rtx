@@ -49,8 +49,13 @@ inline std::string tga24(std::uint32_t width, std::uint32_t height, std::uint8_t
 
 /// The bytes of a DX10 DDS file in BC7 of `width` by `height`, multiples of four, carrying `levels` levels, its
 /// format `dxgi`: 98, `DXGI_FORMAT_BC7_UNORM`, or 99, its `_SRGB`. Every block of every level is `block`.
-inline std::string ddsBc7(std::uint32_t width, std::uint32_t height, std::uint32_t levels, std::uint32_t dxgi,
-    const std::array<std::byte, 16>& block) {
+inline std::string ddsBc7(
+    std::uint32_t width,
+    std::uint32_t height,
+    std::uint32_t levels,
+    std::uint32_t dxgi,
+    const std::array<std::byte, 16>& block
+) {
     std::string bytes(128 + 20, '\0');
     const auto put = [&](std::size_t at, std::uint32_t value) { std::memcpy(bytes.data() + at, &value, 4); };
     put(0, 0x20534444u); // "DDS "

@@ -124,14 +124,19 @@ TEST_F(RtxVisibilityTest, anOrthographicCameraSendsItsRaysParallelRatherThanThro
 
     Frame frame;
 
-    frame = shoot(scene, {},
+    frame = shoot(
+        scene, {},
         constantsFor(
-            makeOrthographicCameraFromView(view, 200.0f, 200.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()),
-        size);
+            makeOrthographicCameraFromView(view, 200.0f, 200.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()
+        ),
+        size
+    );
     const std::uint32_t parallel = frame.mHits;
 
-    frame = shoot(scene, {},
-        constantsFor(makeCameraFromView(view, 90.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()), size);
+    frame = shoot(
+        scene, {}, constantsFor(makeCameraFromView(view, 90.0f, size, size, 1.0f, 10000.0f).value(), SceneOrigin()),
+        size
+    );
     const std::uint32_t pinhole = frame.mHits;
 
     EXPECT_EQ(parallel, 16u * 16u);
@@ -193,7 +198,8 @@ TEST_F(RtxVisibilityTest, aCameraFacingAwayHitsNothingAndTheImageIsAllSky) {
     SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, -200.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, -200.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     // A sky with green in it and nothing else, so that "this is sky" and "this is the
     // grey wall" cannot be confused: the wall is grey through every channel.
@@ -222,7 +228,8 @@ TEST_F(RtxVisibilityTest, aWallLargerThanTheFrameIsHitByEveryRay) {
     SceneIdentities identities;
     constexpr std::uint32_t size = 64;
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const Frame frame = shoot(makeWall(identities), {}, camera, size, Shot{ .mShow = SurfaceView::Albedo });
     EXPECT_EQ(frame.mHits, size * size);
@@ -283,12 +290,14 @@ TEST_F(RtxVisibilityTest, aSharedIndexRunIsWrittenThoughTheMeshThatMadeItWent) {
     SceneIdentities identities;
     constexpr std::uint32_t size = 16;
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     SceneDesc scene(identities);
     const auto shared = [&](std::span<const osg::Vec3f> corners) {
         return Testing::addMesh(
-            scene, MeshArrays{ .mPositions = corners, .mIndices = Testing::sQuadIndices, .mSharedIndices = true });
+            scene, MeshArrays{ .mPositions = corners, .mIndices = Testing::sQuadIndices, .mSharedIndices = true }
+        );
     };
     const MeshIndex maker = shared(Testing::sUnitQuad);
     const MeshIndex wall = shared(sWallQuad);
@@ -393,7 +402,8 @@ TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
     constexpr std::uint32_t size = Shaders::BLUE_NOISE_EXTENT;
     constexpr std::uint32_t frames = 4;
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     SceneDesc bare(identities);
     addQuad(bare, sWallQuad, sNoRow);
 
@@ -415,7 +425,8 @@ TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
         std::vector<std::uint8_t> previous;
         std::size_t turned = 0;
         std::vector<std::uint8_t> pixels;
-        shoot(bare, {}, camera, size,
+        shoot(
+            bare, {}, camera, size,
             Shot{ .mFrames = frames,
                 .mAverage = false,
                 .mExposure = exposure,
@@ -437,7 +448,8 @@ TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
                         turned += !previous.empty() && previous[i] != pixels[i] ? 1 : 0;
                     }
                     previous = pixels;
-                } });
+                } }
+        );
 
         const double mean = sum / (static_cast<double>(frames) * size * size);
         EXPECT_GT(mean, byte - 0.5) << "at " << level;
@@ -462,7 +474,8 @@ TEST_F(RtxVisibilityTest, aSummedFramesPictureIsWrittenAtSixteenBitsBesideItsByt
     SceneIdentities identities;
     constexpr std::uint32_t size = 16;
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     SceneDesc bare(identities);
     addQuad(bare, sWallQuad, sNoRow);
 
@@ -470,8 +483,10 @@ TEST_F(RtxVisibilityTest, aSummedFramesPictureIsWrittenAtSixteenBitsBesideItsByt
     std::size_t scattered = 0;
     for (const float level : { 109.7f, 110.0f, 110.3f }) {
         const float exposure = Testing::greyForLevel(level);
-        shoot(bare, {}, camera, size,
-            Shot{ .mFrames = 2, .mExposure = exposure, .mShow = SurfaceView::Albedo, .mDither = true });
+        shoot(
+            bare, {}, camera, size,
+            Shot{ .mFrames = 2, .mExposure = exposure, .mShow = SurfaceView::Albedo, .mDither = true }
+        );
 
         std::vector<std::uint8_t> bytes;
         mRenderer.readPixels(bytes);
@@ -526,7 +541,8 @@ TEST_F(RtxVisibilityTest, aWallSmallerThanTheFrameCoversTheAreaItSubtends) {
     scene.addInstance(MeshInstance{ .mMesh = mesh });
 
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const Frame frame = shoot(scene, {}, camera, size);
     const std::uint32_t hits = frame.mHits;
@@ -563,7 +579,8 @@ TEST_F(RtxVisibilityTest, theJitterMovesTheSampleTheWayTheImageIsIndexed) {
     addQuad(scene, half);
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const auto covered = [&](float acrossX) {
         const Frame frame = shoot(scene, {}, camera, size, Shot{ .mOffset = osg::Vec2f(acrossX, 0.0f) });
@@ -612,7 +629,8 @@ TEST_F(RtxVisibilityTest, jitteredFramesAverageIntoAnAntialiasedEdge) {
     addQuad(scene, half);
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     // Green sky, so the wall's grey and the sky cannot be confused, and a pixel that mixed
     // them reads as neither.
@@ -681,7 +699,8 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
         EXPECT_EQ(frame.mHits, size * size) << "at " << away;
 
         mProbe.traceFrame(
-            Testing::makeCamera(somewhere + eye, somewhere + at, 60.0f, size, size, 1000000.0f), FrameOptions{});
+            Testing::makeCamera(somewhere + eye, somewhere + at, 60.0f, size, size, 1000000.0f), FrameOptions{}
+        );
 
         std::vector<float> motion;
         mProbe.readChannel(Channel::Motion, motion);
@@ -711,8 +730,10 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
         SceneDesc scene(identities);
         addQuad(scene, wallAt(0.0f));
 
-        shoot(scene, {},
-            Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f), size);
+        shoot(
+            scene, {}, Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f),
+            size
+        );
 
         std::vector<float> motion;
         mProbe.readChannel(Channel::Motion, motion);
@@ -781,7 +802,8 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
         const osg::Vec3f walked(0.0f, 4.0f, 0.0f);
         const float nearer = motionAt(200.0f, walked, walked + osg::Vec3f(0.0f, 100.0f, 0.0f)).z();
         const float out = motionFrom(
-            osg::Vec3f(100000.0f, 100000.0f, 0.0f), 200.0f, walked, walked + osg::Vec3f(0.0f, 100.0f, 0.0f))
+            osg::Vec3f(100000.0f, 100000.0f, 0.0f), 200.0f, walked, walked + osg::Vec3f(0.0f, 100.0f, 0.0f)
+        )
                               .z();
 
         EXPECT_NEAR(nearer, 3.9997f, 0.002f) << "the wall came four units nearer";
@@ -808,7 +830,8 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     {
         SceneDesc scene(identities);
         scene.addInstance(
-            MeshInstance{ .mMesh = addQuadMesh(scene, wallAt(200.0f)), .mClass = InstanceClass::FirstPerson });
+            MeshInstance{ .mMesh = addQuadMesh(scene, wallAt(200.0f)), .mClass = InstanceClass::FirstPerson }
+        );
 
         Shaders::VisibilityConstants first
             = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
@@ -816,7 +839,8 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
         shoot(scene, {}, first, size);
 
         Shaders::VisibilityConstants stepped = Testing::makeCamera(
-            osg::Vec3f(4.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
+            osg::Vec3f(4.0f, 0.0f, 0.0f), osg::Vec3f(4.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f
+        );
         stepped.mEyes.mArms = cameraAtFieldOfView(stepped.mEyes.mWorld, 90.0f).value();
         mProbe.traceFrame(stepped, FrameOptions{});
 
@@ -841,8 +865,10 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     // a pixel where the ray's own centre is 0.5: a motion of 0.366 of a pixel under a still camera.
     {
         SceneDesc scene(identities);
-        scene.addInstance(MeshInstance{
-            .mMesh = addQuadMesh(scene, wallAt(200.0f)), .mOpacity = 0.5f, .mClass = InstanceClass::FirstPerson });
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = addQuadMesh(scene, wallAt(200.0f)), .mOpacity = 0.5f, .mClass = InstanceClass::FirstPerson }
+        );
 
         Shaders::VisibilityConstants still
             = Testing::makeCamera(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, size, size, 1000000.0f);
@@ -904,9 +930,11 @@ TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndRepr
 
     const auto cameraAt = [&](const Misc::WorldPosition& eye) {
         const osg::Matrixd view = osg::Matrixd::lookAt(
-            eye.fromOrigin(), (eye + osg::Vec3d(0.0, 100.0, 0.0)).fromOrigin(), osg::Vec3d(0.0, 0.0, 1.0));
+            eye.fromOrigin(), (eye + osg::Vec3d(0.0, 100.0, 0.0)).fromOrigin(), osg::Vec3d(0.0, 0.0, 1.0)
+        );
         Shaders::VisibilityConstants camera = constantsFor(
-            makeCameraFromView(view, 60.0f, size, size, sNearPlane, 1000000.0f).value(), SceneOrigin::nearest(eye));
+            makeCameraFromView(view, 60.0f, size, size, sNearPlane, 1000000.0f).value(), SceneOrigin::nearest(eye)
+        );
         camera.mSkyRamp = Testing::sHemisphereRamp;
         return camera;
     };
@@ -925,10 +953,12 @@ TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndRepr
     };
 
     SceneDesc scene(identities);
-    const PlacementIndex wall = scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixd::translate(stands.fromOrigin())),
-        .mMesh = addQuadMesh(scene, wallAt(200.0f)),
-    });
+    const PlacementIndex wall = scene.addInstance(
+        MeshInstance{
+            .mTransform = WorldTransform(osg::Matrixd::translate(stands.fromOrigin())),
+            .mMesh = addQuadMesh(scene, wallAt(200.0f)),
+        }
+    );
 
     const Misc::WorldPosition eye = corner + osg::Vec3d(4090.0, 0.0, 0.0);
     scene.setOrigin(SceneOrigin::nearest(eye));
@@ -942,9 +972,10 @@ TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndRepr
     mProbe.traceFrame(still, FrameOptions{});
     EXPECT_EQ(seen().mMotion.z(), 0.0f) << "a row that stood still, about a corner that is not the frame's";
 
-    scene.placements().move(wall,
-        WorldTransform(osg::Matrixd::rotate(0.02, 0.0, 0.0, 1.0) * osg::Matrixd::translate(stands.fromOrigin())),
-        Stander::Walk);
+    scene.placements().move(
+        wall, WorldTransform(osg::Matrixd::rotate(0.02, 0.0, 0.0, 1.0) * osg::Matrixd::translate(stands.fromOrigin())),
+        Stander::Walk
+    );
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
     scene.placements().advance();
     mProbe.traceFrame(still, FrameOptions{});
@@ -1261,20 +1292,26 @@ TEST_F(RtxVisibilityTest, theArmsAreSeenThroughTheirOwnEyeAndInFrontOfEverything
         const TextureIndex grey = scene.textures().add(VFS::Path::NormalizedView("grey.dds"));
         const TextureIndex red = scene.textures().add(VFS::Path::NormalizedView("red.dds"));
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = grey }) });
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = scene.addMaterial(Material{ .mDiffuse = grey }) }
+        );
         scene.addInstance(
             MeshInstance{ .mMesh = Testing::addMesh(
-                              scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
+                              scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                          ),
                 .mMaterial = scene.addMaterial(Material{ .mDiffuse = red }),
                 .mOpacity = fade,
-                .mClass = InstanceClass::FirstPerson });
+                .mClass = InstanceClass::FirstPerson }
+        );
         return scene;
     };
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 30.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 30.0f, size, size, 10000.0f
+    );
 
     struct Seen
     {
@@ -1359,20 +1396,30 @@ TEST_F(RtxVisibilityTest, aGlossyArmReflectsThroughTheArmsOwnCone) {
     const TextureIndex map
         = scene.textures().add(VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
     const TextureIndex painted = scene.textures().add(VFS::Path::NormalizedView("ladder.dds"));
-    scene.addInstance(MeshInstance{
-        .mMesh = Testing::addMesh(scene,
-            MeshArrays{ .mPositions = uprightQuadAt(40.0f, 100.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-        .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true }),
-        .mClass = InstanceClass::FirstPerson });
-    scene.addInstance(MeshInstance{
-        .mMesh = Testing::addMesh(scene,
-            MeshArrays{
-                .mPositions = uprightQuadAt(400.0f, -500.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-        .mMaterial = scene.addMaterial(Material{ .mDiffuse = painted, .mTwoSided = true }) });
+    scene.addInstance(
+        MeshInstance{
+            .mMesh = Testing::addMesh(
+                scene,
+                MeshArrays{
+                    .mPositions = uprightQuadAt(40.0f, 100.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+            ),
+            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true }),
+            .mClass = InstanceClass::FirstPerson }
+    );
+    scene.addInstance(
+        MeshInstance{
+            .mMesh = Testing::addMesh(
+                scene,
+                MeshArrays{
+                    .mPositions = uprightQuadAt(400.0f, -500.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+            ),
+            .mMaterial = scene.addMaterial(Material{ .mDiffuse = painted, .mTwoSided = true }) }
+    );
 
     const auto reflectedWith = [&](float world, float arms) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), world, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), world, size, size, 10000.0f
+        );
         camera.mEyes.mArms = cameraAtFieldOfView(camera.mEyes.mWorld, arms).value();
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();

@@ -58,8 +58,9 @@ TEST_F(DetourNavigatorGetTilesPositionsTest, tiling_works_only_for_x_and_y_coord
 TEST_F(DetourNavigatorGetTilesPositionsTest, tiling_should_work_with_negative_coordinates) {
     getTilesPositions(makeTilesPositionsRange(osg::Vec2f(-31, -31), osg::Vec2f(31, 31), mSettings), mCollect);
 
-    EXPECT_THAT(mTilesPositions,
-        ElementsAre(TilePosition(-1, -1), TilePosition(-1, 0), TilePosition(0, -1), TilePosition(0, 0)));
+    EXPECT_THAT(
+        mTilesPositions, ElementsAre(TilePosition(-1, -1), TilePosition(-1, 0), TilePosition(0, -1), TilePosition(0, 0))
+    );
 }
 
 TEST_F(DetourNavigatorGetTilesPositionsTest, border_size_should_extend_tile_bounds) {
@@ -67,9 +68,13 @@ TEST_F(DetourNavigatorGetTilesPositionsTest, border_size_should_extend_tile_boun
 
     getTilesPositions(makeTilesPositionsRange(osg::Vec2f(0, 0), osg::Vec2f(31.5, 31.5), mSettings), mCollect);
 
-    EXPECT_THAT(mTilesPositions,
-        ElementsAre(TilePosition(-1, -1), TilePosition(-1, 0), TilePosition(-1, 1), TilePosition(0, -1),
-            TilePosition(0, 0), TilePosition(0, 1), TilePosition(1, -1), TilePosition(1, 0), TilePosition(1, 1)));
+    EXPECT_THAT(
+        mTilesPositions,
+        ElementsAre(
+            TilePosition(-1, -1), TilePosition(-1, 0), TilePosition(-1, 1), TilePosition(0, -1), TilePosition(0, 0),
+            TilePosition(0, 1), TilePosition(1, -1), TilePosition(1, 0), TilePosition(1, 1)
+        )
+    );
 }
 
 TEST_F(DetourNavigatorGetTilesPositionsTest, should_apply_recast_scale_factor) {

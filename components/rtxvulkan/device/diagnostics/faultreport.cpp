@@ -72,9 +72,10 @@ FaultReport::FaultReport(const DeviceMakers makers)
     }
 
     if (mDevice.has(DeviceOption::BufferMarkers)) {
-        mMarkers = std::make_unique<BufferMarkers>(makers,
-            mDevice.load<PFN_vkCmdWriteBufferMarkerAMD>("vkCmdWriteBufferMarkerAMD"),
-            mDevice.has(DeviceOption::UncachedMarkers));
+        mMarkers = std::make_unique<BufferMarkers>(
+            makers, mDevice.load<PFN_vkCmdWriteBufferMarkerAMD>("vkCmdWriteBufferMarkerAMD"),
+            mDevice.has(DeviceOption::UncachedMarkers)
+        );
     }
 }
 
@@ -124,7 +125,8 @@ std::string FaultReport::describeCheckpoints() const {
         VkCheckpointDataNV{ .sType = VK_STRUCTURE_TYPE_CHECKPOINT_DATA_NV,
             .pNext = nullptr,
             .stage = VK_PIPELINE_STAGE_NONE,
-            .pCheckpointMarker = nullptr });
+            .pCheckpointMarker = nullptr }
+    );
     if (passed.empty()) {
         return "\nthe queue passed no checkpoint";
     }
@@ -143,19 +145,25 @@ std::string FaultReport::describeCheckpoints() const {
     return report;
 }
 
-std::string describeDeviceFault(const std::string_view description,
+std::string describeDeviceFault(
+    const std::string_view description,
     const std::span<const VkDeviceFaultAddressInfoEXT> addresses,
-    const std::span<const VkDeviceFaultVendorInfoEXT> vendor) {
+    const std::span<const VkDeviceFaultVendorInfoEXT> vendor
+) {
     std::string report = "\ndevice fault: ";
     report += description.substr(0, description.find('\0'));
     for (const VkDeviceFaultAddressInfoEXT& address : addresses) {
-        report += std::format("\n  {} at {:#x}, known to within {:#x}", faultAddressTypeName(address.addressType),
-            address.reportedAddress, address.addressPrecision);
+        report += std::format(
+            "\n  {} at {:#x}, known to within {:#x}", faultAddressTypeName(address.addressType),
+            address.reportedAddress, address.addressPrecision
+        );
     }
     for (const VkDeviceFaultVendorInfoEXT& said : vendor) {
-        report += std::format("\n  {} (vendor code {:#x}, data {:#x})",
+        report += std::format(
+            "\n  {} (vendor code {:#x}, data {:#x})",
             std::string_view(said.description, std::char_traits<char>::length(said.description)), said.vendorFaultCode,
-            said.vendorFaultData);
+            said.vendorFaultData
+        );
     }
     return report;
 }
@@ -163,9 +171,11 @@ std::string describeDeviceFault(const std::string_view description,
 std::string describePassedStage(const VkPipelineStageFlagBits stage, const Checkpoint* const checkpoint) {
     return checkpoint == nullptr
         ? std::format("\n  {} passed no checkpoint the host still names", checkpointStageName(stage))
-        : std::format("\n  {} last passed `{}` of {} {}", checkpointStageName(stage), checkpoint->mName,
+        : std::format(
+              "\n  {} last passed `{}` of {} {}", checkpointStageName(stage), checkpoint->mName,
               (checkpoint->mFrame & sPictureCheckpoint) != 0 ? "picture" : "frame",
-              checkpoint->mFrame & ~sPictureCheckpoint);
+              checkpoint->mFrame & ~sPictureCheckpoint
+          );
 }
 
 std::string FaultReport::describeFault() const {
@@ -206,8 +216,10 @@ std::string FaultReport::describeFault() const {
         return sUnsaid + describeCheckpoints();
     }
 
-    return describeDeviceFault(info.description, std::span(addresses).first(counts.addressInfoCount),
-               std::span(vendor).first(counts.vendorInfoCount))
+    return describeDeviceFault(
+               info.description, std::span(addresses).first(counts.addressInfoCount),
+               std::span(vendor).first(counts.vendorInfoCount)
+           )
         + describeCheckpoints();
 }
 } // namespace Rtx

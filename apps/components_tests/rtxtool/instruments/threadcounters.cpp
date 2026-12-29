@@ -34,31 +34,40 @@ TEST(RtxThreadCountersTest, theLineIsTheClockTheInstructionsACycleAndTheMissesAT
         .mKernelCounted = true,
         .mRead = true,
     };
-    EXPECT_EQ(describeCounts(counts),
-        "host thread 5.00 GHz, 1.60 instructions a cycle, 3.00 cache misses a thousand instructions");
+    EXPECT_EQ(
+        describeCounts(counts),
+        "host thread 5.00 GHz, 1.60 instructions a cycle, 3.00 cache misses a thousand instructions"
+    );
 
     counts.mCounted = 0.5;
     counts.mKernelCounted = false;
-    EXPECT_EQ(describeCounts(counts),
+    EXPECT_EQ(
+        describeCounts(counts),
         "host thread 1.60 instructions a cycle, 3.00 cache misses a thousand instructions, counted 50% of "
-        "the time");
+        "the time"
+    );
 
     // 2.5e8 of the 1e9 ns run on the efficiency cores is a quarter, said only of a part with
     // two kinds; nought of them is said too, since it is what the harness's pinning promises.
     counts.mCounted = 1.0;
     counts.mTwoKinds = true;
     counts.mEfficiencyNs = 250'000'000;
-    EXPECT_EQ(describeCounts(counts),
+    EXPECT_EQ(
+        describeCounts(counts),
         "host thread 1.60 instructions a cycle, 3.00 cache misses a thousand instructions, 25% on "
-        "efficiency cores");
+        "efficiency cores"
+    );
     counts.mEfficiencyNs = 0;
-    EXPECT_EQ(describeCounts(counts),
+    EXPECT_EQ(
+        describeCounts(counts),
         "host thread 1.60 instructions a cycle, 3.00 cache misses a thousand instructions, 0% on "
-        "efficiency cores");
+        "efficiency cores"
+    );
 
     EXPECT_EQ(describeCounts(ThreadCounts{ .mWhyNot = "no counters" }), "host thread not counted: no counters");
     EXPECT_EQ(
-        describeCounts(ThreadCounts{ .mRead = true }), "host thread not counted: it ran nothing the counters saw");
+        describeCounts(ThreadCounts{ .mRead = true }), "host thread not counted: it ran nothing the counters saw"
+    );
 }
 
 /// **The counts are scaled to the thread's run, and the run is the time enabled**, so the clock is
@@ -80,9 +89,11 @@ TEST(RtxThreadCountersTest, theCountsAreScaledToTheThreadsRun) {
     EXPECT_EQ(half.mInstructions, 6'000'000'000u);
     EXPECT_EQ(half.mCacheMisses, 12'000'000u);
     EXPECT_EQ(half.mRunningNs, 1'000'000'000u);
-    EXPECT_EQ(describeCounts(half),
+    EXPECT_EQ(
+        describeCounts(half),
         "host thread 4.00 GHz, 1.50 instructions a cycle, 2.00 cache misses a thousand instructions, "
-        "counted 50% of the time");
+        "counted 50% of the time"
+    );
 
     const auto kinds = [](std::uint64_t performance, std::uint64_t efficiency) {
         return std::array<GroupCounts, 2>{
@@ -118,7 +129,8 @@ TEST(RtxThreadCountersTest, aLoopTwiceAsLongCountsTwiceTheInstructions) {
         spin(turns);
         const ThreadCounts counts = counters.stop();
         wallNs = static_cast<std::uint64_t>(
-            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - began).count());
+            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - began).count()
+        );
         return counts;
     };
 

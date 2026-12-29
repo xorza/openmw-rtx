@@ -130,8 +130,9 @@ bool RigGeometry::initFromParentSkeleton(osg::NodeVisitor* nv) {
 
 void RigGeometry::cull(osg::NodeVisitor* nv) {
     if (!mSkeleton) {
-        Log(Debug::Error)
-            << "Error: RigGeometry rendering with no skeleton, should have been initialized by UpdateVisitor";
+        Log(
+            Debug::Error
+        ) << "Error: RigGeometry rendering with no skeleton, should have been initialized by UpdateVisitor";
         // try to recover anyway, though rendering is likely to be incorrect.
         if (!initFromParentSkeleton(nv)) {
             return;
@@ -298,8 +299,9 @@ void RigGeometry::updateSkinToSkelMatrix(const osg::NodePath& nodePath) {
     skeletonRoot++;
     auto skinRoot = nodePath.end();
     if (!mData->mRootBone.empty()) {
-        skinRoot = std::find_if(skeletonRoot, nodePath.end(),
-            [&](const osg::Node* node) { return Misc::StringUtils::ciEqual(node->getName(), mData->mRootBone); });
+        skinRoot = std::find_if(skeletonRoot, nodePath.end(), [&](const osg::Node* node) {
+            return Misc::StringUtils::ciEqual(node->getName(), mData->mRootBone);
+        });
     }
     if (skinRoot == nodePath.end()) {
         // Failed to find skin root, cancel out everything up till the trishape.

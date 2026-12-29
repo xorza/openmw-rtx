@@ -281,8 +281,9 @@ public:
 
     void insert(BaseSettingValue* value) {
         if (!mValues.emplace(std::make_pair(value->mCategory, value->mName), value).second) {
-            throw std::invalid_argument("Duplicated setting definition: "
-                + getSettingDescription(value->mType, value->mCategory, value->mName));
+            throw std::invalid_argument(
+                "Duplicated setting definition: " + getSettingDescription(value->mType, value->mCategory, value->mName)
+            );
         }
     }
 
@@ -295,7 +296,11 @@ private:
 };
 
 inline BaseSettingValue::BaseSettingValue(
-    SettingValueType type, std::string_view category, std::string_view name, Index& index)
+    SettingValueType type,
+    std::string_view category,
+    std::string_view name,
+    Index& index
+)
     : mType(type)
     , mCategory(category)
     , mName(name)
@@ -316,14 +321,23 @@ template <class T>
 class SettingValue final : public BaseSettingValue
 {
 public:
-    explicit SettingValue(Index& index, std::string_view category, std::string_view name,
-        std::unique_ptr<const Sanitizer<T>>&& sanitizer = nullptr)
+    explicit SettingValue(
+        Index& index,
+        std::string_view category,
+        std::string_view name,
+        std::unique_ptr<const Sanitizer<T>>&& sanitizer = nullptr
+    )
         : BaseSettingValue(getSettingValueType<T>(), category, name, index)
         , mSanitizer(std::move(sanitizer))
         , mValue(sanitize(Settings::Manager::get<T>(mName, mCategory))) {}
 
-    explicit SettingValue(Index& index, std::string_view category, std::string_view name, T&& defaultValue,
-        std::unique_ptr<const Sanitizer<T>>&& sanitizer = nullptr)
+    explicit SettingValue(
+        Index& index,
+        std::string_view category,
+        std::string_view name,
+        T&& defaultValue,
+        std::unique_ptr<const Sanitizer<T>>&& sanitizer = nullptr
+    )
         : BaseSettingValue(getSettingValueType<T>(), category, name, index)
         , mSanitizer(std::move(sanitizer))
         , mDefaultValue(sanitize(defaultValue))
@@ -412,7 +426,8 @@ private:
             return sanitizedValue;
         } catch (const std::exception& e) {
             throw std::runtime_error(
-                "Invalid " + getSettingDescription<T>(mCategory, mName) + " value: " + std::string(e.what()));
+                "Invalid " + getSettingDescription<T>(mCategory, mName) + " value: " + std::string(e.what())
+            );
         }
     }
 };
@@ -425,8 +440,10 @@ SettingValue<T>* Index::find(std::string_view category, std::string_view name) c
     }
     BaseSettingValue* const value = it->second;
     if (value->mType != getSettingValueType<T>()) {
-        throw std::invalid_argument(getSettingDescription(value->mType, category, name)
-            + " does not match requested type: " + std::string(getSettingValueTypeName<T>()));
+        throw std::invalid_argument(
+            getSettingDescription(value->mType, category, name)
+            + " does not match requested type: " + std::string(getSettingValueTypeName<T>())
+        );
     }
     return static_cast<SettingValue<T>*>(value);
 }

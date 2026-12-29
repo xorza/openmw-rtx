@@ -67,8 +67,12 @@ protected:
 public:
     static constexpr std::int32_t sCompactHeight = 24;
 
-    TableBottomBox(const CreatorFactoryBase& creatorFactory, CSMDoc::Document& document,
-        const CSMWorld::UniversalId& id, QWidget* parent = nullptr);
+    TableBottomBox(
+        const CreatorFactoryBase& creatorFactory,
+        CSMDoc::Document& document,
+        const CSMWorld::UniversalId& id,
+        QWidget* parent = nullptr
+    );
 
     ~TableBottomBox() override;
 

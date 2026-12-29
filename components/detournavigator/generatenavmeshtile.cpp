@@ -42,9 +42,15 @@ void reportPolyCount(NavMeshTileConsumer& consumer, const NavMeshData& tileData)
 }
 } // namespace
 
-GenerateNavMeshTile::GenerateNavMeshTile(ESM::RefId worldspace, const TilePosition& tilePosition,
-    std::weak_ptr<const RecastMeshProvider> recastMeshProvider, const AgentBounds& agentBounds,
-    const DetourNavigator::Settings& settings, bool collectStats, std::weak_ptr<NavMeshTileConsumer> consumer)
+GenerateNavMeshTile::GenerateNavMeshTile(
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition,
+    std::weak_ptr<const RecastMeshProvider> recastMeshProvider,
+    const AgentBounds& agentBounds,
+    const DetourNavigator::Settings& settings,
+    bool collectStats,
+    std::weak_ptr<NavMeshTileConsumer> consumer
+)
     : mWorldspace(worldspace)
     , mTilePosition(tilePosition)
     , mRecastMeshProvider(std::move(recastMeshProvider))
@@ -87,7 +93,8 @@ void GenerateNavMeshTile::impl() noexcept {
             if (const std::unique_ptr<PreparedNavMeshData> stored = consumer->read(key)) {
                 if (!isEmpty(*stored)) {
                     reportPolyCount(
-                        *consumer, makeNavMeshTileData(*stored, {}, mAgentBounds, mTilePosition, mSettings.mRecast));
+                        *consumer, makeNavMeshTileData(*stored, {}, mAgentBounds, mTilePosition, mSettings.mRecast)
+                    );
                 }
                 return;
             }

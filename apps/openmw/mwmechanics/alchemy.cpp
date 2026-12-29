@@ -163,7 +163,8 @@ void MWMechanics::Alchemy::updateEffects() {
 
     // value
     mValue = static_cast<std::int32_t>(
-        x * MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("iAlchemyMod")->mValue.getFloat());
+        x * MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("iAlchemyMod")->mValue.getFloat()
+    );
 
     // build quantified effect list
     for (const auto& effectKey : effects) {
@@ -341,9 +342,11 @@ void MWMechanics::Alchemy::increaseSkill() {
 float MWMechanics::Alchemy::getAlchemyFactor() const {
     const CreatureStats& creatureStats = mAlchemist.getClass().getCreatureStats(mAlchemist);
 
-    return (mAlchemist.getClass().getSkill(mAlchemist, ESM::Skill::Alchemy)
+    return (
+        mAlchemist.getClass().getSkill(mAlchemist, ESM::Skill::Alchemy)
         + 0.1f * creatureStats.getAttribute(ESM::Attribute::Intelligence).getModified()
-        + 0.1f * creatureStats.getAttribute(ESM::Attribute::Luck).getModified());
+        + 0.1f * creatureStats.getAttribute(ESM::Attribute::Luck).getModified()
+    );
 }
 
 std::int32_t MWMechanics::Alchemy::countIngredients() const {
@@ -597,7 +600,9 @@ std::string MWMechanics::Alchemy::suggestPotionName() {
 }
 
 std::vector<std::string> MWMechanics::Alchemy::effectsDescription(
-    const MWWorld::ConstPtr& ptr, const float alchemySkill) {
+    const MWWorld::ConstPtr& ptr,
+    const float alchemySkill
+) {
     std::vector<std::string> effects;
 
     const auto& item = ptr.get<ESM::Ingredient>()->mBase;

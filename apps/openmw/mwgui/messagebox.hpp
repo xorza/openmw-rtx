@@ -26,8 +26,12 @@ public:
     void onFrame(float frameDuration);
     void createMessageBox(std::string_view message, bool stat = false);
     void removeStaticMessageBox();
-    bool createInteractiveMessageBox(std::string_view message, const std::vector<std::string>& buttons,
-        bool immediate = false, std::int32_t defaultFocus = -1);
+    bool createInteractiveMessageBox(
+        std::string_view message,
+        const std::vector<std::string>& buttons,
+        bool immediate = false,
+        std::int32_t defaultFocus = -1
+    );
     bool isInteractiveMessageBox();
 
     std::size_t getMessagesCount();
@@ -92,8 +96,13 @@ protected:
 class InteractiveMessageBox : public WindowModal
 {
 public:
-    InteractiveMessageBox(MessageBoxManager& parMessageBoxManager, const std::string& message,
-        const std::vector<std::string>& buttons, bool immediate, std::size_t defaultFocus);
+    InteractiveMessageBox(
+        MessageBoxManager& parMessageBoxManager,
+        const std::string& message,
+        const std::vector<std::string>& buttons,
+        bool immediate,
+        std::size_t defaultFocus
+    );
     void mousePressed(MyGUI::Widget* widget);
     std::int32_t readPressedButton();
 

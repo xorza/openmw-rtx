@@ -24,7 +24,11 @@
 #include "esmfile.hpp"
 
 ContentSelectorModel::ContentModel::ContentModel(
-    QObject* parent, QIcon& warningIcon, QIcon& errorIcon, bool showOMWScripts)
+    QObject* parent,
+    QIcon& warningIcon,
+    QIcon& errorIcon,
+    bool showOMWScripts
+)
     : QAbstractTableModel(parent)
     , mWarningIcon(warningIcon)
     , mErrorIcon(errorIcon)
@@ -276,12 +280,18 @@ bool ContentSelectorModel::ContentModel::setData(const QModelIndex& index, const
 }
 
 bool ContentSelectorModel::ContentModel::insertRows(
-    std::int32_t position, std::int32_t rows, const QModelIndex& parent) {
+    std::int32_t position,
+    std::int32_t rows,
+    const QModelIndex& parent
+) {
     return false;
 }
 
 bool ContentSelectorModel::ContentModel::removeRows(
-    std::int32_t position, std::int32_t rows, const QModelIndex& parent) {
+    std::int32_t position,
+    std::int32_t rows,
+    const QModelIndex& parent
+) {
     return false;
 }
 
@@ -312,7 +322,12 @@ QMimeData* ContentSelectorModel::ContentModel::mimeData(const QModelIndexList& i
 }
 
 bool ContentSelectorModel::ContentModel::dropMimeData(
-    const QMimeData* data, Qt::DropAction action, std::int32_t row, std::int32_t column, const QModelIndex& parent) {
+    const QMimeData* data,
+    Qt::DropAction action,
+    std::int32_t row,
+    std::int32_t column,
+    const QModelIndex& parent
+) {
     if (action == Qt::IgnoreAction) {
         return true;
     }
@@ -376,7 +391,8 @@ bool ContentSelectorModel::ContentModel::dropMimeData(
 
 void ContentSelectorModel::ContentModel::addFile(EsmFile* file) {
     beginInsertRows(
-        QModelIndex(), static_cast<std::int32_t>(mFiles.count()), static_cast<std::int32_t>(mFiles.count()));
+        QModelIndex(), static_cast<std::int32_t>(mFiles.count()), static_cast<std::int32_t>(mFiles.count())
+    );
     mFiles.append(file);
     endInsertRows();
 
@@ -684,7 +700,9 @@ void ContentSelectorModel::ContentModel::setContentList(const QStringList& fileL
 }
 
 QList<ContentSelectorModel::LoadOrderError> ContentSelectorModel::ContentModel::checkForLoadOrderErrors(
-    const EsmFile* file, std::int32_t row) const {
+    const EsmFile* file,
+    std::int32_t row
+) const {
     QList<LoadOrderError> errors = QList<LoadOrderError>();
     for (const QString& dependentfileName : file->gameFiles()) {
         const EsmFile* dependentFile = item(dependentfileName);

@@ -89,9 +89,17 @@ osg::StateSet* getWritableStateSet(osg::Node& node) {
     return newStateSet.get();
 }
 
-AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& images, const osg::Texture& diffuseMap,
-    const osg::Texture* normalMap, const osg::Texture* specularMap, const osg::Texture* bumpMap,
-    const osg::StateSet::TextureAttributeList& units, osg::StateSet*& writable, osg::Node& node) {
+AttachedMaps attachAutoMaps(
+    const AutoMapRules& rules,
+    Resource::ImageManager& images,
+    const osg::Texture& diffuseMap,
+    const osg::Texture* normalMap,
+    const osg::Texture* specularMap,
+    const osg::Texture* bumpMap,
+    const osg::StateSet::TextureAttributeList& units,
+    osg::StateSet*& writable,
+    osg::Node& node
+) {
     AttachedMaps attached;
 
     const osg::Image* const diffuseImage = diffuseMap.getImage(0);
@@ -130,8 +138,10 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
             }
             const std::int32_t unit = nextFreeUnit(units, *writable);
             writable->setTextureAttribute(static_cast<std::uint32_t>(unit), texture, osg::StateAttribute::ON);
-            writable->setTextureAttribute(static_cast<std::uint32_t>(unit),
-                new SceneUtil::TextureType(normalHeight ? "normalHeightMap" : "normalMap"), osg::StateAttribute::ON);
+            writable->setTextureAttribute(
+                static_cast<std::uint32_t>(unit),
+                new SceneUtil::TextureType(normalHeight ? "normalHeightMap" : "normalMap"), osg::StateAttribute::ON
+            );
 
             attached.mNormalMap = texture.get();
             attached.mNormalUnit = unit;
@@ -153,7 +163,8 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
             const std::int32_t unit = nextFreeUnit(units, *writable);
             writable->setTextureAttribute(static_cast<std::uint32_t>(unit), texture, osg::StateAttribute::ON);
             writable->setTextureAttribute(
-                static_cast<std::uint32_t>(unit), new SceneUtil::TextureType("specularMap"), osg::StateAttribute::ON);
+                static_cast<std::uint32_t>(unit), new SceneUtil::TextureType("specularMap"), osg::StateAttribute::ON
+            );
 
             attached.mSpecularUnit = unit;
         }

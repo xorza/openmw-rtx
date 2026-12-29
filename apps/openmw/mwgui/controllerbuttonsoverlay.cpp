@@ -88,7 +88,9 @@ void ControllerButtonsOverlay::setIcon(MyGUI::ImageBox* image, const std::string
 }
 
 std::int32_t ControllerButtonsOverlay::updateButton(
-    ControllerButtonsOverlay::Button button, const std::string& buttonStr) {
+    ControllerButtonsOverlay::Button button,
+    const std::string& buttonStr
+) {
     if (buttonStr.empty()) {
         mButtons[button].mHBox->setVisible(false);
         mButtons[button].mHBox->setUserString("Hidden", "true");

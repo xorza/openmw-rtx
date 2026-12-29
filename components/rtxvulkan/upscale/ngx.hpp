@@ -243,11 +243,30 @@ struct Api
     Platform::Library::ScopedHandle mLibrary;
 
     Result (*GetFeatureInstanceExtensionRequirements)(
-        const FeatureDiscoveryInfo*, std::uint32_t*, VkExtensionProperties**) = nullptr;
+        const FeatureDiscoveryInfo*,
+        std::uint32_t*,
+        VkExtensionProperties**
+    ) = nullptr;
     Result (*GetFeatureDeviceExtensionRequirements)(
-        VkInstance, VkPhysicalDevice, const FeatureDiscoveryInfo*, std::uint32_t*, VkExtensionProperties**) = nullptr;
-    Result (*InitWithProjectId)(const char*, Engine, const char*, const wchar_t*, VkInstance, VkPhysicalDevice,
-        VkDevice, PFN_vkGetInstanceProcAddr, PFN_vkGetDeviceProcAddr, std::int32_t, const FeatureCommonInfo*) = nullptr;
+        VkInstance,
+        VkPhysicalDevice,
+        const FeatureDiscoveryInfo*,
+        std::uint32_t*,
+        VkExtensionProperties**
+    ) = nullptr;
+    Result (*InitWithProjectId)(
+        const char*,
+        Engine,
+        const char*,
+        const wchar_t*,
+        VkInstance,
+        VkPhysicalDevice,
+        VkDevice,
+        PFN_vkGetInstanceProcAddr,
+        PFN_vkGetDeviceProcAddr,
+        std::int32_t,
+        const FeatureCommonInfo*
+    ) = nullptr;
     Result (*GetCapabilityParameters)(Parameter**) = nullptr;
     Result (*AllocateParameters)(Parameter**) = nullptr;
     Result (*DestroyParameters)(Parameter*) = nullptr;
@@ -350,8 +369,13 @@ struct OptimalSettings
 
 /// Sets the parameter map up as the SDK's Ray Reconstruction create helper does
 /// (`NGX_VULKAN_CREATE_DLSSD_EXT1`), then creates the feature on `commands`.
-Result createRayReconstruction(const Api& api, VkCommandBuffer commands, Parameter& parameters,
-    const RayReconstructionFeature& create, Handle** feature);
+Result createRayReconstruction(
+    const Api& api,
+    VkCommandBuffer commands,
+    Parameter& parameters,
+    const RayReconstructionFeature& create,
+    Handle** feature
+);
 
 /// Sets once, on the map every evaluation is handed, each key the SDK's evaluate helper
 /// (`NGX_VULKAN_EVALUATE_DLSSD_EXT`) sets to a value this backend never varies. **Once, not each frame
@@ -362,8 +386,13 @@ void setRayReconstructionConstants(Parameter& parameters);
 /// Sets the keys of one evaluation that move from frame to frame — the images, the jitter, the reset,
 /// the frame's step and the feature's extent — over a map `setRayReconstructionConstants` set up, then
 /// evaluates `feature` on `commands`.
-Result evaluateRayReconstruction(const Api& api, VkCommandBuffer commands, const Handle* feature, Parameter& parameters,
-    const RayReconstructionFrame& frame);
+Result evaluateRayReconstruction(
+    const Api& api,
+    VkCommandBuffer commands,
+    const Handle* feature,
+    Parameter& parameters,
+    const RayReconstructionFrame& frame
+);
 
 /// Asks `capabilities`, a map `GetCapabilityParameters` made, NGX's optimal traced extents for
 /// `quality` at `output`, as `NGX_DLSSD_GET_OPTIMAL_SETTINGS` does. Fails where the library publishes

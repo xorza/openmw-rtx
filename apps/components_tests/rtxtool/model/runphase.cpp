@@ -125,28 +125,32 @@ TEST(RtxRunSequenceTest, aStepFromAPhaseThatHasNoneDies) {
             run.began();
             run.began();
         },
-        "a stop began while another stood, or after the run's last");
+        "a stop began while another stood, or after the run's last"
+    );
     expectAssertDies(
         [] {
             RunSequence run;
             run.adopted(1);
             run.adopted(1);
         },
-        "a run's stops adopted twice");
+        "a run's stops adopted twice"
+    );
     expectAssertDies(
         [] {
             RunSequence run;
             run.adopted(1);
             run.failed();
         },
-        "a stop failed that was not running");
+        "a stop failed that was not running"
+    );
     expectAssertDies(
         [] {
             RunSequence run;
             run.adopted(1);
             run.measured(std::nullopt);
         },
-        "a stop measured that was not running");
+        "a stop measured that was not running"
+    );
     expectAssertDies(
         [] {
             RunSequence run;
@@ -154,7 +158,8 @@ TEST(RtxRunSequenceTest, aStepFromAPhaseThatHasNoneDies) {
             run.began();
             run.passedOver();
         },
-        "a stop passed over that began, or after the run's last");
+        "a stop passed over that began, or after the run's last"
+    );
     expectAssertDies(
         [] {
             RunSequence run;
@@ -162,7 +167,8 @@ TEST(RtxRunSequenceTest, aStepFromAPhaseThatHasNoneDies) {
             run.began();
             run.probed();
         },
-        "a probe came back that none was due of");
+        "a probe came back that none was due of"
+    );
 }
 } // namespace
 } // namespace RtxTool

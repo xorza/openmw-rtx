@@ -41,9 +41,13 @@ private:
     std::string checkObject(const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const;
 
 public:
-    MagicEffectCheckStage(const CSMWorld::IdCollection<ESM::MagicEffect>& effects,
-        const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects,
-        const CSMWorld::Resources& icons, const CSMWorld::Resources& textures);
+    MagicEffectCheckStage(
+        const CSMWorld::IdCollection<ESM::MagicEffect>& effects,
+        const CSMWorld::IdCollection<ESM::Sound>& sounds,
+        const CSMWorld::RefIdCollection& objects,
+        const CSMWorld::Resources& icons,
+        const CSMWorld::Resources& textures
+    );
 
     std::int32_t setup() override;
     ///< \return number of steps

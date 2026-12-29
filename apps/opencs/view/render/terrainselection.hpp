@@ -63,7 +63,9 @@ protected:
 
 private:
     void handleSelection(
-        const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions, SelectionMethod selectionMethod);
+        const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions,
+        SelectionMethod selectionMethod
+    );
 
     bool noCell(const std::string& cellId);
 

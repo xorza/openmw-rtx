@@ -10,7 +10,11 @@ namespace
 {
 /// Whether `folder`, `depth` under the one asked, went, its removals counted into `removed` up to `most`.
 bool removeUnder(
-    const std::filesystem::path& folder, const std::uint32_t depth, const std::uint32_t most, RemovedSome& removed) {
+    const std::filesystem::path& folder,
+    const std::uint32_t depth,
+    const std::uint32_t most,
+    RemovedSome& removed
+) {
     const auto left = [&] { return most - (removed.mFiles + removed.mFolders); };
 
     // Listed before anything is removed, as `listFolder` lists, and no more than this step may remove.

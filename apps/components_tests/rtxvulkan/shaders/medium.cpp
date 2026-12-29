@@ -91,7 +91,8 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
             const double depth = per * (denseD * t + (thinD - denseD) * t * t / (2.0 * span));
             return per * product * std::exp(-depth);
         },
-        span);
+        span
+    );
     const double kept = std::exp(-2.5);
 
     const auto through = [&](std::int32_t pieces, bool factors) {
@@ -149,9 +150,10 @@ TEST(RtxMediumTest, theWatersColumnGathersItsClosedForm) {
                     const auto extinction
                         = static_cast<double>(Shaders::WATER_EXTINCTION[static_cast<std::int32_t>(channel)]);
                     const double rising = 1.0 - static_cast<double>(slant) * static_cast<double>(direction[2]);
-                    const double truth
-                        = integral([&](double t) { return extinction * std::exp(-extinction * rising * t); },
-                            static_cast<double>(path));
+                    const double truth = integral(
+                        [&](double t) { return extinction * std::exp(-extinction * rising * t); },
+                        static_cast<double>(path)
+                    );
                     EXPECT_NEAR(static_cast<double>(gathered[static_cast<std::int32_t>(channel)]), truth, truth * 5e-6)
                         << "over " << path << " toward " << direction[2] << " at a slant of " << slant << ", channel "
                         << channel;

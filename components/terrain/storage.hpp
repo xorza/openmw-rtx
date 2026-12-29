@@ -36,9 +36,10 @@ public:
     /// May be overriden for a faster implementation
     virtual bool hasData(ESM::ExteriorCellLocation cellLocation) {
         float dummy = NAN;
-        return getMinMaxHeights(1.f,
-            osg::Vec2f(static_cast<float>(cellLocation.mX) + 0.5f, static_cast<float>(cellLocation.mY) + 0.5f),
-            cellLocation.mWorldspace, dummy, dummy);
+        return getMinMaxHeights(
+            1.f, osg::Vec2f(static_cast<float>(cellLocation.mX) + 0.5f, static_cast<float>(cellLocation.mY) + 0.5f),
+            cellLocation.mWorldspace, dummy, dummy
+        );
     }
 
     /// Get the minimum and maximum heights of a terrain region.
@@ -63,8 +64,15 @@ public:
     /// @param positions buffer to write vertices
     /// @param normals buffer to write vertex normals
     /// @param colours buffer to write vertex colours
-    virtual void fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Vec2f& center, ESM::RefId worldspace,
-        osg::Vec3Array& positions, osg::Vec3Array& normals, osg::Vec4ubArray& colours) = 0;
+    virtual void fillVertexBuffers(
+        std::int32_t lodLevel,
+        float size,
+        const osg::Vec2f& center,
+        ESM::RefId worldspace,
+        osg::Vec3Array& positions,
+        osg::Vec3Array& normals,
+        osg::Vec4ubArray& colours
+    ) = 0;
 
     typedef std::vector<osg::ref_ptr<osg::Image>> ImageVector;
     /// Create textures holding layer blend values for a terrain chunk.
@@ -75,8 +83,13 @@ public:
     /// @param chunkCenter center of the chunk in cell units
     /// @param blendmaps created blendmaps will be written here
     /// @param layerList names of the layer textures used will be written here
-    virtual void getBlendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
-        std::vector<LayerInfo>& layerList, ESM::RefId worldspace) = 0;
+    virtual void getBlendmaps(
+        float chunkSize,
+        const osg::Vec2f& chunkCenter,
+        ImageVector& blendmaps,
+        std::vector<LayerInfo>& layerList,
+        ESM::RefId worldspace
+    ) = 0;
 
     virtual float getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) = 0;
 

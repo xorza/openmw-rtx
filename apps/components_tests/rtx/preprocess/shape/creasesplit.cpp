@@ -37,16 +37,24 @@ struct Shaped
     FoldedShape mShape;
 };
 
-Shaped shape(ContentPreprocessor& content, std::span<const osg::Vec3f> positions, std::span<const osg::Vec3f> normals,
-    std::span<const std::uint32_t> triangles, bool splits = true, const CreaseSplit::Beside& beside = {}) {
+Shaped shape(
+    ContentPreprocessor& content,
+    std::span<const osg::Vec3f> positions,
+    std::span<const osg::Vec3f> normals,
+    std::span<const std::uint32_t> triangles,
+    bool splits = true,
+    const CreaseSplit::Beside& beside = {}
+) {
     Shaped shaped;
     ShapePass::Output output{ .mKept = shaped.mKept, .mNormals = shaped.mNormals, .mSources = shaped.mSources };
-    content.shape(ShapePass::Input{ .mPositions = positions,
-                      .mNormals = normals,
-                      .mTriangles = triangles,
-                      .mSplits = splits,
-                      .mBeside = beside },
-        output);
+    content.shape(
+        ShapePass::Input{ .mPositions = positions,
+            .mNormals = normals,
+            .mTriangles = triangles,
+            .mSplits = splits,
+            .mBeside = beside },
+        output
+    );
     shaped.mShape = output.mShape;
     return shaped;
 }
@@ -370,8 +378,10 @@ TEST(RtxCreaseSplitTest, aCreaseBetweenTwoShapesIsCutOnTheMeshAlone) {
     ContentPreprocessor content;
     EXPECT_TRUE(shape(content, floor, floorNormals, triangles).mNormals.empty()) << "the floor alone has no hard edge";
 
-    const Shaped cut = shape(content, floor, floorNormals, triangles, true,
-        CreaseSplit::Beside{ .mPositions = wall, .mNormals = wallNormals, .mTriangles = triangles });
+    const Shaped cut = shape(
+        content, floor, floorNormals, triangles, true,
+        CreaseSplit::Beside{ .mPositions = wall, .mNormals = wallNormals, .mTriangles = triangles }
+    );
     ASSERT_EQ(cut.mNormals.size(), 4u) << "only the floor's own vertices are written";
     EXPECT_TRUE(cut.mSources.empty()) << "each corner along the wall is in the floor's piece alone";
     EXPECT_EQ(cut.mKept, std::vector<std::uint32_t>(triangles.begin(), triangles.end()));
@@ -380,10 +390,13 @@ TEST(RtxCreaseSplitTest, aCreaseBetweenTwoShapesIsCutOnTheMeshAlone) {
     EXPECT_EQ(cut.mNormals[0], floorNormal) << "a vertex off the crease moved";
     EXPECT_EQ(cut.mNormals[1], floorNormal);
 
-    EXPECT_TRUE(shape(content, floor, floorNormals, triangles, true,
-        CreaseSplit::Beside{ .mPositions = onward, .mNormals = onwardNormals, .mTriangles = triangles })
-            .mNormals.empty())
-        << "a flat floor beside it is no crease";
+    EXPECT_TRUE(
+        shape(
+            content, floor, floorNormals, triangles, true,
+            CreaseSplit::Beside{ .mPositions = onward, .mNormals = onwardNormals, .mTriangles = triangles }
+        )
+            .mNormals.empty()
+    ) << "a flat floor beside it is no crease";
 }
 
 /// **A sheet keeps the normals it was written with**, the crease across its cards included.
@@ -412,7 +425,8 @@ TEST(RtxCreaseSplitTest, aSheetKeepsTheNormalsItWasWrittenWith) {
     }
     for (std::size_t t = 0; t < 4; ++t) {
         triangles.insert(
-            triangles.end(), { back + triangles[3 * t], back + triangles[3 * t + 2], back + triangles[3 * t + 1] });
+            triangles.end(), { back + triangles[3 * t], back + triangles[3 * t + 2], back + triangles[3 * t + 1] }
+        );
     }
 
     ContentPreprocessor content;
@@ -432,11 +446,13 @@ TEST(RtxCreaseSplitTest, aSheetKeepsTheNormalsItWasWrittenWith) {
 TEST(RtxCreaseSplitTest, theShapePassIsKeyedOnTheNormalsWhetherItSplitsAndWhatIsBesideIt) {
     const AveragedCube cube;
     const auto keyOf = [&](const bool splits, ContentStore::Digest& digest) {
-        ShapePass::digest(ShapePass::Input{ .mPositions = cube.mPositions,
-                              .mNormals = cube.mNormals,
-                              .mTriangles = cube.mTriangles,
-                              .mSplits = splits },
-            digest);
+        ShapePass::digest(
+            ShapePass::Input{ .mPositions = cube.mPositions,
+                .mNormals = cube.mNormals,
+                .mTriangles = cube.mTriangles,
+                .mSplits = splits },
+            digest
+        );
         return digest.getKey();
     };
 
@@ -449,14 +465,16 @@ TEST(RtxCreaseSplitTest, theShapePassIsKeyedOnTheNormalsWhetherItSplitsAndWhatIs
 
     // And what stands beside the shape, which a cube's own corners are, here.
     ContentStore::Digest besideIt("shape", ShapePass::sVersion);
-    ShapePass::digest(ShapePass::Input{ .mPositions = cube.mPositions,
-                          .mNormals = cube.mNormals,
-                          .mTriangles = cube.mTriangles,
-                          .mSplits = true,
-                          .mBeside = CreaseSplit::Beside{ .mPositions = cube.mPositions,
-                              .mNormals = cube.mNormals,
-                              .mTriangles = cube.mTriangles } },
-        besideIt);
+    ShapePass::digest(
+        ShapePass::Input{ .mPositions = cube.mPositions,
+            .mNormals = cube.mNormals,
+            .mTriangles = cube.mTriangles,
+            .mSplits = true,
+            .mBeside = CreaseSplit::Beside{ .mPositions = cube.mPositions,
+                .mNormals = cube.mNormals,
+                .mTriangles = cube.mTriangles } },
+        besideIt
+    );
     EXPECT_NE(besideIt.getKey(), split);
 }
 

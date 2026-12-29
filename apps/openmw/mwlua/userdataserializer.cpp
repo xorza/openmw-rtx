@@ -104,7 +104,9 @@ private:
 } // namespace
 
 std::unique_ptr<LuaUtil::UserdataSerializer> createUserdataSerializer(
-    bool local, std::map<std::int32_t, std::int32_t>* contentFileMapping) {
+    bool local,
+    std::map<std::int32_t, std::int32_t>* contentFileMapping
+) {
     return std::make_unique<Serializer>(local, contentFileMapping);
 }
 

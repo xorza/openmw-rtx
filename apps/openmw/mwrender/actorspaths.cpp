@@ -59,9 +59,14 @@ bool ActorsPaths::toggle() {
     return mEnabled;
 }
 
-void ActorsPaths::update(const MWWorld::ConstPtr& actor, const std::deque<osg::Vec3f>& path,
-    const DetourNavigator::AgentBounds& agentBounds, const osg::Vec3f& start, const osg::Vec3f& end,
-    const DetourNavigator::Settings& settings) {
+void ActorsPaths::update(
+    const MWWorld::ConstPtr& actor,
+    const std::deque<osg::Vec3f>& path,
+    const DetourNavigator::AgentBounds& agentBounds,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const DetourNavigator::Settings& settings
+) {
     if (!mEnabled) {
         return;
     }
@@ -110,14 +115,16 @@ void ActorsPaths::updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPt
 }
 
 void ActorsPaths::enable() {
-    std::for_each(
-        mGroups.begin(), mGroups.end(), [&](const Groups::value_type& v) { mRootNode->addChild(v.second.mNode); });
+    std::for_each(mGroups.begin(), mGroups.end(), [&](const Groups::value_type& v) {
+        mRootNode->addChild(v.second.mNode);
+    });
     mEnabled = true;
 }
 
 void ActorsPaths::disable() {
-    std::for_each(
-        mGroups.begin(), mGroups.end(), [&](const Groups::value_type& v) { mRootNode->removeChild(v.second.mNode); });
+    std::for_each(mGroups.begin(), mGroups.end(), [&](const Groups::value_type& v) {
+        mRootNode->removeChild(v.second.mNode);
+    });
     mEnabled = false;
 }
 } // namespace MWRender

@@ -26,7 +26,11 @@ class BulletShapeManager : public BudgetedResourceManager<std::shared_ptr<const 
 {
 public:
     BulletShapeManager(
-        const VFS::Manager* vfs, SceneManager* sceneMgr, NifFileManager* nifFileManager, CacheBudget& budget);
+        const VFS::Manager* vfs,
+        SceneManager* sceneMgr,
+        NifFileManager* nifFileManager,
+        CacheBudget& budget
+    );
     ~BulletShapeManager() override;
 
     /// @note May return a null pointer if the object has no shape.

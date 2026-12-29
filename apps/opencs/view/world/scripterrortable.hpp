@@ -40,8 +40,12 @@ class ScriptErrorTable : public QTableWidget, private Compiler::ErrorHandler
     void report(const std::string& message, Type type) override;
     ///< Report a file related error
 
-    void addMessage(const std::string& message, CSMDoc::Message::Severity severity, std::int32_t line = -1,
-        std::int32_t column = -1);
+    void addMessage(
+        const std::string& message,
+        CSMDoc::Message::Severity severity,
+        std::int32_t line = -1,
+        std::int32_t column = -1
+    );
 
     void setWarningsMode(const std::string& value);
 

@@ -135,7 +135,8 @@ TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
     }
 
     Testing::expectDies(
-        [] { formatInfoOf(VK_FORMAT_BC1_RGBA_SRGB_BLOCK); }, "no read-back is recorded for this image format");
+        [] { formatInfoOf(VK_FORMAT_BC1_RGBA_SRGB_BLOCK); }, "no read-back is recorded for this image format"
+    );
 }
 } // namespace
 } // namespace Rtx

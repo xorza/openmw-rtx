@@ -14,8 +14,12 @@ struct L10nContext
     std::shared_ptr<const L10n::MessageBundles> mData;
 };
 
-void getICUArgs(std::string_view messageId, const sol::table& table, std::vector<icu::UnicodeString>& argNames,
-    std::vector<icu::Formattable>& args) {
+void getICUArgs(
+    std::string_view messageId,
+    const sol::table& table,
+    std::vector<icu::UnicodeString>& argNames,
+    std::vector<icu::Formattable>& args
+) {
     for (auto& [key, value] : table) {
         // Argument values
         if (value.is<std::string>()) {
@@ -36,7 +40,8 @@ void getICUArgs(std::string_view messageId, const sol::table& table, std::vector
         // Argument names
         const auto str = LuaUtil::cast<std::string>(key);
         argNames.push_back(
-            icu::UnicodeString::fromUTF8(icu::StringPiece(str.data(), static_cast<std::int32_t>(str.size()))));
+            icu::UnicodeString::fromUTF8(icu::StringPiece(str.data(), static_cast<std::int32_t>(str.size())))
+        );
     }
 }
 } // namespace

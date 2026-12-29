@@ -11,8 +11,10 @@ namespace Rtx
 SceneSlots::SceneSlots() = default;
 
 SceneSlots::~SceneSlots() {
-    assert((std::uncaught_exceptions() > 0 || mViews.getLiveCount() == 0)
-        && "a renderer taken apart with a picture's scene slot still out");
+    assert(
+        (std::uncaught_exceptions() > 0 || mViews.getLiveCount() == 0)
+        && "a renderer taken apart with a picture's scene slot still out"
+    );
 }
 
 SceneSlot SceneSlots::add() {

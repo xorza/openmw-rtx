@@ -58,7 +58,8 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
                     = std::string_view(current->mKeyword).substr(static_cast<std::size_t>(it + 1 - i));
                 if (Misc::StringUtils::ciStartsWith(remainingText, remainingKeyword)) {
                     matches.emplace_back(
-                        i, i + static_cast<std::ptrdiff_t>(current->mKeyword.size()), current->mTopicId);
+                        i, i + static_cast<std::ptrdiff_t>(current->mKeyword.size()), current->mTopicId
+                    );
                 }
             }
         }
@@ -89,8 +90,9 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
         matches.erase(longestKeyword);
         out.push_back(keyword);
         // erase anything that overlaps with the keyword we just added to the output
-        std::erase_if(
-            matches, [&](const Match& match) { return match.mBeg < keyword.mEnd && match.mEnd > keyword.mBeg; });
+        std::erase_if(matches, [&](const Match& match) {
+            return match.mBeg < keyword.mEnd && match.mEnd > keyword.mBeg;
+        });
     }
 
     std::sort(out.begin(), out.end(), [](const Match& left, const Match& right) { return left.mBeg < right.mBeg; });
@@ -128,7 +130,9 @@ void KeywordSearch::buildTrie(std::string_view keyword, std::string_view topicId
 }
 
 std::vector<KeywordSearch::Match> KeywordSearch::parseHyperText(
-    const std::string& text, const Translation::Storage& storage) const {
+    const std::string& text,
+    const Translation::Storage& storage
+) const {
     std::vector<Match> matches;
     std::size_t posEnd = std::string::npos;
     std::size_t iterationPos = 0;
@@ -141,8 +145,10 @@ std::vector<KeywordSearch::Match> KeywordSearch::parseHyperText(
 
         if (posBegin != std::string::npos && posEnd != std::string::npos) {
             if (posBegin != iterationPos) {
-                highlightKeywords(text.begin() + static_cast<std::ptrdiff_t>(iterationPos),
-                    text.begin() + static_cast<std::ptrdiff_t>(posBegin), matches);
+                highlightKeywords(
+                    text.begin() + static_cast<std::ptrdiff_t>(iterationPos),
+                    text.begin() + static_cast<std::ptrdiff_t>(posBegin), matches
+                );
             }
 
             Match token;

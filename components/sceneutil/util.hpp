@@ -23,9 +23,14 @@ namespace SceneUtil
 class GlowUpdater : public SceneUtil::StateSetUpdater
 {
 public:
-    GlowUpdater(std::int32_t texUnit, const osg::Vec4f& color,
-        const std::vector<osg::ref_ptr<osg::Texture2D>>& textures, osg::Node* node, float duration,
-        Resource::ResourceSystem* resourcesystem);
+    GlowUpdater(
+        std::int32_t texUnit,
+        const osg::Vec4f& color,
+        const std::vector<osg::ref_ptr<osg::Texture2D>>& textures,
+        osg::Node* node,
+        float duration,
+        Resource::ResourceSystem* resourcesystem
+    );
 
     void setDefaults(osg::StateSet* stateset) override;
 
@@ -108,13 +113,23 @@ bool hasUserDescription(const osg::Node* node, std::string_view pattern);
 /// The sheets `addEnchantedGlow` turns, in their order.
 std::span<const VFS::Path::Normalized> getGlowTextureNames();
 
-osg::ref_ptr<GlowUpdater> addEnchantedGlow(const osg::ref_ptr<osg::Node>& node,
-    Resource::ResourceSystem* resourceSystem, const osg::Vec4f& glowColor, float glowDuration = -1);
+osg::ref_ptr<GlowUpdater> addEnchantedGlow(
+    const osg::ref_ptr<osg::Node>& node,
+    Resource::ResourceSystem* resourceSystem,
+    const osg::Vec4f& glowColor,
+    float glowDuration = -1
+);
 
 // Alpha-to-coverage requires a multisampled framebuffer, so we need to set that up for RTTs
-void attachAlphaToCoverageFriendlyFramebufferToCamera(osg::Camera* camera, osg::Camera::BufferComponent buffer,
-    osg::Texture* texture, std::uint32_t level, std::uint32_t face, bool mipMapGeneration,
-    bool addMSAAIntermediateTarget);
+void attachAlphaToCoverageFriendlyFramebufferToCamera(
+    osg::Camera* camera,
+    osg::Camera::BufferComponent buffer,
+    osg::Texture* texture,
+    std::uint32_t level,
+    std::uint32_t face,
+    bool mipMapGeneration,
+    bool addMSAAIntermediateTarget
+);
 
 class OperationSequence : public osg::Operation
 {

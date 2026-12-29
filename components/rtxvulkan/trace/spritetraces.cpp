@@ -58,11 +58,13 @@ void recordSpriteComposite(const VkCommandBuffer commands, const PuffComposite& 
     const TracePipeline<Shaders::PuffConstants>& composite = what.mKernels.spriteComposite();
     bind(commands, composite);
     what.mInputs.pushComposite(commands, what.mTrace, what.mShown);
-    composite.push(commands,
+    composite.push(
+        commands,
         Shaders::PuffConstants{ .mShown = Shaders::Eyes{
                                     .mWorld = Shaders::cameraOnGrid(what.mEyes.mWorld, extent.width, extent.height),
                                     .mArms = Shaders::cameraOnGrid(what.mEyes.mArms, extent.width, extent.height),
-                                } });
+                                } }
+    );
 
     // One invocation a traced pixel, which composites the shown pixels over it —
     // `spritecomposite.rgen` says why.

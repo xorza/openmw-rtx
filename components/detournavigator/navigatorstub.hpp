@@ -26,32 +26,62 @@ public:
 
     void removeAgent(const AgentBounds& /*agentBounds*/) override {}
 
-    void updateBounds(ESM::RefId /*worldspace*/, const std::optional<CellGridBounds>& /*cellGridBounds*/,
-        const osg::Vec3f& /*playerPosition*/, const UpdateGuard* /*guard*/) override {}
+    void updateBounds(
+        ESM::RefId /*worldspace*/,
+        const std::optional<CellGridBounds>& /*cellGridBounds*/,
+        const osg::Vec3f& /*playerPosition*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
-    void addObject(const ObjectId /*id*/, const ObjectShapes& /*shapes*/, const btTransform& /*transform*/,
-        ObjectPlacement /*placement*/, const UpdateGuard* /*guard*/) override {}
+    void addObject(
+        const ObjectId /*id*/,
+        const ObjectShapes& /*shapes*/,
+        const btTransform& /*transform*/,
+        ObjectPlacement /*placement*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
-    void addObject(const ObjectId /*id*/, const DoorShapes& /*shapes*/, const btTransform& /*transform*/,
-        ObjectPlacement /*placement*/, const UpdateGuard* /*guard*/) override {}
+    void addObject(
+        const ObjectId /*id*/,
+        const DoorShapes& /*shapes*/,
+        const btTransform& /*transform*/,
+        ObjectPlacement /*placement*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
-    void updateObject(const ObjectId /*id*/, const ObjectShapes& /*shapes*/, const btTransform& /*transform*/,
-        const UpdateGuard* /*guard*/) override {}
+    void updateObject(
+        const ObjectId /*id*/,
+        const ObjectShapes& /*shapes*/,
+        const btTransform& /*transform*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
-    void updateObject(const ObjectId /*id*/, const DoorShapes& /*shapes*/, const btTransform& /*transform*/,
-        const UpdateGuard* /*guard*/) override {}
+    void updateObject(
+        const ObjectId /*id*/,
+        const DoorShapes& /*shapes*/,
+        const btTransform& /*transform*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
     void settle(std::chrono::nanoseconds /*elapsed*/, const UpdateGuard* /*guard*/) override {}
 
     void removeObject(const ObjectId /*id*/, const UpdateGuard* /*guard*/) override {}
 
-    void addWater(const osg::Vec2i& /*cellPosition*/, std::int32_t /*cellSize*/, float /*level*/,
-        const UpdateGuard* /*guard*/) override {}
+    void addWater(
+        const osg::Vec2i& /*cellPosition*/,
+        std::int32_t /*cellSize*/,
+        float /*level*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
     void removeWater(const osg::Vec2i& /*cellPosition*/, const UpdateGuard* /*guard*/) override {}
 
-    void addHeightfield(const osg::Vec2i& /*cellPosition*/, std::int32_t /*cellSize*/,
-        const HeightfieldShape& /*height*/, const UpdateGuard* /*guard*/) override {}
+    void addHeightfield(
+        const osg::Vec2i& /*cellPosition*/,
+        std::int32_t /*cellSize*/,
+        const HeightfieldShape& /*height*/,
+        const UpdateGuard* /*guard*/
+    ) override {}
 
     void removeHeightfield(const osg::Vec2i& /*cellPosition*/, const UpdateGuard* /*guard*/) override {}
 

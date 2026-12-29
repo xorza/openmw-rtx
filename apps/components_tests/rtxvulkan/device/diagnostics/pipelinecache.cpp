@@ -85,12 +85,15 @@ struct RtxPipelineCacheTest : Testing::DeviceTest
 TEST_F(RtxPipelineCacheTest, aDeathTestsChildKeepsNoCacheAndItsParentStillKeepsTheSuites) {
     Testing::expectDies(
         [] {
-            static_cast<void>(std::fputs(Testing::getPipelineCacheSpec().mDirectory.empty() ? "a child keeps no cache\n"
-                                                                                            : "a child keeps a cache\n",
-                stderr));
+            static_cast<void>(std::fputs(
+                Testing::getPipelineCacheSpec().mDirectory.empty() ? "a child keeps no cache\n"
+                                                                   : "a child keeps a cache\n",
+                stderr
+            ));
             std::abort();
         },
-        "a child keeps no cache");
+        "a child keeps no cache"
+    );
     EXPECT_FALSE(Testing::inDeathChild());
     EXPECT_FALSE(Testing::getPipelineCacheSpec().mDirectory.empty());
 }
@@ -106,8 +109,10 @@ TEST_F(RtxPipelineCacheTest, aSavedCacheIsOnTheDiskAndASecondSaveWritesNothing) 
 
     std::filesystem::file_time_type stamped;
     {
-        PipelineCache cache(getDevice().getLogical().getHandle(), deviceProperties(),
-            PipelineCacheSpec{ .mDirectory = cacheDirectory }, getDevice().getShaders().mDigest);
+        PipelineCache cache(
+            getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{ .mDirectory = cacheDirectory },
+            getDevice().getShaders().mDigest
+        );
         ASSERT_NE(cache.getHandle(), VK_NULL_HANDLE) << "a cache was made";
         ASSERT_TRUE(filesIn(cacheDirectory).empty()) << "nothing on the disk before a save";
 
@@ -214,8 +219,10 @@ TEST_F(RtxPipelineCacheTest, aFileIsReadBackOnlyWholeAndByItsOwnDriver) {
     const std::filesystem::path cacheDirectory = scratch / "cache";
     const VkPhysicalDeviceProperties& properties = deviceProperties();
     const auto made = [&] {
-        return PipelineCache(getDevice().getLogical().getHandle(), properties,
-            PipelineCacheSpec{ .mDirectory = cacheDirectory }, getDevice().getShaders().mDigest);
+        return PipelineCache(
+            getDevice().getLogical().getHandle(), properties, PipelineCacheSpec{ .mDirectory = cacheDirectory },
+            getDevice().getShaders().mDigest
+        );
     };
 
     {
@@ -289,8 +296,10 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
     const Misc::DigestWords edited{ shaders[0], shaders[1] ^ 1 };
 
     const auto only = [&](const Misc::DigestWords& digest) {
-        const PipelineCache cache(getDevice().getLogical().getHandle(), deviceProperties(),
-            PipelineCacheSpec{ .mDirectory = cacheDirectory }, digest);
+        const PipelineCache cache(
+            getDevice().getLogical().getHandle(), deviceProperties(), PipelineCacheSpec{ .mDirectory = cacheDirectory },
+            digest
+        );
         EXPECT_NE(cache.getHandle(), VK_NULL_HANDLE) << "a cache was made";
     };
 
@@ -327,14 +336,16 @@ TEST_F(RtxPipelineCacheTest, theNameCarriesTheShadersAndOtherCachesAreKeptToABou
         const std::filesystem::path old = cacheDirectory / ("rtx-older-" + std::to_string(at) + ".pipelinecache");
         std::ofstream(old) << "stale";
         std::filesystem::last_write_time(
-            old, std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * (10 - at)));
+            old, std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * (10 - at))
+        );
     }
 
     // A partial write a process was killed in the middle of, older than every cache.
     const std::filesystem::path crashed = cacheDirectory / "rtx-crashed.pipelinecache.1234-0.partial";
     std::ofstream(crashed) << "half";
     std::filesystem::last_write_time(
-        crashed, std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 30));
+        crashed, std::filesystem::file_time_type::clock::now() - std::chrono::hours(24 * 30)
+    );
 
     only(shaders);
 

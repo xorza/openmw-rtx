@@ -91,7 +91,8 @@ TEST(FontFitTest, aFitRasterizesEachFontAgainInPlaceAsALoadAtTheNewScaleHasIt) {
     const std::array<Raster, sFonts.size()> loadedAtOne = rastersNow();
 
     gui.getFonts().fit(
-        FontFit{ .mRaster = 2.0f, .mView = MyGUI::IntSize(512, 384), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 2.0f, .mView = MyGUI::IntSize(512, 384), .mFontSize = gui.getFonts().getFontSize() }
+    );
 
     const std::array<Raster, sFonts.size()> fitted = rastersNow();
     for (std::size_t at = 0; at < sFonts.size(); ++at) {
@@ -155,19 +156,23 @@ TEST(FontFitTest, aFontIsRasterizedAgainOnlyWhereItsResolutionMoves) {
     EXPECT_EQ(gui.getRenderer().mGuiAsked, asked) << "a fit to the same fit made a texture";
 
     gui.getFonts().fit(
-        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(2048, 1536), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(2048, 1536), .mFontSize = gui.getFonts().getFontSize() }
+    );
     for (std::size_t at = 0; at < sFonts.size(); ++at) {
         const bool book = sFonts[at].starts_with("Journalbook");
         EXPECT_EQ(slotOf(fontNamed(sFonts[at])) != slots[at], book) << sFonts[at];
     }
 
     gui.getFonts().fit(
-        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(1, 1), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(1, 1), .mFontSize = gui.getFonts().getFontSize() }
+    );
     const Raster onePixel = rasterOf(fontNamed("Journalbook DefaultFont"));
     gui.getFonts().fit(
-        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(1024, 768), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(1024, 768), .mFontSize = gui.getFonts().getFontSize() }
+    );
     gui.getFonts().fit(
-        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(2, 2), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 1.0f, .mView = MyGUI::IntSize(2, 2), .mFontSize = gui.getFonts().getFontSize() }
+    );
     EXPECT_TRUE(rasterOf(fontNamed("Journalbook DefaultFont")) == onePixel);
 }
 
@@ -198,7 +203,8 @@ TEST(FontFitTest, theGlyphsMyGuiMakesOfNoFaceAreItsOwnAtTheLoadAndAfterEveryFit)
     Rtx::Testing::GuiInstance gui({ .mScale = 1.0f });
     expectOwnGlyphs(" at the load");
     gui.getFonts().fit(
-        FontFit{ .mRaster = 2.0f, .mView = MyGUI::IntSize(512, 384), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 2.0f, .mView = MyGUI::IntSize(512, 384), .mFontSize = gui.getFonts().getFontSize() }
+    );
     expectOwnGlyphs(" after a fit");
 }
 
@@ -215,7 +221,8 @@ TEST(FontFitTest, aFontWhoseFileIsMissingIsLoggedAndTheLoadGoesOn) {
     testing::internal::CaptureStdout();
     {
         const Rtx::Testing::GuiInstance gui(
-            { .mOverrides = { { VFS::Path::Normalized("fonts/mysticcards.omwfont"), &definition } } });
+            { .mOverrides = { { VFS::Path::Normalized("fonts/mysticcards.omwfont"), &definition } } }
+        );
         EXPECT_FALSE(MyGUI::ResourceManager::getInstance().isExist("DefaultFont"));
         EXPECT_TRUE(MyGUI::ResourceManager::getInstance().isExist("ScrollFont"));
     }
@@ -229,7 +236,8 @@ TEST(FontFitTest, aFitReadsNothingFromTheVfs) {
     const std::uint32_t reads = gui.getVfsReads();
 
     gui.getFonts().fit(
-        FontFit{ .mRaster = 3.0f, .mView = MyGUI::IntSize(341, 256), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 3.0f, .mView = MyGUI::IntSize(341, 256), .mFontSize = gui.getFonts().getFontSize() }
+    );
 
     EXPECT_EQ(gui.getVfsReads(), reads);
     EXPECT_FALSE(slotOf(fontNamed("DefaultFont")).isNone()) << "the font did not rasterize";

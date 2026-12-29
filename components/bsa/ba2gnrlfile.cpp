@@ -173,8 +173,10 @@ Files::IStreamPtr BA2GNRLFile::getFile(const FileRecord& fileRecord) {
         std::vector<char> buffer(inputSize);
         streamPtr->read(buffer.data(), inputSize);
         auto destSize = static_cast<uLongf>(fileRecord.mSize);
-        std::int32_t ec = ::uncompress(reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData()), &destSize,
-            reinterpret_cast<Bytef*>(buffer.data()), static_cast<uLong>(buffer.size()));
+        std::int32_t ec = ::uncompress(
+            reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData()), &destSize, reinterpret_cast<Bytef*>(buffer.data()),
+            static_cast<uLong>(buffer.size())
+        );
 
         if (ec != Z_OK) {
             fail("zlib uncompress failed: " + std::string(::zError(ec)));

@@ -104,8 +104,9 @@ TEST(RtxAccumulateClampTest, aShortHistorysVarianceIsTheMomentsAroundIt) {
     EXPECT_FLOAT_EQ(Shaders::shortHistoryVariance(1.0f, 1.25f, 2.0f), 0.25f * 4.0f / 3.0f);
     EXPECT_FLOAT_EQ(Shaders::shortHistoryVariance(1.0f, 1.25f, 3.0f), 0.25f);
     EXPECT_FLOAT_EQ(Shaders::shortHistoryVariance(1.0f, 1.25f, 4.0f), 0.25f);
-    EXPECT_FLOAT_EQ(Shaders::shortHistoryVariance(1000.0f, 1.25e6f, 1.0f),
-        1.0e6f * Shaders::shortHistoryVariance(1.0f, 1.25f, 1.0f));
+    EXPECT_FLOAT_EQ(
+        Shaders::shortHistoryVariance(1000.0f, 1.25e6f, 1.0f), 1.0e6f * Shaders::shortHistoryVariance(1.0f, 1.25f, 1.0f)
+    );
     EXPECT_EQ(Shaders::shortHistoryVariance(2.0f, 4.0f, 1.0f), 0.0f);
     EXPECT_EQ(Shaders::momentVariance(2.0f, 3.9f), 0.0f);
 }

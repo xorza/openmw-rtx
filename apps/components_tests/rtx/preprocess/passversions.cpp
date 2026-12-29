@@ -65,11 +65,15 @@ struct SmoothCube
 
 /// A 2x2 RGBA8 image of `bytes`, carrying a second level of `second` where it is given.
 osg::ref_ptr<osg::Image> makeImage(
-    const std::array<std::uint8_t, 16>& bytes, const std::vector<std::uint8_t>& second = {}) {
+    const std::array<std::uint8_t, 16>& bytes,
+    const std::vector<std::uint8_t>& second = {}
+) {
     std::vector<std::uint8_t> both(bytes.begin(), bytes.end());
     both.insert(both.end(), second.begin(), second.end());
-    return Testing::makeImageOf("textures/tx_guard.dds", 2, 2, GL_RGBA, both,
-        second.empty() ? osg::Image::MipmapDataType{} : osg::Image::MipmapDataType{ 16 });
+    return Testing::makeImageOf(
+        "textures/tx_guard.dds", 2, 2, GL_RGBA, both,
+        second.empty() ? osg::Image::MipmapDataType{} : osg::Image::MipmapDataType{ 16 }
+    );
 }
 
 /// A 4x4 BC1 image of two levels: its finest one block between (132, 130, 255) and black, its
@@ -82,8 +86,10 @@ osg::ref_ptr<osg::Image> makeBlockImage() {
 
 /// The block the image tests share (`Testing::sharedBc7Block`) as a four-by-four sheet of BC7.
 osg::ref_ptr<osg::Image> makeBc7Image() {
-    return Testing::makeImageOf("textures/tx_shared_bc7.dds", 4, 4, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        Testing::fileBytesOf(Testing::sharedBc7Block()));
+    return Testing::makeImageOf(
+        "textures/tx_shared_bc7.dds", 4, 4, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
+        Testing::fileBytesOf(Testing::sharedBc7Block())
+    );
 }
 
 /// **Every stored pass's version is held to what it computes**: each runs over fixed inputs,
@@ -105,7 +111,8 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
     content.shape(
         ShapePass::Input{
             .mPositions = cube.mPositions, .mNormals = cube.mNormals, .mTriangles = cube.mTriangles, .mSplits = true },
-        shape);
+        shape
+    );
     ASSERT_EQ(sources.size(), 16u) << "the cube was not split";
 
     const std::array<std::uint8_t, 16> paint{ 255, 0, 0, 255, 0, 255, 0, 128, 0, 0, 255, 0, 255, 255, 255, 255 };
@@ -115,25 +122,31 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
 
     const std::array<std::uint8_t, 16> heights{ 128, 128, 255, 0, 128, 136, 255, 0, 120, 128, 247, 100, 112, 128, 251,
         200 };
-    const MadeChain chain = *Testing::chainOf(content,
-        ChainPass::Input{ .mImage = *makeImage(heights, { 0, 0, 0, 0 }), .mEncoding = TextureEncoding::Normal });
+    const MadeChain chain = *Testing::chainOf(
+        content, ChainPass::Input{ .mImage = *makeImage(heights, { 0, 0, 0, 0 }), .mEncoding = TextureEncoding::Normal }
+    );
     ASSERT_EQ(chain.mForm, ChainForm::Bc7);
     const MadeChain data = *Testing::chainOf(
-        content, ChainPass::Input{ .mImage = *makeBlockImage(), .mEncoding = TextureEncoding::Data });
+        content, ChainPass::Input{ .mImage = *makeBlockImage(), .mEncoding = TextureEncoding::Data }
+    );
     ASSERT_EQ(data.mForm, ChainForm::Own);
     const ImageFacts heightFacts = content.facts(*makeImage(heights));
     const ImageFacts bc7Facts = content.facts(*makeBc7Image());
     ASSERT_FALSE(bc7Facts.mReachesSolid) << "the shared BC7 block's alpha peaks at 254";
-    const MadeChain converted = *Testing::chainOf(content,
+    const MadeChain converted = *Testing::chainOf(
+        content,
         ConversionPass::Input{
-            .mImage = *painted, .mPartner = *makeImage(heights), .mEncoding = TextureEncoding::ConvertedSpecular });
+            .mImage = *painted, .mPartner = *makeImage(heights), .mEncoding = TextureEncoding::ConvertedSpecular }
+    );
     ASSERT_EQ(converted.mForm, ChainForm::Bc7);
     const MadeChain colour
         = *Testing::chainOf(content, ChainPass::Input{ .mImage = *painted, .mEncoding = TextureEncoding::Colour });
     ASSERT_EQ(colour.mForm, ChainForm::Bc7) << "a colour that carried no chain";
-    const MadeChain convertedColour = *Testing::chainOf(content,
+    const MadeChain convertedColour = *Testing::chainOf(
+        content,
         ConversionPass::Input{
-            .mImage = *painted, .mPartner = *makeImage(heights), .mEncoding = TextureEncoding::ConvertedColour });
+            .mImage = *painted, .mPartner = *makeImage(heights), .mEncoding = TextureEncoding::ConvertedColour }
+    );
     ASSERT_EQ(convertedColour.mForm, ChainForm::Bc7);
 
     struct Recorded

@@ -74,7 +74,8 @@ SceneDesc evenFloor(SceneIdentities& identities) {
 
 Shaders::VisibilityConstants overTheFloor(std::uint32_t size) {
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
@@ -209,18 +210,21 @@ TEST_F(RtxVisibilityTest, anUpscaledPuffBehindAPostIsHiddenWhereTheTracedCentreM
         .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
     scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
-    addQuad(scene,
+    addQuad(
+        scene,
         std::array{ osg::Vec3f(-500.0f, 200.0f, -500.0f), osg::Vec3f(edge, 200.0f, -500.0f),
-            osg::Vec3f(edge, 200.0f, 500.0f), osg::Vec3f(-500.0f, 200.0f, 500.0f) });
+            osg::Vec3f(edge, 200.0f, 500.0f), osg::Vec3f(-500.0f, 200.0f, 500.0f) }
+    );
 
     mRenderer.resize(size, size);
     const UpscaleFor upscale(mRenderer, Upscale::Quality);
     setWorld(scene, textures);
     ASSERT_EQ(mRenderer.getExtents().mRenderWidth, 32u) << "the figures above are for 32 traced pixels";
 
-    Shaders::VisibilityConstants camera
-        = Testing::makeCameraAlong(osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f,
-            mRenderer.getExtents().mRenderWidth, mRenderer.getExtents().mRenderHeight, 100000.0f);
+    Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, mRenderer.getExtents().mRenderWidth,
+        mRenderer.getExtents().mRenderHeight, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
@@ -301,15 +305,19 @@ TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone
         SceneDesc scene(identities);
         for (std::int32_t at = -20; at < 20; ++at) {
             const float left = 100.0f * static_cast<float>(at);
-            addQuad(scene,
+            addQuad(
+                scene,
                 std::array{ osg::Vec3f(left, 2000.0f, -2000.0f), osg::Vec3f(left + 50.0f, 2000.0f, -2000.0f),
-                    osg::Vec3f(left + 50.0f, 2000.0f, 2000.0f), osg::Vec3f(left, 2000.0f, 2000.0f) });
+                    osg::Vec3f(left + 50.0f, 2000.0f, 2000.0f), osg::Vec3f(left, 2000.0f, 2000.0f) }
+            );
         }
         const float postEdge = -step * static_cast<float>(frames - 1);
         if (withPost) {
-            addQuad(scene,
+            addQuad(
+                scene,
                 std::array{ osg::Vec3f(-3000.0f, 50.0f, -500.0f), osg::Vec3f(postEdge, 50.0f, -500.0f),
-                    osg::Vec3f(postEdge, 50.0f, 500.0f), osg::Vec3f(-3000.0f, 50.0f, 500.0f) });
+                    osg::Vec3f(postEdge, 50.0f, 500.0f), osg::Vec3f(-3000.0f, 50.0f, 500.0f) }
+            );
         }
         return scene;
     };
@@ -319,19 +327,23 @@ TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone
     const auto run = [&](const SceneDesc& scene) {
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
         for (std::uint32_t at = 0; at < frames; ++at) {
-            Shaders::VisibilityConstants camera
-                = Testing::makeCameraAlong(osg::Vec3f(-step * static_cast<float>(at), 0.0f, 0.0f),
-                    osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
+                osg::Vec3f(-step * static_cast<float>(at), 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size,
+                100000.0f
+            );
             camera.mSkyHorizon = osg::Vec3f();
             camera.mSkyZenith = osg::Vec3f();
             camera.mAmbientFromSky = 0.0f;
             camera.mAmbient = osg::Vec3f();
             camera.mSun = Shaders::sunSource(
-                osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>, osg::Vec3f(2.0f, 2.0f, 2.0f));
+                osg::Vec3f(0.0f, -1.0f, 1.0f) / std::numbers::sqrt2_v<float>, osg::Vec3f(2.0f, 2.0f, 2.0f)
+            );
             camera.mFrame = at;
-            mProbe.traceFrame(camera,
+            mProbe.traceFrame(
+                camera,
                 FrameOptions{
-                    .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None, .mExposure = FixedExposure{ 1.0f } });
+                    .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None, .mExposure = FixedExposure{ 1.0f } }
+            );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
         }
         std::vector<std::uint8_t> pixels;
@@ -434,9 +446,10 @@ TEST_F(RtxUpscalerChoiceTest, eachChoiceMakesTheUpscalerItNamesAndOffMakesNone) 
 
     for (const UpscalerHost* const host : { &off, &chosen }) {
         EXPECT_TRUE(host->instanceExtensions().empty()) << "extensions asked for a runtime no run drives";
-        EXPECT_TRUE(
-            host->deviceExtensions(
-                    mHarness.mInstance->getHandle(), getDevice().getLogical().getPhysicalDevice().getHandle(), driver)
+        EXPECT_TRUE(host
+                ->deviceExtensions(
+                    mHarness.mInstance->getHandle(), getDevice().getLogical().getPhysicalDevice().getHandle(), driver
+                )
                 .empty());
     }
 }

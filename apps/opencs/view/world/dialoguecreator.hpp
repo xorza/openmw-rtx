@@ -31,7 +31,11 @@ protected:
 
 public:
     explicit DialogueCreator(
-        CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id, std::int32_t type);
+        CSMWorld::Data& worldData,
+        QUndoStack& undoStack,
+        const CSMWorld::UniversalId& id,
+        std::int32_t type
+    );
 };
 
 class TopicCreatorFactory : public CreatorFactoryBase

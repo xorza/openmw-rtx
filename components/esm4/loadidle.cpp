@@ -91,8 +91,10 @@ void ESM4::IdleAnimation::load(ESM4::Reader& reader) {
                 reader.skipSubRecordData();
                 break;
             default:
-                throw std::runtime_error("ESM4::IDLE::load - Unknown subrecord " + std::to_string(subHdr.typeId) + " "
-                    + ESM::printName(subHdr.typeId));
+                throw std::runtime_error(
+                    "ESM4::IDLE::load - Unknown subrecord " + std::to_string(subHdr.typeId) + " "
+                    + ESM::printName(subHdr.typeId)
+                );
         }
     }
 }

@@ -48,11 +48,13 @@ using ActorControls = MWBase::LuaManager::ActorControls;
 template <auto member>
 auto controlOf() {
     using Value = std::remove_cvref_t<decltype(std::declval<const ActorControls&>().*member)>;
-    return sol::property([](const ActorControls& controls) { return controls.*member; },
+    return sol::property(
+        [](const ActorControls& controls) { return controls.*member; },
         [](ActorControls& controls, const Value& value) {
             controls.*member = value;
             controls.mChanged = true;
-        });
+        }
+    );
 }
 } // namespace
 
@@ -65,7 +67,8 @@ void SelfObject::cacheStat(LuaManager& manager, SelfObject::CachedStat key, sol:
                     scripts->applyStatsCache();
                 }
             },
-            "StatUpdateAction");
+            "StatUpdateAction"
+        );
     }
     mStatsCache[key] = std::move(value);
 }
@@ -91,11 +94,14 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
     selfAPI["enableAI"] = [](SelfObject& self, bool v) { self.mControls.mDisableAI = !v; };
     selfAPI["saveState"]
         = sol::readonly_property([](const SelfObject& self) { return self.ptr().getRefData().hasChanged(); });
-    selfAPI["ATTACK_TYPE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWMechanics::AttackType>(lua,
+    selfAPI["ATTACK_TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWMechanics::AttackType>(
+            lua,
             { { "NoAttack", MWMechanics::AttackType::NoAttack }, { "Any", MWMechanics::AttackType::Any },
                 { "Chop", MWMechanics::AttackType::Chop }, { "Slash", MWMechanics::AttackType::Slash },
-                { "Thrust", MWMechanics::AttackType::Thrust } }));
+                { "Thrust", MWMechanics::AttackType::Thrust } }
+        )
+    );
 
     using AiPackage = MWMechanics::AiPackage;
     sol::usertype<AiPackage> aiPackage = lua.new_usertype<AiPackage>("AiPackage");
@@ -212,8 +218,10 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         if (cell) {
             cellNameId = cell->mStore->getCell()->getNameId();
         }
-        ai.stack(MWMechanics::AiFollow(getId(target.ptr()), cellNameId, duration, dest.x, dest.y, dest.z, repeat), ptr,
-            cancelOther);
+        ai.stack(
+            MWMechanics::AiFollow(getId(target.ptr()), cellNameId, duration, dest.x, dest.y, dest.z, repeat), ptr,
+            cancelOther
+        );
     };
     selfAPI["_startAiEscort"] = [](SelfObject& self, const LObject& target, LCell cell, float duration,
                                     const glm::vec3& dest, bool repeat, bool cancelOther) {
@@ -227,7 +235,8 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         }
         ai.stack(
             MWMechanics::AiEscort(getId(target.ptr()), cellNameId, gameHoursDuration, dest.x, dest.y, dest.z, repeat),
-            ptr, cancelOther);
+            ptr, cancelOther
+        );
     };
     selfAPI["_startAiWander"] = [](SelfObject& self, std::int32_t distance, std::int32_t duration,
                                     const sol::table& luaIdle, bool repeat, bool cancelOther) {
@@ -259,11 +268,14 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
 LocalScripts::LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker)
     : LuaUtil::ScriptsContainer(lua, "L" + obj.id().toString(), tracker, false)
     , mData(obj) {
-    lua->protectedCall(
-        [&](LuaUtil::LuaView& view) { addPackage("openmw.self", sol::make_object(view.sol(), &mData)); });
-    registerEngineHandlers({ &mOnActiveHandlers, &mOnInactiveHandlers, &mOnConsumeHandlers, &mOnActivatedHandlers,
-        &mOnTeleportedHandlers, &mOnAnimationTextKeyHandlers, &mOnPlayAnimationHandlers, &mOnAnimationEndedHandlers,
-        &mOnSkillUse, &mOnSkillLevelUp, &mOnJailTimeServed });
+    lua->protectedCall([&](LuaUtil::LuaView& view) {
+        addPackage("openmw.self", sol::make_object(view.sol(), &mData));
+    });
+    registerEngineHandlers(
+        { &mOnActiveHandlers, &mOnInactiveHandlers, &mOnConsumeHandlers, &mOnActivatedHandlers, &mOnTeleportedHandlers,
+            &mOnAnimationTextKeyHandlers, &mOnPlayAnimationHandlers, &mOnAnimationEndedHandlers, &mOnSkillUse,
+            &mOnSkillLevelUp, &mOnJailTimeServed }
+    );
 }
 
 void LocalScripts::setActive(bool active, bool callHandlers) {

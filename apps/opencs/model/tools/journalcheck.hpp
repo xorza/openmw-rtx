@@ -28,7 +28,9 @@ class JournalCheckStage : public CSMDoc::Stage
 {
 public:
     JournalCheckStage(
-        const CSMWorld::IdCollection<ESM::Dialogue>& journals, const CSMWorld::InfoCollection& journalInfos);
+        const CSMWorld::IdCollection<ESM::Dialogue>& journals,
+        const CSMWorld::InfoCollection& journalInfos
+    );
 
     std::int32_t setup() override;
     ///< \return number of steps

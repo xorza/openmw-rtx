@@ -36,16 +36,20 @@ TEST(RtxFrameLedgerTest, theFirstArrivalIsNoughtAndTheSecondClosesIt) {
     FrameLedger ledger;
     ledger.addInterfacePresent(milliseconds(9));
 
-    const FrameLedger::Arrival first = ledger.arrive(origin + milliseconds(1000),
-        AsideSpan{ .mInterface = milliseconds(700), .mHidden = milliseconds(50) }, milliseconds(4));
+    const FrameLedger::Arrival first = ledger.arrive(
+        origin + milliseconds(1000), AsideSpan{ .mInterface = milliseconds(700), .mHidden = milliseconds(50) },
+        milliseconds(4)
+    );
     EXPECT_EQ(first.mSpend.mMs, Rtx::FrameSpend{}.mMs);
     EXPECT_FALSE(first.mClosed.has_value());
     ledger.leave(origin + milliseconds(1012), milliseconds(2), worked(first.mSpend, 5.0));
 
     ledger.addInterfacePresent(milliseconds(4));
     ledger.addInterfacePresent(milliseconds(2));
-    const FrameLedger::Arrival second = ledger.arrive(origin + milliseconds(1080),
-        AsideSpan{ .mInterface = milliseconds(40), .mHidden = milliseconds(15) }, milliseconds(3));
+    const FrameLedger::Arrival second = ledger.arrive(
+        origin + milliseconds(1080), AsideSpan{ .mInterface = milliseconds(40), .mHidden = milliseconds(15) },
+        milliseconds(3)
+    );
     Rtx::FrameSpend arrived;
     arrived.at(Timing::Frame) = 80.0;
     arrived.at(Timing::Update) = 13.0;

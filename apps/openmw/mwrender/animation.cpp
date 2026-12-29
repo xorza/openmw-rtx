@@ -187,8 +187,12 @@ bool equalsParts(std::string_view value, std::string_view s1, std::string_view s
     return false;
 }
 
-float calcAnimVelocity(const SceneUtil::TextKeyMap& keys, SceneUtil::KeyframeController* nonaccumctrl,
-    const osg::Vec3f& accum, std::string_view groupname) {
+float calcAnimVelocity(
+    const SceneUtil::TextKeyMap& keys,
+    SceneUtil::KeyframeController* nonaccumctrl,
+    const osg::Vec3f& accum,
+    std::string_view groupname
+) {
     float starttime = std::numeric_limits<float>::max();
     float stoptime = 0.0f;
 
@@ -504,7 +508,10 @@ private:
 };
 
 Animation::Animation(
-    const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem)
+    const MWWorld::Ptr& ptr,
+    osg::ref_ptr<osg::Group> parentNode,
+    Resource::ResourceSystem* resourceSystem
+)
     : mInsert(std::move(parentNode))
     , mSkeleton(nullptr)
     , mNodeMapCreated(false)
@@ -624,7 +631,9 @@ void Animation::addAnimSource(std::string_view model, const std::string& baseMod
 }
 
 std::shared_ptr<Animation::AnimSource> Animation::addSingleAnimSource(
-    VFS::Path::NormalizedView kfname, const std::string& baseModel) {
+    VFS::Path::NormalizedView kfname,
+    const std::string& baseModel
+) {
     if (!mResourceSystem->getVFS()->exists(kfname)) {
         return nullptr;
     }
@@ -808,8 +817,12 @@ void Animation::getTextKeyMaps(std::vector<const SceneUtil::TextKeyMap*>& out) c
     }
 }
 
-void Animation::handleTextKey(AnimState& state, std::string_view groupname, SceneUtil::TextKeyMap::ConstIterator key,
-    const SceneUtil::TextKeyMap& map) {
+void Animation::handleTextKey(
+    AnimState& state,
+    std::string_view groupname,
+    SceneUtil::TextKeyMap::ConstIterator key,
+    const SceneUtil::TextKeyMap& map
+) {
     std::string_view evt = key->second;
 
     if (evt.starts_with(groupname) && evt.substr(groupname.size()).starts_with(": ")) {
@@ -830,9 +843,18 @@ void Animation::handleTextKey(AnimState& state, std::string_view groupname, Scen
     }
 }
 
-void Animation::play(std::string_view groupname, const AnimPriority& priority, std::int32_t blendMask, bool autodisable,
-    float speedmult, std::string_view start, std::string_view stop, float startpoint, std::uint32_t loops,
-    bool loopfallback) {
+void Animation::play(
+    std::string_view groupname,
+    const AnimPriority& priority,
+    std::int32_t blendMask,
+    bool autodisable,
+    float speedmult,
+    std::string_view start,
+    std::string_view stop,
+    float startpoint,
+    std::uint32_t loops,
+    bool loopfallback
+) {
     if (!mObjectRoot || mAnimSources.empty()) {
         return;
     }
@@ -910,8 +932,15 @@ void Animation::play(std::string_view groupname, const AnimPriority& priority, s
     resetActiveGroups();
 }
 
-bool Animation::reset(AnimState& state, const SceneUtil::TextKeyMap& keys, std::string_view groupname,
-    std::string_view start, std::string_view stop, float startpoint, bool loopfallback) {
+bool Animation::reset(
+    AnimState& state,
+    const SceneUtil::TextKeyMap& keys,
+    std::string_view groupname,
+    std::string_view start,
+    std::string_view stop,
+    float startpoint,
+    bool loopfallback
+) {
     // Look for text keys in reverse. This normally wouldn't matter, but for some reason undeadwolf_2.nif has two
     // separate walkforward keys, and the last one is supposed to be used.
     auto groupend = keys.rbegin();
@@ -1004,11 +1033,14 @@ const Animation::NodeMap& Animation::getNodeMap() const {
 }
 
 template <typename ControllerType>
-inline osg::Callback* Animation::handleBlendTransform(const osg::ref_ptr<osg::Node>& node,
+inline osg::Callback* Animation::handleBlendTransform(
+    const osg::ref_ptr<osg::Node>& node,
     const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeController,
     std::map<osg::ref_ptr<osg::Node>, osg::ref_ptr<ControllerType>>& blendControllers,
-    const AnimBlendStateData& stateData, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules,
-    const AnimState& active) {
+    const AnimBlendStateData& stateData,
+    const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules,
+    const AnimState& active
+) {
     osg::ref_ptr<ControllerType> animController;
     if (blendControllers.contains(node)) {
         animController = blendControllers.at(node);
@@ -1073,7 +1105,8 @@ void Animation::resetActiveGroups() {
         }
 
         mAnimationTimePtr[blendMask]->setTimePtr(
-            active == mStates.end() ? std::shared_ptr<float>() : active->second.mTime);
+            active == mStates.end() ? std::shared_ptr<float>() : active->second.mTime
+        );
 
         // add external controllers for the AnimSource active in this blend mask
         if (active != mStates.end()) {
@@ -1084,18 +1117,22 @@ void Animation::resetActiveGroups() {
             for (auto it = animsrc->mControllerMap[blendMask].begin(); it != animsrc->mControllerMap[blendMask].end();
                 ++it) {
                 osg::ref_ptr<osg::Node> node = getNodeMap().at(
-                    it->first); // this should not throw, we already checked for the node existing in addAnimSource
+                    it->first
+                ); // this should not throw, we already checked for the node existing in addAnimSource
 
                 const bool useSmoothAnims = Settings::game().mSmoothAnimTransitions;
 
                 osg::Callback* callback = it->second->getAsCallback();
                 if (useSmoothAnims) {
                     if (dynamic_cast<NifOsg::MatrixTransform*>(node.get())) {
-                        callback = handleBlendTransform<NifAnimBlendController>(node, it->second, mAnimBlendControllers,
-                            stateData, animsrc->mAnimBlendRules, active->second);
+                        callback = handleBlendTransform<NifAnimBlendController>(
+                            node, it->second, mAnimBlendControllers, stateData, animsrc->mAnimBlendRules, active->second
+                        );
                     } else if (dynamic_cast<osgAnimation::Bone*>(node.get())) {
-                        callback = handleBlendTransform<BoneAnimBlendController>(node, it->second,
-                            mBoneAnimBlendControllers, stateData, animsrc->mAnimBlendRules, active->second);
+                        callback = handleBlendTransform<BoneAnimBlendController>(
+                            node, it->second, mBoneAnimBlendControllers, stateData, animsrc->mAnimBlendRules,
+                            active->second
+                        );
                     }
                 }
 
@@ -1354,7 +1391,8 @@ osg::Vec3f Animation::runAnimation(float duration) {
         mHeadController->setEnabled(enable);
         if (enable) {
             mHeadController->setRotate(
-                osg::Quat(mHeadPitchRadians, osg::Vec3f(1, 0, 0)) * osg::Quat(yaw, osg::Vec3f(0, 0, 1)));
+                osg::Quat(mHeadPitchRadians, osg::Vec3f(1, 0, 0)) * osg::Quat(yaw, osg::Vec3f(0, 0, 1))
+            );
         }
     }
 
@@ -1371,10 +1409,14 @@ void Animation::setLoopingEnabled(std::string_view groupname, bool enabled) {
 namespace
 {
 void loadBonesFromFile(
-    osg::ref_ptr<osg::Node>& baseNode, VFS::Path::NormalizedView model, Resource::ResourceSystem* resourceSystem) {
+    osg::ref_ptr<osg::Node>& baseNode,
+    VFS::Path::NormalizedView model,
+    Resource::ResourceSystem* resourceSystem
+) {
     const osg::Node* node = resourceSystem->getSceneManager()->getTemplate(model).get();
     osg::ref_ptr<osg::Node> sheathSkeleton(
-        const_cast<osg::Node*>(node)); // const-trickery required because there is no const version of NodeVisitor
+        const_cast<osg::Node*>(node)
+    ); // const-trickery required because there is no const version of NodeVisitor
 
     GetExtendedBonesVisitor getBonesVisitor;
     sheathSkeleton->accept(getBonesVisitor);
@@ -1391,7 +1433,10 @@ void loadBonesFromFile(
 }
 
 void injectCustomBones(
-    osg::ref_ptr<osg::Node>& node, const std::string& model, Resource::ResourceSystem* resourceSystem) {
+    osg::ref_ptr<osg::Node>& node,
+    const std::string& model,
+    Resource::ResourceSystem* resourceSystem
+) {
     if (model.empty()) {
         return;
     }
@@ -1409,8 +1454,13 @@ void injectCustomBones(
     }
 }
 
-osg::ref_ptr<osg::Node> getModelInstance(Resource::ResourceSystem* resourceSystem, const std::string& model,
-    bool baseonly, bool inject, const std::string& defaultSkeleton) {
+osg::ref_ptr<osg::Node> getModelInstance(
+    Resource::ResourceSystem* resourceSystem,
+    const std::string& model,
+    bool baseonly,
+    bool inject,
+    const std::string& defaultSkeleton
+) {
     Resource::SceneManager* sceneMgr = resourceSystem->getSceneManager();
     if (baseonly) {
         typedef std::map<std::string, osg::ref_ptr<osg::Node>> Cache;
@@ -1500,7 +1550,8 @@ void Animation::setObjectRoot(const std::string& model, bool forceskeleton, bool
 
                 defaultSkeleton = Misc::ResourceHelpers::correctActorModelPath(
                     VFS::Path::toNormalized(getActorSkeleton(firstPerson, isFemale, isBeast, werewolf)),
-                    mResourceSystem->getVFS());
+                    mResourceSystem->getVFS()
+                );
             }
         }
     }
@@ -1591,8 +1642,16 @@ void Animation::addExtraLight(const osg::ref_ptr<osg::Group>& parent, const Scen
     mExtraLightSource->setActorFade(mActorFade);
 }
 
-void Animation::addEffect(std::string_view model, std::string_view effectId, bool loop, std::string_view bonename,
-    std::string_view texture, bool useAmbientLight, bool autoTransform, const std::optional<osg::Matrix>& transform) {
+void Animation::addEffect(
+    std::string_view model,
+    std::string_view effectId,
+    bool loop,
+    std::string_view bonename,
+    std::string_view texture,
+    bool useAmbientLight,
+    bool autoTransform,
+    const std::optional<osg::Matrix>& transform
+) {
     if (!mObjectRoot.get()) {
         return;
     }
@@ -1676,7 +1735,8 @@ void Animation::addEffect(std::string_view model, std::string_view effectId, boo
     trans->addUpdateCallback(new UpdateVfxCallback(params));
 
     SceneUtil::AssignControllerSourcesVisitor assignVisitor(
-        std::shared_ptr<SceneUtil::ControllerSource>(params.mAnimTime));
+        std::shared_ptr<SceneUtil::ControllerSource>(params.mAnimTime)
+    );
     node->accept(assignVisitor);
 
     // Notify that this animation has attached magic effects
@@ -1918,15 +1978,19 @@ void Animation::removeFromSceneImpl() {
 
 void Animation::animationEnded(AnimState& state) const {
     MWBase::Environment::get().getLuaManager()->animationEnded(
-        mPtr, state.mGroupname, state.getTime(), state.getCompletion(), state.mStartKey, state.mStopKey);
+        mPtr, state.mGroupname, state.getTime(), state.getCompletion(), state.mStartKey, state.mStopKey
+    );
 }
 
 MWWorld::MovementDirectionFlags Animation::getSupportedMovementDirections(
-    std::span<const std::string_view> prefixes) const {
+    std::span<const std::string_view> prefixes
+) const {
     MWWorld::MovementDirectionFlags result = 0;
     for (const std::string_view prefix : prefixes) {
-        auto it = std::find_if(mSupportedDirections.begin(), mSupportedDirections.end(),
-            [prefix](const auto& direction) { return direction.first == prefix; });
+        auto it
+            = std::find_if(mSupportedDirections.begin(), mSupportedDirections.end(), [prefix](const auto& direction) {
+                  return direction.first == prefix;
+              });
         if (it == mSupportedDirections.end()) {
             mSupportedDirections.emplace_back(prefix, 0);
             it = mSupportedDirections.end() - 1;
@@ -1977,8 +2041,13 @@ float EffectAnimationTime::getTime() const {
 
 // --------------------------------------------------------------------------------
 
-ObjectAnimation::ObjectAnimation(const MWWorld::Ptr& ptr, const std::string& model,
-    Resource::ResourceSystem* resourceSystem, bool animated, bool allowLight)
+ObjectAnimation::ObjectAnimation(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    Resource::ResourceSystem* resourceSystem,
+    bool animated,
+    bool allowLight
+)
     : Animation(ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), resourceSystem) {
     if (!model.empty()) {
         setObjectRoot(model, false, false, false);

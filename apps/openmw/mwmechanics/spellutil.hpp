@@ -32,8 +32,11 @@ enum class EffectCostMethod
     GamePotion,
 };
 
-float calcEffectCost(const ESM::ENAMstruct& effect, const ESM::MagicEffect* magicEffect = nullptr,
-    const EffectCostMethod method = EffectCostMethod::GameSpell);
+float calcEffectCost(
+    const ESM::ENAMstruct& effect,
+    const ESM::MagicEffect* magicEffect = nullptr,
+    const EffectCostMethod method = EffectCostMethod::GameSpell
+);
 std::int32_t calcSpellCost(const ESM::Spell& spell);
 
 std::int32_t getEffectiveEnchantmentCastCost(float castCost, const MWWorld::Ptr& actor);
@@ -54,10 +57,20 @@ std::optional<ESM::EffectList> rollIngredientEffect(MWWorld::Ptr caster, const E
  * @return success chance from 0 to 100 (in percent), if cap=false then chance above 100 may be returned.
  */
 float calcSpellBaseSuccessChance(const ESM::Spell* spell, const MWWorld::Ptr& actor, ESM::RefId* effectiveSchool);
-float getSpellSuccessChance(const ESM::Spell* spell, const MWWorld::Ptr& actor, ESM::RefId* effectiveSchool = nullptr,
-    bool cap = true, bool checkMagicka = true);
-float getSpellSuccessChance(const ESM::RefId& spellId, const MWWorld::Ptr& actor, ESM::RefId* effectiveSchool = nullptr,
-    bool cap = true, bool checkMagicka = true);
+float getSpellSuccessChance(
+    const ESM::Spell* spell,
+    const MWWorld::Ptr& actor,
+    ESM::RefId* effectiveSchool = nullptr,
+    bool cap = true,
+    bool checkMagicka = true
+);
+float getSpellSuccessChance(
+    const ESM::RefId& spellId,
+    const MWWorld::Ptr& actor,
+    ESM::RefId* effectiveSchool = nullptr,
+    bool cap = true,
+    bool checkMagicka = true
+);
 
 ESM::RefId getSpellSchool(const ESM::RefId& spellId, const MWWorld::Ptr& actor);
 ESM::RefId getSpellSchool(const ESM::Spell* spell, const MWWorld::Ptr& actor);

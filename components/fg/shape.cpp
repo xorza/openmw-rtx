@@ -53,8 +53,12 @@ float getAge(const Ctl& ctl, const std::vector<float>& symCoefficients, const Ct
     return age;
 }
 
-bool morphVertices(osg::Vec3Array& vertices, const Egm& egm, const std::vector<float>& symCoefficients,
-    const std::vector<float>& asymCoefficients) {
+bool morphVertices(
+    osg::Vec3Array& vertices,
+    const Egm& egm,
+    const std::vector<float>& symCoefficients,
+    const std::vector<float>& asymCoefficients
+) {
     // NOTE: EGM files have "Stat Morph Vertices" of the TRI file after the base vertices.
     //       The base vertices of the NIF correspond to the TRI's, in the same order, though
     //       not always at exactly the same positions.

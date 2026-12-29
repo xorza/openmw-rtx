@@ -165,8 +165,9 @@ TEST(RtxMeasureWindowTest, aWorldThatStopsArrivingFailsTheWaitPastTheStall) {
     const MeasureWindow::Taken second = played.take(standing(5, 1000.0));
     EXPECT_TRUE(second.mOpened);
     EXPECT_EQ(second.mOutcome, Outcome::Measured);
-    EXPECT_EQ(takeAll(played, std::vector<WindowFrame>(28, standing(5, 1000.0))),
-        std::vector<Outcome>(28, Outcome::Measured));
+    EXPECT_EQ(
+        takeAll(played, std::vector<WindowFrame>(28, standing(5, 1000.0))), std::vector<Outcome>(28, Outcome::Measured)
+    );
     EXPECT_DOUBLE_EQ(played.getStalledMs(), 0.0);
     EXPECT_EQ(played.getUnstood().mCellsToStand, 5u) << "what its first frame lacked is still told";
 
@@ -189,14 +190,18 @@ TEST(RtxMeasureWindowTest, aWorldThatStopsArrivingFailsTheWaitPastTheStall) {
     EXPECT_DOUBLE_EQ(images.getStalledMs(), 0.0);
     EXPECT_EQ(takeAll(images, std::vector<WindowFrame>(10, making(0, 11, true))).back(), Outcome::Ahead);
     EXPECT_EQ(images.take(making(0, 11, true)).mOutcome, Outcome::Stalled);
-    EXPECT_EQ(images.getUnstood(),
+    EXPECT_EQ(
+        images.getUnstood(),
         (Rtx::WorldLack{ .mCellsToStand = 0,
             .mMissing
             = Rtx::MissingResidents{ .mAsked = 8, .mArrived = 1, .mUnaskedFiles = 1, .mUnaskedComposites = 1 },
-            .mArriving = true }));
-    EXPECT_EQ(describeUnstood(images.getUnstood()),
+            .mArriving = true })
+    );
+    EXPECT_EQ(
+        describeUnstood(images.getUnstood()),
         "11 images still being made (8 on their way, 1 come and waiting for room, not yet asked 1 files, 0 "
-        "bakes and 1 composites, and 0 made with no room), content still arriving");
+        "bakes and 1 composites, and 0 made with no room), content still arriving"
+    );
 
     MeasureWindow both(0, 30, false);
     both.take(making(3, 10, false));
@@ -208,14 +213,20 @@ TEST(RtxMeasureWindowTest, aWorldThatStopsArrivingFailsTheWaitPastTheStall) {
     EXPECT_DOUBLE_EQ(both.getStalledMs(), 0.0) << "an image nearer, counted from what the cell brought";
     both.take(making(2, 24, false));
     EXPECT_DOUBLE_EQ(both.getStalledMs(), 1000.0);
-    EXPECT_EQ(describeUnstood(both.getUnstood()),
+    EXPECT_EQ(
+        describeUnstood(both.getUnstood()),
         "2 cells short, 24 images still being made (21 on their way, 1 come and waiting for room, not yet "
-        "asked 1 files, 0 bakes and 1 composites, and 0 made with no room)");
+        "asked 1 files, 0 bakes and 1 composites, and 0 made with no room)"
+    );
 
     // And a mesh standing nothing is named apart.
-    EXPECT_EQ(describeUnstood(Rtx::WorldLack{
-                  .mMissing = Rtx::MissingResidents{ .mMeshes = 3, .mMeshesForRoom = 2, .mMeshesForRoomLarge = 1 } }),
-        "3 meshes still being built (2 with no room, 1 of them of a large class)");
+    EXPECT_EQ(
+        describeUnstood(
+            Rtx::WorldLack{
+                .mMissing = Rtx::MissingResidents{ .mMeshes = 3, .mMeshesForRoom = 2, .mMeshesForRoomLarge = 1 } }
+        ),
+        "3 meshes still being built (2 with no room, 1 of them of a large class)"
+    );
 
     // **A texture the feed deferred keeps a stop from whole and is nearer as one made is**: three deferred,
     // then two, then two again for a second a frame, named as what they wait on.

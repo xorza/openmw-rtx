@@ -15,7 +15,11 @@
 #include "universalid.hpp"
 
 CSMWorld::Resources::Resources(
-    const VFS::Manager* vfs, std::string baseDirectory, UniversalId::Type type, const char* const* extensions)
+    const VFS::Manager* vfs,
+    std::string baseDirectory,
+    UniversalId::Type type,
+    const char* const* extensions
+)
     : mBaseDirectory(std::move(baseDirectory))
     , mType(type) {
     recreate(vfs, extensions);

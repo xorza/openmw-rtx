@@ -29,7 +29,10 @@ bool isIgnored(const std::filesystem::directory_entry& entry, const std::vector<
 } // namespace
 
 FileSystemArchive::FileSystemArchive(
-    std::filesystem::path path, const std::vector<std::string>& ignoredNames, Loading::Listener* listener)
+    std::filesystem::path path,
+    const std::vector<std::string>& ignoredNames,
+    Loading::Listener* listener
+)
     : mPath(std::move(path)) {
     const auto str = mPath.u8string();
     std::size_t prefix = str.size();
@@ -39,7 +42,8 @@ FileSystemArchive::FileSystemArchive(
     }
 
     std::filesystem::recursive_directory_iterator iterator(
-        mPath, std::filesystem::directory_options::follow_directory_symlink);
+        mPath, std::filesystem::directory_options::follow_directory_symlink
+    );
 
     for (auto it = std::filesystem::begin(iterator), end = std::filesystem::end(iterator); it != end;) {
         const std::filesystem::directory_entry& entry = *it;
@@ -55,9 +59,10 @@ FileSystemArchive::FileSystemArchive(
 
             const auto inserted = mIndex.emplace(std::move(searchable), std::move(file));
             if (!inserted.second) {
-                Log(Debug::Warning)
-                    << "Found duplicate file for '" << proper
-                    << "', please check your file system for two files with the same name in different cases.";
+                Log(
+                    Debug::Warning
+                ) << "Found duplicate file for '"
+                  << proper << "', please check your file system for two files with the same name in different cases.";
             }
 
             if (listener != nullptr) {
@@ -72,9 +77,11 @@ FileSystemArchive::FileSystemArchive(
         std::error_code ec;
         it.increment(ec);
         if (ec != std::error_code()) {
-            throw std::runtime_error("Failed to recursively iterate over \"" + Files::pathToUnicodeString(mPath)
+            throw std::runtime_error(
+                "Failed to recursively iterate over \"" + Files::pathToUnicodeString(mPath)
                 + "\" when incrementing to the next item from \"" + Files::pathToUnicodeString(prevPath)
-                + "\": " + ec.message());
+                + "\": " + ec.message()
+            );
         }
     }
 }

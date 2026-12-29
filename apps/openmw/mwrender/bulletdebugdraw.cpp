@@ -62,9 +62,11 @@ void DebugDrawer::createGeometry() {
 
         auto* stateSet = new osg::StateSet;
         stateSet->setAttributeAndModes(
-            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE), osg::StateAttribute::ON);
+            new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE), osg::StateAttribute::ON
+        );
         stateSet->setAttributeAndModes(new osg::PolygonOffset(
-            SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f, SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f));
+            SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f, SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f
+        ));
         osg::ref_ptr<SceneUtil::Material> material
             = new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse });
         stateSet->setAttribute(material);
@@ -131,7 +133,12 @@ void DebugDrawer::drawLine(const btVector3& from, const btVector3& to, const btV
 }
 
 void DebugDrawer::drawTriangle(
-    const btVector3& v0, const btVector3& v1, const btVector3& v2, const btVector3& color, btScalar) {
+    const btVector3& v0,
+    const btVector3& v1,
+    const btVector3& v2,
+    const btVector3& color,
+    btScalar
+) {
     mTrisVertices->push_back(Misc::Convert::toOsg(v0));
     mTrisVertices->push_back(Misc::Convert::toOsg(v1));
     mTrisVertices->push_back(Misc::Convert::toOsg(v2));
@@ -148,14 +155,18 @@ void DebugDrawer::showCollisions() {
         }
     }
     mCollisionViews.erase(
-        std::remove_if(mCollisionViews.begin(), mCollisionViews.end(),
-            [&now](const CollisionView& view) { return now - view.mCreated >= std::chrono::seconds(2); }),
-        mCollisionViews.end());
+        std::remove_if(
+            mCollisionViews.begin(), mCollisionViews.end(),
+            [&now](const CollisionView& view) { return now - view.mCreated >= std::chrono::seconds(2); }
+        ),
+        mCollisionViews.end()
+    );
 }
 
 void DebugDrawer::drawSphere(btScalar radius, const btTransform& transform, const btVector3& color) {
     auto* geom = new osg::ShapeDrawable(
-        new osg::Sphere(Misc::Convert::toOsg(transform.getOrigin()), static_cast<float>(radius)));
+        new osg::Sphere(Misc::Convert::toOsg(transform.getOrigin()), static_cast<float>(radius))
+    );
     geom->setColor(osg::Vec4(1, 1, 1, 1));
     mShapesRoot->addChild(geom);
 }

@@ -63,22 +63,29 @@ protected:
     /// the pixels. Four bytes each, row zero at the top. The picture is the pass's first
     /// draw, as `GuiDrawer` makes it, ahead of `vertices` and `draws`.
     void drawAndRead(
-        std::span<const GuiVertex> vertices, std::span<const GuiDraw> draws, std::vector<std::uint8_t>& pixels) {
+        std::span<const GuiVertex> vertices,
+        std::span<const GuiDraw> draws,
+        std::vector<std::uint8_t>& pixels
+    ) {
         Device& device = *mHarness.mDevice;
 
-        Image picture(MemoryUse::Essential, device.getMakers(),
+        Image picture(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = sExtent,
                 .mHeight = sExtent,
                 .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                 .mUsage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-            "gui test picture");
-        Image target(MemoryUse::Essential, device.getMakers(),
+            "gui test picture"
+        );
+        Image target(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = sExtent,
                 .mHeight = sExtent,
                 .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                 .mUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT
                     | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-            "gui test target");
+            "gui test target"
+        );
 
         const std::array<GuiVertex, 6> backdrop
             = Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));

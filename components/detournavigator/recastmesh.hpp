@@ -64,8 +64,10 @@ inline bool operator<(const CellWater& lhs, const CellWater& rhs) noexcept {
 }
 
 inline osg::Vec2f getWaterShift2d(const osg::Vec2i& cellPosition, std::int32_t cellSize) {
-    return osg::Vec2f((static_cast<float>(cellPosition.x()) + 0.5f) * static_cast<float>(cellSize),
-        (static_cast<float>(cellPosition.y()) + 0.5f) * static_cast<float>(cellSize));
+    return osg::Vec2f(
+        (static_cast<float>(cellPosition.x()) + 0.5f) * static_cast<float>(cellSize),
+        (static_cast<float>(cellPosition.y()) + 0.5f) * static_cast<float>(cellSize)
+    );
 }
 
 inline osg::Vec3f getWaterShift3d(const osg::Vec2i& cellPosition, std::int32_t cellSize, float level) {
@@ -86,8 +88,10 @@ struct Heightfield
 };
 
 inline auto makeTuple(const Heightfield& v) noexcept {
-    return std::tie(v.mCellPosition, v.mCellSize, v.mLength, v.mMinHeight, v.mMaxHeight, v.mHeights, v.mOriginalSize,
-        v.mMinX, v.mMinY);
+    return std::tie(
+        v.mCellPosition, v.mCellSize, v.mLength, v.mMinHeight, v.mMaxHeight, v.mHeights, v.mOriginalSize, v.mMinX,
+        v.mMinY
+    );
 }
 
 inline bool operator<(const Heightfield& lhs, const Heightfield& rhs) noexcept {
@@ -109,8 +113,14 @@ inline bool operator<(const FlatHeightfield& lhs, const FlatHeightfield& rhs) no
 class RecastMesh
 {
 public:
-    explicit RecastMesh(const Version& version, Mesh mesh, std::vector<CellWater> water,
-        std::vector<Heightfield> heightfields, std::vector<FlatHeightfield> flatHeightfields, bool holdsMoved);
+    explicit RecastMesh(
+        const Version& version,
+        Mesh mesh,
+        std::vector<CellWater> water,
+        std::vector<Heightfield> heightfields,
+        std::vector<FlatHeightfield> flatHeightfields,
+        bool holdsMoved
+    );
 
     const Version& getVersion() const noexcept { return mVersion; }
 
@@ -137,8 +147,10 @@ private:
     friend inline std::size_t getSize(const RecastMesh& value) noexcept {
         return getSize(value.mMesh) + value.mWater.size() * sizeof(CellWater)
             + value.mHeightfields.size() * sizeof(Heightfield)
-            + std::accumulate(value.mHeightfields.begin(), value.mHeightfields.end(), std::size_t{ 0 },
-                [](std::size_t r, const Heightfield& v) { return r + v.mHeights.size() * sizeof(float); })
+            + std::accumulate(
+                value.mHeightfields.begin(), value.mHeightfields.end(), std::size_t{ 0 },
+                [](std::size_t r, const Heightfield& v) { return r + v.mHeights.size() * sizeof(float); }
+            )
             + value.mFlatHeightfields.size() * sizeof(FlatHeightfield);
     }
 };

@@ -57,7 +57,11 @@ void CSVWidget::SceneToolToggle2::adjustIcon() {
 }
 
 CSVWidget::SceneToolToggle2::SceneToolToggle2(
-    SceneToolbar* parent, QString toolTip, std::string compositeIcon, std::string singleIcon)
+    SceneToolbar* parent,
+    QString toolTip,
+    std::string compositeIcon,
+    std::string singleIcon
+)
     : SceneTool(parent)
     , mCompositeIcon(std::move(compositeIcon))
     , mSingleIcon(std::move(singleIcon))
@@ -84,12 +88,19 @@ void CSVWidget::SceneToolToggle2::showPanel(const QPoint& position) {
 }
 
 void CSVWidget::SceneToolToggle2::addButton(
-    std::uint32_t id, std::uint32_t mask, const QString& name, const QString& tooltip, bool disabled) {
+    std::uint32_t id,
+    std::uint32_t mask,
+    const QString& name,
+    const QString& tooltip,
+    bool disabled
+) {
     std::ostringstream stream;
     stream << mSingleIcon << id;
 
-    auto* button = new PushButton(Misc::ScalableIcon::load(stream.str().c_str()), PushButton::Type_Toggle,
-        tooltip.isEmpty() ? name : tooltip, mPanel);
+    auto* button = new PushButton(
+        Misc::ScalableIcon::load(stream.str().c_str()), PushButton::Type_Toggle, tooltip.isEmpty() ? name : tooltip,
+        mPanel
+    );
 
     button->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     button->setIconSize(QSize(mIconSize, mIconSize));

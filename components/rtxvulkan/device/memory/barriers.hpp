@@ -35,8 +35,10 @@ public:
     /// where it is a forgotten `flush` and not yet a race. Not while an exception unwinds, where
     /// the commands being recorded are thrown away with it.
     ~Barriers() {
-        assert((std::uncaught_exceptions() > 0 || (mImageCount == 0 && mBufferCount == 0 && !mHasMemory))
-            && "a barrier batch went out of scope with dependencies it never recorded");
+        assert(
+            (std::uncaught_exceptions() > 0 || (mImageCount == 0 && mBufferCount == 0 && !mHasMemory))
+            && "a barrier batch went out of scope with dependencies it never recorded"
+        );
     }
 
     /// Not copied or moved: the default's room is its own, and a copy would name the original's.

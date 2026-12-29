@@ -68,7 +68,8 @@ void MWState::StateManager::cleanup(bool force) {
 }
 
 std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileIndexMap(
-    const ESM::ESMReader& reader) const {
+    const ESM::ESMReader& reader
+) const {
     const std::vector<std::string>& current = MWBase::Environment::get().getWorld()->getContentFiles();
 
     const std::vector<ESM::Header::MasterData>& prev = reader.getGameFiles();
@@ -78,7 +79,8 @@ std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileInde
     for (std::int32_t iPrev = 0; std::cmp_less(iPrev, prev.size()); ++iPrev) {
         for (std::int32_t iCurrent = 0; std::cmp_less(iCurrent, current.size()); ++iCurrent) {
             if (Misc::StringUtils::ciEqual(
-                    prev[static_cast<std::size_t>(iPrev)].name, current[static_cast<std::size_t>(iCurrent)])) {
+                    prev[static_cast<std::size_t>(iPrev)].name, current[static_cast<std::size_t>(iCurrent)]
+                )) {
                 map.insert(std::make_pair(iPrev, iCurrent));
                 break;
             }
@@ -307,7 +309,8 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         if (stream.fail()) {
             throw std::runtime_error(
-                "Write operation failed (memory stream): " + std::generic_category().message(errno));
+                "Write operation failed (memory stream): " + std::generic_category().message(errno)
+            );
         }
 
         // All good, write to file: whole and synced, so a crash or a full disk leaves the old save and never a part
@@ -559,7 +562,8 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
                     reader.skipRecord();
             }
             auto progressPercent = static_cast<std::int32_t>(
-                static_cast<float>(reader.getFileOffset()) / static_cast<float>(total) * 100);
+                static_cast<float>(reader.getFileOffset()) / static_cast<float>(total) * 100
+            );
             if (progressPercent > currentPercent) {
                 listener.increaseProgress(static_cast<std::size_t>(progressPercent - currentPercent));
                 currentPercent = progressPercent;
@@ -650,7 +654,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 }
 
 void MWState::StateManager::printSavegameFormatError(
-    const std::string& exceptionText, const std::string& messageBoxText) {
+    const std::string& exceptionText,
+    const std::string& messageBoxText
+) {
     Log(Debug::Error) << "Failed to load saved game: " << exceptionText;
 
     cleanup(true);
@@ -759,7 +765,8 @@ bool MWState::StateManager::confirmLoading(const std::vector<std::string_view>& 
 
     auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
     message += l10n->formatMessage(
-        "MissingContentFilesList", { "files" }, { static_cast<std::int32_t>(missingFiles.size()) });
+        "MissingContentFilesList", { "files" }, { static_cast<std::int32_t>(missingFiles.size()) }
+    );
     auto cappedSize = std::min(missingFiles.size(), missingPluginsDisplayLimit);
     if (cappedSize == missingFiles.size()) {
         message += fullList;
@@ -773,7 +780,8 @@ bool MWState::StateManager::confirmLoading(const std::vector<std::string_view>& 
     }
 
     message += l10n->formatMessage(
-        "MissingContentFilesListCopy", { "files" }, { static_cast<std::int32_t>(missingFiles.size()) });
+        "MissingContentFilesListCopy", { "files" }, { static_cast<std::int32_t>(missingFiles.size()) }
+    );
 
     std::int32_t selectedButton = -1;
     while (true) {

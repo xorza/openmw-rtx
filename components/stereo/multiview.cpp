@@ -174,15 +174,19 @@ void Texture2DViewSubloadCallback::load(const osg::Texture2D& texture, osg::Stat
         glGetTexParameteriv(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_IMMUTABLE_FORMAT, &immutable);
         if (!immutable) {
             // It wasn't immutable, so make it immutable.
-            gl->glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, internalFormat, sourceTextureObject->_profile._width,
-                sourceTextureObject->_profile._height, 2);
+            gl->glTexStorage3D(
+                GL_TEXTURE_2D_ARRAY, 1, internalFormat, sourceTextureObject->_profile._width,
+                sourceTextureObject->_profile._height, 2
+            );
             state.checkGLErrors("after Texture2DViewSubloadCallback::load()::glTexStorage3D");
         }
         glBindTexture(GL_TEXTURE_2D_ARRAY, static_cast<GLuint>(oldBinding));
     }
 
-    gl->glTextureView(targetId, GL_TEXTURE_2D, sourceId, internalFormat, 0, static_cast<GLuint>(levels),
-        static_cast<GLuint>(mLayer), 1);
+    gl->glTextureView(
+        targetId, GL_TEXTURE_2D, sourceId, internalFormat, 0, static_cast<GLuint>(levels), static_cast<GLuint>(mLayer),
+        1
+    );
     state.checkGLErrors("after Texture2DViewSubloadCallback::load()::glTextureView");
     glBindTexture(GL_TEXTURE_2D, targetId);
 }
@@ -192,7 +196,9 @@ void Texture2DViewSubloadCallback::subload(const osg::Texture2D& texture, osg::S
 }
 
 osg::ref_ptr<osg::Texture2D> createTextureView_Texture2DFromTexture2DArray(
-    osg::Texture2DArray* textureArray, std::int32_t layer) {
+    osg::Texture2DArray* textureArray,
+    std::int32_t layer
+) {
     if (!getTextureViewSupported()) {
         Log(Debug::Error) << "createTextureView_Texture2DFromTexture2DArray: Tried to use a texture view but "
                              "glTextureView is not supported";
@@ -208,9 +214,11 @@ osg::ref_ptr<osg::Texture2D> createTextureView_Texture2DFromTexture2DArray(
     texture2d->setBorderWidth(textureArray->getBorderWidth());
     texture2d->setLODBias(textureArray->getLODBias());
     texture2d->setFilter(
-        osg::Texture::FilterParameter::MAG_FILTER, textureArray->getFilter(osg::Texture::FilterParameter::MAG_FILTER));
+        osg::Texture::FilterParameter::MAG_FILTER, textureArray->getFilter(osg::Texture::FilterParameter::MAG_FILTER)
+    );
     texture2d->setFilter(
-        osg::Texture::FilterParameter::MIN_FILTER, textureArray->getFilter(osg::Texture::FilterParameter::MIN_FILTER));
+        osg::Texture::FilterParameter::MIN_FILTER, textureArray->getFilter(osg::Texture::FilterParameter::MIN_FILTER)
+    );
     texture2d->setInternalFormat(textureArray->getInternalFormat());
     texture2d->setNumMipmapLevels(textureArray->getNumMipmapLevels());
     return texture2d;
@@ -219,7 +227,10 @@ osg::ref_ptr<osg::Texture2D> createTextureView_Texture2DFromTexture2DArray(
 void setMultiviewMSAAResolveCallback(osgUtil::RenderStage* renderStage) {}
 
 void setMultiviewMatrices(
-    osg::StateSet* stateset, const std::array<osg::Matrix, 2>& projection, bool createInverseMatrices) {
+    osg::StateSet* stateset,
+    const std::array<osg::Matrix, 2>& projection,
+    bool createInverseMatrices
+) {
     auto* projUniform = stateset->getUniform("projectionMatrixMultiView");
     if (!projUniform) {
         projUniform = new osg::Uniform(osg::Uniform::FLOAT_MAT4, "projectionMatrixMultiView", 2);
@@ -258,7 +269,10 @@ void setMultiviewCompatibleTextureSize(osg::Texture* tex, std::int32_t w, std::i
 }
 
 osg::ref_ptr<osg::Texture> createMultiviewCompatibleTexture(
-    std::int32_t width, std::int32_t height, std::int32_t samples) {
+    std::int32_t width,
+    std::int32_t height,
+    std::int32_t samples
+) {
     {
         if (samples > 1) {
             auto tex = new osg::Texture2DMultisample();
@@ -353,9 +367,12 @@ void MultiviewFramebuffer::attachColorComponent(GLint sourceFormat, GLint source
     } else {
         for (std::uint32_t i = 0; i < 2; i++) {
             if (mSamples > 1) {
-                mLayerMsaaFbo[i]->setAttachment(osg::Camera::COLOR_BUFFER,
+                mLayerMsaaFbo[i]->setAttachment(
+                    osg::Camera::COLOR_BUFFER,
                     osg::FrameBufferAttachment(
-                        new osg::RenderBuffer(mWidth, mHeight, static_cast<GLenum>(internalFormat), mSamples)));
+                        new osg::RenderBuffer(mWidth, mHeight, static_cast<GLenum>(internalFormat), mSamples)
+                    )
+                );
             }
             mColorTexture[i] = createTexture(sourceFormat, sourceType, internalFormat);
             mLayerFbo[i]->setAttachment(osg::Camera::COLOR_BUFFER, osg::FrameBufferAttachment(mColorTexture[i]));
@@ -368,13 +385,17 @@ void MultiviewFramebuffer::attachDepthComponent(GLint sourceFormat, GLint source
     } else {
         for (std::uint32_t i = 0; i < 2; i++) {
             if (mSamples > 1) {
-                mLayerMsaaFbo[i]->setAttachment(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER,
+                mLayerMsaaFbo[i]->setAttachment(
+                    osg::Camera::PACKED_DEPTH_STENCIL_BUFFER,
                     osg::FrameBufferAttachment(
-                        new osg::RenderBuffer(mWidth, mHeight, static_cast<GLenum>(internalFormat), mSamples)));
+                        new osg::RenderBuffer(mWidth, mHeight, static_cast<GLenum>(internalFormat), mSamples)
+                    )
+                );
             }
             mDepthTexture[i] = createTexture(sourceFormat, sourceType, internalFormat);
             mLayerFbo[i]->setAttachment(
-                osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, osg::FrameBufferAttachment(mDepthTexture[i]));
+                osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, osg::FrameBufferAttachment(mDepthTexture[i])
+            );
         }
     }
 }
@@ -437,7 +458,10 @@ osg::Texture2D* MultiviewFramebuffer::createTexture(GLint sourceFormat, GLint so
 }
 
 osg::Texture2DArray* MultiviewFramebuffer::createTextureArray(
-    GLint sourceFormat, GLint sourceType, GLint internalFormat) {
+    GLint sourceFormat,
+    GLint sourceType,
+    GLint internalFormat
+) {
     auto* textureArray = new osg::Texture2DArray;
     textureArray->setTextureSize(mWidth, mHeight, 2);
     textureArray->setSourceFormat(static_cast<GLenum>(sourceFormat));
@@ -454,7 +478,9 @@ osg::Texture2DArray* MultiviewFramebuffer::createTextureArray(
 namespace
 {
 osg::FrameBufferAttachment makeSingleLayerAttachmentFromMultilayerAttachment(
-    osg::FrameBufferAttachment attachment, std::int32_t layer) {
+    osg::FrameBufferAttachment attachment,
+    std::int32_t layer
+) {
     osg::Texture* tex = attachment.getTexture();
 
     if (tex->getTextureTarget() == GL_TEXTURE_2D_ARRAY) {
@@ -468,7 +494,10 @@ osg::FrameBufferAttachment makeSingleLayerAttachmentFromMultilayerAttachment(
 } // namespace
 
 MultiviewFramebufferResolve::MultiviewFramebufferResolve(
-    osg::FrameBufferObject* msaaFbo, osg::FrameBufferObject* resolveFbo, GLbitfield blitMask)
+    osg::FrameBufferObject* msaaFbo,
+    osg::FrameBufferObject* resolveFbo,
+    GLbitfield blitMask
+)
     : mResolveFbo(resolveFbo)
     , mMsaaFbo(msaaFbo)
     , mBlitMask(blitMask) {}
@@ -507,7 +536,8 @@ void MultiviewFramebufferResolve::resolveImplementation(osg::State& state) {
 
     for (std::int32_t view : { 0, 1 }) {
         mResolveLayers[static_cast<std::size_t>(view)]->apply(
-            state, osg::FrameBufferObject::BindTarget::DRAW_FRAMEBUFFER);
+            state, osg::FrameBufferObject::BindTarget::DRAW_FRAMEBUFFER
+        );
         mMsaaLayers[static_cast<std::size_t>(view)]->apply(state, osg::FrameBufferObject::BindTarget::READ_FRAMEBUFFER);
         ext->glBlitFramebuffer(0, 0, mWidth, mHeight, 0, 0, mWidth, mHeight, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     }
@@ -531,9 +561,11 @@ void MultiviewFramebufferResolve::setupLayers() {
 
         const auto& resolveAttachment = mResolveFbo->getAttachment(component);
         mResolveLayers[0]->setAttachment(
-            component, makeSingleLayerAttachmentFromMultilayerAttachment(resolveAttachment, 0));
+            component, makeSingleLayerAttachmentFromMultilayerAttachment(resolveAttachment, 0)
+        );
         mResolveLayers[1]->setAttachment(
-            component, makeSingleLayerAttachmentFromMultilayerAttachment(resolveAttachment, 1));
+            component, makeSingleLayerAttachmentFromMultilayerAttachment(resolveAttachment, 1)
+        );
 
         mWidth = msaaAttachment.getTexture()->getTextureWidth();
         mHeight = msaaAttachment.getTexture()->getTextureHeight();

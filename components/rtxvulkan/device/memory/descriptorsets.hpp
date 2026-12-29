@@ -24,8 +24,13 @@ public:
     /// @param bindings what `layout` was made from, which is what the pool is sized by.
     /// @param flags what the pool needs beyond a plain one: update-after-bind for a set written
     ///        while a command that bound it is on the queue.
-    DescriptorSets(Graveyard& graveyard, std::span<const VkDescriptorSetLayoutBinding> bindings,
-        VkDescriptorSetLayout layout, std::uint32_t count, VkDescriptorPoolCreateFlags flags = 0);
+    DescriptorSets(
+        Graveyard& graveyard,
+        std::span<const VkDescriptorSetLayoutBinding> bindings,
+        VkDescriptorSetLayout layout,
+        std::uint32_t count,
+        VkDescriptorPoolCreateFlags flags = 0
+    );
 
     VkDescriptorSet get(std::size_t index) const { return mSets[index]; }
 

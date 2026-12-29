@@ -11,7 +11,10 @@ namespace DetourNavigator
 namespace
 {
 bool updateCompoundObject(
-    const btCompoundShape& shape, const AreaType areaType, std::vector<ChildRecastMeshObject>& children) {
+    const btCompoundShape& shape,
+    const AreaType areaType,
+    std::vector<ChildRecastMeshObject>& children
+) {
     assert(static_cast<std::size_t>(shape.getNumChildShapes()) == children.size());
     bool result = false;
     for (std::int32_t i = 0, num = shape.getNumChildShapes(); i < num; ++i) {
@@ -38,7 +41,10 @@ std::vector<ChildRecastMeshObject> makeChildrenObjects(const btCollisionShape& s
 } // namespace
 
 ChildRecastMeshObject::ChildRecastMeshObject(
-    const btCollisionShape& shape, const btTransform& transform, const AreaType areaType)
+    const btCollisionShape& shape,
+    const btTransform& transform,
+    const AreaType areaType
+)
     : mShape(shape)
     , mTransform(transform)
     , mAreaType(areaType)

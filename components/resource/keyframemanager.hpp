@@ -22,9 +22,12 @@ namespace Resource
 class RetrieveAnimationsVisitor : public osg::NodeVisitor
 {
 public:
-    explicit RetrieveAnimationsVisitor(SceneUtil::KeyframeHolder& target,
-        osg::ref_ptr<osgAnimation::BasicAnimationManager> animationManager, VFS::Path::NormalizedView path,
-        const VFS::Manager& vfs);
+    explicit RetrieveAnimationsVisitor(
+        SceneUtil::KeyframeHolder& target,
+        osg::ref_ptr<osgAnimation::BasicAnimationManager> animationManager,
+        VFS::Path::NormalizedView path,
+        const VFS::Manager& vfs
+    );
 
     bool belongsToLeftUpperExtremity(const std::string& name);
     bool belongsToRightUpperExtremity(const std::string& name);
@@ -51,8 +54,12 @@ class SceneManager;
 class KeyframeManager : public BudgetedResourceManager<std::shared_ptr<const SceneUtil::KeyframeHolder>>
 {
 public:
-    explicit KeyframeManager(const VFS::Manager* vfs, SceneManager* sceneManager, CacheBudget& budget,
-        const ToUTF8::StatelessUtf8Encoder* encoder);
+    explicit KeyframeManager(
+        const VFS::Manager* vfs,
+        SceneManager* sceneManager,
+        CacheBudget& budget,
+        const ToUTF8::StatelessUtf8Encoder* encoder
+    );
     ~KeyframeManager() override = default;
 
     /// Retrieve a read-only keyframe resource by name (case-insensitive).

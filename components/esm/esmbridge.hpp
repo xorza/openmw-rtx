@@ -24,7 +24,8 @@ template <class, class T>
 using Substitute = T;
 
 template <class F, class... T>
-using VisitReturnType = std::enable_if_t<(std::is_base_of_v<CellVariant, std::decay_t<T>> && ...),
+using VisitReturnType = std::enable_if_t<
+    (std::is_base_of_v<CellVariant, std::decay_t<T>> && ...),
     typename std::invoke_result<F, Substitute<T, const Cell&>...>::type>;
 
 class CellVariant

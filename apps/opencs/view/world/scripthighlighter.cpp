@@ -20,7 +20,10 @@ class Data;
 }
 
 bool CSVWorld::ScriptHighlighter::parseInt(
-    std::int32_t value, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
+    std::int32_t value,
+    const Compiler::TokenLoc& loc,
+    Compiler::Scanner& scanner
+) {
     highlight(loc, Type_Int);
     return true;
 }
@@ -31,13 +34,19 @@ bool CSVWorld::ScriptHighlighter::parseFloat(float value, const Compiler::TokenL
 }
 
 bool CSVWorld::ScriptHighlighter::parseName(
-    const std::string& name, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
+    const std::string& name,
+    const Compiler::TokenLoc& loc,
+    Compiler::Scanner& scanner
+) {
     highlight(loc, mContext.isId(ESM::RefId::stringRefId(name)) ? Type_Id : Type_Name);
     return true;
 }
 
 bool CSVWorld::ScriptHighlighter::parseKeyword(
-    std::int32_t keyword, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
+    std::int32_t keyword,
+    const Compiler::TokenLoc& loc,
+    Compiler::Scanner& scanner
+) {
     if (((mMode == Mode_Console || mMode == Mode_Dialogue)
             && (keyword == Compiler::Scanner::K_begin || keyword == Compiler::Scanner::K_end
                 || keyword == Compiler::Scanner::K_short || keyword == Compiler::Scanner::K_long
@@ -54,13 +63,19 @@ bool CSVWorld::ScriptHighlighter::parseKeyword(
 }
 
 bool CSVWorld::ScriptHighlighter::parseSpecial(
-    std::int32_t code, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
+    std::int32_t code,
+    const Compiler::TokenLoc& loc,
+    Compiler::Scanner& scanner
+) {
     highlight(loc, Type_Special);
     return true;
 }
 
 bool CSVWorld::ScriptHighlighter::parseComment(
-    const std::string& comment, const Compiler::TokenLoc& loc, Compiler::Scanner& scanner) {
+    const std::string& comment,
+    const Compiler::TokenLoc& loc,
+    Compiler::Scanner& scanner
+) {
     highlight(loc, Type_Comment);
     return true;
 }

@@ -81,8 +81,10 @@ void ESM4::Road::load(ESM4::Reader& reader) {
                         }
 
                         if (!found) {
-                            throw std::runtime_error("ESM4::ROAD::PGRR - Unknown link point " + std::to_string(j)
-                                + "at node " + std::to_string(i) + ".");
+                            throw std::runtime_error(
+                                "ESM4::ROAD::PGRR - Unknown link point " + std::to_string(j) + "at node "
+                                + std::to_string(i) + "."
+                            );
                         }
                     }
                 }

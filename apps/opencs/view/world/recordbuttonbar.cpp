@@ -49,8 +49,13 @@ void CSVWorld::RecordButtonBar::updatePrevNextButtons() {
     }
 }
 
-CSVWorld::RecordButtonBar::RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::IdTable& table,
-    TableBottomBox* bottomBox, CSMWorld::CommandDispatcher* commandDispatcher, QWidget* parent)
+CSVWorld::RecordButtonBar::RecordButtonBar(
+    CSMWorld::UniversalId id,
+    CSMWorld::IdTable& table,
+    TableBottomBox* bottomBox,
+    CSMWorld::CommandDispatcher* commandDispatcher,
+    QWidget* parent
+)
     : QWidget(parent)
     , mId(std::move(id))
     , mTable(table)

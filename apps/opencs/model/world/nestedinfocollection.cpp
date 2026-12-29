@@ -52,12 +52,21 @@ void NestedInfoCollection::removeNestedRows(std::int32_t row, std::int32_t colum
 }
 
 QVariant NestedInfoCollection::getNestedData(
-    std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const {
+    std::int32_t row,
+    std::int32_t column,
+    std::int32_t subRow,
+    std::int32_t subColumn
+) const {
     return getAdapter(Collection<Info>::getColumn(column)).getData(Collection<Info>::getRecord(row), subRow, subColumn);
 }
 
 void NestedInfoCollection::setNestedData(
-    std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow, std::int32_t subColumn) {
+    std::int32_t row,
+    std::int32_t column,
+    const QVariant& data,
+    std::int32_t subRow,
+    std::int32_t subColumn
+) {
     auto record = std::make_unique<Record<Info>>();
     record->assign(Collection<Info>::getRecord(row));
 
@@ -71,7 +80,10 @@ CSMWorld::NestedTableWrapperBase* NestedInfoCollection::nestedTable(std::int32_t
 }
 
 void NestedInfoCollection::setNestedTable(
-    std::int32_t row, std::int32_t column, const CSMWorld::NestedTableWrapperBase& nestedTable) {
+    std::int32_t row,
+    std::int32_t column,
+    const CSMWorld::NestedTableWrapperBase& nestedTable
+) {
     auto record = std::make_unique<Record<Info>>();
     record->assign(Collection<Info>::getRecord(row));
 

@@ -23,9 +23,16 @@ EffectManager::~EffectManager() {
     clear();
 }
 
-void EffectManager::addEffect(VFS::Path::NormalizedView model, std::string_view textureOverride,
-    const osg::Vec3f& worldPosition, float scale, bool isMagicVFX, bool useAmbientLight, std::string_view effectId,
-    bool loop) {
+void EffectManager::addEffect(
+    VFS::Path::NormalizedView model,
+    std::string_view textureOverride,
+    const osg::Vec3f& worldPosition,
+    float scale,
+    bool isMagicVFX,
+    bool useAmbientLight,
+    std::string_view effectId,
+    bool loop
+) {
     osg::ref_ptr<osg::Node> node = mResourceSystem->getSceneManager()->getInstance(model);
 
     node->setNodeMask(Mask_Effect);
@@ -68,36 +75,44 @@ void EffectManager::addEffect(VFS::Path::NormalizedView model, std::string_view 
 }
 
 void EffectManager::removeEffect(std::string_view effectId) {
-    mEffects.erase(std::remove_if(mEffects.begin(), mEffects.end(),
-                       [effectId, this](Effect& effect) {
-                           if (effectId == effect.mEffectId) {
-                               mParentNode->removeChild(effect.mTransform);
-                               return true;
-                           }
+    mEffects.erase(
+        std::remove_if(
+            mEffects.begin(), mEffects.end(),
+            [effectId, this](Effect& effect) {
+                if (effectId == effect.mEffectId) {
+                    mParentNode->removeChild(effect.mTransform);
+                    return true;
+                }
 
-                           return false;
-                       }),
-        mEffects.end());
+                return false;
+            }
+        ),
+        mEffects.end()
+    );
 }
 
 void EffectManager::update(float dt) {
-    mEffects.erase(std::remove_if(mEffects.begin(), mEffects.end(),
-                       [dt, this](Effect& effect) {
-                           bool remove = false;
-                           effect.mAnimTime->addTime(dt);
-                           if (effect.mAnimTime->getTime() >= effect.mMaxControllerLength) {
-                               if (effect.mLoop) {
-                                   float remainder = effect.mAnimTime->getTime() - effect.mMaxControllerLength;
-                                   effect.mAnimTime->resetTime(remainder);
-                               } else {
-                                   mParentNode->removeChild(effect.mTransform);
-                                   remove = true;
-                               }
-                           }
+    mEffects.erase(
+        std::remove_if(
+            mEffects.begin(), mEffects.end(),
+            [dt, this](Effect& effect) {
+                bool remove = false;
+                effect.mAnimTime->addTime(dt);
+                if (effect.mAnimTime->getTime() >= effect.mMaxControllerLength) {
+                    if (effect.mLoop) {
+                        float remainder = effect.mAnimTime->getTime() - effect.mMaxControllerLength;
+                        effect.mAnimTime->resetTime(remainder);
+                    } else {
+                        mParentNode->removeChild(effect.mTransform);
+                        remove = true;
+                    }
+                }
 
-                           return remove;
-                       }),
-        mEffects.end());
+                return remove;
+            }
+        ),
+        mEffects.end()
+    );
 }
 
 void EffectManager::clear() {

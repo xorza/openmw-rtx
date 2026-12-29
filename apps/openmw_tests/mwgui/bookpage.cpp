@@ -30,13 +30,15 @@ struct BookPageGui
 
     BookPage* makePage(std::int32_t left) {
         return MyGUI::Gui::getInstance().createWidget<BookPage>(
-            "MW_BookPage", MyGUI::IntCoord(left, 10, 240, 320), MyGUI::Align::Default, "Windows");
+            "MW_BookPage", MyGUI::IntCoord(left, 10, 240, 320), MyGUI::Align::Default, "Windows"
+        );
     }
 
     /// Moves the view alone, which rasterizes every book font again and no other.
     void refit() {
         mGui.getFonts().fit(
-            { .mRaster = 1.0f, .mView = MyGUI::IntSize(2048, 1536), .mFontSize = mGui.getFonts().getFontSize() });
+            { .mRaster = 1.0f, .mView = MyGUI::IntSize(2048, 1536), .mFontSize = mGui.getFonts().getFontSize() }
+        );
     }
 
     /// "Abc", typeset at the size the fonts are set at, as every owner of a page typesets.
@@ -58,7 +60,8 @@ struct BookPageGui
 
 std::uint32_t bookAtlas() {
     return dynamic_cast<const MyGUIRtx::SlotTexture&>(
-        *MyGUI::FontManager::getInstance().getByName("Journalbook DefaultFont")->getTextureFont())
+        *MyGUI::FontManager::getInstance().getByName("Journalbook DefaultFont")->getTextureFont()
+    )
         .getSlot()
         .at();
 }
@@ -154,7 +157,8 @@ TEST(BookPageTest, aBookShownOnAPageWithNoWayToTypesetItAgainAsserts) {
             BookPageGui gui;
             gui.makePage(10)->showPage(gui.typeset(), 0);
         },
-        "a book shown on a page with no way to typeset it again");
+        "a book shown on a page with no way to typeset it again"
+    );
 }
 } // namespace
 } // namespace MWGui

@@ -149,9 +149,15 @@ class CharacterPreviewRTTNode : public SceneUtil::RTTNode
 {
 public:
     explicit CharacterPreviewRTTNode(const OffscreenViewSpec& spec)
-        : RTTNode(static_cast<std::uint32_t>(spec.mWidth), static_cast<std::uint32_t>(spec.mHeight),
-              static_cast<std::uint32_t>(Settings::video().mAntialiasing), false, 0,
-              StereoAwareness::Unaware_MultiViewShaders, shouldAddMSAAIntermediateTarget())
+        : RTTNode(
+              static_cast<std::uint32_t>(spec.mWidth),
+              static_cast<std::uint32_t>(spec.mHeight),
+              static_cast<std::uint32_t>(Settings::video().mAntialiasing),
+              false,
+              0,
+              StereoAwareness::Unaware_MultiViewShaders,
+              shouldAddMSAAIntermediateTarget()
+          )
         , mAspectRatio(static_cast<float>(spec.mWidth) / static_cast<float>(spec.mHeight))
         , fovYDegrees(std::get<SceneUtil::Perspective>(spec.mFraming.mProjection).mFieldOfView)
         , znear(spec.mFraming.mNear)
@@ -160,7 +166,8 @@ public:
         , mClearColour(spec.mClearColour) {
         if (SceneUtil::AutoDepth::isReversed()) {
             mPerspectiveMatrix = static_cast<osg::Matrixf>(
-                SceneUtil::getReversedZProjectionMatrixAsPerspective(fovYDegrees, mAspectRatio, znear, zfar));
+                SceneUtil::getReversedZProjectionMatrixAsPerspective(fovYDegrees, mAspectRatio, znear, zfar)
+            );
         } else {
             mPerspectiveMatrix = osg::Matrixf::perspective(fovYDegrees, mAspectRatio, znear, zfar);
         }
@@ -253,7 +260,9 @@ public:
 // Upstream's, from CharacterPreview's constructor: the rig a subtree the game assembled is
 // lit by, with the sun's colour and direction out of the spec where upstream read fallbacks.
 osg::ref_ptr<SceneUtil::LightManager> buildDollLighting(
-    const OffscreenViewSpec& spec, Resource::ResourceSystem& resources) {
+    const OffscreenViewSpec& spec,
+    Resource::ResourceSystem& resources
+) {
     osg::ref_ptr<SceneUtil::LightManager> lightManager = new SceneUtil::LightManager(
         SceneUtil::LightSettings{
             .mClusteredLighting = Settings::shaders().mClusteredLighting,
@@ -264,7 +273,8 @@ osg::ref_ptr<SceneUtil::LightManager> buildDollLighting(
             .mClusteredGridSize = { 1, 1, 1 },
             .mClusteredWorkGroupSize = 1,
         },
-        &resources);
+        &resources
+    );
     osg::ref_ptr<osg::StateSet> stateset = lightManager->getOrCreateStateSet();
     stateset->setDefine("FORCE_OPAQUE", "1", osg::StateAttribute::ON);
     stateset->setMode(GL_NORMALIZE, osg::StateAttribute::ON);
@@ -283,7 +293,8 @@ osg::ref_ptr<SceneUtil::LightManager> buildDollLighting(
     stateset->addUniform(new osg::Uniform("near", spec.mFraming.mNear));
     stateset->addUniform(new osg::Uniform("skyBlendingStart", 8000000.0f));
     stateset->addUniform(
-        new osg::Uniform("screenRes", osg::Vec2f{ static_cast<float>(spec.mWidth), static_cast<float>(spec.mHeight) }));
+        new osg::Uniform("screenRes", osg::Vec2f{ static_cast<float>(spec.mWidth), static_cast<float>(spec.mHeight) })
+    );
     stateset->addUniform(new osg::Uniform("alpha", 1.f));
     stateset->addUniform(new osg::Uniform("actorFade", 1.f));
 
@@ -321,7 +332,11 @@ osg::ref_ptr<osg::StateSet> premultipliedBlend() {
 
 template <class View>
 GlOffscreenView<View>::GlOffscreenView(
-    SceneUtil::RTTNode& node, osg::Group& parent, const osg::FrameStamp& frameStamp, osg::StateSet* blend)
+    SceneUtil::RTTNode& node,
+    osg::Group& parent,
+    const osg::FrameStamp& frameStamp,
+    osg::StateSet* blend
+)
     : mParent(&parent)
     , mNode(&node)
     , mFrameStamp(frameStamp) {
@@ -391,7 +406,8 @@ bool GlDollView::pick(float x, float y, osg::NodePath& hit) {
     // Using Intersector::PROJECTION results in better precision because the start/end points and the model matrices
     // don't go through as many transformations.
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::PROJECTION, x, y));
+        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::PROJECTION, x, y)
+    );
 
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::LIMIT_NEAREST);
     osgUtil::IntersectionVisitor visitor(intersector);
@@ -414,13 +430,22 @@ bool GlDollView::pick(float x, float y, osg::NodePath& hit) {
     return true;
 }
 
-GlDollView::GlDollView(const OffscreenViewSpec& spec, osg::Group& parent, const osg::FrameStamp& frameStamp,
-    Resource::ResourceSystem& resources)
+GlDollView::GlDollView(
+    const OffscreenViewSpec& spec,
+    osg::Group& parent,
+    const osg::FrameStamp& frameStamp,
+    Resource::ResourceSystem& resources
+)
     : GlDollView(spec, *new CharacterPreviewRTTNode(spec), parent, frameStamp, resources) {}
 
 // Upstream's, from CharacterPreview's constructor, with the spec's subtree where it made its own.
-GlDollView::GlDollView(const OffscreenViewSpec& spec, CharacterPreviewRTTNode& node, osg::Group& parent,
-    const osg::FrameStamp& frameStamp, Resource::ResourceSystem& resources)
+GlDollView::GlDollView(
+    const OffscreenViewSpec& spec,
+    CharacterPreviewRTTNode& node,
+    osg::Group& parent,
+    const osg::FrameStamp& frameStamp,
+    Resource::ResourceSystem& resources
+)
     : GlOffscreenView(node, parent, frameStamp, premultipliedBlend())
     , mDoll(node)
     , mScene(&spec.mScene) {
@@ -451,7 +476,8 @@ void GlDollView::setExtent(std::int32_t width, std::int32_t height) {
     osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
     // This expects Y-down convention; historically the origin was (0, mSizeY - sizeY)
     stateset->setAttributeAndModes(
-        new osg::Viewport(0, 0, std::min(sizeX, std::max(width, 0)), std::min(sizeY, std::max(height, 0))));
+        new osg::Viewport(0, 0, std::min(sizeX, std::max(width, 0)), std::min(sizeY, std::max(height, 0)))
+    );
     mDoll.setCameraStateset(stateset);
 }
 
@@ -497,8 +523,15 @@ bool GlTileView::isPending() const {
 }
 
 LocalMapRenderToTexture::LocalMapRenderToTexture(const OffscreenViewSpec& spec)
-    : RTTNode(static_cast<std::uint32_t>(spec.mWidth), static_cast<std::uint32_t>(spec.mHeight), 0, false, 0,
-          StereoAwareness::Unaware_MultiViewShaders, shouldAddMSAAIntermediateTarget())
+    : RTTNode(
+          static_cast<std::uint32_t>(spec.mWidth),
+          static_cast<std::uint32_t>(spec.mHeight),
+          0,
+          false,
+          0,
+          StereoAwareness::Unaware_MultiViewShaders,
+          shouldAddMSAAIntermediateTarget()
+      )
     , mSceneRoot(&spec.mScene)
     , mActive(true)
     , mMask(spec.mMask)
@@ -512,7 +545,8 @@ LocalMapRenderToTexture::LocalMapRenderToTexture(const OffscreenViewSpec& spec)
 
     if (SceneUtil::AutoDepth::isReversed()) {
         mProjectionMatrix = SceneUtil::getReversedZProjectionMatrixAsOrtho(
-            -box.mWidth / 2, box.mWidth / 2, -box.mHeight / 2, box.mHeight / 2, near, far);
+            -box.mWidth / 2, box.mWidth / 2, -box.mHeight / 2, box.mHeight / 2, near, far
+        );
     } else {
         mProjectionMatrix.makeOrtho(-box.mWidth / 2, box.mWidth / 2, -box.mHeight / 2, box.mHeight / 2, near, far);
     }
@@ -545,9 +579,12 @@ void LocalMapRenderToTexture::setDefaults(osg::Camera* camera) {
     auto* stateset = camera->getOrCreateStateSet();
 
     stateset->setAttribute(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL), osg::StateAttribute::OVERRIDE);
-    stateset->addUniform(new osg::Uniform("projectionMatrix", static_cast<osg::Matrixf>(mProjectionMatrix)),
-        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL), osg::StateAttribute::OVERRIDE
+    );
+    stateset->addUniform(
+        new osg::Uniform("projectionMatrix", static_cast<osg::Matrixf>(mProjectionMatrix)),
+        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE
+    );
 
     if (Stereo::getMultiview()) {
         Stereo::setMultiviewMatrices(stateset, { mProjectionMatrix, mProjectionMatrix });

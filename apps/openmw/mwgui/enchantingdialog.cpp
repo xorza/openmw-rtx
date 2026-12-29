@@ -93,8 +93,10 @@ void EnchantingDialog::setItem(const MWWorld::Ptr& item) {
 }
 
 void EnchantingDialog::updateLabels() {
-    mEnchantmentPoints->setCaption(std::to_string(static_cast<std::int32_t>(mEnchanting.getEnchantPoints(false)))
-        + " / " + std::to_string(mEnchanting.getMaxEnchantValue()));
+    mEnchantmentPoints->setCaption(
+        std::to_string(static_cast<std::int32_t>(mEnchanting.getEnchantPoints(false))) + " / "
+        + std::to_string(mEnchanting.getMaxEnchantValue())
+    );
     mCharge->setCaption(std::to_string(mEnchanting.getGemCharge()));
     mSuccessChance->setCaption(std::to_string(std::clamp(mEnchanting.getEnchantChance(), 0, 100)));
     mCastCost->setCaption(std::to_string(mEnchanting.getEffectiveCastCost()));
@@ -102,23 +104,41 @@ void EnchantingDialog::updateLabels() {
 
     switch (mEnchanting.getCastStyle()) {
         case ESM::Enchantment::CastOnce:
-            mTypeButton->setCaption(MyGUI::UString(
-                MWBase::Environment::get().getWindowManager()->getGameSettingString("sItemCastOnce", "Cast Once")));
+            mTypeButton->setCaption(
+                MyGUI::UString(
+                    MWBase::Environment::get().getWindowManager()->getGameSettingString("sItemCastOnce", "Cast Once")
+                )
+            );
             setConstantEffect(false);
             break;
         case ESM::Enchantment::WhenStrikes:
-            mTypeButton->setCaption(MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString(
-                "sItemCastWhenStrikes", "When Strikes")));
+            mTypeButton->setCaption(
+                MyGUI::UString(
+                    MWBase::Environment::get().getWindowManager()->getGameSettingString(
+                        "sItemCastWhenStrikes", "When Strikes"
+                    )
+                )
+            );
             setConstantEffect(false);
             break;
         case ESM::Enchantment::WhenUsed:
-            mTypeButton->setCaption(MyGUI::UString(
-                MWBase::Environment::get().getWindowManager()->getGameSettingString("sItemCastWhenUsed", "When Used")));
+            mTypeButton->setCaption(
+                MyGUI::UString(
+                    MWBase::Environment::get().getWindowManager()->getGameSettingString(
+                        "sItemCastWhenUsed", "When Used"
+                    )
+                )
+            );
             setConstantEffect(false);
             break;
         case ESM::Enchantment::ConstantEffect:
-            mTypeButton->setCaption(MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString(
-                "sItemCastConstant", "Cast Constant")));
+            mTypeButton->setCaption(
+                MyGUI::UString(
+                    MWBase::Environment::get().getWindowManager()->getGameSettingString(
+                        "sItemCastConstant", "Cast Constant"
+                    )
+                )
+            );
             setConstantEffect(true);
             break;
         default:
@@ -300,7 +320,8 @@ void EnchantingDialog::onBuyButtonClicked(MyGUI::Widget* /*sender*/) {
         for (std::int32_t i = 0; i < 2; ++i) {
             MWWorld::Ptr item = (i == 0) ? mEnchanting.getOldItem() : mEnchanting.getGem();
             if (MWBase::Environment::get().getMechanicsManager()->isItemStolenFrom(
-                    item.getCellRef().getRefId(), mPtr)) {
+                    item.getCellRef().getRefId(), mPtr
+                )) {
                 std::string msg = MWBase::Environment::get()
                                       .getESMStore()
                                       ->get<ESM::GameSetting>()

@@ -127,7 +127,8 @@ TEST(RtxImageFactCacheTest, aFileIsReadOnceAndFoundByItsName) {
         = makeSheetImage({ 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255, 0, 255 });
     unnamed->setFileName("");
     Testing::expectAssertDies(
-        [&] { std::ignore = thread.factsOf(*unnamed); }, "the facts of an image the texture table would have refused");
+        [&] { std::ignore = thread.factsOf(*unnamed); }, "the facts of an image the texture table would have refused"
+    );
 }
 } // namespace
 } // namespace Rtx

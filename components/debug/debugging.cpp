@@ -100,8 +100,10 @@ public:
             char levelLetter = " EWIVD*"[static_cast<std::int32_t>(level)];
             const auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count();
             // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): written in place
-            prefixSize += static_cast<std::size_t>(snprintf(prefix + prefixSize, sizeof(prefix) - prefixSize,
-                ".%03u %c] ", static_cast<std::uint32_t>(ms % 1000), levelLetter));
+            prefixSize += static_cast<std::size_t>(snprintf(
+                prefix + prefixSize, sizeof(prefix) - prefixSize, ".%03u %c] ", static_cast<std::uint32_t>(ms % 1000),
+                levelLetter
+            ));
         }
 
         while (!msg.empty()) {
@@ -125,7 +127,8 @@ public:
                 logListener(
                     // The view is handed on with its size beside it.
                     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-                    level, std::string_view(prefix, prefixSize), std::string_view(msg.data(), lineSize));
+                    level, std::string_view(prefix, prefixSize), std::string_view(msg.data(), lineSize)
+                );
             }
             msg = msg.substr(lineSize);
         }
@@ -317,7 +320,10 @@ Level getRecastMaxLogLevel() {
 }
 
 void setupLogging(
-    const std::filesystem::path& logDir, const std::filesystem::path& userData, std::string_view appName) {
+    const std::filesystem::path& logDir,
+    const std::filesystem::path& userData,
+    std::string_view appName
+) {
     Log::sMinDebugLevel = getDebugLevel();
     Log::sWriteLevel = true;
 
@@ -354,8 +360,12 @@ void setupLogging(
     Log(Debug::Info) << "Crash reports go to " << reports;
 }
 
-std::int32_t wrapApplication(std::int32_t (*innerApplication)(std::int32_t argc, char* argv[]), std::int32_t argc,
-    char* argv[], std::string_view appName) {
+std::int32_t wrapApplication(
+    std::int32_t (*innerApplication)(std::int32_t argc, char* argv[]),
+    std::int32_t argc,
+    char* argv[],
+    std::string_view appName
+) {
     // Before anything else, because a monitor is this executable doing nothing but that.
     if (const std::optional<std::int32_t> monitored = Crash::runMonitorIfAsked(argc, argv)) {
         return *monitored;

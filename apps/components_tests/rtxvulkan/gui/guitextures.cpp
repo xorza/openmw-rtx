@@ -99,8 +99,10 @@ protected:
         std::vector<GuiBatch> batches;
         for (const Layer& layer : layers) {
             const std::array<GuiVertex, 6> quad = Testing::makeGuiQuad(-1.0f, 1.0f, 1.0f, -1.0f, layer.mColour);
-            batches.push_back(GuiBatch{
-                layer.mTexture, static_cast<std::uint32_t>(vertices.size()), static_cast<std::uint32_t>(quad.size()) });
+            batches.push_back(
+                GuiBatch{ layer.mTexture, static_cast<std::uint32_t>(vertices.size()),
+                    static_cast<std::uint32_t>(quad.size()) }
+            );
             vertices.insert(vertices.end(), quad.begin(), quad.end());
         }
         mRenderer.drawGui(vertices, batches);
@@ -233,8 +235,10 @@ TEST_F(RtxGuiDrawTest, aRegionWriteChangesItsRectangleAndNothingElse) {
 
     // **What the two writes staged is counted as an image's, to the byte**: 4 x 4 texels of four bytes and
     // 2 x 1, 64 + 8 = 72, with no buffer written and no picture read back.
-    EXPECT_EQ(mRenderer.getTraffic().since(before),
-        (DeviceTraffic{ .mBufferBytes = 0, .mImageBytes = 72, .mReadBackBytes = 0 }));
+    EXPECT_EQ(
+        mRenderer.getTraffic().since(before),
+        (DeviceTraffic{ .mBufferBytes = 0, .mImageBytes = 72, .mReadBackBytes = 0 })
+    );
 
     for (std::uint32_t row = 0; row < side; ++row) {
         for (std::uint32_t column = 0; column < side; ++column) {
@@ -286,8 +290,10 @@ TEST_F(RtxGuiDrawTest, aTextureIsBlankBeforeItIsWritten) {
 
     // Nothing times anything is nothing: transparent black leaves the blue underneath.
     const GuiSlot white = makeTexel({ 255, 255, 255, 255 });
-    drawLayers({ Layer{ white, Testing::packColour(0, 0, 255, 255) },
-        Layer{ texture, Testing::packColour(255, 255, 255, 255) } });
+    drawLayers(
+        { Layer{ white, Testing::packColour(0, 0, 255, 255) },
+            Layer{ texture, Testing::packColour(255, 255, 255, 255) } }
+    );
 
     EXPECT_EQ(at(4, 4), (std::array<std::uint8_t, 4>{ 0, 0, 255, 255 }));
 }
@@ -507,9 +513,11 @@ TEST_F(RtxGuiDrawTest, theGuiLandsOverATracedFrameAndLeavesTheRestOfItAlone) {
 /// @param fade how much of the sheet the placement shows, as the game fades an actor.
 SceneDesc makeSheet(SceneIdentities& identities, float extent, float fade = 1.0f) {
     SceneDesc scene(identities);
-    scene.addInstance(MeshInstance{ .mMesh = Testing::addQuadMesh(scene, Testing::sheetAt(extent, 0.0f)),
-        .mMaterial = Testing::addGrey(scene),
-        .mOpacity = fade });
+    scene.addInstance(
+        MeshInstance{ .mMesh = Testing::addQuadMesh(scene, Testing::sheetAt(extent, 0.0f)),
+            .mMaterial = Testing::addGrey(scene),
+            .mOpacity = fade }
+    );
 
     return scene;
 }
@@ -519,9 +527,11 @@ Shaders::VisibilityConstants makeMapCamera(std::uint32_t extent) {
     Shaders::VisibilityConstants camera = constantsFor(
         makeOrthographicCameraFromView(
             osg::Matrixf::lookAt(osg::Vec3f(0.0f, 0.0f, 100.0f), osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f)), 200.0f,
-            200.0f, extent, extent, 1.0f, 10000.0f)
+            200.0f, extent, extent, 1.0f, 10000.0f
+        )
             .value(),
-        SceneOrigin());
+        SceneOrigin()
+    );
 
     // Travelling straight down onto a sheet that faces up, so it is lit square on and the
     // picture is something rather than a coverage mask with nothing in it.
@@ -551,7 +561,8 @@ TEST_F(RtxGuiDrawTest, aViewsRoomIsMadeAsItIsAskedAndCountedWithTheFrame) {
     const RadianceWidth radiance = mRenderer.getProfile().mRadianceWidth;
     const auto chainAt = [&](std::uint32_t width, std::uint32_t height) {
         return PictureTracer::bytesAt(
-            device, PictureTracer::shapeAt(VkExtent2D{ width, height }, radiance, mProbe.getTracePasses().mMasks));
+            device, PictureTracer::shapeAt(VkExtent2D{ width, height }, radiance, mProbe.getTracePasses().mMasks)
+        );
     };
 
     device.getPool().waitIdle();
@@ -615,12 +626,15 @@ TEST_F(RtxGuiDrawTest, aPictureFromAViewpointIsThePictureOfTheBlockItsOptionsLay
 
     const Viewpoint view = makeOrthographicCameraFromView(
         osg::Matrixf::lookAt(osg::Vec3f(0.0f, 0.0f, 100.0f), osg::Vec3f(), osg::Vec3f(0.0f, 1.0f, 0.0f)), 200.0f,
-        200.0f, extent, extent, 1.0f, 10000.0f)
+        200.0f, extent, extent, 1.0f, 10000.0f
+    )
                                .value();
-    mRenderer.traceGuiTexture(stated, SceneSlot::world(), view,
+    mRenderer.traceGuiTexture(
+        stated, SceneSlot::world(), view,
         GuiTraceOptions{ .mLight = PictureLight{ .mDirection = osg::Vec3f(0.0f, 0.0f, 1.0f),
                              .mIrradiance = osg::Vec3f(1.0f, 1.0f, 1.0f),
-                             .mAmbient = osg::Vec3f() } });
+                             .mAmbient = osg::Vec3f() } }
+    );
 
     Shaders::VisibilityConstants camera = makeMapCamera(extent);
     camera.mTransparentBackground = 1;
@@ -734,7 +748,8 @@ TEST_F(RtxGuiDrawTest, twoPicturesOfOneSubjectSceneEachShowTheirOwnPlacement) {
     mProbe.tracePicture(first, slot, camera, options);
 
     ASSERT_TRUE(doll.placements().move(
-        PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk));
+        PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk
+    ));
     Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
     mProbe.tracePicture(second, slot, camera, options);
 
@@ -782,10 +797,13 @@ TEST_F(RtxGuiDrawTest, aCameraLeavesOutTheClassesItsMaskDoesNotName) {
     SceneDesc scene(identities);
     const MeshIndex sheet = Testing::addQuadMesh(scene, Testing::sheetAt(25.0f, 0.0f));
     scene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(-50.0f, 0.0f, 0.0f)), .mMesh = sheet });
-    scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(50.0f, 0.0f, 0.0f)),
-        .mMesh = sheet,
-        .mClass = InstanceClass::Actor });
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(-50.0f, 0.0f, 0.0f)), .mMesh = sheet }
+    );
+    scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(50.0f, 0.0f, 0.0f)),
+            .mMesh = sheet,
+            .mClass = InstanceClass::Actor }
+    );
     Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
     const GuiSlot texture = addGuiTexture(extent, extent);
@@ -881,7 +899,8 @@ TEST_F(RtxGuiDrawTest, aPuffOverNothingIsThereAsMuchAsItIsAnywhere) {
             .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f } };
         scene.addEmitter(
-            sprites, EmitterSpec{ .mTexture = cut, .mBlend = additive ? BlendKind::Add : BlendKind::Over });
+            sprites, EmitterSpec{ .mTexture = cut, .mBlend = additive ? BlendKind::Add : BlendKind::Over }
+        );
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, puff);
 
         Shaders::VisibilityConstants camera = makeMapCamera(extent);
@@ -905,9 +924,10 @@ TEST_F(RtxGuiDrawTest, aPuffOverNothingIsThereAsMuchAsItIsAnywhere) {
 
     const Laid flame = laidWith(true);
     ASSERT_GT(flame.mOverBlack[0], 0) << "the flame did not reach the pixel";
-    EXPECT_EQ(flame.mOverNothing,
-        (std::array<std::uint8_t, 4>{ flame.mOverBlack[0], flame.mOverBlack[1], flame.mOverBlack[2], 0 }))
-        << "a flame over nothing is its light and no coverage";
+    EXPECT_EQ(
+        flame.mOverNothing,
+        (std::array<std::uint8_t, 4>{ flame.mOverBlack[0], flame.mOverBlack[1], flame.mOverBlack[2], 0 })
+    ) << "a flame over nothing is its light and no coverage";
 }
 
 /// A picture smaller than the texture behind it, which is the inventory doll: its window resizes and the
@@ -1021,7 +1041,8 @@ TEST_F(RtxGuiDrawTest, aPlacementIntoAViewSceneReachesThePictureAndLeavesTheWorl
     // Out of the camera's box of two hundred altogether, so what the placement did shows as
     // the picture emptying rather than as a sheet a pixel narrower.
     ASSERT_TRUE(doll.placements().move(
-        PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk));
+        PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk
+    ));
     Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
 
     EXPECT_EQ(covered(slot), 0u) << "the placement did not reach the trace";
@@ -1031,7 +1052,8 @@ TEST_F(RtxGuiDrawTest, aPlacementIntoAViewSceneReachesThePictureAndLeavesTheWorl
     ASSERT_TRUE(doll.placements().move(PlacementIndex(0), WorldTransform(), Stander::Walk));
     Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
     ASSERT_TRUE(doll.placements().move(
-        PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk));
+        PlacementIndex(0), WorldTransform(osg::Matrixf::translate(1000.0f, 0.0f, 0.0f)), Stander::Walk
+    ));
     Testing::standerOf(mRenderer).placeScene(mRenderer, slot, doll);
 
     EXPECT_EQ(covered(slot), 0u) << "the trace showed the first of two placements";
@@ -1061,8 +1083,10 @@ TEST_F(RtxGuiDrawTest, theGuiDrawsWithAPictureTheTraceMade) {
     // sheet, which is opaque and covers the blue; the corner samples where the trace stopped,
     // which is transparent and leaves it.
     const GuiSlot white = makeTexel({ 255, 255, 255, 255 });
-    drawLayers({ Layer{ white, Testing::packColour(0, 0, 255, 255) },
-        Layer{ texture, Testing::packColour(255, 255, 255, 255) } });
+    drawLayers(
+        { Layer{ white, Testing::packColour(0, 0, 255, 255) },
+            Layer{ texture, Testing::packColour(255, 255, 255, 255) } }
+    );
 
     EXPECT_NE(at(4, 4), (std::array<std::uint8_t, 4>{ 0, 0, 255, 255 })) << "where the picture covers";
     EXPECT_EQ(at(0, 0), (std::array<std::uint8_t, 4>{ 0, 0, 255, 255 })) << "where it does not";
@@ -1082,8 +1106,10 @@ TEST_F(RtxGuiDrawTest, theGuiDrawsWithAPictureTheTraceMade) {
     ASSERT_EQ(inTexture(texture, extent, 8, 8), (std::array<std::uint8_t, 4>{ g, g, g, 64 }));
 
     const GuiSlot grey = makeTexel({ 128, 128, 128, 255 });
-    drawLayers({ Layer{ grey, Testing::packColour(255, 255, 255, 255) },
-        Layer{ texture, Testing::packColour(255, 255, 255, 128) } });
+    drawLayers(
+        { Layer{ grey, Testing::packColour(255, 255, 255, 255) },
+            Layer{ texture, Testing::packColour(255, 255, 255, 128) } }
+    );
 
     const float fade = 128.0f / 255.0f;
     const float covered = fade * 64.0f / 255.0f;
@@ -1118,7 +1144,8 @@ TEST_F(RtxGuiDrawTest, aPictureInsideTheInterfaceLeavesTheFramesExposureAlone) {
     // sky is the one thing the two cameras below differ in. Far enough apart that the
     // exposure the first leaves behind is nowhere near the one a picture writes.
     Shaders::VisibilityConstants bright = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 200.0f), osg::Vec3f(0.0f, 1000.0f, 200.0f), 60.0f, sExtent, sExtent, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 200.0f), osg::Vec3f(0.0f, 1000.0f, 200.0f), 60.0f, sExtent, sExtent, 100000.0f
+    );
     bright.mSkyHorizon = osg::Vec3f(0.8f, 0.8f, 0.8f);
     bright.mSkyZenith = bright.mSkyHorizon;
     bright.mAmbientFromSky = 1.0f;
@@ -1216,7 +1243,8 @@ TEST_F(RtxGuiTexturesTest, aTableTakenApartWithASlotOutDies) {
             GuiTextures textures(getDevice());
             textures.add(2, 2);
         },
-        "a renderer taken apart with an interface texture's slot still out");
+        "a renderer taken apart with an interface texture's slot still out"
+    );
 }
 } // namespace
 } // namespace Rtx

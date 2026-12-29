@@ -211,8 +211,13 @@ std::uint32_t getUnicode(std::uint8_t c, ToUTF8::Utf8Encoder& encoder, ToUTF8::F
 namespace Gui
 {
 
-FontLoader::FontLoader(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUIPlatform::DataManager& data,
-    const FontFit& fit, bool exportFonts)
+FontLoader::FontLoader(
+    ToUTF8::FromType encoding,
+    const VFS::Manager* vfs,
+    MyGUIPlatform::DataManager& data,
+    const FontFit& fit,
+    bool exportFonts
+)
     : mVFS(vfs)
     , mData(data)
     , mExportFonts(exportFonts)
@@ -339,7 +344,8 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     sizeNode->addAttribute("value", std::to_string(mFit.mFontSize));
 
     auto* font = static_cast<MyGUI::ResourceTrueTypeFont*>(
-        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont"));
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont")
+    );
     font->deserialization(resourceNode.current(), MyGUI::Version(3, 2, 0));
     font->setResourceName(fontId.mValue);
     MyGUI::ResourceManager::getInstance().addResource(font);
@@ -353,7 +359,8 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     resolutionNode->setAttribute("value", std::to_string(resolutionOf(bookFace, mFit)));
 
     auto* bookFont = static_cast<MyGUI::ResourceTrueTypeFont*>(
-        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont"));
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceTrueTypeFont")
+    );
     bookFont->deserialization(resourceNode.current(), MyGUI::Version(3, 2, 0));
     bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
     MyGUI::ResourceManager::getInstance().addResource(bookFont);
@@ -644,7 +651,8 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
         const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
             + MyGUI::utility::toString((fontSize - data[i].mAscent));
         const MyGUI::IntSize size(
-            static_cast<std::int32_t>(data[i].mWidth), static_cast<std::int32_t>(data[i].mHeight));
+            static_cast<std::int32_t>(data[i].mWidth), static_cast<std::int32_t>(data[i].mHeight)
+        );
 
         MyGUI::xml::ElementPtr code = codes->createChild("Code");
         code->addAttribute("index", unicodeVal);
@@ -683,11 +691,13 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
 
     // Register the font with MyGUI
     auto* font = static_cast<MyGUI::ResourceManualFont*>(
-        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont"));
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont")
+    );
     font->deserialization(root, MyGUI::Version(3, 2, 0));
 
     auto* bookFont = static_cast<MyGUI::ResourceManualFont*>(
-        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont"));
+        MyGUI::FactoryManager::getInstance().createObject("Resource", "ResourceManualFont")
+    );
     bookFont->deserialization(root, MyGUI::Version(3, 2, 0));
     bookFont->setResourceName(std::format("Journalbook {}", fontId.mValue));
 

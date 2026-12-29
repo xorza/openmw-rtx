@@ -28,8 +28,11 @@ public:
     /// @param store the store the index stands beside, which outlives this.
     /// @param day the day this session names its records on, since the epoch (`ContentPipeline::getDay`).
     /// @param every how long after one write of the index the next waits.
-    KeptSources(ContentStore::Store& store, std::uint32_t day,
-        std::chrono::steady_clock::duration every = Rtx::RecordWrites::sEvery);
+    KeptSources(
+        ContentStore::Store& store,
+        std::uint32_t day,
+        std::chrono::steady_clock::duration every = Rtx::RecordWrites::sEvery
+    );
 
     KeptSources(const KeptSources&) = delete;
     KeptSources& operator=(const KeptSources&) = delete;

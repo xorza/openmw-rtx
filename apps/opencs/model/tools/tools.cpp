@@ -71,7 +71,8 @@ CSMDoc::OperationHolder* CSMTools::Tools::getVerifier() {
         }
 
         mVerifierOperation->appendStage(new MandatoryIdStage(
-            mData.getGlobals(), CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Globals), mandatoryRefIds));
+            mData.getGlobals(), CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Globals), mandatoryRefIds
+        ));
 
         mVerifierOperation->appendStage(new SkillCheckStage(mData.getSkills()));
 
@@ -82,45 +83,56 @@ CSMDoc::OperationHolder* CSMTools::Tools::getVerifier() {
         mVerifierOperation->appendStage(new RaceCheckStage(mData.getRaces()));
 
         mVerifierOperation->appendStage(
-            new SoundCheckStage(mData.getSounds(), mData.getResources(CSMWorld::UniversalId::Type_SoundsRes)));
+            new SoundCheckStage(mData.getSounds(), mData.getResources(CSMWorld::UniversalId::Type_SoundsRes))
+        );
 
         mVerifierOperation->appendStage(new RegionCheckStage(mData.getRegions()));
 
         mVerifierOperation->appendStage(
-            new BirthsignCheckStage(mData.getBirthsigns(), mData.getResources(CSMWorld::UniversalId::Type_Textures)));
+            new BirthsignCheckStage(mData.getBirthsigns(), mData.getResources(CSMWorld::UniversalId::Type_Textures))
+        );
 
         mVerifierOperation->appendStage(new SpellCheckStage(mData.getSpells()));
 
-        mVerifierOperation->appendStage(
-            new ReferenceableCheckStage(mData.getReferenceables().getDataSet(), mData.getRaces(), mData.getClasses(),
-                mData.getFactions(), mData.getScripts(), mData.getResources(CSMWorld::UniversalId::Type_Meshes),
-                mData.getResources(CSMWorld::UniversalId::Type_Icons), mData.getBodyParts()));
+        mVerifierOperation->appendStage(new ReferenceableCheckStage(
+            mData.getReferenceables().getDataSet(), mData.getRaces(), mData.getClasses(), mData.getFactions(),
+            mData.getScripts(), mData.getResources(CSMWorld::UniversalId::Type_Meshes),
+            mData.getResources(CSMWorld::UniversalId::Type_Icons), mData.getBodyParts()
+        ));
 
-        mVerifierOperation->appendStage(new ReferenceCheckStage(mData.getReferences(), mData.getReferenceables(),
-            mData.getCells(), mData.getFactions(), mData.getBodyParts()));
+        mVerifierOperation->appendStage(new ReferenceCheckStage(
+            mData.getReferences(), mData.getReferenceables(), mData.getCells(), mData.getFactions(),
+            mData.getBodyParts()
+        ));
 
         mVerifierOperation->appendStage(new ScriptCheckStage(mDocument));
 
         mVerifierOperation->appendStage(new StartScriptCheckStage(mData.getStartScripts(), mData.getScripts()));
 
-        mVerifierOperation->appendStage(new BodyPartCheckStage(mData.getBodyParts(),
-            mData.getResources(CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Meshes)), mData.getRaces()));
+        mVerifierOperation->appendStage(new BodyPartCheckStage(
+            mData.getBodyParts(), mData.getResources(CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Meshes)),
+            mData.getRaces()
+        ));
 
         mVerifierOperation->appendStage(new PathgridCheckStage(mData.getPathgrids()));
 
         mVerifierOperation->appendStage(
-            new SoundGenCheckStage(mData.getSoundGens(), mData.getSounds(), mData.getReferenceables()));
+            new SoundGenCheckStage(mData.getSoundGens(), mData.getSounds(), mData.getReferenceables())
+        );
 
-        mVerifierOperation->appendStage(new MagicEffectCheckStage(mData.getMagicEffects(), mData.getSounds(),
-            mData.getReferenceables(), mData.getResources(CSMWorld::UniversalId::Type_Icons),
-            mData.getResources(CSMWorld::UniversalId::Type_Textures)));
+        mVerifierOperation->appendStage(new MagicEffectCheckStage(
+            mData.getMagicEffects(), mData.getSounds(), mData.getReferenceables(),
+            mData.getResources(CSMWorld::UniversalId::Type_Icons),
+            mData.getResources(CSMWorld::UniversalId::Type_Textures)
+        ));
 
         mVerifierOperation->appendStage(new GmstCheckStage(mData.getGmsts()));
 
-        mVerifierOperation->appendStage(new TopicInfoCheckStage(mData.getTopicInfos(), mData.getCells(),
-            mData.getClasses(), mData.getFactions(), mData.getGmsts(), mData.getGlobals(), mData.getJournals(),
-            mData.getRaces(), mData.getRegions(), mData.getTopics(), mData.getReferenceables().getDataSet(),
-            mData.getResources(CSMWorld::UniversalId::Type_SoundsRes)));
+        mVerifierOperation->appendStage(new TopicInfoCheckStage(
+            mData.getTopicInfos(), mData.getCells(), mData.getClasses(), mData.getFactions(), mData.getGmsts(),
+            mData.getGlobals(), mData.getJournals(), mData.getRaces(), mData.getRegions(), mData.getTopics(),
+            mData.getReferenceables().getDataSet(), mData.getResources(CSMWorld::UniversalId::Type_SoundsRes)
+        ));
 
         mVerifierOperation->appendStage(new JournalCheckStage(mData.getJournals(), mData.getJournalInfos()));
 

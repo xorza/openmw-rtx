@@ -123,19 +123,33 @@ struct TypesetBookImpl : TypesetBook
         MyGUI::Colour mNormalColour;
         InteractiveId mInteractiveId{};
 
-        bool match(MyGUI::IFont* tstFont, const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
-            const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const {
+        bool match(
+            MyGUI::IFont* tstFont,
+            const MyGUI::Colour& tstHotColour,
+            const MyGUI::Colour& tstActiveColour,
+            const MyGUI::Colour& tstNormalColour,
+            InteractiveId tstInteractiveId
+        ) const {
             return (mFont == tstFont) && partialMatch(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
         }
 
-        bool match(std::string_view tstFont, const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
-            const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const {
+        bool match(
+            std::string_view tstFont,
+            const MyGUI::Colour& tstHotColour,
+            const MyGUI::Colour& tstActiveColour,
+            const MyGUI::Colour& tstNormalColour,
+            InteractiveId tstInteractiveId
+        ) const {
             return (mFont->getResourceName() == tstFont)
                 && partialMatch(tstHotColour, tstActiveColour, tstNormalColour, tstInteractiveId);
         }
 
-        bool partialMatch(const MyGUI::Colour& tstHotColour, const MyGUI::Colour& tstActiveColour,
-            const MyGUI::Colour& tstNormalColour, InteractiveId tstInteractiveId) const {
+        bool partialMatch(
+            const MyGUI::Colour& tstHotColour,
+            const MyGUI::Colour& tstActiveColour,
+            const MyGUI::Colour& tstNormalColour,
+            InteractiveId tstInteractiveId
+        ) const {
             return (mHotColour == tstHotColour) && (mActiveColour == tstActiveColour)
                 && (mNormalColour == tstNormalColour) && (mInteractiveId == tstInteractiveId);
         }
@@ -383,8 +397,14 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
         return &style;
     }
 
-    Style* createHotStyle(Style* baseStyle, const MyGUI::Colour& normalColour, const MyGUI::Colour& hoverColour,
-        const MyGUI::Colour& activeColour, InteractiveId id, bool unique) override {
+    Style* createHotStyle(
+        Style* baseStyle,
+        const MyGUI::Colour& normalColour,
+        const MyGUI::Colour& hoverColour,
+        const MyGUI::Colour& activeColour,
+        InteractiveId id,
+        bool unique
+    ) override {
         auto* const baseStyleImpl = static_cast<StyleImpl*>(baseStyle);
 
         if (!unique) {
@@ -644,8 +664,10 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
             for (const PartialText& partialText : mPartialWhitespace) {
                 std::int32_t top = mLine ? mLine->mRect.top : mBook->mRect.bottom;
 
-                appendRun(partialText.mStyle, partialText.mBegin, partialText.mEnd, 0, left + partialText.mWidth,
-                    top + fontHeight);
+                appendRun(
+                    partialText.mStyle, partialText.mBegin, partialText.mEnd, 0, left + partialText.mWidth,
+                    top + fontHeight
+                );
 
                 left = mLine->mRect.right;
             }
@@ -654,8 +676,10 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
         for (const PartialText& partialText : mPartialWord) {
             std::int32_t top = mLine ? mLine->mRect.top : mBook->mRect.bottom;
             const auto numChars = static_cast<std::int32_t>(partialText.mEnd - partialText.mBegin);
-            appendRun(partialText.mStyle, partialText.mBegin, partialText.mEnd, numChars, left + partialText.mWidth,
-                top + fontHeight);
+            appendRun(
+                partialText.mStyle, partialText.mBegin, partialText.mEnd, numChars, left + partialText.mWidth,
+                top + fontHeight
+            );
 
             left = mLine->mRect.right;
         }
@@ -664,8 +688,14 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
         mPartialWord.clear();
     }
 
-    void appendRun(StyleImpl* style, Utf8Stream::Point begin, Utf8Stream::Point end, std::int32_t pc,
-        std::int32_t right, std::int32_t bottom) {
+    void appendRun(
+        StyleImpl* style,
+        Utf8Stream::Point begin,
+        Utf8Stream::Point end,
+        std::int32_t pc,
+        std::int32_t right,
+        std::int32_t bottom
+    ) {
         if (mSection == nullptr) {
             mBook->mSections.push_back(Section());
             mSection = &mBook->mSections.back();
@@ -712,7 +742,10 @@ struct TypesetBookImpl::Typesetter : BookTypesetter
 };
 
 std::shared_ptr<BookTypesetter> BookTypesetter::create(
-    std::int32_t pageWidth, std::int32_t pageHeight, std::int32_t fontSize) {
+    std::int32_t pageWidth,
+    std::int32_t pageHeight,
+    std::int32_t fontSize
+) {
     return std::make_shared<TypesetBookImpl::Typesetter>(pageWidth, pageHeight, fontSize);
 }
 
@@ -804,8 +837,15 @@ struct GlyphStream
     RenderXform mRenderXform;
     MyGUI::VertexColourType mVertexColourType;
 
-    explicit GlyphStream(MyGUI::IFont* font, std::int32_t fontSize, float left, float top, float z,
-        MyGUI::Vertex* vertices, RenderXform const& renderXform)
+    explicit GlyphStream(
+        MyGUI::IFont* font,
+        std::int32_t fontSize,
+        float left,
+        float top,
+        float z,
+        MyGUI::Vertex* vertices,
+        RenderXform const& renderXform
+    )
         : mZ(z)
         , mC(0)
         , mFont(font)
@@ -1097,8 +1137,9 @@ public:
 
     void showPage(const std::shared_ptr<TypesetBook>& book, std::size_t newPage) {
         std::shared_ptr<TypesetBookImpl> newBook = std::dynamic_pointer_cast<TypesetBookImpl>(book);
-        assert((newBook == nullptr || mRetypesetter != nullptr)
-            && "a book shown on a page with no way to typeset it again");
+        assert(
+            (newBook == nullptr || mRetypesetter != nullptr) && "a book shown on a page with no way to typeset it again"
+        );
 
         if (mBook != newBook) {
             mFocusItem = nullptr;
@@ -1158,8 +1199,11 @@ public:
         explicit CreateActiveFormat(PageDisplay* pageDisplay)
             : mPageDisplay(pageDisplay) {}
 
-        void operator()(const TypesetBookImpl::Section& section, const TypesetBookImpl::Line& line,
-            const TypesetBookImpl::Run& run) const {
+        void operator()(
+            const TypesetBookImpl::Section& section,
+            const TypesetBookImpl::Line& line,
+            const TypesetBookImpl::Run& run
+        ) const {
             MyGUI::IFont* const font = run.mStyle->mFont;
 
             auto j = mPageDisplay->mActiveTextFormats.find(font);
@@ -1224,16 +1268,21 @@ public:
             : mPageDisplay(pageDisplay)
             , mGlyphStream(glyphStream) {}
 
-        void operator()(const TypesetBookImpl::Section& section, const TypesetBookImpl::Line& line,
-            const TypesetBookImpl::Run& run) const {
+        void operator()(
+            const TypesetBookImpl::Section& section,
+            const TypesetBookImpl::Line& line,
+            const TypesetBookImpl::Run& run
+        ) const {
             bool isActive = run.mStyle->mInteractiveId && (run.mStyle == mPageDisplay->mFocusItem);
 
             MyGUI::Colour colour = isActive
                 ? (mPageDisplay->mItemActive ? run.mStyle->mActiveColour : run.mStyle->mHotColour)
                 : run.mStyle->mNormalColour;
 
-            mGlyphStream.reset(static_cast<float>(section.mRect.left + line.mRect.left + run.mLeft),
-                static_cast<float>(line.mRect.top), colour);
+            mGlyphStream.reset(
+                static_cast<float>(section.mRect.left + line.mRect.left + run.mLeft),
+                static_cast<float>(line.mRect.top), colour
+            );
 
             Utf8Stream stream(run.mRange);
 
@@ -1267,8 +1316,10 @@ public:
 
         float z = SceneUtil::AutoDepth::isReversed() ? 1.f : -1.f;
 
-        GlyphStream glyphStream(textFormat.mFont, mBook->mFontSize, static_cast<float>(mCoord.left),
-            static_cast<float>(mCoord.top - mViewTop), z /*mNode->getNodeDepth()*/, vertices, renderXform);
+        GlyphStream glyphStream(
+            textFormat.mFont, mBook->mFontSize, static_cast<float>(mCoord.left),
+            static_cast<float>(mCoord.top - mViewTop), z /*mNode->getNodeDepth()*/, vertices, renderXform
+        );
 
         const std::int32_t visitTop = std::max(mViewTop, mViewTop + static_cast<std::int32_t>(renderXform.clipTop));
         const std::int32_t visitBottom
@@ -1372,7 +1423,9 @@ void BookPage::registerMyGUIComponents(Gui::FontUsers& pages) {
     MyGUI::FactoryManager& factory = MyGUI::FactoryManager::getInstance();
 
     factory.registerFactory<BookPageImpl>("Widget");
-    factory.registerFactory("BasisSkin", PageDisplay::getClassTypeName(),
-        MyGUI::newDelegate([&pages](MyGUI::IObject*& made) { made = new PageDisplay(pages); }, 0));
+    factory.registerFactory(
+        "BasisSkin", PageDisplay::getClassTypeName(),
+        MyGUI::newDelegate([&pages](MyGUI::IObject*& made) { made = new PageDisplay(pages); }, 0)
+    );
 }
 } // namespace MWGui

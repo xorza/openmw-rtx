@@ -59,7 +59,10 @@ bool CSVWorld::RefIdTypeProxyModel::filterAcceptsRow(std::int32_t sourceRow, con
 }
 
 void CSVWorld::RefIdTypeProxyModel::sourceRowsInserted(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     // When we add records of types which we do not display, we do not bother to rebuld a table widget
     if (!parent.isValid() && !rowMatchesType(end)) {
         return;

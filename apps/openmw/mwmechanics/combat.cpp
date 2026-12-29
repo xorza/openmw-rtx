@@ -44,8 +44,13 @@ float signedAngleRadians(const osg::Vec3f& v1, const osg::Vec3f& v2, const osg::
 namespace MWMechanics
 {
 
-void applyOnStrikeEnchantment(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& object,
-    const osg::Vec3f& hitPosition, const bool fromProjectile) {
+void applyOnStrikeEnchantment(
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& victim,
+    const MWWorld::Ptr& object,
+    const osg::Vec3f& hitPosition,
+    const bool fromProjectile
+) {
     const ESM::RefId enchantmentName = !object.isEmpty() ? object.getClass().getEnchantment(object) : ESM::RefId();
     if (!enchantmentName.empty()) {
         const ESM::Enchantment* enchantment
@@ -62,8 +67,13 @@ void applyOnStrikeEnchantment(const MWWorld::Ptr& attacker, const MWWorld::Ptr& 
     }
 }
 
-bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker, const MWWorld::Ptr& weapon,
-    float damage, float attackStrength) {
+bool blockMeleeAttack(
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& blocker,
+    const MWWorld::Ptr& weapon,
+    float damage,
+    float attackStrength
+) {
     if (!blocker.getClass().hasInventoryStore(blocker)) {
         return false;
     }
@@ -89,9 +99,10 @@ bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker,
         return false; // shouldn't happen
     }
 
-    float angleDegrees = osg::RadiansToDegrees(
-        signedAngleRadians((attacker.getRefData().getPosition().asVec3() - blocker.getRefData().getPosition().asVec3()),
-            blocker.getRefData().getBaseNode()->getAttitude() * osg::Vec3f(0, 1, 0), osg::Vec3f(0, 0, 1)));
+    float angleDegrees = osg::RadiansToDegrees(signedAngleRadians(
+        (attacker.getRefData().getPosition().asVec3() - blocker.getRefData().getPosition().asVec3()),
+        blocker.getRefData().getBaseNode()->getAttitude() * osg::Vec3f(0, 1, 0), osg::Vec3f(0, 0, 1)
+    ));
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
     static const float fCombatBlockLeftAngle = gmst.find("fCombatBlockLeftAngle")->mValue.getFloat();
@@ -196,7 +207,11 @@ bool isNormalWeapon(const MWWorld::Ptr& weapon) {
 }
 
 void resistNormalWeapon(
-    const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, float& damage) {
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& weapon,
+    float& damage
+) {
     if (weapon.isEmpty() || !isNormalWeapon(weapon)) {
         return;
     }
@@ -226,8 +241,15 @@ void applyWerewolfDamageMult(const MWWorld::Ptr& actor, const MWWorld::Ptr& weap
     }
 }
 
-void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWWorld::Ptr weapon,
-    const MWWorld::Ptr& projectile, const osg::Vec3f& hitPosition, float attackStrength, float attackWindUp) {
+void projectileHit(
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& victim,
+    MWWorld::Ptr weapon,
+    const MWWorld::Ptr& projectile,
+    const osg::Vec3f& hitPosition,
+    float attackStrength,
+    float attackWindUp
+) {
     MWBase::World* world = MWBase::Environment::get().getWorld();
     const MWWorld::Store<ESM::GameSetting>& gmst = world->getStore().get<ESM::GameSetting>();
 
@@ -247,8 +269,10 @@ void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWW
         auto skillValue = static_cast<std::int32_t>(attacker.getClass().getSkill(attacker, weaponSkill));
 
         if (static_cast<float>(Misc::Rng::roll0to99(world->getPrng())) >= getHitChance(attacker, victim, skillValue)) {
-            MWBase::Environment::get().getLuaManager()->onHit(attacker, victim, weapon, projectile, 0, attackStrength,
-                attackWindUp, damage, false, hitPosition, false, MWMechanics::DamageSourceType::Ranged);
+            MWBase::Environment::get().getLuaManager()->onHit(
+                attacker, victim, weapon, projectile, 0, attackStrength, attackWindUp, damage, false, hitPosition,
+                false, MWMechanics::DamageSourceType::Ranged
+            );
             MWMechanics::reduceWeaponCondition(damage, false, weapon, attacker);
             return;
         }
@@ -289,7 +313,8 @@ void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWW
             damage *= fCombatKODamageMult;
             if (!knockedDown) {
                 MWBase::Environment::get().getSoundManager()->playSound3D(
-                    victim, ESM::RefId::stringRefId("critical damage"), 1.0f, 1.0f);
+                    victim, ESM::RefId::stringRefId("critical damage"), 1.0f, 1.0f
+                );
             }
         }
     }
@@ -300,8 +325,10 @@ void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWW
     if (validVictim) {
         applyElementalShields(attacker, victim);
 
-        MWBase::Environment::get().getLuaManager()->onHit(attacker, victim, weapon, projectile, 0, attackStrength,
-            attackWindUp, damage, true, hitPosition, true, MWMechanics::DamageSourceType::Ranged);
+        MWBase::Environment::get().getLuaManager()->onHit(
+            attacker, victim, weapon, projectile, 0, attackStrength, attackWindUp, damage, true, hitPosition, true,
+            MWMechanics::DamageSourceType::Ranged
+        );
     }
 }
 
@@ -322,11 +349,15 @@ float getHitChance(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, std
             defenseTerm = victimStats.getEvasion();
         }
         static const float fCombatInvisoMult = gmst.find("fCombatInvisoMult")->mValue.getFloat();
-        defenseTerm += std::min(100.f,
-            fCombatInvisoMult * victimStats.getMagicEffects().getOrDefault(ESM::MagicEffect::Chameleon).getMagnitude());
-        defenseTerm += std::min(100.f,
+        defenseTerm += std::min(
+            100.f,
+            fCombatInvisoMult * victimStats.getMagicEffects().getOrDefault(ESM::MagicEffect::Chameleon).getMagnitude()
+        );
+        defenseTerm += std::min(
+            100.f,
             fCombatInvisoMult
-                * victimStats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude());
+                * victimStats.getMagicEffects().getOrDefault(ESM::MagicEffect::Invisibility).getMagnitude()
+        );
     }
     float attackTerm = static_cast<float>(skillValue)
         + (stats.getAttribute(ESM::Attribute::Agility).getModified() / 5.0f)
@@ -399,7 +430,8 @@ void applyElementalShields(const MWWorld::Ptr& attacker, const MWWorld::Ptr& vic
         attackerStats.setHealth(health);
 
         MWBase::Environment::get().getSoundManager()->playSound3D(
-            attacker, ESM::RefId::stringRefId("Health Damage"), 1.0f, 1.0f);
+            attacker, ESM::RefId::stringRefId("Health Damage"), 1.0f, 1.0f
+        );
     }
 }
 
@@ -464,7 +496,12 @@ void adjustWeaponDamage(float& damage, const MWWorld::Ptr& weapon, const MWWorld
 }
 
 void getHandToHandDamage(
-    const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, float& damage, bool& healthdmg, float attackStrength) {
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& victim,
+    float& damage,
+    bool& healthdmg,
+    float attackStrength
+) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     static const float minstrike = store.get<ESM::GameSetting>().find("fMinHandToHandMult")->mValue.getFloat();
     static const float maxstrike = store.get<ESM::GameSetting>().find("fMaxHandToHandMult")->mValue.getFloat();
@@ -537,7 +574,8 @@ std::int32_t getFightTerm(const MWWorld::Ptr& actor, const MWWorld::Ptr& target)
     std::int32_t disposition = actor.getClass().isNpc() ? mechanicsManager->getDerivedDisposition(actor) : 50;
     std::int32_t fight = actor.getClass().getCreatureStats(actor).getAiSetting(AiSetting::Fight).getModified()
         + static_cast<std::int32_t>(
-            getFightDistanceBias(actor, target) + getFightDispositionBias(static_cast<float>(disposition)));
+            getFightDistanceBias(actor, target) + getFightDispositionBias(static_cast<float>(disposition))
+        );
 
     return fight;
 }
@@ -677,7 +715,8 @@ std::pair<MWWorld::Ptr, osg::Vec3f> getHitContact(const MWWorld::Ptr& actor, flo
         actor.getClass().getCreatureStats(actor).getAiSequence().getCombatTargets(targets);
     } else {
         MWBase::Environment::get().getMechanicsManager()->getActorsInRange(
-            actorPos, static_cast<float>(Settings::game().mActorsProcessingRange), targets);
+            actorPos, static_cast<float>(Settings::game().mActorsProcessingRange), targets
+        );
     }
 
     for (MWWorld::Ptr& target : targets) {

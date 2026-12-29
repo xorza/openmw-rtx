@@ -25,8 +25,13 @@ public:
 
     explicit LuminanceCalculator(Shader::ShaderManager& shaderManager);
 
-    void draw(const PingPongCanvas& canvas, osg::RenderInfo& renderInfo, osg::State& state, osg::GLExtensions* ext,
-        std::size_t frameId);
+    void draw(
+        const PingPongCanvas& canvas,
+        osg::RenderInfo& renderInfo,
+        osg::State& state,
+        osg::GLExtensions* ext,
+        std::size_t frameId
+    );
 
     bool isEnabled() const { return mEnabled; }
 

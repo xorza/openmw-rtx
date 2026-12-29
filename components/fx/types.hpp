@@ -80,8 +80,13 @@ struct Uniform
     T getValue() const { return mValue.value_or(mDefault); }
 };
 
-using Uniform_t = std::variant<Uniform<osg::Vec2f>, Uniform<osg::Vec3f>, Uniform<osg::Vec4f>, Uniform<bool>,
-    Uniform<float>, Uniform<std::int32_t>>;
+using Uniform_t = std::variant<
+    Uniform<osg::Vec2f>,
+    Uniform<osg::Vec3f>,
+    Uniform<osg::Vec4f>,
+    Uniform<bool>,
+    Uniform<float>,
+    Uniform<std::int32_t>>;
 
 enum SamplerType
 {
@@ -144,7 +149,8 @@ struct UniformBase
                     Log(Debug::Warning) << "Attempting to set uniform '" << mName << "' with wrong type";
                 }
             },
-            mData);
+            mData
+        );
     }
 
     template <class T, class A>
@@ -166,7 +172,8 @@ struct UniformBase
                     Log(Debug::Warning) << "Attempting to set uniform array '" << mName << "' with wrong type";
                 }
             },
-            mData);
+            mData
+        );
     }
 
     void setUniform(osg::Uniform* uniform) {
@@ -186,7 +193,8 @@ struct UniformBase
                     uniform->set(arg.getValue());
                 }
             },
-            mData);
+            mData
+        );
     }
 
     std::optional<osg::Uniform::Type> getType() const {
@@ -209,7 +217,8 @@ struct UniformBase
                     return osg::Uniform::BOOL;
                 }
             },
-            mData);
+            mData
+        );
     }
 
     std::optional<std::string> getGLSL() {
@@ -253,7 +262,8 @@ struct UniformBase
                     }
 
                     return std::format(
-                        "const vec4 {}=vec4({:f},{:f},{:f},{:f});", mName, value[0], value[1], value[2], value[3]);
+                        "const vec4 {}=vec4({:f},{:f},{:f},{:f});", mName, value[0], value[1], value[2], value[3]
+                    );
                 } else if constexpr (std::is_same_v<T, float>) {
                     if (useUniform) {
                         return std::format("uniform float {};", uname);
@@ -275,7 +285,8 @@ struct UniformBase
                     return std::format("const bool {}={};", mName, value);
                 }
             },
-            mData);
+            mData
+        );
     }
 };
 } // namespace Types

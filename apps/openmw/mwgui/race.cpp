@@ -46,7 +46,8 @@ RaceDialog::RaceDialog()
     center();
 
     setText(
-        "AppearanceT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu1", "Appearance"));
+        "AppearanceT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu1", "Appearance")
+    );
     getWidget(mPreviewImage, "PreviewImage");
 
     mPreviewImage->eventMouseWheel += MyGUI::newDelegate(this, &RaceDialog::onPreviewScroll);
@@ -63,22 +64,25 @@ RaceDialog::RaceDialog()
     // Set up next/previous buttons
     MyGUI::Button *prevButton = nullptr, *nextButton = nullptr;
 
-    setText("GenderChoiceT",
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu2", "Change Sex"));
+    setText(
+        "GenderChoiceT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu2", "Change Sex")
+    );
     getWidget(prevButton, "PrevGenderButton");
     getWidget(nextButton, "NextGenderButton");
     prevButton->eventMouseButtonClick += MyGUI::newDelegate(this, &RaceDialog::onSelectPreviousGender);
     nextButton->eventMouseButtonClick += MyGUI::newDelegate(this, &RaceDialog::onSelectNextGender);
 
-    setText("FaceChoiceT",
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu3", "Change Face"));
+    setText(
+        "FaceChoiceT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu3", "Change Face")
+    );
     getWidget(prevButton, "PrevFaceButton");
     getWidget(nextButton, "NextFaceButton");
     prevButton->eventMouseButtonClick += MyGUI::newDelegate(this, &RaceDialog::onSelectPreviousFace);
     nextButton->eventMouseButtonClick += MyGUI::newDelegate(this, &RaceDialog::onSelectNextFace);
 
-    setText("HairChoiceT",
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu4", "Change Hair"));
+    setText(
+        "HairChoiceT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu4", "Change Hair")
+    );
     getWidget(prevButton, "PrevHairButton");
     getWidget(nextButton, "NextHairButton");
     prevButton->eventMouseButtonClick += MyGUI::newDelegate(this, &RaceDialog::onSelectPreviousHair);
@@ -90,11 +94,14 @@ RaceDialog::RaceDialog()
     mRaceList->eventListSelectAccept += MyGUI::newDelegate(this, &RaceDialog::onAccept);
     mRaceList->eventListChangePosition += MyGUI::newDelegate(this, &RaceDialog::onSelectRace);
 
-    setText("SkillsT",
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sBonusSkillTitle", "Skill Bonus"));
+    setText(
+        "SkillsT",
+        MWBase::Environment::get().getWindowManager()->getGameSettingString("sBonusSkillTitle", "Skill Bonus")
+    );
     getWidget(mSkillList, "SkillList");
     setText(
-        "SpellPowerT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu7", "Specials"));
+        "SpellPowerT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sRaceMenu7", "Specials")
+    );
     getWidget(mSpellPowerList, "SpellPowerList");
 
     getWidget(mBackButton, "BackButton");
@@ -102,7 +109,8 @@ RaceDialog::RaceDialog()
 
     getWidget(mOkButton, "OKButton");
     mOkButton->setCaption(
-        MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+        MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+    );
     mOkButton->eventMouseButtonClick += MyGUI::newDelegate(this, &RaceDialog::onOkClicked);
 
     if (Settings::gui().mControllerMenus) {
@@ -127,15 +135,18 @@ void RaceDialog::setNextButtonShow(bool shown) {
 
     if (shown) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {}))
+        );
         mControllerButtons.mX = "#{Interface:Next}";
     } else if (Settings::gui().mControllerMenus) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {}))
+        );
         mControllerButtons.mX = "#{Interface:Done}";
     } else {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+        );
     }
 }
 
@@ -443,7 +454,8 @@ void RaceDialog::updateSpellPowers() {
             continue;
         }
         auto spellPowerWidget = mSpellPowerList->createWidget<Widgets::MWSpell>(
-            "MW_StatName", coord, MyGUI::Align::Default, std::string("SpellPower") + MyGUI::utility::toString(i));
+            "MW_StatName", coord, MyGUI::Align::Default, std::string("SpellPower") + MyGUI::utility::toString(i)
+        );
         spellPowerWidget->setSpellId(spellpower);
         spellPowerWidget->setUserString("ToolTipType", "Spell");
         spellPowerWidget->setUserString("Spell", spellpower.serialize());

@@ -47,7 +47,10 @@ sol::table Callback::makeMetatable(lua_State* state) {
     return callbackMeta;
 }
 sol::table Callback::make(
-    const AsyncPackageId& asyncId, const sol::main_protected_function& fn, const sol::table& metatable) {
+    const AsyncPackageId& asyncId,
+    const sol::main_protected_function& fn,
+    const sol::table& metatable
+) {
     sol::table c = sol::table::create(fn.lua_state(), 2);
     c.raw_set(1, fn, 2, asyncId);
     c[sol::metatable_key] = metatable;
@@ -66,7 +69,10 @@ bool Callback::isLuaCallback(const sol::object& t) {
 }
 
 sol::function getAsyncPackageInitializer(
-    lua_State* state, const std::function<double()>& simulationTimeFn, const std::function<double()>& gameTimeFn) {
+    lua_State* state,
+    const std::function<double()>& simulationTimeFn,
+    const std::function<double()>& gameTimeFn
+) {
     sol::state_view lua(state);
     using TimerType = ScriptsContainer::TimerType;
     sol::usertype<AsyncPackageId> api = lua.new_usertype<AsyncPackageId>("AsyncPackage");
@@ -75,35 +81,46 @@ sol::function getAsyncPackageInitializer(
               asyncId.mContainer->registerTimerCallback(asyncId.mScriptId, name, std::move(callback));
               return TimerCallback{ asyncId, std::string(name) };
           };
-    api["newSimulationTimer"] = [simulationTimeFn](const AsyncPackageId&, double delay, const TimerCallback& callback,
-                                    sol::main_object callbackArg) {
-        callback.mAsyncId.mContainer->setupSerializableTimer(TimerType::SIMULATION_TIME, simulationTimeFn() + delay,
-            callback.mAsyncId.mScriptId, callback.mName, std::move(callbackArg));
-    };
-    api["newGameTimer"] = [gameTimeFn](const AsyncPackageId&, double delay, const TimerCallback& callback,
-                              sol::main_object callbackArg) {
-        callback.mAsyncId.mContainer->setupSerializableTimer(TimerType::GAME_TIME, gameTimeFn() + delay,
-            callback.mAsyncId.mScriptId, callback.mName, std::move(callbackArg));
-    };
+    api["newSimulationTimer"]
+        = [simulationTimeFn](
+              const AsyncPackageId&, double delay, const TimerCallback& callback, sol::main_object callbackArg
+          ) {
+              callback.mAsyncId.mContainer->setupSerializableTimer(
+                  TimerType::SIMULATION_TIME, simulationTimeFn() + delay, callback.mAsyncId.mScriptId, callback.mName,
+                  std::move(callbackArg)
+              );
+          };
+    api["newGameTimer"] =
+        [gameTimeFn](const AsyncPackageId&, double delay, const TimerCallback& callback, sol::main_object callbackArg) {
+            callback.mAsyncId.mContainer->setupSerializableTimer(
+                TimerType::GAME_TIME, gameTimeFn() + delay, callback.mAsyncId.mScriptId, callback.mName,
+                std::move(callbackArg)
+            );
+        };
     api["newUnsavableSimulationTimer"]
         = [simulationTimeFn](const AsyncPackageId& asyncId, double delay, sol::main_protected_function callback) {
               asyncId.mContainer->setupUnsavableTimer(
-                  TimerType::SIMULATION_TIME, simulationTimeFn() + delay, asyncId.mScriptId, std::move(callback));
+                  TimerType::SIMULATION_TIME, simulationTimeFn() + delay, asyncId.mScriptId, std::move(callback)
+              );
           };
     api["newUnsavableGameTimer"]
         = [gameTimeFn](const AsyncPackageId& asyncId, double delay, sol::main_protected_function callback) {
               asyncId.mContainer->setupUnsavableTimer(
-                  TimerType::GAME_TIME, gameTimeFn() + delay, asyncId.mScriptId, std::move(callback));
+                  TimerType::GAME_TIME, gameTimeFn() + delay, asyncId.mScriptId, std::move(callback)
+              );
           };
     api["newRealTimeTimer"]
         = [](const AsyncPackageId&, double delay, const TimerCallback& callback, sol::main_object callbackArg) {
-              callback.mAsyncId.mContainer->setupSerializableTimer(TimerType::REAL_TIME, getRealTime() + delay,
-                  callback.mAsyncId.mScriptId, callback.mName, std::move(callbackArg));
+              callback.mAsyncId.mContainer->setupSerializableTimer(
+                  TimerType::REAL_TIME, getRealTime() + delay, callback.mAsyncId.mScriptId, callback.mName,
+                  std::move(callbackArg)
+              );
           };
     api["newUnsavableRealTimeTimer"]
         = [](const AsyncPackageId& asyncId, double delay, sol::main_protected_function callback) {
               asyncId.mContainer->setupUnsavableTimer(
-                  TimerType::REAL_TIME, getRealTime() + delay, asyncId.mScriptId, std::move(callback));
+                  TimerType::REAL_TIME, getRealTime() + delay, asyncId.mScriptId, std::move(callback)
+              );
           };
 
     sol::table callbackMeta = Callback::makeMetatable(state);

@@ -29,8 +29,8 @@ TEST(LuaUtilStorageTest, Subscribe) {
 
         sol::table callbackHiddenData(lua, sol::create);
         callbackHiddenData[LuaUtil::ScriptsContainer::sScriptIdKey] = LuaUtil::ScriptId{};
-        LuaUtil::getAsyncPackageInitializer(
-            lua.lua_state(), []() { return 0.0; }, []() { return 0.0; })(callbackHiddenData);
+        LuaUtil::
+            getAsyncPackageInitializer(lua.lua_state(), []() { return 0.0; }, []() { return 0.0; })(callbackHiddenData);
         lua["async"] = LuaUtil::AsyncPackageId{ nullptr, 0, callbackHiddenData };
 
         lua["mutable"] = storage.getMutableSection(lua, "test");

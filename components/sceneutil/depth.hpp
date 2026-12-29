@@ -23,7 +23,13 @@ osg::Matrix getReversedZProjectionMatrixAsPerspective(double fov, double aspect,
 
 // Returns an orthographic projection matrix for use with a reversed z-buffer.
 osg::Matrix getReversedZProjectionMatrixAsOrtho(
-    double left, double right, double bottom, double top, double near, double far);
+    double left,
+    double right,
+    double bottom,
+    double top,
+    double near,
+    double far
+);
 
 // Returns true if the GL format is a depth format
 bool isDepthFormat(GLenum format);
@@ -44,7 +50,11 @@ class AutoDepth : public osg::Depth
 public:
     explicit AutoDepth(
         // NB: OSG uses LESS test function by default, Morrowind uses LEQUAL
-        osg::Depth::Function func = osg::Depth::LEQUAL, double zNear = 0.0, double zFar = 1.0, bool writeMask = true) {
+        osg::Depth::Function func = osg::Depth::LEQUAL,
+        double zNear = 0.0,
+        double zFar = 1.0,
+        bool writeMask = true
+    ) {
         setFunction(func);
         setZNear(zNear);
         setZFar(zFar);

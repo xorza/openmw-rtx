@@ -43,8 +43,10 @@ ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool censu
     // The spans last, once the words stop moving.
     mModules.reserve(files.size());
     for (std::size_t at = 0; at < files.size(); ++at) {
-        mModules.push_back(ShaderModule{
-            .mName = mNames[at], .mWords = std::span(mWords).subspan(starts[at], starts[at + 1] - starts[at]) });
+        mModules.push_back(
+            ShaderModule{
+                .mName = mNames[at], .mWords = std::span(mWords).subspan(starts[at], starts[at + 1] - starts[at]) }
+        );
     }
 
     mSet = ShaderSet{ .mModules = mModules, .mDigest = digestShaders(mModules), .mCensus = census };

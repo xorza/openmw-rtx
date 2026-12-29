@@ -20,8 +20,11 @@ class LogicalDevice;
 /// **What `VK_EXT_device_fault` says, as lines of a lost device's report**: the driver's
 /// description, each address with what it was used for and how precisely it is known, and each
 /// of the vendor's codes.
-std::string describeDeviceFault(std::string_view description, std::span<const VkDeviceFaultAddressInfoEXT> addresses,
-    std::span<const VkDeviceFaultVendorInfoEXT> vendor);
+std::string describeDeviceFault(
+    std::string_view description,
+    std::span<const VkDeviceFaultAddressInfoEXT> addresses,
+    std::span<const VkDeviceFaultVendorInfoEXT> vendor
+);
 
 /// The line a lost device's report says of the last checkpoint `stage` passed, or that the host
 /// no longer names it: the frame's or the picture's it was set in.

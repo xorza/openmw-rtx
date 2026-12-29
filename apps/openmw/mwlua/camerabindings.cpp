@@ -25,9 +25,10 @@ sol::table initCameraPackage(sol::state_view lua) {
     MWRender::RenderingManager* renderingManager = MWBase::Environment::get().getWorld()->getRenderingManager();
 
     sol::table api(lua, sol::create);
-    api["MODE"] = LuaUtil::makeStrictReadOnly(
-        lua.create_table_with("Static", CameraMode::Static, "FirstPerson", CameraMode::FirstPerson, "ThirdPerson",
-            CameraMode::ThirdPerson, "Vanity", CameraMode::Vanity, "Preview", CameraMode::Preview));
+    api["MODE"] = LuaUtil::makeStrictReadOnly(lua.create_table_with(
+        "Static", CameraMode::Static, "FirstPerson", CameraMode::FirstPerson, "ThirdPerson", CameraMode::ThirdPerson,
+        "Vanity", CameraMode::Vanity, "Preview", CameraMode::Preview
+    ));
 
     api["getMode"] = [camera]() -> std::int32_t { return static_cast<std::int32_t>(camera->getMode()); };
     api["getQueuedMode"] = [camera]() -> sol::optional<std::int32_t> {

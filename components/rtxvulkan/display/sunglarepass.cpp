@@ -23,12 +23,30 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SUN_GLARE_BINDINGS> 
 SunGlarePass::SunGlarePass(const Device& device)
     : mLayout(computeLayout<Shaders::SunGlareConstants>(device, sBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "sunglare.comp.spv", .mName = "sun glare" })
-    , mCounts(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::SunGlareCount),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "sun glare counts"))
-    , mShare(Buffer::deviceLocal(device.getMakers(), sizeof(float),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "sun glare share"))
-    , mNoShare(Buffer::deviceLocal(device.getMakers(), sizeof(float),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "no sun glare")) {
+    , mCounts(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(Shaders::SunGlareCount),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "sun glare counts"
+          )
+      )
+    , mShare(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(float),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "sun glare share"
+          )
+      )
+    , mNoShare(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(float),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "no sun glare"
+          )
+      ) {
     // Written once, before any frame, into video memory, as everything written once is.
     const float none = 0.0f;
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
@@ -44,7 +62,11 @@ void SunGlarePass::begin(const VkCommandBuffer commands) const {
 }
 
 void SunGlarePass::record(
-    const VkCommandBuffer commands, const float elapsedSeconds, const bool reset, GpuTimer* timer) const {
+    const VkCommandBuffer commands,
+    const float elapsedSeconds,
+    const bool reset,
+    GpuTimer* timer
+) const {
     const GpuZone timed(timer, commands, FrameZone::Glare);
 
     // The counts the launch added to. The share this easing moves was last read by the

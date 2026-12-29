@@ -38,19 +38,28 @@ public:
     /// Convert to UTF8 from the previously given code page.
     /// Returns a view to passed buffer that will be resized to fit output if it's too small.
     std::string_view getUtf8(
-        std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const;
+        std::string_view input,
+        BufferAllocationPolicy bufferAllocationPolicy,
+        std::string& buffer
+    ) const;
 
     /// Convert from UTF-8 to sourceEncoding.
     /// Returns a view to passed buffer that will be resized to fit output if it's too small.
     std::string_view getLegacyEnc(
-        std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const;
+        std::string_view input,
+        BufferAllocationPolicy bufferAllocationPolicy,
+        std::string& buffer
+    ) const;
 
 private:
     inline std::pair<std::size_t, bool> getLength(std::string_view input) const;
     inline void copyFromArray(std::uint8_t chp, char*& out) const;
     inline std::pair<std::size_t, bool> getLengthLegacyEnc(std::string_view input) const;
     inline void copyFromArrayLegacyEnc(
-        std::string_view::iterator& chp, std::string_view::iterator end, char*& out) const;
+        std::string_view::iterator& chp,
+        std::string_view::iterator end,
+        char*& out
+    ) const;
 
     const std::span<const std::int8_t> mTranslationArray;
 };

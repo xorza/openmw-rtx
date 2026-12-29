@@ -50,9 +50,17 @@ public:
     /// @param storage Storage instance to get terrain data from (heights, normals, colors, textures..)
     /// @param nodeMask mask for the terrain root
     /// @param preCompileMask mask for pre compiling textures
-    explicit World(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem,
-        Storage* storage, std::uint32_t nodeMask, std::uint32_t preCompileMask, std::uint32_t borderMask,
-        ESM::RefId worldspace, double expiryDelay);
+    explicit World(
+        osg::Group* parent,
+        osg::Group* compileRoot,
+        Resource::ResourceSystem* resourceSystem,
+        Storage* storage,
+        std::uint32_t nodeMask,
+        std::uint32_t preCompileMask,
+        std::uint32_t borderMask,
+        ESM::RefId worldspace,
+        double expiryDelay
+    );
     World(osg::Group* parent, Storage* storage, std::uint32_t nodeMask, ESM::RefId worldspace);
     virtual ~World();
 
@@ -92,8 +100,13 @@ public:
 
     /// @note Thread safe, as long as you do not attempt to load into the same view from multiple threads.
 
-    virtual void preload(View* view, const osg::Vec3f& viewPoint, const osg::Vec4i& cellgrid, std::atomic<bool>& abort,
-        Loading::Reporter& reporter) {}
+    virtual void preload(
+        View* view,
+        const osg::Vec3f& viewPoint,
+        const osg::Vec4i& cellgrid,
+        std::atomic<bool>& abort,
+        Loading::Reporter& reporter
+    ) {}
 
     virtual void rebuildViews() {}
 

@@ -73,8 +73,16 @@ public:
 class ParticleShooter : public osgParticle::Shooter
 {
 public:
-    ParticleShooter(float minSpeed, float maxSpeed, float horizontalDir, float horizontalAngle, float verticalDir,
-        float verticalAngle, float lifetime, float lifetimeRandom);
+    ParticleShooter(
+        float minSpeed,
+        float maxSpeed,
+        float horizontalDir,
+        float horizontalAngle,
+        float verticalDir,
+        float verticalAngle,
+        float lifetime,
+        float lifetimeRandom
+    );
     ParticleShooter();
     ParticleShooter(const ParticleShooter& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
 

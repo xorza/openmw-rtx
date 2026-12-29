@@ -29,13 +29,17 @@ TEST(RtxStructureTightnessTest, anOctaveSumsItsStructuresAndTheReportSaysEach) {
     tightness.add(600, 100000, 50000);
     tightness.add(1000, 60000, 30000);
     tightness.add(1u << 20, 1u << 26, 1u << 24);
-    EXPECT_EQ(tightness.getOctaves()[9],
-        (StructureTightness::Octave{ .mCount = 2, .mTriangles = 1600, .mBuiltBytes = 160000, .mTightBytes = 80000 }));
-    EXPECT_EQ(describe(tightness),
+    EXPECT_EQ(
+        tightness.getOctaves()[9],
+        (StructureTightness::Octave{ .mCount = 2, .mTriangles = 1600, .mBuiltBytes = 160000, .mTightBytes = 80000 })
+    );
+    EXPECT_EQ(
+        describe(tightness),
         "       512-1023 triangles       2 structures    100.0 bytes a triangle built     50.0 tight   50.0% "
         "kept\n"
         "        524288+ triangles       1 structures     64.0 bytes a triangle built     16.0 tight   25.0% "
-        "kept\n");
+        "kept\n"
+    );
 }
 } // namespace
 } // namespace Rtx

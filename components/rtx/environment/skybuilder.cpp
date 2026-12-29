@@ -28,8 +28,14 @@
 
 namespace Rtx
 {
-std::uint32_t addCloudSheet(SceneDesc& scene, Resource::SceneManager& scenes, ThreadContent& thread,
-    std::vector<ReadingHold>& holds, std::string_view name, SkyContent& content) {
+std::uint32_t addCloudSheet(
+    SceneDesc& scene,
+    Resource::SceneManager& scenes,
+    ThreadContent& thread,
+    std::vector<ReadingHold>& holds,
+    std::string_view name,
+    SkyContent& content
+) {
     const auto at = static_cast<std::uint32_t>(content.mSheets.size());
     CloudSheet& sheet = content.mSheets.emplace_back(CloudSheet{ .mName = std::string(name) });
     const VFS::Manager& vfs = *scenes.getVFS();
@@ -65,8 +71,13 @@ std::uint32_t addCloudSheet(SceneDesc& scene, Resource::SceneManager& scenes, Th
     return at;
 }
 
-SkyContent addSkyContent(SceneDesc& scene, Resource::SceneManager& scenes, const SkySources& sources,
-    ThreadContent& thread, std::vector<ReadingHold>& holds) {
+SkyContent addSkyContent(
+    SceneDesc& scene,
+    Resource::SceneManager& scenes,
+    const SkySources& sources,
+    ThreadContent& thread,
+    std::vector<ReadingHold>& holds
+) {
     SkyContent loaded;
 
     // Every weather's sheet now, under a megabyte for all ten, so a storm arriving costs no

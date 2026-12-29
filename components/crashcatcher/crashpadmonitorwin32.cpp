@@ -61,8 +61,11 @@ std::optional<std::uint32_t> exitCode(const Platform::ProcessHold& game) {
     return static_cast<std::uint32_t>(code);
 }
 
-bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
-    const std::function<bool(const crashpad::ProcessSnapshot&)>& use) {
+bool readWhole(
+    const Platform::ProcessHold& game,
+    const SnapshotStamp& stamp,
+    const std::function<bool(const crashpad::ProcessSnapshot&)>& use
+) {
     const HANDLE handle = handleOf(game.native());
     if (handle == nullptr) {
         return false;

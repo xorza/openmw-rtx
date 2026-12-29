@@ -27,8 +27,13 @@ class Projectile final : public PtrHolder
 public:
     Projectile(const Projectile&) = delete;
     Projectile& operator=(const Projectile&) = delete;
-    Projectile(const MWWorld::Ptr& caster, const osg::Vec3f& position, float radius, PhysicsTaskScheduler* scheduler,
-        PhysicsSystem* physicssystem);
+    Projectile(
+        const MWWorld::Ptr& caster,
+        const osg::Vec3f& position,
+        float radius,
+        PhysicsTaskScheduler* scheduler,
+        PhysicsSystem* physicssystem
+    );
     ~Projectile() override;
 
     btConvexShape* getConvexShape() const { return mConvexShape; }

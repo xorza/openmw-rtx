@@ -115,7 +115,10 @@ public:
     std::span<const Rtx::UpscalerChoice> getUpscalers() const override { return Rtx::offeredUpscalers(false); }
     bool offersHdr() const override { return false; }
     std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
-        float, VFS::Path::NormalizedView, const std::filesystem::path&) override {
+        float,
+        VFS::Path::NormalizedView,
+        const std::filesystem::path&
+    ) override {
         return nullptr;
     }
 
@@ -144,19 +147,22 @@ TEST(RendererTest, aRendererIsHandedTheChangedSettingsItsDeclarationHonours) {
     EXPECT_FALSE(sSupport.namesSetting("RTX", "enabled"));
     EXPECT_EQ(sSupport.declinedMode(Render_Wireframe), "no wireframe here");
     EXPECT_EQ(sSupport.declinedMode(Render_Pathgrid), "");
-    EXPECT_EQ(notAvailable("Wireframe Rendering", sSupport.declinedMode(Render_Wireframe)),
-        "Wireframe Rendering -> not available under this renderer: no wireframe here")
-        << "what the console says in place of a state";
+    EXPECT_EQ(
+        notAvailable("Wireframe Rendering", sSupport.declinedMode(Render_Wireframe)),
+        "Wireframe Rendering -> not available under this renderer: no wireframe here"
+    ) << "what the console says in place of a state";
 
     Misc::LoopClock wall;
     RecordingRenderer renderer(wall);
     renderer.processChangedSettings(
-        { { "Water", "refraction" }, { "Water", "shader" }, { "RTX", "upscale" }, { "Camera", "field of view" } });
+        { { "Water", "refraction" }, { "Water", "shader" }, { "RTX", "upscale" }, { "Camera", "field of view" } }
+    );
     renderer.processChangedSettings({ { "Water", "refraction" }, { "RTX", "upscale" } });
 
     ASSERT_EQ(renderer.mHonoured.size(), 1u) << "a change of declined settings alone was handed over";
-    EXPECT_EQ(renderer.mHonoured[0],
-        (Settings::CategorySettingVector{ { "Water", "shader" }, { "Camera", "field of view" } }));
+    EXPECT_EQ(
+        renderer.mHonoured[0], (Settings::CategorySettingVector{ { "Water", "shader" }, { "Camera", "field of view" } })
+    );
 }
 
 /// **A cover that ends while `tws` is off leaves the world hidden, and `tws` under a cover
@@ -368,9 +374,11 @@ TEST(MWRenderStartFailureTest, aRayTracerThatCannotStartSaysWhatFailedAndWhereTh
     EXPECT_EQ(unsupported.find("OpenGL"), std::string::npos) << "no renderer to fall back to";
 
     const std::string fault = describeStartFailure(Rtx::DeviceError("out of memory"), logs);
-    EXPECT_EQ(fault,
+    EXPECT_EQ(
+        fault,
         "Ray tracing could not start: out of memory\n\nThe log in /home/player/logs says each step of the "
-        "start.");
+        "start."
+    );
 }
 
 /// **Every failure ends the start**, a machine that cannot run the ray tracer as much as a fault
@@ -391,7 +399,8 @@ TEST(MWRenderStartFailureTest, everyFailureOfTheRayTracerEndsTheStart) {
             ++asked;
             return std::make_unique<RecordingRenderer>(wall);
         },
-        logs);
+        logs
+    );
     EXPECT_NE(started, nullptr);
     EXPECT_EQ(asked, 1);
 

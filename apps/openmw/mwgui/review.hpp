@@ -80,12 +80,22 @@ protected:
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
 
 private:
-    void addSkills(const std::vector<ESM::RefId>& skills, const std::string& titleId, const std::string& titleDefault,
-        MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2);
+    void addSkills(
+        const std::vector<ESM::RefId>& skills,
+        const std::string& titleId,
+        const std::string& titleDefault,
+        MyGUI::IntCoord& coord1,
+        MyGUI::IntCoord& coord2
+    );
     void addSeparator(MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2);
     void addGroup(std::string_view label, MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2);
-    MyGUI::TextBox* addValueItem(std::string_view text, const std::string& value, const std::string& state,
-        MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2);
+    MyGUI::TextBox* addValueItem(
+        std::string_view text,
+        const std::string& value,
+        const std::string& state,
+        MyGUI::IntCoord& coord1,
+        MyGUI::IntCoord& coord2
+    );
     void addItem(const std::string& text, MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2);
     void addItem(const ESM::Spell* spell, MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2);
     void updateSkillArea();

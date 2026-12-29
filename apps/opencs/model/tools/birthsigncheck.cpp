@@ -16,7 +16,9 @@
 #include <components/misc/resourcehelpers.hpp>
 
 CSMTools::BirthsignCheckStage::BirthsignCheckStage(
-    const CSMWorld::IdCollection<ESM::BirthSign>& birthsigns, const CSMWorld::Resources& textures)
+    const CSMWorld::IdCollection<ESM::BirthSign>& birthsigns,
+    const CSMWorld::Resources& textures
+)
     : mBirthsigns(birthsigns)
     , mTextures(textures) {
     mIgnoreBaseRecords = false;
@@ -53,8 +55,10 @@ void CSMTools::BirthsignCheckStage::perform(std::int32_t stage, CSMDoc::Messages
     } else if (mTextures.searchId(birthsign.mTexture.getOriginal()) == -1) {
         std::string ddsTexture = birthsign.mTexture.getOriginal();
         if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsTexture) && mTextures.searchId(ddsTexture) != -1)) {
-            messages.add(id, std::format("Image '{}' does not exist", birthsign.mTexture.getOriginal()), "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, std::format("Image '{}' does not exist", birthsign.mTexture.getOriginal()), "",
+                CSMDoc::Message::Severity_Error
+            );
         }
     }
 

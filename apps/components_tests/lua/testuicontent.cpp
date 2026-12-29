@@ -13,7 +13,8 @@ struct LuaUiContentTest : Test
     sol::protected_function mNew;
     LuaUiContentTest() {
         mLuaState.addInternalLibSearchPath(
-            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "components" / "lua_ui");
+            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "components" / "lua_ui"
+        );
         mNew = LuaUi::loadContentConstructor(&mLuaState);
     }
 

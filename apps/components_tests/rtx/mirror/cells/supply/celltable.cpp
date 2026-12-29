@@ -32,7 +32,8 @@ CellTarget targetAt(const osg::Vec2i& cell) {
     return CellTarget{
         .mGrid = CellGrid(sCell),
         .mEye = osg::Vec3f(
-            (static_cast<float>(cell.x()) + 0.5f) * sCell, (static_cast<float>(cell.y()) + 0.5f) * sCell, 0.0f),
+            (static_cast<float>(cell.x()) + 0.5f) * sCell, (static_cast<float>(cell.y()) + 0.5f) * sCell, 0.0f
+        ),
         .mBand = sCell,
         .mKept = 2.0f * sCell,
         .mGrassBand = 0.4f * sCell,

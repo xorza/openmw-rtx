@@ -47,7 +47,8 @@ const std::uint32_t sStill = classBit(InstanceClass::Static);
 
 Shaders::VisibilityConstants lookingAlongX() {
     return Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), 60.0f, sWidth, sHeight, 10000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), 60.0f, sWidth, sHeight, 10000.0f
+    );
 }
 
 /// The ray through one pixel, derived here from what `camera.h` says a ray is and not shared: `rayAt` is
@@ -66,8 +67,12 @@ osg::Vec3f rayThrough(const Shaders::Camera& camera, std::uint32_t x, std::uint3
 
 /// Whether the march would take this sprite on this ray — the disc a billboard is tested
 /// against, and the swung quad an oriented one is, both copied from `spritesAlong`.
-bool marchWouldMeet(const Shaders::GpuSprite& sprite, const Shaders::GpuEmitter& emitter, const osg::Vec3f& origin,
-    const osg::Vec3f& direction) {
+bool marchWouldMeet(
+    const Shaders::GpuSprite& sprite,
+    const Shaders::GpuEmitter& emitter,
+    const osg::Vec3f& origin,
+    const osg::Vec3f& direction
+) {
     const osg::Vec3f toSprite = sprite.mPosition - origin;
 
     if (!(emitter.mWidth > 0.0f)) {
@@ -240,19 +245,26 @@ struct RtxSpriteBinPassTest : Testing::DeviceTest
         const Buffer emitters = upload(device, std::span<const Shaders::GpuEmitter>(layer.mEmitters));
         // Read-back memory, because the test reads them: the renderer's own list and rectangles
         // are never read by the host and live in memory the host cannot read.
-        const Buffer rects
-            = Buffer::readBack(device.getMakers(), std::max<VkDeviceSize>(count, 1) * sizeof(std::uint64_t),
-                VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
-        const Buffer list = Buffer::readBack(device.getMakers(), words * sizeof(std::uint32_t),
-            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+        const Buffer rects = Buffer::readBack(
+            device.getMakers(), std::max<VkDeviceSize>(count, 1) * sizeof(std::uint64_t),
+            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test"
+        );
+        const Buffer list = Buffer::readBack(
+            device.getMakers(), words * sizeof(std::uint32_t),
+            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+        );
         const Buffer report = Buffer::readBack(
-            device.getMakers(), sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+            device.getMakers(), sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test"
+        );
         const Buffer presences = upload(device, std::span<const Shaders::GpuPresence>(layer.mPresences));
-        const Buffer presence = Buffer::readBack(device.getMakers(), result.getTileCount() * sizeof(std::uint32_t),
-            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+        const Buffer presence = Buffer::readBack(
+            device.getMakers(), result.getTileCount() * sizeof(std::uint32_t),
+            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+        );
 
         getPool().submitAndWait([&](VkCommandBuffer commands) {
-            pass.record(commands,
+            pass.record(
+                commands,
                 Shaders::SpriteBinConstants{
                     .mSprites = sprites.getDeviceAddress(),
                     .mEmitters = emitters.getDeviceAddress(),
@@ -269,7 +281,8 @@ struct RtxSpriteBinPassTest : Testing::DeviceTest
                     .mPresenceCount = static_cast<std::uint32_t>(layer.mPresences.size()),
                     .mRayMask = constants.mRayMask,
                 },
-                list, presence, nullptr);
+                list, presence, nullptr
+            );
         });
 
         // Assigned from the mapped words rather than copied into a vector sized first, which
@@ -389,8 +402,10 @@ TEST_F(RtxSpriteBinPassTest, aTileHoldsEverySpriteAnyRayThroughItCanMeet) {
                 }
 
                 for (std::uint32_t at = 0; at < layer.mSprites.size(); ++at) {
-                    if (!marchWouldMeet(layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter],
-                            constants.mOrigin, direction)) {
+                    if (!marchWouldMeet(
+                            layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter], constants.mOrigin,
+                            direction
+                        )) {
                         continue;
                     }
 
@@ -420,14 +435,17 @@ TEST_F(RtxSpriteBinPassTest, aBinSaysWhetherAnyPuffItTookIsLit) {
     const SpriteBinPass binning(device);
     SpriteBin bin(device, shading, binning);
 
-    const Buffer sprites = Buffer::deviceLocal(device.getMakers(), 3 * sizeof(Shaders::GpuSprite),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+    const Buffer sprites = Buffer::deviceLocal(
+        device.getMakers(), 3 * sizeof(Shaders::GpuSprite),
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test"
+    );
     const Shaders::VisibilityConstants constants
         = Testing::makeCamera(osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, 16, 16, 1000.0f);
     const auto taken = [&](const SpriteSource& source) {
         SpriteTables tables;
-        getPool().submitAndWait(
-            [&](VkCommandBuffer commands) { tables = bin.take(commands, source, constants.mEyes.mWorld); });
+        getPool().submitAndWait([&](VkCommandBuffer commands) {
+            tables = bin.take(commands, source, constants.mEyes.mWorld);
+        });
         return std::pair(tables.mPuffs, tables.mLitPuffs);
     };
     const auto sourceOf = [&](const std::uint32_t count, const std::uint32_t lit, const std::uint32_t presences) {
@@ -571,8 +589,10 @@ TEST_F(RtxSpriteBinPassTest, aTilesPresenceIsWhatARayThroughItCanMeetAndNothingE
         = binned({ Shaders::GpuPresence{ osg::Vec3f(-100.0f, 0.0f, 0.0f), 5.0f, Shaders::PRESENCE_MEDIUM, sStill } });
     const Binned around
         = binned({ Shaders::GpuPresence{ osg::Vec3f(1.0f, 0.0f, 0.0f), 50.0f, Shaders::PRESENCE_ADDITIVE, sStill } });
-    const Binned everywhere = binned({ Shaders::GpuPresence{
-        osg::Vec3f(-100.0f, 0.0f, 0.0f), 5.0f, Shaders::PRESENCE_MEDIUM | Shaders::PRESENCE_EVERYWHERE, sStill } });
+    const Binned everywhere = binned(
+        { Shaders::GpuPresence{
+            osg::Vec3f(-100.0f, 0.0f, 0.0f), 5.0f, Shaders::PRESENCE_MEDIUM | Shaders::PRESENCE_EVERYWHERE, sStill } }
+    );
     for (std::size_t tile = 0; tile < behind.getTileCount(); ++tile) {
         EXPECT_EQ(behind.mPresence[tile], 0u) << "a sphere behind the eye in tile " << tile;
         EXPECT_EQ(around.mPresence[tile], Shaders::PRESENCE_ADDITIVE) << "tile " << tile;
@@ -679,7 +699,8 @@ TEST_F(RtxSpriteBinPassTest, theOrthographicCameraBinsWhereTheSpriteStands) {
     osg::Matrixf view;
     view.makeLookAt(osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
     const Shaders::VisibilityConstants constants = constantsFor(
-        makeOrthographicCameraFromView(view, 128.0f, 96.0f, sWidth, sHeight, 1.0f, 10000.0f).value(), SceneOrigin());
+        makeOrthographicCameraFromView(view, 128.0f, 96.0f, sWidth, sHeight, 1.0f, 10000.0f).value(), SceneOrigin()
+    );
 
     const Binned tiles = bin(layer, constants, sPlenty);
     ASSERT_TRUE(tiles.isWhole());
@@ -754,7 +775,8 @@ TEST_F(RtxSpriteBinPassTest, aStormOfSpritesFillsEveryRunAcrossManyStrides) {
     ASSERT_GT(layer.mSprites.size(), 6 * Shaders::SPRITE_RUNS_LANES) << "the fixture stopped being many strides";
 
     Shaders::VisibilityConstants constants = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), 60.0f, width, height, 10000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), 60.0f, width, height, 10000.0f
+    );
     constants.mEyes.mWorld.mJitter = osg::Vec2f(-0.3f, 0.45f);
 
     const Binned tiles = bin(layer, constants, 1u << 20);
@@ -779,8 +801,9 @@ TEST_F(RtxSpriteBinPassTest, aStormOfSpritesFillsEveryRunAcrossManyStrides) {
             const osg::Vec3f direction = rayThrough(constants.mEyes.mWorld, x, y);
 
             for (std::uint32_t at = 0; at < layer.mSprites.size(); ++at) {
-                if (!marchWouldMeet(layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter], constants.mOrigin,
-                        direction)) {
+                if (!marchWouldMeet(
+                        layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter], constants.mOrigin, direction
+                    )) {
                     continue;
                 }
 
@@ -835,7 +858,8 @@ TEST_F(RtxSpriteBinPassTest, aRoomOfCandleSmokeFillsEveryRunAtTheGamesFrameSize)
     }
 
     const Shaders::VisibilityConstants constants = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), 60.0f, width, height, 10000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), 60.0f, width, height, 10000.0f
+    );
 
     // Sixty puffs in every tile is most of the list, at any tile size the frame may have.
     const Binned tiles = bin(layer, constants, 1u << 22);
@@ -953,15 +977,19 @@ struct Shading
     ///
     /// The sprites are in read-back memory rather than host-written, because this reads them
     /// back: a host-written buffer is never read by the host.
-    std::vector<Shaders::GpuSprite> over(std::span<const Shaders::GpuSprite> sprites,
-        std::span<const Shaders::GpuEmitter> emitters, const std::optional<osg::Vec3f>& toSun) {
+    std::vector<Shaders::GpuSprite> over(
+        std::span<const Shaders::GpuSprite> sprites,
+        std::span<const Shaders::GpuEmitter> emitters,
+        const std::optional<osg::Vec3f>& toSun
+    ) {
         constexpr VkBufferUsageFlags usage
             = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
 
         const Buffer spriteTable = Buffer::readBack(mDevice.getMakers(), sprites.size_bytes(), usage, "test");
         const Buffer emitterTable = Testing::hostWritten(mDevice.getPool(), emitters, usage);
         const Buffer order = Buffer::deviceLocal(
-            mDevice.getMakers(), sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test");
+            mDevice.getMakers(), sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test"
+        );
 
         spriteTable.writeAt(0, sprites);
 
@@ -1371,7 +1399,8 @@ TEST_F(RtxSpriteShadeAllocationTest, recordingTheShadingAgainDoesNotTouchTheHeap
     const Buffer emitterTable
         = Testing::hostWritten(getPool(), std::span<const Shaders::GpuEmitter>(&column.mEmitter, 1), usage);
     const Buffer order = Buffer::deviceLocal(
-        getDevice().getMakers(), sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test");
+        getDevice().getMakers(), sprites.size() * Shaders::SPRITE_SHADE_LIGHTS * sizeof(std::uint64_t), usage, "test"
+    );
 
     spriteTable.writeAt(0, sprites);
 

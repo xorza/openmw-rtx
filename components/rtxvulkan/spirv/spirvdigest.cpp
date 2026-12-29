@@ -225,8 +225,9 @@ public:
                 entries.push_back(line);
             }
         }
-        std::ranges::sort(
-            entries, {}, [](const Line* line) { return std::pair(line->mOperands[0], line->mOperands[2]); });
+        std::ranges::sort(entries, {}, [](const Line* line) {
+            return std::pair(line->mOperands[0], line->mOperands[2]);
+        });
         for (const Line* entry : entries) {
             functionDigest(functionAt(entry->mOperands[1]));
         }
@@ -448,7 +449,9 @@ private:
     /// A phi's (value, parent) pairs, ordered by where each parent block is defined: **the
     /// pairs of a phi are a set**, one to a parent, and their order is not the program.
     static std::vector<std::pair<std::string_view, std::string_view>> pairsOf(
-        const Line& phi, const std::unordered_map<std::string_view, std::size_t>& placed) {
+        const Line& phi,
+        const std::unordered_map<std::string_view, std::size_t>& placed
+    ) {
         if (phi.mOperands.size() % 2 != 1) {
             throw Rtx::InputError("the pairs of the phi " + std::string(phi.mResult) + " do not pair");
         }
@@ -457,8 +460,10 @@ private:
         pairs.reserve(phi.mOperands.size() / 2);
         for (std::size_t at = 1; at < phi.mOperands.size(); at += 2) {
             if (!placed.contains(phi.mOperands[at + 1])) {
-                throw Rtx::InputError("the phi " + std::string(phi.mResult) + " names a parent, "
-                    + std::string(phi.mOperands[at + 1]) + ", that its function does not define");
+                throw Rtx::InputError(
+                    "the phi " + std::string(phi.mResult) + " names a parent, " + std::string(phi.mOperands[at + 1])
+                    + ", that its function does not define"
+                );
             }
             pairs.emplace_back(phi.mOperands[at], phi.mOperands[at + 1]);
         }
@@ -473,7 +478,9 @@ private:
     /// where the program first reads them, and in the module's order where only phis read them: that can name
     /// one program two digests, never two programs one.
     std::vector<std::size_t> digestOrder(
-        const Function& range, const std::unordered_map<std::string_view, std::size_t>& placed) const {
+        const Function& range,
+        const std::unordered_map<std::string_view, std::size_t>& placed
+    ) const {
         std::vector<std::size_t> order;
         order.reserve(range.mEnd - range.mBegin);
         for (std::size_t at = range.mBegin; at < range.mEnd; ++at) {

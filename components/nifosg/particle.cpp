@@ -148,8 +148,16 @@ void InverseWorldMatrix::operator()(osg::MatrixTransform* node, osg::NodeVisitor
     traverse(node, nv);
 }
 
-ParticleShooter::ParticleShooter(float minSpeed, float maxSpeed, float horizontalDir, float horizontalAngle,
-    float verticalDir, float verticalAngle, float lifetime, float lifetimeRandom)
+ParticleShooter::ParticleShooter(
+    float minSpeed,
+    float maxSpeed,
+    float horizontalDir,
+    float horizontalAngle,
+    float verticalDir,
+    float verticalAngle,
+    float lifetime,
+    float lifetimeRandom
+)
     : mMinSpeed(minSpeed)
     , mMaxSpeed(maxSpeed)
     , mHorizontalDir(horizontalDir)
@@ -192,8 +200,11 @@ void ParticleShooter::shoot(osgParticle::Particle* particle) const {
     particle->setVelocity(dir * vel);
 
     // Not supposed to set this here, but there doesn't seem to be a better way of doing it
-    particle->setLifeTime(std::max(
-        std::numeric_limits<float>::epsilon(), mLifetime + mLifetimeRandom * Misc::Rng::rollClosedProbability()));
+    particle->setLifeTime(
+        std::max(
+            std::numeric_limits<float>::epsilon(), mLifetime + mLifetimeRandom * Misc::Rng::rollClosedProbability()
+        )
+    );
 }
 
 BoxPlacer::BoxPlacer(const BoxPlacer& copy, const osg::CopyOp& copyop)

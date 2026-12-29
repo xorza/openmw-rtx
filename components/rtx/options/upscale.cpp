@@ -12,8 +12,10 @@ FrameExtents extentsFor(const std::uint32_t outputWidth, const std::uint32_t out
         .mOutputWidth = outputWidth,
         .mOutputHeight = outputHeight,
     };
-    assert(extents.mRenderWidth > 0 && extents.mRenderHeight > 0
-        && "a frame too small to trace under its mode, which `sSmallestFrameSide` bounds");
+    assert(
+        extents.mRenderWidth > 0 && extents.mRenderHeight > 0
+        && "a frame too small to trace under its mode, which `sSmallestFrameSide` bounds"
+    );
     return extents;
 }
 

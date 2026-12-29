@@ -176,9 +176,10 @@ TEST(RtxSceneDescTest, meshesThatShareTheirIndicesNameOneRunOfThem) {
     const std::array<osg::Vec3f, 4> highest{ osg::Vec3f(0.0f, 0.0f, 3.0f), osg::Vec3f(1.0f, 0.0f, 3.0f),
         osg::Vec3f(1.0f, 1.0f, 3.0f), osg::Vec3f(0.0f, 1.0f, 3.0f) };
     const auto shared = [&](std::span<const osg::Vec3f> positions) {
-        return Testing::addMesh(scene,
-            MeshArrays{ .mPositions = positions, .mIndices = Testing::sQuadIndices, .mSharedIndices = true },
-            FoldedShape{});
+        return Testing::addMesh(
+            scene, MeshArrays{ .mPositions = positions, .mIndices = Testing::sQuadIndices, .mSharedIndices = true },
+            FoldedShape{}
+        );
     };
     const MeshIndex first = shared(Testing::sUnitQuad);
     const MeshIndex second = shared(raised);
@@ -265,9 +266,10 @@ TEST(RtxSceneDescTest, aMeshRemembersWhereItsVerticesWent) {
     EXPECT_FALSE(scene.meshes().getRows()[first].mShape.mSheet);
 
     // Added first and read after: the table grows under a span taken in the same expression.
-    const MeshIndex sheet
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
-            FoldedShape{ .mSheet = true });
+    const MeshIndex sheet = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
+        FoldedShape{ .mSheet = true }
+    );
     EXPECT_TRUE(scene.meshes().getRows()[sheet].mShape.mSheet);
 
     // The UV density its reader measured, which the row keeps (`UvDensity`): a unit quad laid over twice the
@@ -275,7 +277,8 @@ TEST(RtxSceneDescTest, aMeshRemembersWhereItsVerticesWent) {
     const std::array coords{ osg::Vec2f(0.0f, 0.0f), osg::Vec2f(2.0f, 0.0f), osg::Vec2f(2.0f, 1.0f),
         osg::Vec2f(0.0f, 1.0f) };
     const MeshIndex laid = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = raised, .mTexCoords = coords, .mIndices = Testing::sQuadIndices });
+        scene, MeshArrays{ .mPositions = raised, .mTexCoords = coords, .mIndices = Testing::sQuadIndices }
+    );
     EXPECT_EQ(scene.meshes().getRows()[laid].mUvDensity, (UvDensity{ .mFirst = 2.0f, .mExtra = 0.0f }));
 }
 
@@ -294,7 +297,8 @@ TEST(RtxSceneDescTest, theAttributeBuffersStayParallelWhenAMeshBringsNoAttribute
 
     Testing::addQuadMesh(scene);
     const MeshIndex withNormals = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = sNormals, .mIndices = Testing::sQuadIndices });
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = sNormals, .mIndices = Testing::sQuadIndices }
+    );
 
     const MeshGeometry bare = scene.meshes().getArrival(MeshIndex(0));
     ASSERT_EQ(bare.mNormals.size(), bare.mPositions.size());
@@ -325,7 +329,8 @@ TEST(RtxSceneDescTest, aColourIsKeptAsThreeHalves) {
         osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f), osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f),
         osg::Vec3f(2.5f, 0.0003f, 1.0f / 3.0f) };
     const MeshIndex slot = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = colours, .mIndices = Testing::sQuadIndices });
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = colours, .mIndices = Testing::sQuadIndices }
+    );
 
     const Shaders::GpuVertexColour packed = scene.meshes().getArrival(slot).mColours[0];
     EXPECT_EQ(packed.mRedGreen, 0x0CEA4100u);
@@ -336,7 +341,8 @@ TEST(RtxSceneDescTest, aColourIsKeptAsThreeHalves) {
     const std::array<osg::Vec3f, 4> past{ osg::Vec3f(1e6f, 0.0f, 0.0f), osg::Vec3f(0.0f, 65504.0f, 0.0f),
         osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f) };
     const MeshIndex pastSlot = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = past, .mIndices = Testing::sQuadIndices });
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = past, .mIndices = Testing::sQuadIndices }
+    );
     const std::span<const Shaders::GpuVertexColour> pastColours = scene.meshes().getArrival(pastSlot).mColours;
     EXPECT_EQ(pastColours[0].mRedGreen, 0x3C003C00u);
     EXPECT_EQ(pastColours[0].mBlue, 0x3C00u);
@@ -358,12 +364,14 @@ TEST(RtxSceneDescTest, aFileMetAndAChunkFlattenedTakeNothingFromTheHeap) {
     TextureIndex file;
     TextureIndex bake;
     TextureIndex ground;
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        file = textures.add(path);
-        bake = textures.addSpriteLight(file);
-        ground = textures.addGround(MaterialIndex(40), GroundMap::Albedo);
-    }),
-        0u);
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            file = textures.add(path);
+            bake = textures.addSpriteLight(file);
+            ground = textures.addGround(MaterialIndex(40), GroundMap::Albedo);
+        }),
+        0u
+    );
     ASSERT_NE(file, sNoRow);
     ASSERT_NE(bake, sNoRow);
     ASSERT_NE(ground, sNoRow);
@@ -686,9 +694,10 @@ TEST(RtxSceneDescTest, theMaterialsOwnAlphaOrAMaskThatNeverClosesIsWhatTellsAPan
         .mAlphaMode = AlphaMode::Blend,
         .mDiffuseAlpha = DiffuseAlpha::NeverSolid };
     EXPECT_TRUE(glowCard.isTranslucent()) << "a glow card under `GREATER` nought, which was a solid sheet";
-    EXPECT_EQ(glowCard.getAlphaTest(),
-        (AlphaTest{ .mReference = Shaders::ALPHA_PANE_CUTOFF, .mPasses = Shaders::ALPHA_PASSES_ABOVE }))
-        << "the test drops less than the pane's own cut, on the side it passes";
+    EXPECT_EQ(
+        glowCard.getAlphaTest(),
+        (AlphaTest{ .mReference = Shaders::ALPHA_PANE_CUTOFF, .mPasses = Shaders::ALPHA_PASSES_ABOVE })
+    ) << "the test drops less than the pane's own cut, on the side it passes";
 
     const Material testedLeaf{
         .mDiffuse = texture, .mAlphaTest = { .mReference = 0.3f }, .mAlphaMode = AlphaMode::Blend
@@ -699,9 +708,10 @@ TEST(RtxSceneDescTest, theMaterialsOwnAlphaOrAMaskThatNeverClosesIsWhatTellsAPan
     const Material greaterLeaf{ .mDiffuse = texture,
         .mAlphaTest = { .mReference = 0.3f, .mPasses = Shaders::ALPHA_PASSES_ABOVE },
         .mAlphaMode = AlphaMode::Blend };
-    EXPECT_EQ(greaterLeaf.getAlphaTest(),
-        (AlphaTest{ .mReference = Shaders::ALPHA_BLEND_CUTOFF, .mPasses = Shaders::ALPHA_PASSES_ABOVE }))
-        << "on the sides the content's test passes, so a texel on its floor is dropped";
+    EXPECT_EQ(
+        greaterLeaf.getAlphaTest(),
+        (AlphaTest{ .mReference = Shaders::ALPHA_BLEND_CUTOFF, .mPasses = Shaders::ALPHA_PASSES_ABOVE })
+    ) << "on the sides the content's test passes, so a texel on its floor is dropped";
 
     const Material highLeaf{
         .mDiffuse = texture, .mAlphaTest = { .mReference = 0.75f }, .mAlphaMode = AlphaMode::Blend
@@ -721,8 +731,8 @@ TEST(RtxSceneDescTest, theMaterialsOwnAlphaOrAMaskThatNeverClosesIsWhatTellsAPan
         .mDiffuseAlpha = DiffuseAlpha::NeverSolid };
     EXPECT_FALSE(addsWisp.isTranslucent()) << "an additive sheet covers nothing";
     EXPECT_FALSE(
-        (Material{ .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mBlend = BlendKind::Add }.isSoftEdged()))
-        << "nor does a soft one";
+        (Material{ .mDiffuse = texture, .mAlphaMode = AlphaMode::Blend, .mBlend = BlendKind::Add }.isSoftEdged())
+    ) << "nor does a soft one";
 
     // The mode is half of it: a faded material the content never asked to blend is drawn as
     // it was authored, and a cutout stays a cutout however faint its own alpha is.
@@ -878,7 +888,8 @@ TEST_F(RtxSkinnedMeshTest, aPoseNamesItsMeshOncePerFrameAndLeavesEveryVertexAlon
 
     // **A mesh that stands holds no pose**, to write or to read.
     Testing::expectAssertDies(
-        [&] { Testing::poseRig(mScene, mStill, mAtFive, mReach); }, "a pose for a mesh nothing deforms");
+        [&] { Testing::poseRig(mScene, mStill, mAtFive, mReach); }, "a pose for a mesh nothing deforms"
+    );
     Testing::expectAssertDies([&] { std::ignore = mScene.getMeshPose(mStill); }, "the pose of a mesh nothing deforms");
 }
 
@@ -896,9 +907,10 @@ TEST_F(RtxSkinnedMeshTest, aRigGoesWithTheLastMeshOnItAndTheNextSkinTakesItsSlot
         << "a slot given back still names the rig it stood on";
     EXPECT_EQ(mScene.deformers().getHolds(mRig), 1u);
     EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[mRig]), 4u) << "a rig with a mesh on it stays";
-    EXPECT_EQ(std::vector<MeshIndex>(mScene.meshes().getDeformed().begin(), mScene.meshes().getDeformed().end()),
-        (std::vector{ mOther }))
-        << "the freed slot left the list and the survivor stayed where it was named";
+    EXPECT_EQ(
+        std::vector<MeshIndex>(mScene.meshes().getDeformed().begin(), mScene.meshes().getDeformed().end()),
+        (std::vector{ mOther })
+    ) << "the freed slot left the list and the survivor stayed where it was named";
 
     Testing::letGoMesh(mScene, mOther);
     mScene.compact();
@@ -976,9 +988,10 @@ TEST(RtxSceneDescTest, aStaticMeshIsItsContentAndRests) {
     EXPECT_EQ(Testing::addQuadMesh(scene), quad) << "one geometry made two meshes";
     const MeshIndex other = Testing::addQuadMesh(scene, raised);
     EXPECT_NE(other, quad);
-    const MeshIndex sheet
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
-            FoldedShape{ .mSheet = true });
+    const MeshIndex sheet = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
+        FoldedShape{ .mSheet = true }
+    );
     EXPECT_NE(sheet, quad) << "the shape is part of what a mesh is";
 
     scene.standMesh(quad, true);
@@ -1013,7 +1026,8 @@ TEST(RtxSceneDescTest, aStaticMeshIsItsContentAndRests) {
     EXPECT_EQ(scene.meshes().getRestingGeometry().mIndices, 0u);
 
     const DeformedMesh body = Testing::addOneBoneBody(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices });
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }
+    );
     EXPECT_FALSE(scene.meshes().getRows()[body.mMesh].mKey.has_value()) << "a body was filed under a key";
 }
 
@@ -1177,13 +1191,13 @@ TEST(RtxSceneDescTest, aBakesSourceRestsUntilTheBakeGoes) {
     scene.drop(std::move(source));
     ASSERT_FALSE(scene.textures().isLive(sourceSlot));
     EXPECT_EQ(
-        nameOf(scene.textures().getRows()[light.get()]), "the light of textures/tx_smoke_of_a_long_enough_name.dds")
-        << "the bake's name went with its source";
+        nameOf(scene.textures().getRows()[light.get()]), "the light of textures/tx_smoke_of_a_long_enough_name.dds"
+    ) << "the bake's name went with its source";
 
     TextureHold again = scene.holdTexture(scene.textures().add(smoke), HoldTier::Shown);
     EXPECT_EQ(
-        pathOf(scene.textures().getRows()[again.get()]).data(), pathOf(scene.textures().getRows()[light.get()]).data())
-        << "a path a bake still names was kept a second time";
+        pathOf(scene.textures().getRows()[again.get()]).data(), pathOf(scene.textures().getRows()[light.get()]).data()
+    ) << "a path a bake still names was kept a second time";
     scene.drop(std::move(light));
     EXPECT_EQ(pathOf(scene.textures().getRows()[again.get()]), smoke.value())
         << "the path went with the bake, under the file";
@@ -1401,9 +1415,10 @@ TEST(RtxSceneDescTest, aMorphOfFiveTargetsTakesTwoWordsZeroPastTheLastWeight) {
     SceneDesc scene(identities);
 
     const std::vector<osg::Vec3f> offsets(20, osg::Vec3f(0.0f, 0.0f, 1.0f));
-    const DeformedMesh added
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
-            MorphSpec{ .mOffsets = offsets, .mTargets = 5 });
+    const DeformedMesh added = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
+        MorphSpec{ .mOffsets = offsets, .mTargets = 5 }
+    );
     const DeformerIndex morph = added.mDeformer;
     const MeshIndex face = added.mMesh;
     EXPECT_EQ(poseWordsOf(scene.deformers().getRows()[morph]), 2u);
@@ -1454,7 +1469,8 @@ TEST(RtxSceneDescTest, aMeshCarriesWhetherItDeforms) {
     EXPECT_EQ(scene.deformers().kindOf(scene.meshes().getRows()[still]), Deform::None);
 
     const MeshIndex rig = Testing::addOneBoneBody(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices })
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }
+    )
                               .mMesh;
     EXPECT_EQ(scene.deformers().kindOf(scene.meshes().getRows()[rig]), Deform::Rig);
 
@@ -1473,7 +1489,8 @@ TEST(RtxSceneDescTest, theCountsFollowEachPlacementAsItIsStoodFadedReclassedAndD
     const MeshIndex mesh = Testing::addQuadMesh(scene);
     const TextureIndex leaf = scene.textures().add(VFS::Path::NormalizedView("textures/leaf.dds"));
     const TextureIndex ripples = scene.textures().add(
-        VFS::Path::NormalizedView("textures/ripples_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
+        VFS::Path::NormalizedView("textures/ripples_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+    );
 
     // A cutout: blended, all there, with a diffuse map to read a mask out of.
     const MaterialIndex foliage = scene.addMaterial(Material{ .mDiffuse = leaf, .mAlphaMode = AlphaMode::Blend });
@@ -1541,7 +1558,8 @@ TEST(RtxSceneDescTest, theCountsFollowEachPlacementAsItIsStoodFadedReclassedAndD
     }
     // The ripples' slot went back when the sea let go of them, so they are asked for again.
     const TextureIndex normal = scene.textures().add(
-        VFS::Path::NormalizedView("textures/ripples_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
+        VFS::Path::NormalizedView("textures/ripples_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+    );
     scene.setMaterial(foliage, Material{ .mDiffuse = leaf, .mNormal = normal, .mDetail = leaf });
     EXPECT_EQ(counts().mModMapped, 1u);
     EXPECT_EQ(counts().mMapped, 1u);
@@ -1632,10 +1650,12 @@ TEST(RtxSceneDescTest, aRowIsReportedWhenAPlacementIsPlacedMovedFadedDroppedOrRe
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MeshIndex mesh = Testing::addQuadMesh(scene);
-    const MaterialIndex glass = scene.addMaterial(Material{
-        .mOpacity = 0.5f,
-        .mAlphaMode = AlphaMode::Blend,
-    });
+    const MaterialIndex glass = scene.addMaterial(
+        Material{
+            .mOpacity = 0.5f,
+            .mAlphaMode = AlphaMode::Blend,
+        }
+    );
 
     const PlacementIndex one = scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = glass });
     const PlacementIndex two = scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = glass });
@@ -1957,7 +1977,8 @@ TEST(RtxSceneDescTest, aMeshArrivingIsToldFromATextureArrivingAndAReusedSlotIsAn
 
     EXPECT_EQ(
         Testing::addMesh(scene, MeshArrays{ .mPositions = triangleAt(5.0f), .mIndices = Testing::sTriangleIndices }),
-        slot);
+        slot
+    );
     EXPECT_EQ(scene.meshes().getRows().size(), 1u) << "the table grew, so a size test would have caught this anyway";
     EXPECT_GT(scene.meshes().getRevision(), meshes) << "a slot taken over went unnoticed";
 
@@ -2067,13 +2088,15 @@ TEST(RtxSceneDescTest, aReusedSlotDoesNotInheritTheAttributesOfWhatStoodInIt) {
     const std::array<osg::Vec4f, 4> tangents{ osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f), osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f),
         osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f), osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f) };
 
-    const MeshIndex slot = Testing::addMesh(scene,
+    const MeshIndex slot = Testing::addMesh(
+        scene,
         MeshArrays{ .mPositions = Testing::sUnitQuad,
             .mNormals = normals,
             .mTexCoords = uvs,
             .mColours = colours,
             .mTangents = tangents,
-            .mIndices = Testing::sQuadIndices });
+            .mIndices = Testing::sQuadIndices }
+    );
     // Along x is the square's `(1, 0)`, steps `0x7FFE` and `0x3FFF`; a colour of a quarter is
     // the half `0x3400` in the low half of the first word, and the other halves nought.
     const MeshGeometry first = meshes.getArrival(slot);
@@ -2179,8 +2202,9 @@ TEST(RtxSceneDescTest, releasingAMaterialGivesBackItsLayersAndMasks) {
     // **The next chunk of the same shape lands in the hole the first one left.** One layer
     // and four weights, which is exactly what went: both come back at zero and neither table
     // is any longer than it was.
-    const std::array arrivingLayers{ Testing::layerOf(
-        terrain.mMoss, scene.materials().addMask(ReleasedTerrain::sGroundWeights), 2, 2) };
+    const std::array arrivingLayers{
+        Testing::layerOf(terrain.mMoss, scene.materials().addMask(ReleasedTerrain::sGroundWeights), 2, 2)
+    };
     const Rtx::Run arrivingRun = scene.materials().addLayers(arrivingLayers);
 
     EXPECT_EQ(maskOf(arrivingLayers[0]), (Rtx::Run{ .mOffset = 0, .mCount = 4 })) << "the freed mask run";
@@ -2286,14 +2310,18 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
     const std::array<float, 4> weights{ 1.0f, 0.0f, 0.0f, 1.0f };
     const Rtx::Run mask = scene.materials().addMask(weights);
     EXPECT_EQ(mask, (Rtx::Run{ .mOffset = 0, .mCount = 4 }));
-    EXPECT_EQ(runs(scene.materials().getArrivedRuns().mMasks),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } }));
+    EXPECT_EQ(
+        runs(scene.materials().getArrivedRuns().mMasks),
+        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } })
+    );
     {
         const ArrivedRuns& arrived = scene.materials().getArrivedRuns();
-        EXPECT_EQ(std::vector<float>(
-                      arrived.weightsOf(arrived.mMasks[0]).begin(), arrived.weightsOf(arrived.mMasks[0]).end()),
-            (std::vector<float>{ 1.0f, 0.0f, 0.0f, 1.0f }))
-            << "the weights the hand-over stages, the host's one copy";
+        EXPECT_EQ(
+            std::vector<float>(
+                arrived.weightsOf(arrived.mMasks[0]).begin(), arrived.weightsOf(arrived.mMasks[0]).end()
+            ),
+            (std::vector<float>{ 1.0f, 0.0f, 0.0f, 1.0f })
+        ) << "the weights the hand-over stages, the host's one copy";
     }
 
     const std::array layers{
@@ -2320,13 +2348,17 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
     // A second chunk lands past the first: its runs are its own and say where they are.
     const std::array<float, 2> more{ 0.5f, 0.5f };
     EXPECT_EQ(scene.materials().addMask(more), (Rtx::Run{ .mOffset = 4, .mCount = 2 }));
-    EXPECT_EQ(runs(scene.materials().getArrivedRuns().mMasks),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 4, .mCount = 2 } }));
+    EXPECT_EQ(
+        runs(scene.materials().getArrivedRuns().mMasks),
+        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 4, .mCount = 2 } })
+    );
 
     const std::array one{ Testing::layerOf(sNoRow, Rtx::Run{ .mOffset = 4, .mCount = 2 }, 2, 1) };
     EXPECT_EQ(scene.materials().addLayers(one), (Rtx::Run{ .mOffset = 2, .mCount = 1 }));
-    EXPECT_EQ(runs(scene.materials().getArrivedRuns().mLayers),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 2, .mCount = 1 } }));
+    EXPECT_EQ(
+        runs(scene.materials().getArrivedRuns().mLayers),
+        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 2, .mCount = 1 } })
+    );
     scene.clearArrivals();
 
     // The first chunk goes and its runs go with it — reported to nobody, because nothing
@@ -2339,8 +2371,10 @@ TEST(RtxSceneDescTest, layersAndMasksArriveAsTheRunsTheyWerePlacedIn) {
 
     EXPECT_EQ(scene.materials().addMask(weights), (Rtx::Run{ .mOffset = 0, .mCount = 4 }))
         << "the freed run was not the one handed out";
-    EXPECT_EQ(runs(scene.materials().getArrivedRuns().mMasks),
-        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } }));
+    EXPECT_EQ(
+        runs(scene.materials().getArrivedRuns().mMasks),
+        (std::vector<Rtx::Run>{ Rtx::Run{ .mOffset = 0, .mCount = 4 } })
+    );
 
     // **A mask and a layer run let go of before their hand-over are staged by none**: their room is the next
     // arrival's, which two copies into one range would race for.
@@ -2432,80 +2466,99 @@ TEST(RtxSceneDescTest, aMeshOrAPoseWithANumberThatIsNotFiniteDies) {
             SceneDesc scene(identities);
             Testing::addMesh(scene, MeshArrays{ .mPositions = placed, .mIndices = Testing::sQuadIndices });
         },
-        "a vertex that is not finite");
+        "a vertex that is not finite"
+    );
 
     const std::array<osg::Vec3f, 4> tints{ osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(1.0f, 1.0f, 1.0f),
         osg::Vec3f(1.0f, 1.0f, std::numeric_limits<float>::infinity()), osg::Vec3f(1.0f, 1.0f, 1.0f) };
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            Testing::addMesh(scene,
-                MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = tints, .mIndices = Testing::sQuadIndices });
+            Testing::addMesh(
+                scene,
+                MeshArrays{ .mPositions = Testing::sUnitQuad, .mColours = tints, .mIndices = Testing::sQuadIndices }
+            );
         },
-        "a colour that is not finite");
+        "a colour that is not finite"
+    );
 
     std::array<osg::Vec3f, 8> offsets{};
     offsets[5] = osg::Vec3f(0.0f, nan, 0.0f);
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            Testing::addMesh(scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
-                {}, MorphSpec{ .mOffsets = offsets, .mTargets = 2 });
+            Testing::addMesh(
+                scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
+                MorphSpec{ .mOffsets = offsets, .mTargets = 2 }
+            );
         },
-        "a morph offset that is not finite");
+        "a morph offset that is not finite"
+    );
 
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
             const std::array<osg::Vec3f, 8> still{};
-            const MeshIndex face = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
-                MorphSpec{ .mOffsets = still, .mTargets = 2 })
+            const MeshIndex face = Testing::addMesh(
+                scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, {},
+                MorphSpec{ .mOffsets = still, .mTargets = 2 }
+            )
                                        .mMesh;
             const std::array weights{ 1.0f, nan };
             Testing::poseMorph(scene, face, weights, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 1.0f)));
         },
-        "a pose that is not finite");
+        "a pose that is not finite"
+    );
 
     const std::array<osg::Vec3f, 4> normals{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(nan, 0.0f, 1.0f),
         osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, 1.0f) };
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            Testing::addMesh(scene,
-                MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = normals, .mIndices = Testing::sQuadIndices });
+            Testing::addMesh(
+                scene,
+                MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = normals, .mIndices = Testing::sQuadIndices }
+            );
         },
-        "a normal that is not finite");
+        "a normal that is not finite"
+    );
 
     const std::array<osg::Vec4f, 4> tangents{ osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f), osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f),
         osg::Vec4f(1.0f, 0.0f, 0.0f, nan), osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) };
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            Testing::addMesh(scene,
-                MeshArrays{
-                    .mPositions = Testing::sUnitQuad, .mTangents = tangents, .mIndices = Testing::sQuadIndices });
+            Testing::addMesh(
+                scene,
+                MeshArrays{ .mPositions = Testing::sUnitQuad, .mTangents = tangents, .mIndices = Testing::sQuadIndices }
+            );
         },
-        "a tangent that is not finite");
+        "a tangent that is not finite"
+    );
 
     const std::array<osg::Vec2f, 4> coords{ osg::Vec2f(), osg::Vec2f(1.0f, 0.0f),
         osg::Vec2f(1.0f, std::numeric_limits<float>::infinity()), osg::Vec2f(0.0f, 1.0f) };
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            Testing::addMesh(scene,
-                MeshArrays{
-                    .mPositions = Testing::sUnitQuad, .mTexCoords = coords, .mIndices = Testing::sQuadIndices });
+            Testing::addMesh(
+                scene,
+                MeshArrays{ .mPositions = Testing::sUnitQuad, .mTexCoords = coords, .mIndices = Testing::sQuadIndices }
+            );
         },
-        "a texture coordinate that is not finite");
+        "a texture coordinate that is not finite"
+    );
     Testing::expectAssertDies(
         [&] {
             SceneDesc scene(identities);
-            Testing::addMesh(scene,
+            Testing::addMesh(
+                scene,
                 MeshArrays{
-                    .mPositions = Testing::sUnitQuad, .mExtraTexCoords = coords, .mIndices = Testing::sQuadIndices });
+                    .mPositions = Testing::sUnitQuad, .mExtraTexCoords = coords, .mIndices = Testing::sQuadIndices }
+            );
         },
-        "a texture coordinate that is not finite");
+        "a texture coordinate that is not finite"
+    );
 }
 
 /// **A hold its holder forgot is named where the holder lets it go**, and not found as a row
@@ -2518,7 +2571,8 @@ TEST(RtxSceneDescTest, aHoldForgottenOrWrittenOverDies) {
             SceneDesc scene(identities);
             const MeshHold forgotten = scene.holdMesh(Testing::addQuadMesh(scene), HoldTier::Shown);
         },
-        "a hold on a scene row nothing gave back");
+        "a hold on a scene row nothing gave back"
+    );
 
     Testing::expectAssertDies(
         [&identities] {
@@ -2527,7 +2581,8 @@ TEST(RtxSceneDescTest, aHoldForgottenOrWrittenOverDies) {
             MeshHold kept = scene.holdMesh(mesh, HoldTier::Shown);
             kept = scene.holdMesh(mesh, HoldTier::Shown);
         },
-        "a hold written over while it still holds");
+        "a hold written over while it still holds"
+    );
 }
 
 /// A hold given back while another stands frees nothing and names nothing, the last one
@@ -2569,10 +2624,13 @@ TEST(RtxSceneDescTest, aFreedRowLeavesTheListsTheWalkFilled) {
     Testing::addQuadMesh(scene);
     const MeshIndex going = Testing::addQuadMesh(scene);
 
-    scene.addLight(Light{
-        .mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f), .mIntensity = osg::Vec3f(4.0f, 5.0f, 6.0f), .mReach = 256.0f });
-    scene.addLight(Light{
-        .mPosition = osg::Vec3f(-7.0f, 8.0f, 9.0f), .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f), .mReach = 512.0f });
+    scene.addLight(
+        Light{ .mPosition = osg::Vec3f(1.0f, 2.0f, 3.0f), .mIntensity = osg::Vec3f(4.0f, 5.0f, 6.0f), .mReach = 256.0f }
+    );
+    scene.addLight(
+        Light{
+            .mPosition = osg::Vec3f(-7.0f, 8.0f, 9.0f), .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f), .mReach = 512.0f }
+    );
 
     Testing::letGoMesh(scene, going);
     ASSERT_FALSE(scene.meshes().isLive(going)) << "the second mesh should have gone";
@@ -2602,15 +2660,19 @@ TEST(RtxSceneDescTest, aTextureGoesWithTheLastMaterialThatNamesIt) {
     // them, and a slot missing from it would be freed under the material that wears it. A
     // ground layer's normal map is held beside the layer's diffuse, for the same reason.
     const TextureIndex normal = scene.textures().add(
-        VFS::Path::NormalizedView("textures/tx_stone_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
+        VFS::Path::NormalizedView("textures/tx_stone_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+    );
     const TextureIndex specular = scene.textures().add(
-        VFS::Path::NormalizedView("textures/tx_stone_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+        VFS::Path::NormalizedView("textures/tx_stone_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+    );
     const TextureIndex layerNormal = scene.textures().add(
-        VFS::Path::NormalizedView("textures/tx_sand_nh.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
+        VFS::Path::NormalizedView("textures/tx_sand_nh.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+    );
 
     const MaterialIndex first = scene.addMaterial(Material{ .mDiffuse = shared });
     const MaterialIndex second = scene.addMaterial(
-        Material{ .mDiffuse = shared, .mEmissive = lone, .mNormal = normal, .mSpecular = specular });
+        Material{ .mDiffuse = shared, .mEmissive = lone, .mNormal = normal, .mSpecular = specular }
+    );
 
     std::array layers{ Testing::layerOf(lone) };
     layers[0].mNormal = layerNormal.at();
@@ -2651,8 +2713,10 @@ TEST(RtxSceneDescTest, aLightAddedAfterTheHandOverDies) {
     EXPECT_EQ(scene.lights().size(), 1u);
 }
 
-static_assert(std::is_move_constructible_v<SceneDesc> && std::is_move_assignable_v<SceneDesc>,
-    "a description is moved whole; a table holding a reference to a sibling forbids the assignment");
+static_assert(
+    std::is_move_constructible_v<SceneDesc> && std::is_move_assignable_v<SceneDesc>,
+    "a description is moved whole; a table holding a reference to a sibling forbids the assignment"
+);
 
 /// **A moved description's tables reach its own tables and not the ones it was moved from.** Every
 /// cross-table call goes through the scene, so the same sequence as above, run on a moved scene,
@@ -2677,7 +2741,8 @@ TEST(RtxSceneDescTest, aMovedDescriptionsTablesReachItsOwnTables) {
     // A rig on the moved scene stands on the moved scene's deformers, and goes with its
     // mesh through them.
     const DeformedMesh added = Testing::addOneBoneBody(
-        moved, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices });
+        moved, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }
+    );
     const DeformerIndex rig = added.mDeformer;
     const MeshIndex body = added.mMesh;
     EXPECT_EQ(moved.deformers().getHolds(rig), 1u);
@@ -2879,9 +2944,11 @@ TEST(RtxSceneDescTest, aMeshNeverStraddlesABlockAndTheTailItSkippedIsReused) {
     // offsets that happen to demonstrate it.
     for (const MeshIndex mesh : { first, second, third }) {
         const MeshRange& range = scene.meshes().getRows()[mesh];
-        EXPECT_EQ(range.mVertices.mOffset / MeshTable::sVertexBlock,
-            (range.mVertices.mOffset + range.mVertices.mCount - 1) / MeshTable::sVertexBlock)
-            << "mesh " << mesh.at() << " straddles a block";
+        EXPECT_EQ(
+            range.mVertices.mOffset / MeshTable::sVertexBlock,
+            (range.mVertices.mOffset + range.mVertices.mCount - 1) / MeshTable::sVertexBlock
+        ) << "mesh "
+          << mesh.at() << " straddles a block";
     }
 }
 
@@ -2898,10 +2965,12 @@ TEST(RtxSceneDescTest, aMeshLongerThanABlockIsRefusedByName) {
     const Result<void, std::string> pastABlock
         = MeshTable::checkFits(MeshArrays{ .mPositions = tooMany, .mIndices = triangle });
     ASSERT_FALSE(pastABlock.isOk());
-    EXPECT_EQ(pastABlock.error(),
+    EXPECT_EQ(
+        pastABlock.error(),
         "its " + std::to_string(MeshTable::sVertexBlock + 1) + " vertices and 3 indices are past the "
             + std::to_string(MeshTable::sVertexBlock) + " and " + std::to_string(MeshTable::sIndexBlock)
-            + " one block of the shared buffers holds");
+            + " one block of the shared buffers holds"
+    );
 
     // And exactly a block is not too many, so the refusal is a boundary and not a ban.
     const MeshArrays aBlock{ .mPositions = std::span(tooMany).first(MeshTable::sVertexBlock), .mIndices = triangle };
@@ -2911,16 +2980,23 @@ TEST(RtxSceneDescTest, aMeshLongerThanABlockIsRefusedByName) {
     // half a block exactly are not.
     const std::size_t half = MeshTable::sVertexBlock / 2;
     const std::vector<osg::Vec2f> twoSets(2 * (half + 1));
-    const Result<void, std::string> setsPastABlock = MeshTable::checkFits(MeshArrays{
-        .mPositions = std::span(tooMany).first(half + 1), .mExtraTexCoords = twoSets, .mIndices = triangle });
+    const Result<void, std::string> setsPastABlock = MeshTable::checkFits(
+        MeshArrays{ .mPositions = std::span(tooMany).first(half + 1), .mExtraTexCoords = twoSets, .mIndices = triangle }
+    );
     ASSERT_FALSE(setsPastABlock.isOk());
-    EXPECT_EQ(setsPastABlock.error(),
+    EXPECT_EQ(
+        setsPastABlock.error(),
         "its " + std::to_string(2 * (half + 1)) + " texture coordinates past its first set are past the "
-            + std::to_string(MeshTable::sVertexBlock) + " one block of their buffer holds");
-    EXPECT_TRUE(MeshTable::checkFits(MeshArrays{ .mPositions = std::span(tooMany).first(half),
-                                         .mExtraTexCoords = std::span(twoSets).first(2 * half),
-                                         .mIndices = triangle })
-            .isOk());
+            + std::to_string(MeshTable::sVertexBlock) + " one block of their buffer holds"
+    );
+    EXPECT_TRUE(
+        MeshTable::checkFits(
+            MeshArrays{ .mPositions = std::span(tooMany).first(half),
+                .mExtraTexCoords = std::span(twoSets).first(2 * half),
+                .mIndices = triangle }
+        )
+            .isOk()
+    );
     SceneDesc scene(identities);
     Testing::addMesh(scene, aBlock);
 
@@ -2947,8 +3023,11 @@ TEST(RtxSceneDescTest, aRegionsExtentLeavesOutTheSeaAndStopsAtItsOwnEdge) {
 
     // One unit square at the origin, and a sheet ten thousand across under everything.
     scene.addInstance(MeshInstance{ .mMesh = quad, .mMaterial = ground });
-    scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixf::scale(10000.0f, 10000.0f, 1.0f)), .mMesh = quad, .mMaterial = sea });
+    scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::scale(10000.0f, 10000.0f, 1.0f)),
+            .mMesh = quad,
+            .mMaterial = sea }
+    );
 
     const osg::BoundingBoxf everywhere(-1e9f, -1e9f, -1e9f, 1e9f, 1e9f, 1e9f);
     const osg::BoundingBoxf content = scene.getContentBoundsWithin(everywhere);
@@ -2961,8 +3040,10 @@ TEST(RtxSceneDescTest, aRegionsExtentLeavesOutTheSeaAndStopsAtItsOwnEdge) {
     // rather than dragging the answer out by its whole width, which is what keeps a view of
     // one cell from framing the four cells of ground that reach into it.
     const MeshIndex wide = Testing::addQuadMesh(scene);
-    scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixf::scale(100.0f, 1.0f, 1.0f)), .mMesh = wide, .mMaterial = ground });
+    scene.addInstance(
+        MeshInstance{
+            .mTransform = WorldTransform(osg::Matrixf::scale(100.0f, 1.0f, 1.0f)), .mMesh = wide, .mMaterial = ground }
+    );
 
     const osg::BoundingBoxf narrow(-1.0f, -1.0f, -1.0f, 4.0f, 4.0f, 4.0f);
     const osg::BoundingBoxf clipped = scene.getContentBoundsWithin(narrow);
@@ -2973,7 +3054,8 @@ TEST(RtxSceneDescTest, aRegionsExtentLeavesOutTheSeaAndStopsAtItsOwnEdge) {
     // Nothing stands out there, and an empty answer is what says so rather than a box at the
     // origin that a camera would then be placed from.
     EXPECT_FALSE(
-        scene.getContentBoundsWithin(osg::BoundingBoxf(500.0f, 500.0f, 500.0f, 600.0f, 600.0f, 600.0f)).valid());
+        scene.getContentBoundsWithin(osg::BoundingBoxf(500.0f, 500.0f, 500.0f, 600.0f, 600.0f, 600.0f)).valid()
+    );
 }
 
 /// A mesh's extent follows whatever was written into it, by either writer.
@@ -2986,7 +3068,8 @@ TEST(RtxSceneDescTest, aMeshesExtentFollowsWhateverWasWrittenIntoIt) {
     SceneDesc scene(identities);
 
     const MeshIndex quad = Testing::addOneBoneBody(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices })
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }
+    )
                                .mMesh;
     const MaterialIndex material = scene.addMaterial(Material{});
     const PlacementIndex placed = scene.addInstance(MeshInstance{ .mMesh = quad, .mMaterial = material });

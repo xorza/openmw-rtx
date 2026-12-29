@@ -46,8 +46,13 @@ public:
     /// @param timeAccum accumulated time from previous run to interpolate movements
     /// @param actorsData per actor data needed to compute new positions
     /// @return new position of each actor
-    void applyQueuedMovements(float& timeAccum, std::vector<Simulation>& simulations,
-        Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void applyQueuedMovements(
+        float& timeAccum,
+        std::vector<Simulation>& simulations,
+        Misc::FrameClock::time_point statsEpoch,
+        std::uint32_t frameNumber,
+        Misc::FrameStats& stats
+    );
 
     void resetSimulation(const ActorMap& actors);
 
@@ -56,17 +61,27 @@ public:
     std::uint32_t getCollisionFrame() const { return mCollisionFrame.load(std::memory_order_relaxed); }
 
     // Thread safe wrappers
-    void rayTest(const btVector3& rayFromWorld, const btVector3& rayToWorld,
-        btCollisionWorld::RayResultCallback& resultCallback) const;
-    void convexSweepTest(const btConvexShape* castShape, const btTransform& from, const btTransform& to,
-        btCollisionWorld::ConvexResultCallback& resultCallback) const;
+    void rayTest(
+        const btVector3& rayFromWorld,
+        const btVector3& rayToWorld,
+        btCollisionWorld::RayResultCallback& resultCallback
+    ) const;
+    void convexSweepTest(
+        const btConvexShape* castShape,
+        const btTransform& from,
+        const btTransform& to,
+        btCollisionWorld::ConvexResultCallback& resultCallback
+    ) const;
     void contactTest(btCollisionObject* colObj, btCollisionWorld::ContactResultCallback& resultCallback);
     std::optional<btVector3> getHitPoint(const btTransform& from, btCollisionObject* target);
     void aabbTest(const btVector3& aabbMin, const btVector3& aabbMax, btBroadphaseAabbCallback& callback);
     void getAabb(const btCollisionObject* obj, btVector3& min, btVector3& max);
     void setCollisionFilterMask(btCollisionObject* collisionObject, std::int32_t collisionFilterMask);
     void addCollisionObject(
-        btCollisionObject* collisionObject, std::int32_t collisionFilterGroup, std::int32_t collisionFilterMask);
+        btCollisionObject* collisionObject,
+        std::int32_t collisionFilterGroup,
+        std::int32_t collisionFilterMask
+    );
     void removeCollisionObject(btCollisionObject* collisionObject);
     void updateSingleAabb(const std::shared_ptr<PtrHolder>& ptr, bool immediate = false);
     bool getLineOfSight(const std::shared_ptr<Actor>& actor1, const std::shared_ptr<Actor>& actor2);
@@ -92,8 +107,13 @@ private:
     void afterPostSim();
     void syncWithMainThread();
     void waitForWorkers();
-    void prepareWork(float& timeAccum, std::vector<Simulation>& simulations, Misc::FrameClock::time_point statsEpoch,
-        std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void prepareWork(
+        float& timeAccum,
+        std::vector<Simulation>& simulations,
+        Misc::FrameClock::time_point statsEpoch,
+        std::uint32_t frameNumber,
+        Misc::FrameStats& stats
+    );
 
     std::unique_ptr<WorldFrameData> mWorldFrameData;
     std::vector<Simulation>* mSimulations = nullptr;

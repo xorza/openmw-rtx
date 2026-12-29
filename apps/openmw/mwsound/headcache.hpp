@@ -31,8 +31,13 @@ struct HeadBuffer
     std::streamoff mSuffixStart;
     std::streamoff mFileSize;
 
-    HeadBuffer(VFS::Path::Normalized&& name, std::vector<char>&& head, std::vector<char>&& suffix,
-        std::streamoff suffixStart, std::streamoff fileSize)
+    HeadBuffer(
+        VFS::Path::Normalized&& name,
+        std::vector<char>&& head,
+        std::vector<char>&& suffix,
+        std::streamoff suffixStart,
+        std::streamoff fileSize
+    )
         : mName(std::move(name))
         , mHead(std::move(head))
         , mSuffix(std::move(suffix))
@@ -86,8 +91,13 @@ public:
 private:
     using LruIt = std::list<std::shared_ptr<const HeadBuffer>>::iterator;
 
-    void insert(VFS::Path::NormalizedView name, std::vector<char>&& head, std::vector<char>&& suffix,
-        std::streamoff suffixStart, std::streamoff fileSize);
+    void insert(
+        VFS::Path::NormalizedView name,
+        std::vector<char>&& head,
+        std::vector<char>&& suffix,
+        std::streamoff suffixStart,
+        std::streamoff fileSize
+    );
 
     const VFS::Manager& mVfs;
     const std::size_t mMaxBytes;

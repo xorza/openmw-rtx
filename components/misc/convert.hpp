@@ -136,13 +136,16 @@ inline glm::mat4 toGlm(const osg::Matrixf& m) {
 }
 
 inline osg::Matrixf toOsg(const glm::mat4& m) {
-    return osg::Matrixf(m[0][0], m[0][1], m[0][2], m[0][3], m[1][0], m[1][1], m[1][2], m[1][3], m[2][0], m[2][1],
-        m[2][2], m[2][3], m[3][0], m[3][1], m[3][2], m[3][3]);
+    return osg::Matrixf(
+        m[0][0], m[0][1], m[0][2], m[0][3], m[1][0], m[1][1], m[1][2], m[1][3], m[2][0], m[2][1], m[2][2], m[2][3],
+        m[3][0], m[3][1], m[3][2], m[3][3]
+    );
 }
 
 inline glm::quat toGlm(const osg::Quat& q) {
     return glm::quat(
-        static_cast<float>(q.w()), static_cast<float>(q.x()), static_cast<float>(q.y()), static_cast<float>(q.z()));
+        static_cast<float>(q.w()), static_cast<float>(q.x()), static_cast<float>(q.y()), static_cast<float>(q.z())
+    );
 }
 
 inline osg::Quat toOsg(const glm::quat& q) {
@@ -193,8 +196,10 @@ inline glm::vec3 makeGlmVec3(const btVector3& vec) {
 }
 
 inline glm::quat toGlm(const btQuaternion& quat) {
-    return glm::quat(static_cast<float>(quat.w()), static_cast<float>(quat.x()), static_cast<float>(quat.y()),
-        static_cast<float>(quat.z()));
+    return glm::quat(
+        static_cast<float>(quat.w()), static_cast<float>(quat.x()), static_cast<float>(quat.y()),
+        static_cast<float>(quat.z())
+    );
 }
 
 inline glm::vec2 toGlmXY(const btVector3& value) {

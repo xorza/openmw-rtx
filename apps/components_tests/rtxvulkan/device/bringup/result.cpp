@@ -75,8 +75,10 @@ TEST(RtxResultTest, anEnumerationAsksAgainWhenTheDriverHadMoreToSay) {
     EXPECT_EQ(twice, (std::vector<std::int32_t>{ 0, 1, 2, 3, 4 }));
 
     // A driver with nothing to add is asked once and answers whole.
-    EXPECT_EQ(enumerateVk<std::int32_t>("a settled driver", aDriverWhoseListGrows(3, 0)),
-        (std::vector<std::int32_t>{ 0, 1, 2 }));
+    EXPECT_EQ(
+        enumerateVk<std::int32_t>("a settled driver", aDriverWhoseListGrows(3, 0)),
+        (std::vector<std::int32_t>{ 0, 1, 2 })
+    );
 }
 
 /// A list that shrank is trimmed to what the fill actually wrote.
@@ -131,8 +133,10 @@ TEST(RtxResultTest, anEnumerationStampsEveryElementBeforeTheDriverReadsIt) {
         return VK_SUCCESS;
     };
 
-    EXPECT_EQ(enumerateVk<std::int32_t>("a driver that reads what it is handed", reads, 7),
-        (std::vector<std::int32_t>{ 1, 2 }));
+    EXPECT_EQ(
+        enumerateVk<std::int32_t>("a driver that reads what it is handed", reads, 7),
+        (std::vector<std::int32_t>{ 1, 2 })
+    );
     EXPECT_TRUE(stamped) << "the driver was handed elements it had not stamped";
 }
 
@@ -157,8 +161,10 @@ TEST(RtxResultTest, aLostDeviceNamesWhatWasInFlight) {
     memory.mHeapCount = 1;
     memory.mHeaps[0] = HeapUse{ .mSize = 1ull << 30, .mReserved = 1ull << 20, .mLive = 1ull << 20 };
     const std::string heaps = describeMemory(memory);
-    EXPECT_EQ(describeInFlight(1207, 1204, memory),
-        "\nsubmits in flight: 3, 1205 to 1207 (1204 known finished)\nvideo memory:\n" + heaps);
+    EXPECT_EQ(
+        describeInFlight(1207, 1204, memory),
+        "\nsubmits in flight: 3, 1205 to 1207 (1204 known finished)\nvideo memory:\n" + heaps
+    );
     EXPECT_EQ(describeInFlight(12, 12, memory), "\nsubmits in flight: 0 (12 known finished)\nvideo memory:\n" + heaps);
 }
 } // namespace

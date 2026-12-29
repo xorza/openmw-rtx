@@ -8,7 +8,10 @@
 namespace Rtx
 {
 void StructureTightness::add(
-    const std::uint32_t triangles, const std::uint64_t builtBytes, const std::uint64_t tightBytes) {
+    const std::uint32_t triangles,
+    const std::uint64_t builtBytes,
+    const std::uint64_t tightBytes
+) {
     Octave& octave = mOctaves[octaveOf(triangles)];
     ++octave.mCount;
     octave.mTriangles += triangles;
@@ -33,7 +36,8 @@ std::string describe(const StructureTightness& tightness) {
             "  {:>13} triangles  {:>6} structures  {:>7.1f} bytes a triangle built  {:>7.1f} tight"
             "  {:>5.1f}% kept\n",
             range, octave.mCount, perTriangle(octave.mBuiltBytes), perTriangle(octave.mTightBytes),
-            100.0 * static_cast<double>(octave.mTightBytes) / static_cast<double>(octave.mBuiltBytes));
+            100.0 * static_cast<double>(octave.mTightBytes) / static_cast<double>(octave.mBuiltBytes)
+        );
     }
     return text;
 }

@@ -62,9 +62,14 @@ public:
         auto texMat = mTexMatMap.find(layerTileSize);
         if (texMat == mTexMatMap.end()) {
             texMat = mTexMatMap
-                         .insert(std::make_pair(layerTileSize,
-                             SceneUtil::createTexMatUniform(
-                                 0, osg::Matrix::scale(osg::Vec3f(layerTileSize, layerTileSize, 1.f)))))
+                         .insert(
+                             std::make_pair(
+                                 layerTileSize,
+                                 SceneUtil::createTexMatUniform(
+                                     0, osg::Matrix::scale(osg::Vec3f(layerTileSize, layerTileSize, 1.f))
+                                 )
+                             )
+                         )
                          .first;
         }
         return texMat->second;
@@ -160,9 +165,15 @@ public:
 
 namespace Terrain
 {
-std::vector<osg::ref_ptr<osg::StateSet>> createPasses(Resource::SceneManager* sceneManager,
-    const std::vector<TextureLayer>& layers, const std::vector<osg::ref_ptr<osg::Texture2D>>& blendmaps,
-    std::int32_t blendmapScale, float layerTileSize, bool isComposite, bool esm4terrain) {
+std::vector<osg::ref_ptr<osg::StateSet>> createPasses(
+    Resource::SceneManager* sceneManager,
+    const std::vector<TextureLayer>& layers,
+    const std::vector<osg::ref_ptr<osg::Texture2D>>& blendmaps,
+    std::int32_t blendmapScale,
+    float layerTileSize,
+    bool isComposite,
+    bool esm4terrain
+) {
     auto& shaderManager = sceneManager->getShaderManager();
     std::vector<osg::ref_ptr<osg::StateSet>> passes;
 
@@ -204,7 +215,8 @@ std::vector<osg::ref_ptr<osg::StateSet>> createPasses(Resource::SceneManager* sc
         }
         if (isComposite) {
             stateset->setAttributeAndModes(
-                shaderManager.getProgram("terrain_composite", { { "blendMap", !blendmaps.empty() ? "1" : "0" } }));
+                shaderManager.getProgram("terrain_composite", { { "blendMap", !blendmaps.empty() ? "1" : "0" } })
+            );
         } else {
             bool parallax = it->mNormalMap && it->mParallax;
             bool reconstructNormalZ = false;

@@ -208,7 +208,9 @@ public:
 };
 
 OcclusionCallback::OcclusionCallback(
-    osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal)
+    osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible,
+    osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal
+)
     : mOcclusionQueryVisiblePixels(std::move(oqnVisible))
     , mOcclusionQueryTotalPixels(std::move(oqnTotal)) {}
 
@@ -258,8 +260,10 @@ public:
             if (visibleRatio < fadeThreshold) {
                 float fade = 1.f - (fadeThreshold - visibleRatio) / fadeThreshold;
                 stateset = new osg::StateSet;
-                stateset->addUniform(new osg::Uniform("opacity", fade * mGlareView),
-                    osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+                stateset->addUniform(
+                    new osg::Uniform("opacity", fade * mGlareView),
+                    osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE
+                );
             } else if (visibleRatio < 1.f) {
                 const float threshold = 0.6f;
                 visibleRatio = visibleRatio * (1.f - threshold) + threshold;
@@ -306,8 +310,11 @@ class SunGlareCallback : public OcclusionCallback,
                          public SceneUtil::NodeCallback<SunGlareCallback, osg::Node*, osgUtil::CullVisitor*>
 {
 public:
-    SunGlareCallback(osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible, osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal,
-        osg::ref_ptr<osg::PositionAttitudeTransform> sunTransform)
+    SunGlareCallback(
+        osg::ref_ptr<osg::OcclusionQueryNode> oqnVisible,
+        osg::ref_ptr<osg::OcclusionQueryNode> oqnTotal,
+        osg::ref_ptr<osg::PositionAttitudeTransform> sunTransform
+    )
         : OcclusionCallback(std::move(oqnVisible), std::move(oqnTotal))
         , mSunTransform(std::move(sunTransform))
         , mTimeOfDayFade(1.f)
@@ -343,7 +350,8 @@ public:
             osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
 
             stateset->addUniform(
-                new osg::Uniform("diffuseColor", osg::Vec4f(mColor.x(), mColor.y(), mColor.z(), fade)));
+                new osg::Uniform("diffuseColor", osg::Vec4f(mColor.x(), mColor.y(), mColor.z(), fade))
+            );
 
             cv->pushStateSet(stateset);
             traverse(node, cv);
@@ -396,7 +404,8 @@ struct MoonUpdater : SceneUtil::StateSetUpdater
         stateset->addUniform(new osg::Uniform("diffuseMap", 0));
         stateset->addUniform(new osg::Uniform("maskMap", 1));
         stateset->setAttributeAndModes(
-            new osg::BlendFunc(osg::BlendFunc::ONE, osg::BlendFunc::ONE_MINUS_SRC_ALPHA), osg::StateAttribute::ON);
+            new osg::BlendFunc(osg::BlendFunc::ONE, osg::BlendFunc::ONE_MINUS_SRC_ALPHA), osg::StateAttribute::ON
+        );
     }
 
     void apply(osg::StateSet* stateset, osg::NodeVisitor*) override {
@@ -405,7 +414,8 @@ struct MoonUpdater : SceneUtil::StateSetUpdater
         }
         if (auto* uAtmosphereFade = stateset->getUniform("atmosphereFade")) {
             uAtmosphereFade->set(
-                osg::Vec4f(mAtmosphereColor.x(), mAtmosphereColor.y(), mAtmosphereColor.z(), mTransparency));
+                osg::Vec4f(mAtmosphereColor.x(), mAtmosphereColor.y(), mAtmosphereColor.z(), mTransparency)
+            );
         }
     }
 
@@ -553,7 +563,8 @@ protected:
     void setDefaults(osg::StateSet* stateset) override {
         if (!Stereo::getMultiview()) {
             stateset->addUniform(
-                new osg::Uniform(osg::Uniform::FLOAT_MAT4, "projectionMatrix"), osg::StateAttribute::OVERRIDE);
+                new osg::Uniform(osg::Uniform::FLOAT_MAT4, "projectionMatrix"), osg::StateAttribute::OVERRIDE
+            );
         }
     }
 
@@ -658,7 +669,11 @@ void UnderwaterSwitchCallback::setWaterLevel(float waterLevel) {
 const float CelestialBody::mDistance = 1000.0f;
 
 CelestialBody::CelestialBody(
-    osg::Group* parentNode, float scaleFactor, std::int32_t numUvSets, std::uint32_t visibleMask)
+    osg::Group* parentNode,
+    float scaleFactor,
+    std::int32_t numUvSets,
+    std::uint32_t visibleMask
+)
     : mVisibleMask(visibleMask) {
     mGeom = createTexturedQuad(numUvSets);
     mGeom->getOrCreateStateSet();
@@ -689,7 +704,8 @@ Sun::Sun(osg::Group* parentNode, Resource::SceneManager& sceneManager)
 
     mGeom->getOrCreateStateSet()->setTextureAttribute(0, sunTex);
     mGeom->getOrCreateStateSet()->setTextureAttribute(
-        0, new SceneUtil::TextureType("diffuseMap"), osg::StateAttribute::ON);
+        0, new SceneUtil::TextureType("diffuseMap"), osg::StateAttribute::ON
+    );
     mGeom->getOrCreateStateSet()->addUniform(new osg::Uniform("pass", static_cast<std::int32_t>(Pass::Sun)));
 
     osg::ref_ptr<osg::Group> queryNode = new osg::Group;
@@ -850,7 +866,8 @@ void Sun::createSunGlare() {
     camera->setRenderOrder(osg::Camera::NESTED_RENDER);
     camera->setAllowEventFocus(false);
     camera->getOrCreateStateSet()->addUniform(
-        new osg::Uniform("projectionMatrix", static_cast<osg::Matrixf>(camera->getProjectionMatrix())));
+        new osg::Uniform("projectionMatrix", static_cast<osg::Matrixf>(camera->getProjectionMatrix()))
+    );
     SceneUtil::setCameraClearDepth(camera);
 
     osg::ref_ptr<osg::Geometry> geom

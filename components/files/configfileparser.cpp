@@ -87,7 +87,9 @@ protected:
 };
 
 common_config_file_iterator::common_config_file_iterator(
-    const std::set<std::string>& allowed_options, bool allow_unregistered)
+    const std::set<std::string>& allowed_options,
+    bool allow_unregistered
+)
     : allowed_options(allowed_options)
     , m_allow_unregistered(allow_unregistered) {
     for (const auto& allowed_option : allowed_options) {
@@ -119,9 +121,12 @@ void common_config_file_iterator::add_option(const char* name) {
         }
         if (bad_prefixes) {
             boost::throw_exception(
-                bpo::error("options '" + std::string(name) + "' and '" + *i
+                bpo::error(
+                    "options '" + std::string(name) + "' and '" + *i
                     + "*' will both match the same "
-                      "arguments from the configuration file"));
+                      "arguments from the configuration file"
+                )
+            );
         }
         allowed_prefixes.insert(s);
     }
@@ -213,7 +218,10 @@ public:
     /** Creates a config file parser for the specified stream.
      */
     basic_config_file_iterator(
-        std::basic_istream<charT>& is, const std::set<std::string>& allowed_options, bool allow_unregistered = false);
+        std::basic_istream<charT>& is,
+        const std::set<std::string>& allowed_options,
+        bool allow_unregistered = false
+    );
 
 private: // base overrides
     bool getline(std::string&) override;
@@ -224,7 +232,10 @@ private: // internal data
 
 template <class charT>
 basic_config_file_iterator<charT>::basic_config_file_iterator(
-    std::basic_istream<charT>& is, const std::set<std::string>& allowed_options, bool allow_unregistered)
+    std::basic_istream<charT>& is,
+    const std::set<std::string>& allowed_options,
+    bool allow_unregistered
+)
     : common_config_file_iterator(allowed_options, allow_unregistered) {
     this->is.reset(&is, bpo::detail::null_deleter());
     get();
@@ -244,7 +255,10 @@ bool basic_config_file_iterator<charT>::getline(std::string& s) {
 
 template <class charT>
 bpo::basic_parsed_options<charT> parse_config_file(
-    std::basic_istream<charT>& is, const bpo::options_description& desc, bool allow_unregistered) {
+    std::basic_istream<charT>& is,
+    const bpo::options_description& desc,
+    bool allow_unregistered
+) {
     std::set<std::string> allowed_options;
 
     const std::vector<boost::shared_ptr<bpo::option_description>>& options = desc.options();
@@ -253,7 +267,8 @@ bpo::basic_parsed_options<charT> parse_config_file(
 
         if (d.long_name().empty()) {
             boost::throw_exception(
-                bpo::error("abbreviated option names are not permitted in options configuration files"));
+                bpo::error("abbreviated option names are not permitted in options configuration files")
+            );
         }
 
         allowed_options.insert(d.long_name());
@@ -261,14 +276,19 @@ bpo::basic_parsed_options<charT> parse_config_file(
 
     // Parser return char strings
     bpo::parsed_options result(&desc);
-    copy(basic_config_file_iterator<charT>(is, allowed_options, allow_unregistered),
-        basic_config_file_iterator<charT>(), back_inserter(result.options));
+    copy(
+        basic_config_file_iterator<charT>(is, allowed_options, allow_unregistered), basic_config_file_iterator<charT>(),
+        back_inserter(result.options)
+    );
     // Convert char strings into desired type.
     return bpo::basic_parsed_options<charT>(result);
 }
 
 template bpo::basic_parsed_options<char> parse_config_file(
-    std::basic_istream<char>& is, const bpo::options_description& desc, bool allow_unregistered);
+    std::basic_istream<char>& is,
+    const bpo::options_description& desc,
+    bool allow_unregistered
+);
 } // namespace Files
 
 // NOLINTEND(readability-identifier-naming)

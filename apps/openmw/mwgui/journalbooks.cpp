@@ -31,8 +31,10 @@ struct AddSpan : AddContent
 
         const MWGui::TextColours& textColours = MWBase::Environment::get().getWindowManager()->getTextColours();
         if (topic) {
-            style = mTypesetter->createHotStyle(mBodyStyle, textColours.journalLink, textColours.journalLinkOver,
-                textColours.journalLinkPressed, reinterpret_cast<MWGui::TypesetBook::InteractiveId>(topic));
+            style = mTypesetter->createHotStyle(
+                mBodyStyle, textColours.journalLink, textColours.journalLinkOver, textColours.journalLinkPressed,
+                reinterpret_cast<MWGui::TypesetBook::InteractiveId>(topic)
+            );
         }
 
         mTypesetter->write(style, begin, end);
@@ -60,8 +62,12 @@ struct AddJournalEntry : AddEntry
     bool mAddHeader;
     MWGui::BookTypesetter::Style* mHeaderStyle;
 
-    explicit AddJournalEntry(std::shared_ptr<MWGui::BookTypesetter> typesetter, MWGui::BookTypesetter::Style* bodyStyle,
-        MWGui::BookTypesetter::Style* headerStyle, bool addHeader)
+    explicit AddJournalEntry(
+        std::shared_ptr<MWGui::BookTypesetter> typesetter,
+        MWGui::BookTypesetter::Style* bodyStyle,
+        MWGui::BookTypesetter::Style* headerStyle,
+        bool addHeader
+    )
         : AddEntry(std::move(typesetter), bodyStyle)
         , mAddHeader(addHeader)
         , mHeaderStyle(headerStyle) {}
@@ -83,8 +89,12 @@ struct AddTopicEntry : AddEntry
     const MWGui::TypesetBook::Content* mContentId;
     MWGui::BookTypesetter::Style* mHeaderStyle;
 
-    explicit AddTopicEntry(std::shared_ptr<MWGui::BookTypesetter> typesetter, MWGui::BookTypesetter::Style* bodyStyle,
-        MWGui::BookTypesetter::Style* headerStyle, const MWGui::TypesetBook::Content* contentId)
+    explicit AddTopicEntry(
+        std::shared_ptr<MWGui::BookTypesetter> typesetter,
+        MWGui::BookTypesetter::Style* bodyStyle,
+        MWGui::BookTypesetter::Style* headerStyle,
+        const MWGui::TypesetBook::Content* contentId
+    )
         : AddEntry(std::move(typesetter), bodyStyle)
         , mContentId(contentId)
         , mHeaderStyle(headerStyle) {}
@@ -219,8 +229,10 @@ std::shared_ptr<BookTypesetter> JournalBooks::createLatinJournalIndex() {
         buffer += " )";
 
         const MWGui::TextColours& textColours = MWBase::Environment::get().getWindowManager()->getTextColours();
-        BookTypesetter::Style* style = typesetter->createHotStyle(body, textColours.journalTopic,
-            textColours.journalTopicOver, textColours.journalTopicPressed, static_cast<Utf8Stream::UnicodeChar>(ch));
+        BookTypesetter::Style* style = typesetter->createHotStyle(
+            body, textColours.journalTopic, textColours.journalTopicOver, textColours.journalTopicPressed,
+            static_cast<Utf8Stream::UnicodeChar>(ch)
+        );
 
         if (i == 13) {
             typesetter->sectionBreak();
@@ -263,7 +275,8 @@ std::shared_ptr<BookTypesetter> JournalBooks::createCyrillicJournalIndex() {
 
         const MWGui::TextColours& textColours = MWBase::Environment::get().getWindowManager()->getTextColours();
         BookTypesetter::Style* style = typesetter->createHotStyle(
-            body, textColours.journalTopic, textColours.journalTopicOver, textColours.journalTopicPressed, first);
+            body, textColours.journalTopic, textColours.journalTopicOver, textColours.journalTopicPressed, first
+        );
 
         ch[1]++;
 

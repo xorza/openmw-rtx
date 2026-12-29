@@ -25,10 +25,13 @@ TEST(RtxSceneReportTest, aSecondWalkAndTheStoreAreSaidOnlyWhereThereWasOne) {
     walked.mFound.mUndescribedSurfaces = 3;
 
     const std::string once = describeScene(scene, walked);
-    EXPECT_NE(once.find("\nplaced\n  instances:            0\n  distant statics:      7\n"
-                        "  ground cells:         25\n"),
-        std::string::npos)
-        << once;
+    EXPECT_NE(
+        once.find(
+            "\nplaced\n  instances:            0\n  distant statics:      7\n"
+            "  ground cells:         25\n"
+        ),
+        std::string::npos
+    ) << once;
     EXPECT_NE(once.find("  undescribed surfaces: 3 drawn as a default material\n"), std::string::npos) << once;
     EXPECT_EQ(once.find("second pass"), std::string::npos);
     EXPECT_EQ(once.find("  store "), std::string::npos);
@@ -43,8 +46,8 @@ TEST(RtxSceneReportTest, aSecondWalkAndTheStoreAreSaidOnlyWhereThereWasOne) {
     walked.mStore = store;
     const std::string twice = describeScene(scene, walked);
     EXPECT_NE(
-        twice.find("\nsecond pass over the same graph\n  new meshes:           2 (should be 0)\n"), std::string::npos)
-        << twice;
+        twice.find("\nsecond pass over the same graph\n  new meshes:           2 (should be 0)\n"), std::string::npos
+    ) << twice;
     EXPECT_NE(twice.find("  stood again:          1 (should be 0)\n"), std::string::npos) << twice;
     EXPECT_NE(twice.find("  store         4 found,       5 missed,"), std::string::npos) << twice;
     EXPECT_TRUE(twice.starts_with(once.substr(0, once.find("\npreprocessed"))))

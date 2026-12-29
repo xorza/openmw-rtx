@@ -157,30 +157,63 @@ public:
     /// returned by \ref playTrack). Only intended to be called by the track
     /// decoder's read method.
 
-    virtual Sound* playSound(const ESM::RefId& soundId, float volume, float pitch, Type type = Type::Sfx,
-        PlayMode mode = PlayMode::Normal, float offset = 0) = 0;
+    virtual Sound* playSound(
+        const ESM::RefId& soundId,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) = 0;
     ///< Play a sound, independently of 3D-position
     ///< @param offset Number of seconds into the sound to start playback.
 
-    virtual Sound* playSound(VFS::Path::NormalizedView fileName, float volume, float pitch, Type type = Type::Sfx,
-        PlayMode mode = PlayMode::Normal, float offset = 0) = 0;
+    virtual Sound* playSound(
+        VFS::Path::NormalizedView fileName,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) = 0;
     ///< Play a sound, independently of 3D-position
     ///< @param offset Number of seconds into the sound to start playback.
 
-    virtual Sound* playSound3D(const MWWorld::ConstPtr& reference, const ESM::RefId& soundId, float volume, float pitch,
-        Type type = Type::Sfx, PlayMode mode = PlayMode::Normal, float offset = 0) = 0;
+    virtual Sound* playSound3D(
+        const MWWorld::ConstPtr& reference,
+        const ESM::RefId& soundId,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) = 0;
     ///< Play a 3D sound attached to an MWWorld::Ptr. Will be updated automatically with the Ptr's position, unless
     ///< Play_NoTrack is specified.
     ///< @param offset Number of seconds into the sound to start playback.
 
-    virtual Sound* playSound3D(const MWWorld::ConstPtr& reference, VFS::Path::NormalizedView fileName, float volume,
-        float pitch, Type type = Type::Sfx, PlayMode mode = PlayMode::Normal, float offset = 0) = 0;
+    virtual Sound* playSound3D(
+        const MWWorld::ConstPtr& reference,
+        VFS::Path::NormalizedView fileName,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) = 0;
     ///< Play a 3D sound attached to an MWWorld::Ptr. Will be updated automatically with the Ptr's position, unless
     ///< Play_NoTrack is specified.
     ///< @param offset Number of seconds into the sound to start playback.
 
-    virtual Sound* playSound3D(const glm::vec3& initialPos, const ESM::RefId& soundId, float volume, float pitch,
-        Type type = Type::Sfx, PlayMode mode = PlayMode::Normal, float offset = 0) = 0;
+    virtual Sound* playSound3D(
+        const glm::vec3& initialPos,
+        const ESM::RefId& soundId,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) = 0;
     ///< Play a 3D sound at \a initialPos. If the sound should be moving, it must be updated using
     ///< Sound::setPosition.
 

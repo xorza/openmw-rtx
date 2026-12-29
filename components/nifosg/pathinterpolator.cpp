@@ -41,15 +41,30 @@ float getKeyTimeAtLength(const std::vector<float>& travelledLengths, float lengt
 } // namespace
 
 PathInterpolator::PathInterpolator(const Nif::NiPathController& controller)
-    : PathInterpolator(controller.mPathData, controller.mPercentData, controller.mPathFlags, controller.mFollowAxis,
-          controller.mMaxBankAngle * static_cast<float>(controller.mBankDirection)) {}
+    : PathInterpolator(
+          controller.mPathData,
+          controller.mPercentData,
+          controller.mPathFlags,
+          controller.mFollowAxis,
+          controller.mMaxBankAngle * static_cast<float>(controller.mBankDirection)
+      ) {}
 
 PathInterpolator::PathInterpolator(const Nif::NiPathInterpolator& interpolator)
-    : PathInterpolator(interpolator.mPathData, interpolator.mPercentData, interpolator.mFlags, interpolator.mFollowAxis,
-          interpolator.mMaxBankAngle * static_cast<float>(interpolator.mBankDirection)) {}
+    : PathInterpolator(
+          interpolator.mPathData,
+          interpolator.mPercentData,
+          interpolator.mFlags,
+          interpolator.mFollowAxis,
+          interpolator.mMaxBankAngle * static_cast<float>(interpolator.mBankDirection)
+      ) {}
 
-PathInterpolator::PathInterpolator(const Nif::NiPosDataPtr& path, const Nif::NiFloatDataPtr& percent,
-    std::uint16_t flags, std::uint16_t followAxis, float maxBankAngle)
+PathInterpolator::PathInterpolator(
+    const Nif::NiPosDataPtr& path,
+    const Nif::NiFloatDataPtr& percent,
+    std::uint16_t flags,
+    std::uint16_t followAxis,
+    float maxBankAngle
+)
     : mFlags(flags)
     , mFollowAxis(followAxis)
     , mMaxBankAngle(maxBankAngle) {

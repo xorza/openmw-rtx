@@ -87,5 +87,7 @@ std::string describeUnknownView(std::string_view name);
 /// place, because `bench` reaches it through a suite and `shot` directly, and a run of one has to be reproducible
 /// with the other.
 Result<std::vector<View>, std::string> chooseViews(
-    const std::vector<View>& views, const std::vector<std::string>& named);
+    const std::vector<View>& views,
+    const std::vector<std::string>& named
+);
 } // namespace RtxTool

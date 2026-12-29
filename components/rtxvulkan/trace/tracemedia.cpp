@@ -36,8 +36,10 @@ void TraceMedia::bindInto(DescriptorWrites& writes) const {
     writes.images(Shaders::BIND_WAVE_SURFACE, surfaces);
     writes.images(Shaders::BIND_WAVE_CURVATURE, curvatures);
 
-    writes.image(Shaders::BIND_FOG_FIELD,
-        mFog.getField().describeSampled(mFog.getSampler(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+    writes.image(
+        Shaders::BIND_FOG_FIELD,
+        mFog.getField().describeSampled(mFog.getSampler(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+    );
 
     writes.image(Shaders::BIND_RIPPLE_SURFACE, mRipples.getSurface().describeSampled(mRipples.getSampler()));
     writes.image(Shaders::BIND_RIPPLE_CURVATURE, mRipples.getCurvature().describeSampled(mRipples.getSampler()));
@@ -61,15 +63,23 @@ void TraceMedia::keepRipples(const SceneDesc& scene) {
     mImpulses.assign(scene.ripples().begin(), scene.ripples().end());
 }
 
-void TraceMedia::stepRipples(const VkCommandBuffer commands, Uploads& uploads, const FrameSlot slot,
-    const osg::Vec2d& eye, const double waterSeconds, GpuTimer* const timer) {
-    mRipples.record(commands,
+void TraceMedia::stepRipples(
+    const VkCommandBuffer commands,
+    Uploads& uploads,
+    const FrameSlot slot,
+    const osg::Vec2d& eye,
+    const double waterSeconds,
+    GpuTimer* const timer
+) {
+    mRipples.record(
+        commands,
         RipplePass::Frame{ .mUploads = uploads,
             .mSlot = slot,
             .mImpulses = mImpulses,
             .mEye = eye,
             .mWaterSeconds = waterSeconds,
-            .mTimer = timer });
+            .mTimer = timer }
+    );
 
     // Spent: what a placement kept is pressed once. A second trace of the same placement would
     // otherwise hand the pass the same footfalls again.

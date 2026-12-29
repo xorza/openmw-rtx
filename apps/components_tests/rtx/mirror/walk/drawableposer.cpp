@@ -42,11 +42,14 @@ struct Rig
         mBone->setName("bone");
         mSkeleton->addChild(mBone);
 
-        mRig->setBoneInfo({ SceneUtil::RigGeometry::BoneInfo{ .mName = "bone",
-            .mBoundSphere = osg::BoundingSpheref(osg::Vec3f(0.5f, 0.5f, 0.0f), 1.0f),
-            .mInvBindMatrix = osg::Matrixf::identity() } });
+        mRig->setBoneInfo(
+            { SceneUtil::RigGeometry::BoneInfo{ .mName = "bone",
+                .mBoundSphere = osg::BoundingSpheref(osg::Vec3f(0.5f, 0.5f, 0.0f), 1.0f),
+                .mInvBindMatrix = osg::Matrixf::identity() } }
+        );
         mRig->setInfluences(
-            std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } }));
+            std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } })
+        );
         mRig->setSourceGeometry(Testing::makeQuad());
 
         osg::ref_ptr<osg::Group> holder = new osg::Group;
@@ -66,7 +69,8 @@ struct Rig
     /// meets it.
     bool hitAt(float along) {
         osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = new osgUtil::LineSegmentIntersector(
-            osg::Vec3d(double{ along } + 0.5, 0.5, 5.0), osg::Vec3d(double{ along } + 0.5, 0.5, -5.0));
+            osg::Vec3d(double{ along } + 0.5, 0.5, 5.0), osg::Vec3d(double{ along } + 0.5, 0.5, -5.0)
+        );
         osgUtil::IntersectionVisitor visitor(intersector);
         mSkeleton->accept(visitor);
         return intersector->containsIntersections();

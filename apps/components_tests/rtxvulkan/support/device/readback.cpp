@@ -48,22 +48,26 @@ float fromHalf(std::uint16_t bits) {
 } // namespace
 
 void orderStorageWrites(VkCommandBuffer commands) {
-    handOver(commands, Use::sBufferComputeWrite,
+    handOver(
+        commands, Use::sBufferComputeWrite,
         BufferUse{ Use::sBufferComputeReadWrite.mStage | Use::sBufferHostRead.mStage,
-            Use::sBufferComputeReadWrite.mAccess | Use::sBufferHostRead.mAccess });
+            Use::sBufferComputeReadWrite.mAccess | Use::sBufferHostRead.mAccess }
+    );
 }
 
 Image makeTestImage(const Device& device, const VkExtent2D extent, const VkFormat format, const std::string_view name) {
     // `SAMPLED` because an upscaler samples its inputs and an image it cannot sample reads as
     // zero — no error, no validation message, a black frame. Both transfer bits so a clear can
     // fill it and the result can be read back.
-    return Image(MemoryUse::Essential, device.getMakers(),
+    return Image(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{ .mWidth = extent.width,
             .mHeight = extent.height,
             .mFormat = format,
             .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
                 | VK_IMAGE_USAGE_TRANSFER_SRC_BIT },
-        name);
+        name
+    );
 }
 
 void paintHalves(const Device& device, const Image& image, const std::span<const float> values) {
@@ -81,7 +85,8 @@ void paintHalves(const Device& device, const Image& image, const std::span<const
         image.transition(commands, Use::sUndefined, Use::sCopyWrite);
         const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ image.getWidth(), image.getHeight(), 1 });
         vkCmdCopyBufferToImage(
-            commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+            commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region
+        );
         image.transition(commands, Use::sCopyWrite, Use::sAnyGeneral);
     });
 }

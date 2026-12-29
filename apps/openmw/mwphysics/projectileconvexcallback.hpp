@@ -11,8 +11,13 @@ class Projectile;
 class ProjectileConvexCallback : public btCollisionWorld::ClosestConvexResultCallback
 {
 public:
-    explicit ProjectileConvexCallback(const btCollisionObject* caster, const btCollisionObject* me,
-        const btVector3& from, const btVector3& to, Projectile& projectile)
+    explicit ProjectileConvexCallback(
+        const btCollisionObject* caster,
+        const btCollisionObject* me,
+        const btVector3& from,
+        const btVector3& to,
+        Projectile& projectile
+    )
         : btCollisionWorld::ClosestConvexResultCallback(from, to)
         , mCaster(caster)
         , mMe(me)

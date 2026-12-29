@@ -38,8 +38,15 @@ public:
     ///        is every frame that is not building a reference.
     /// @param constants the frame's, less `mShadowed`, which is `denoised`'s to say.
     /// @param composed where the frame goes, in its own order, writable by compute.
-    void record(VkCommandBuffer commands, const GBuffer& buffer, const Denoised& denoised, const Image* sum,
-        Shaders::CompositeConstants constants, const Image& composed, GpuTimer* timer) const;
+    void record(
+        VkCommandBuffer commands,
+        const GBuffer& buffer,
+        const Denoised& denoised,
+        const Image* sum,
+        Shaders::CompositeConstants constants,
+        const Image& composed,
+        GpuTimer* timer
+    ) const;
 
 private:
     PipelineLayout mLayout;

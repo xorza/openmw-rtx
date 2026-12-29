@@ -187,9 +187,14 @@ void loadEsm(const Query& query, ESM::ESMReader& reader, ShallowContent& content
     }
 }
 
-ShallowContent shallowLoad(const Query& query, const std::vector<std::string>& contentFiles,
-    const Files::Collections& fileCollections, ESM::ReadersCache& readers, ToUTF8::Utf8Encoder* encoder,
-    Loading::Listener* listener) {
+ShallowContent shallowLoad(
+    const Query& query,
+    const std::vector<std::string>& contentFiles,
+    const Files::Collections& fileCollections,
+    ESM::ReadersCache& readers,
+    ToUTF8::Utf8Encoder* encoder,
+    Loading::Listener* listener
+) {
     ShallowContent result;
 
     const std::set<std::string_view, Misc::StringUtils::CiComp> supportedFormats{
@@ -204,7 +209,8 @@ ShallowContent shallowLoad(const Query& query, const std::vector<std::string>& c
         const auto isSupported
             = [&](const std::string& file) { return supportedFormats.contains(Misc::getFileExtension(file)); };
         listener->setItems(
-            static_cast<std::size_t>(std::ranges::count_if(contentFiles, isSupported)), Loading::ItemBar::PerItem);
+            static_cast<std::size_t>(std::ranges::count_if(contentFiles, isSupported)), Loading::ItemBar::PerItem
+        );
     }
 
     for (std::size_t i = 0; i < contentFiles.size(); ++i) {
@@ -248,13 +254,16 @@ struct WithType
 
 template <class T>
 void addRefIdsTypes(const std::vector<T>& values, std::vector<RefIdWithType>& refIdsTypes) {
-    std::transform(values.begin(), values.end(), std::back_inserter(refIdsTypes),
-        WithType{ static_cast<ESM::RecNameInts>(T::sRecordId) });
+    std::transform(
+        values.begin(), values.end(), std::back_inserter(refIdsTypes),
+        WithType{ static_cast<ESM::RecNameInts>(T::sRecordId) }
+    );
 }
 
 void addRefIdsTypes(EsmData& content) {
     content.mRefIdTypes.reserve(
-        content.mActivators.size() + content.mContainers.size() + content.mDoors.size() + content.mStatics.size());
+        content.mActivators.size() + content.mContainers.size() + content.mDoors.size() + content.mStatics.size()
+    );
 
     addRefIdsTypes(content.mActivators, content.mRefIdTypes);
     addRefIdsTypes(content.mContainers, content.mRefIdTypes);
@@ -275,9 +284,14 @@ std::vector<ESM::Cell> prepareCellRecords(Records<ESM::Cell>& records) {
 }
 } // namespace
 
-EsmData loadEsmData(const Query& query, const std::vector<std::string>& contentFiles,
-    const Files::Collections& fileCollections, ESM::ReadersCache& readers, ToUTF8::Utf8Encoder* encoder,
-    Loading::Listener* listener) {
+EsmData loadEsmData(
+    const Query& query,
+    const std::vector<std::string>& contentFiles,
+    const Files::Collections& fileCollections,
+    ESM::ReadersCache& readers,
+    ToUTF8::Utf8Encoder* encoder,
+    Loading::Listener* listener
+) {
     Log(Debug::Info) << "Loading ESM data...";
 
     ShallowContent content = shallowLoad(query, contentFiles, fileCollections, readers, encoder, listener);

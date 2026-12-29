@@ -22,7 +22,12 @@ class DoubleSetting final : public TypedSetting<double>
 
 public:
     explicit DoubleSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     DoubleSetting& setPrecision(std::int32_t precision);
 

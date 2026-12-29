@@ -57,7 +57,8 @@ ImageArena::ImageArena(const DeviceMakers makers, const std::span<const ArenaIma
     mFirstUses.reserve(declared.size());
     for (std::size_t at = 0; at < declared.size(); ++at) {
         mImages.emplace_back(
-            makers.getGraveyard(), declared[at].mDescription, mMemory, laid.mOffsets[at], declared[at].mName);
+            makers.getGraveyard(), declared[at].mDescription, mMemory, laid.mOffsets[at], declared[at].mName
+        );
 
         const VkDeviceSize begin = laid.mOffsets[at];
         const VkDeviceSize end = begin + laid.mNeeds[at].mSize;

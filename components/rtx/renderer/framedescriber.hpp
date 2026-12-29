@@ -41,7 +41,10 @@ public:
     /// light, classes and backdrop `options` name: its sun and ambient its own, no sky shadows, and a
     /// backdrop that stops where nothing was hit wherever the clear is less than opaque.
     static Shaders::VisibilityConstants describePicture(
-        const Viewpoint& view, const SceneOrigin& origin, const GuiTraceOptions& options);
+        const Viewpoint& view,
+        const SceneOrigin& origin,
+        const GuiTraceOptions& options
+    );
 
     /// Stands the air at `air`, so the next frame describes it carried from there.
     void holdAir(const AirClock& air) { mDrift.hold(air.mCarried, air.mSky.mSeconds); }
@@ -63,12 +66,18 @@ public:
     /// reprojection. **Where the one subtraction of two eyes happens**: each block's own, which is where its
     /// rays begin, and the step between the origins the two blocks are about, in doubles.
     std::optional<FrameBefore> reprojectingFrom(
-        const FramePast& past, const Shaders::VisibilityConstants& stated, const SceneOrigin& origin) const;
+        const FramePast& past,
+        const Shaders::VisibilityConstants& stated,
+        const SceneOrigin& origin
+    ) const;
 
     /// Keeps what the next frame reprojects against, of a frame `stated` about `origin` and traced as
     /// `sampled` (`previousOf`).
-    void traced(const Shaders::VisibilityConstants& stated, const Shaders::VisibilityConstants& sampled,
-        const SceneOrigin& origin);
+    void traced(
+        const Shaders::VisibilityConstants& stated,
+        const Shaders::VisibilityConstants& sampled,
+        const SceneOrigin& origin
+    );
 
     /// The sampler's frame the last trace was taken at, which says how its fields lie, or
     /// nothing before the first.

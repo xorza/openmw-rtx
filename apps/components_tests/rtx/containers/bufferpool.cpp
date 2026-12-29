@@ -54,12 +54,14 @@ TEST(RtxBufferPoolTest, aBufferIsMadeInItsClassAndABufferGivenBackIsTheNextSpend
 
     // **A hand-over allocates nothing once its class is warm**: a reserve, its spending and its giving back,
     // the class warmed first.
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        for (std::size_t round = 0; round < 4; ++round) {
-            std::ignore = bufferOf(pool, 100 * sKiB);
-        }
-    }),
-        0u);
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            for (std::size_t round = 0; round < 4; ++round) {
+                std::ignore = bufferOf(pool, 100 * sKiB);
+            }
+        }),
+        0u
+    );
 }
 
 /// **What a pool charges stays under its most, and a reserve past it is refused and never waited on**: in a
@@ -132,7 +134,8 @@ TEST(RtxBufferPoolTest, aCreditIsChargedUntilTheBufferItIsSpentOnGoesBack) {
     std::optional<PoolCredit> narrow = pool.reserve(10);
     ASSERT_TRUE(narrow.has_value());
     Testing::expectAssertDies(
-        [&] { std::ignore = std::move(*narrow).spend(100 * sKiB); }, "a buffer past the credit it is spent from");
+        [&] { std::ignore = std::move(*narrow).spend(100 * sKiB); }, "a buffer past the credit it is spent from"
+    );
 }
 
 /// **A buffer is given back from any thread, and no charge is lost or doubled**: two threads each reserve,

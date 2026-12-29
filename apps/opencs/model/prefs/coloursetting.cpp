@@ -11,7 +11,12 @@
 #include "state.hpp"
 
 CSMPrefs::ColourSetting::ColourSetting(
-    Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index)
+    Category* parent,
+    QMutex* mutex,
+    std::string_view key,
+    const QString& label,
+    Settings::Index& index
+)
     : TypedSetting(parent, mutex, key, label, index)
     , mWidget(nullptr) {}
 

@@ -16,7 +16,9 @@ public:
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
 
     void getModelsToPreload(
-        const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const override;
+        const MWWorld::ConstPtr& ptr,
+        std::vector<VFS::Path::NormalizedView>& models
+    ) const override;
     ///< Every creature the list may spawn: which one it spawns is drawn when its cell is met, and
     /// the preloader's cache bounds what it holds.
     ///< \return name or ID; can return an empty string.
@@ -24,8 +26,11 @@ public:
     bool hasToolTip(const MWWorld::ConstPtr& ptr) const override;
     ///< @return true if this object has a tooltip when focused (default implementation: true)
 
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
     void readAdditionalState(const MWWorld::Ptr& ptr, const ESM::ObjectState& state) const override;

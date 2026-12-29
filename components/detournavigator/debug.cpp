@@ -195,8 +195,12 @@ std::ostream& operator<<(std::ostream& stream, const DetourSettings& value) {
                   << ", .mMaxSmoothPathSize = " << value.mMaxSmoothPathSize << "}";
 }
 
-void writeToFile(const RecastMesh& recastMesh, const std::string& pathPrefix, const std::string& revision,
-    const RecastSettings& settings) {
+void writeToFile(
+    const RecastMesh& recastMesh,
+    const std::string& pathPrefix,
+    const std::string& revision,
+    const RecastSettings& settings
+) {
     const auto path = pathPrefix + "recastmesh" + revision + ".obj";
     std::ofstream file(std::filesystem::path(path), std::ios::out);
     if (!file.is_open()) {

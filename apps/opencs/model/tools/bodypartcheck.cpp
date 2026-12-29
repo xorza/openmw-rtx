@@ -13,8 +13,11 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <components/esm3/loadbody.hpp>
 
-CSMTools::BodyPartCheckStage::BodyPartCheckStage(const CSMWorld::IdCollection<ESM::BodyPart>& bodyParts,
-    const CSMWorld::Resources& meshes, const CSMWorld::IdCollection<ESM::Race>& races)
+CSMTools::BodyPartCheckStage::BodyPartCheckStage(
+    const CSMWorld::IdCollection<ESM::BodyPart>& bodyParts,
+    const CSMWorld::Resources& meshes,
+    const CSMWorld::IdCollection<ESM::Race>& races
+)
     : mBodyParts(bodyParts)
     , mMeshes(meshes)
     , mRaces(races) {
@@ -52,8 +55,10 @@ void CSMTools::BodyPartCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
     if (bodyPart.mModel.getOriginal().empty()) {
         messages.add(id, "Model is missing", "", CSMDoc::Message::Severity_Error);
     } else if (mMeshes.searchId(bodyPart.mModel.getOriginal()) == -1) {
-        messages.add(id, std::format("Model '{}' does not exist", bodyPart.mModel.getOriginal()), "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, std::format("Model '{}' does not exist", bodyPart.mModel.getOriginal()), "",
+            CSMDoc::Message::Severity_Error
+        );
     }
 
     // Check FNAM for skin body parts (for non-skin body parts it's meaningless)
@@ -61,8 +66,9 @@ void CSMTools::BodyPartCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
         if (bodyPart.mRace.empty()) {
             messages.add(id, "Race is missing", "", CSMDoc::Message::Severity_Error);
         } else if (mRaces.searchId(bodyPart.mRace) == -1) {
-            messages.add(id, "Race '" + bodyPart.mRace.getRefIdString() + "' does not exist", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Race '" + bodyPart.mRace.getRefIdString() + "' does not exist", "", CSMDoc::Message::Severity_Error
+            );
         }
     }
 }

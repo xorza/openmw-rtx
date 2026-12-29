@@ -60,7 +60,10 @@ Result<MeshRead, std::string> noTriangle(const osg::Geometry& geometry) {
 /// `scratch` — or `values` itself where nothing was added or there is nothing to copy.
 template <class T>
 std::span<const T> withCopies(
-    std::span<const T> values, std::span<const std::uint32_t> sources, std::vector<T>& scratch) {
+    std::span<const T> values,
+    std::span<const std::uint32_t> sources,
+    std::vector<T>& scratch
+) {
     if (sources.empty() || values.empty()) {
         return values;
     }
@@ -97,8 +100,11 @@ std::span<const T> finiteOrNone(const std::vector<T>& given, std::vector<T>& scr
 /// `sets`' coordinates laid set after set, each every vertex's and then those of the split's copies of
 /// `sources`, each one that is not finite read as none as `finiteOrNone` reads it:
 /// `MeshArrays::mExtraTexCoords`.
-std::span<const osg::Vec2f> laidSetAfterSet(std::span<const osg::Vec2Array* const> sets,
-    std::span<const std::uint32_t> sources, std::vector<osg::Vec2f>& scratch) {
+std::span<const osg::Vec2f> laidSetAfterSet(
+    std::span<const osg::Vec2Array* const> sets,
+    std::span<const std::uint32_t> sources,
+    std::vector<osg::Vec2f>& scratch
+) {
     scratch.clear();
     if (sets.empty()) {
         return {};
@@ -237,7 +243,10 @@ const osg::Vec2Array* asVec2Array(const osg::Array* array) {
 /// The coordinates bound at `unit`, or null where none are. An error where they are of a
 /// type this does not read, or where they do not match the vertices — `checkLength`.
 Result<const osg::Vec2Array*, std::string> readTexCoords(
-    const osg::Geometry& geometry, std::uint32_t unit, std::size_t vertices) {
+    const osg::Geometry& geometry,
+    std::uint32_t unit,
+    std::size_t vertices
+) {
     const osg::Array* named = geometry.getTexCoordArray(unit);
     if (named == nullptr || named->getNumElements() == 0) {
         return nullptr;
@@ -263,7 +272,10 @@ Result<const osg::Vec2Array*, std::string> readTexCoords(
 /// @param scratch for tangents that are not all finite, borrowed as `readVertices` borrows
 ///        its own.
 Result<std::span<const osg::Vec4f>, std::string> readTangents(
-    const osg::Geometry& geometry, std::size_t vertices, std::vector<osg::Vec4f>& scratch) {
+    const osg::Geometry& geometry,
+    std::size_t vertices,
+    std::vector<osg::Vec4f>& scratch
+) {
     const osg::Array* named = geometry.getTexCoordArray(Shader::sTangentUnit);
     if (named == nullptr || named->getNumElements() == 0) {
         return std::span<const osg::Vec4f>();
@@ -292,7 +304,10 @@ Result<std::span<const osg::Vec4f>, std::string> readTangents(
 /// @param vertices how many the geometry holds, which an array that is not overall has to match —
 ///        `checkLength`.
 Result<std::span<const osg::Vec3f>, std::string> readColours(
-    const osg::Geometry& geometry, const std::size_t vertices, std::vector<osg::Vec3f>& scratch) {
+    const osg::Geometry& geometry,
+    const std::size_t vertices,
+    std::vector<osg::Vec3f>& scratch
+) {
     const osg::Array* colours = geometry.getColorArray();
     if (colours == nullptr || colours->getNumElements() == 0) {
         return std::span<const osg::Vec3f>();
@@ -410,8 +425,11 @@ public:
 
     void apply(osg::Drawable& drawable) override {
         if (const osg::Geometry* geometry = drawable.asGeometry()) {
-            mInto->push_back(ModelShape{
-                .mGeometry = geometry, .mPlace = mHere, .mMoved = mMoved || drawable.getUpdateCallback() != nullptr });
+            mInto->push_back(
+                ModelShape{ .mGeometry = geometry,
+                    .mPlace = mHere,
+                    .mMoved = mMoved || drawable.getUpdateCallback() != nullptr }
+            );
         }
     }
 
@@ -552,7 +570,10 @@ void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self,
 }
 
 Result<MeshRead, std::string> MeshReader::collectTriangles(
-    const osg::Geometry& geometry, const std::size_t vertices, std::vector<std::uint32_t>& into) {
+    const osg::Geometry& geometry,
+    const std::size_t vertices,
+    std::vector<std::uint32_t>& into
+) {
     into.clear();
 
     osg::TriangleIndexFunctor<TriangleCollector> collector;
@@ -572,7 +593,11 @@ Result<MeshRead, std::string> MeshReader::collectTriangles(
 }
 
 Result<MeshRead, std::string> MeshReader::read(
-    ContentPreprocessor& content, const DrawableRead& read, const osg::Node* const model, MeshReading& into) {
+    ContentPreprocessor& content,
+    const DrawableRead& read,
+    const osg::Node* const model,
+    MeshReading& into
+) {
     if (read.mLines) {
         return Err{ std::string(sNoWidth) };
     }
@@ -734,10 +759,11 @@ Result<MeshRead, std::string> MeshReader::read(
     into.mArrays = MeshArrays{
         .mPositions = withCopies(arrays.mPositions, sources, mPositionScratch),
         .mNormals = splitNormals.empty() ? arrays.mNormals : splitNormals,
-        .mTexCoords
-        = withCopies(texCoords.value() != nullptr ? finiteOrNone(texCoords.value()->asVector(), mReadTexCoordScratch)
-                                                  : std::span<const osg::Vec2f>(),
-            sources, mTexCoordScratch),
+        .mTexCoords = withCopies(
+            texCoords.value() != nullptr ? finiteOrNone(texCoords.value()->asVector(), mReadTexCoordScratch)
+                                         : std::span<const osg::Vec2f>(),
+            sources, mTexCoordScratch
+        ),
         .mExtraTexCoords = laidSetAfterSet(std::span(extras).first(extraCount), sources, mExtraTexCoordScratch),
         .mUnitSets = unitSets,
         .mColours = withCopies(colours.value(), sources, mCopiedColourScratch),

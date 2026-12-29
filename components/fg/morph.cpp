@@ -33,7 +33,8 @@ public:
         } else if (osg::Geometry* geometry = drawable.asGeometry()) {
             if (osg::ref_ptr<osg::Geometry> morphed = morph(*geometry)) {
                 mReplacements.push_back(
-                    { getNodePath()[getNodePath().size() - 2]->asGroup(), geometry, std::move(morphed) });
+                    { getNodePath()[getNodePath().size() - 2]->asGroup(), geometry, std::move(morphed) }
+                );
             }
         }
     }
@@ -70,13 +71,19 @@ private:
     std::vector<Replacement> mReplacements;
 };
 
-bool morphByEgm(osg::Geometry& geometry, VFS::Path::NormalizedView mesh, const std::vector<float>& symShape,
-    const std::vector<float>& asymShape, Resource::ResourceSystem& resources) {
+bool morphByEgm(
+    osg::Geometry& geometry,
+    VFS::Path::NormalizedView mesh,
+    const std::vector<float>& symShape,
+    const std::vector<float>& asymShape,
+    Resource::ResourceSystem& resources
+) {
     Resource::FgFileManager& fgFiles = *resources.getFgFileManager();
     const std::string_view path = mesh.value();
 
     std::shared_ptr<const Egm> egm = fgFiles.getEgm(
-        VFS::Path::Normalized(std::format("{}{}.egm", path.substr(0, path.rfind('.')), geometry.getName())));
+        VFS::Path::Normalized(std::format("{}{}.egm", path.substr(0, path.rfind('.')), geometry.getName()))
+    );
 
     if (egm == nullptr) {
         egm = fgFiles.getEgm(mesh);
@@ -99,10 +106,16 @@ bool morphByEgm(osg::Geometry& geometry, VFS::Path::NormalizedView mesh, const s
 }
 } // namespace
 
-void morphModel(osg::Node& model, VFS::Path::NormalizedView mesh, const std::vector<float>& symShape,
-    const std::vector<float>& asymShape, Resource::ResourceSystem& resources) {
-    ShapeVisitor visitor(
-        [&](osg::Geometry& geometry) { return morphByEgm(geometry, mesh, symShape, asymShape, resources); });
+void morphModel(
+    osg::Node& model,
+    VFS::Path::NormalizedView mesh,
+    const std::vector<float>& symShape,
+    const std::vector<float>& asymShape,
+    Resource::ResourceSystem& resources
+) {
+    ShapeVisitor visitor([&](osg::Geometry& geometry) {
+        return morphByEgm(geometry, mesh, symShape, asymShape, resources);
+    });
 
     model.accept(visitor);
     visitor.replaceGeometries();

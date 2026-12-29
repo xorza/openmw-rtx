@@ -15,14 +15,25 @@ class Light : public MWWorld::RegisteredClass<Light>
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
-    void insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override;
-    void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override;
+    void insertObject(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override;
+    void insertObjectPhysics(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override;
 
     bool useAnim() const override;
 
@@ -79,7 +90,9 @@ public:
     bool canSell(const MWWorld::ConstPtr& item, std::int32_t npcServices) const override;
 
     std::pair<std::int32_t, std::string_view> canBeEquipped(
-        const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const override;
+        const MWWorld::ConstPtr& ptr,
+        const MWWorld::Ptr& npc
+    ) const override;
 
     ESM::RefId getSound(const MWWorld::ConstPtr& ptr) const override;
 };

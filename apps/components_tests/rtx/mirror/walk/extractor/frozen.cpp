@@ -72,8 +72,9 @@ protected:
     /// Where the one placement standing stands.
     osg::Vec3f standing() const {
         osg::Vec3f found(-1.0f, -1.0f, -1.0f);
-        mScene.placements().forEachPlaced(
-            [&](PlacementIndex, const PlacementRow& row) { found = row.mInstance.mTransform.getTrans().narrowed(); });
+        mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
+            found = row.mInstance.mTransform.getTrans().narrowed();
+        });
         return found;
     }
 
@@ -156,7 +157,8 @@ TEST_F(RtxFrozenSubtreeTest, aReferenceWithAWireframeQuadFreezesWithTheQuadRefus
     const osg::ref_ptr<osg::MatrixTransform> reference = addReference(osg::Vec3f(10.0f, 0.0f, 0.0f));
     osg::ref_ptr<osg::Geometry> wire = makeQuad();
     wire->getOrCreateStateSet()->setAttribute(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE)
+    );
     reference->addChild(wire);
 
     EXPECT_EQ(frame().mInstances, 1u);
@@ -361,15 +363,18 @@ TEST_F(RtxFrozenSubtreeTest, aWalkThatThrowsWhileItStandsOpenClosesItsPass) {
 
 /// **A world's walk is closed once and never left open**, and a detach is closed where it was opened.
 TEST_F(RtxFrozenSubtreeTest, aWalkLeftOpenOrADetachOutOfItsTurnDies) {
-    expectAssertDies([&] { const SceneExtractor::WorldWalk open(mExtractor, *mRoot, 0, WalkTold{ .mFrame = mFrame }); },
-        "a world's walk left open");
+    expectAssertDies(
+        [&] { const SceneExtractor::WorldWalk open(mExtractor, *mRoot, 0, WalkTold{ .mFrame = mFrame }); },
+        "a world's walk left open"
+    );
     expectAssertDies([&] { mExtractor.closeDetach(); }, "a call out of its turn");
     expectAssertDies(
         [&] {
             mExtractor.openDetach();
             mExtractor.retire();
         },
-        "a call out of its turn");
+        "a call out of its turn"
+    );
 }
 
 /// **A reference a walk froze before it threw is filed once, and lets go of all it held**: the walk after

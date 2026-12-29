@@ -141,7 +141,8 @@ TEST_F(RtxSceneExtractorTest, aNodeRebuiltInItsPlaceIsThePlacementItReplaces) {
     ASSERT_EQ(mScene.placements().getMoved().size(), 1u);
     EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(2.0f, 0.0f, 0.0f));
     EXPECT_EQ(
-        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Misc::WorldPosition(1.0, 0.0, 0.0));
+        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Misc::WorldPosition(1.0, 0.0, 0.0)
+    );
 
     EXPECT_TRUE(mExtractor.retire().empty()) << "nothing went: the placement was carried";
     EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
@@ -257,7 +258,8 @@ TEST_F(RtxSceneExtractorTest, anUnstampedNodeIsKnownByItsPlaceAmongItsSiblings) 
     EXPECT_EQ(mScene.placements().getMoved()[0], PlacementIndex(0));
     EXPECT_EQ(placedAt(mScene, PlacementIndex(0)), osg::Vec3f(5.0f, 0.0f, 0.0f));
     EXPECT_EQ(
-        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Misc::WorldPosition(1.0, 0.0, 0.0));
+        mScene.placements().getRows()[PlacementIndex(0)].mPrevious.getTrans(), Misc::WorldPosition(1.0, 0.0, 0.0)
+    );
 
     mExtractor.retire();
     EXPECT_FALSE(mScene.placements().isPlaced(PlacementIndex(1))) << "the second's old slot was kept";
@@ -548,14 +550,16 @@ TEST_F(RtxSceneExtractorTest, aSlotAbandonedInsideAWalkIsFreedByTheSameFrameThat
     // not a wrong pose: the run lives in one shared vertex buffer, so the kernel would overwrite the
     // meshes that follow it.
     osg::ref_ptr<osg::Geometry> longer = new osg::Geometry;
-    longer->setVertexArray(makePositions({
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(2.0f, 0.0f, 0.0f),
-        osg::Vec3f(2.0f, 1.0f, 0.0f),
-    }));
+    longer->setVertexArray(makePositions(
+        {
+            osg::Vec3f(0.0f, 0.0f, 0.0f),
+            osg::Vec3f(1.0f, 0.0f, 0.0f),
+            osg::Vec3f(1.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            osg::Vec3f(2.0f, 0.0f, 0.0f),
+            osg::Vec3f(2.0f, 1.0f, 0.0f),
+        }
+    ));
     longer->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3, 1, 4, 5 }));
     actor.mRig->setSourceGeometry(longer);
 

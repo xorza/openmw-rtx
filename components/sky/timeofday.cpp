@@ -19,7 +19,10 @@ osg::Vec4f lerp(const osg::Vec4f& x, const osg::Vec4f& y, float factor) {
 
 template <typename T>
 T TimeOfDayInterpolator<T>::getValue(
-    const float gameHour, const TimeOfDaySettings& timeSettings, const std::string& prefix) const {
+    const float gameHour,
+    const TimeOfDaySettings& timeSettings,
+    const std::string& prefix
+) const {
     WeatherSetting setting = timeSettings.getSetting(prefix);
     float preSunriseTime = setting.mPreSunriseTime;
     float postSunriseTime = setting.mPostSunriseTime;

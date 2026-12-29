@@ -26,8 +26,10 @@ void MWList::initialiseOverride() {
         mClient = this;
     }
 
-    mScrollView = mClient->createWidgetReal<MyGUI::ScrollView>("MW_ScrollView", MyGUI::FloatCoord(0.0, 0.0, 1.0, 1.0),
-        MyGUI::Align::Top | MyGUI::Align::Left | MyGUI::Align::Stretch, getName() + "_ScrollView");
+    mScrollView = mClient->createWidgetReal<MyGUI::ScrollView>(
+        "MW_ScrollView", MyGUI::FloatCoord(0.0, 0.0, 1.0, 1.0),
+        MyGUI::Align::Top | MyGUI::Align::Left | MyGUI::Align::Stretch, getName() + "_ScrollView"
+    );
 }
 
 void MWList::addItem(std::string_view name, std::int32_t verticalPadding) {
@@ -58,9 +60,10 @@ void MWList::redraw(bool scrollbarShown) {
             if (mListItemSkin.empty()) {
                 return;
             }
-            auto* button = mScrollView->createWidget<MyGUI::Button>(mListItemSkin,
-                MyGUI::IntCoord(0, mItemHeight, mScrollView->getSize().width - scrollBarWidth - 2, 24),
-                MyGUI::Align::Left | MyGUI::Align::Top, getName() + "_item_" + item.mName);
+            auto* button = mScrollView->createWidget<MyGUI::Button>(
+                mListItemSkin, MyGUI::IntCoord(0, mItemHeight, mScrollView->getSize().width - scrollBarWidth - 2, 24),
+                MyGUI::Align::Left | MyGUI::Align::Top, getName() + "_item_" + item.mName
+            );
             button->setCaption(item.mName);
             button->getSubWidgetText()->setWordWrap(true);
             button->getSubWidgetText()->setTextAlign(MyGUI::Align::Left);
@@ -74,9 +77,10 @@ void MWList::redraw(bool scrollbarShown) {
 
             mItemHeight += height;
         } else {
-            auto* separator = mScrollView->createWidget<MyGUI::ImageBox>("MW_HLine",
-                MyGUI::IntCoord(2, mItemHeight, mScrollView->getWidth() - scrollBarWidth - 4, 18),
-                MyGUI::Align::Left | MyGUI::Align::Top | MyGUI::Align::HStretch);
+            auto* separator = mScrollView->createWidget<MyGUI::ImageBox>(
+                "MW_HLine", MyGUI::IntCoord(2, mItemHeight, mScrollView->getWidth() - scrollBarWidth - 4, 18),
+                MyGUI::Align::Left | MyGUI::Align::Top | MyGUI::Align::HStretch
+            );
             separator->setNeedMouseFocus(false);
 
             mItemHeight += 18;
@@ -118,8 +122,9 @@ const std::string& MWList::getItemNameAt(std::size_t at) {
 
 void MWList::sort() {
     // A special case for separators is not needed for now
-    std::sort(mItems.begin(), mItems.end(),
-        [](const auto& left, const auto& right) { return Misc::StringUtils::ciLess(left.mName, right.mName); });
+    std::sort(mItems.begin(), mItems.end(), [](const auto& left, const auto& right) {
+        return Misc::StringUtils::ciLess(left.mName, right.mName);
+    });
 }
 
 void MWList::removeItem(const std::string& name) {
@@ -138,7 +143,8 @@ void MWList::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
         mScrollView->setViewOffset(
-            MyGUI::IntPoint(0, static_cast<std::int32_t>(mScrollView->getViewOffset().top + rel * 0.3)));
+            MyGUI::IntPoint(0, static_cast<std::int32_t>(mScrollView->getViewOffset().top + rel * 0.3))
+        );
     }
 }
 

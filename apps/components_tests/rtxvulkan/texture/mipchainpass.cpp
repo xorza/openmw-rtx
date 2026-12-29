@@ -47,7 +47,8 @@ struct RtxMipChainPassTest : Testing::DeviceTest
                 .imageExtent = { image->getWidth(), image->getHeight(), 1 },
             };
             vkCmdCopyBufferToImage(
-                commands, run.mBuffer, image->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+                commands, run.mBuffer, image->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region
+            );
             image->transition(commands, Use::sCopyWrite, Use::sComputeWrite);
             chains.push_back(image);
         }
@@ -96,17 +97,22 @@ struct RtxMipChainPassTest : Testing::DeviceTest
 TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
     const Device& device = getDevice();
     const Image large(
-        MemoryUse::Essential, device.getMakers(), chainOf(256, VK_FORMAT_R16G16B16A16_SFLOAT), "large chain");
+        MemoryUse::Essential, device.getMakers(), chainOf(256, VK_FORMAT_R16G16B16A16_SFLOAT), "large chain"
+    );
     const Image swapped(
-        MemoryUse::Essential, device.getMakers(), chainOf(128, VK_FORMAT_R16G16B16A16_SFLOAT), "swapped chain");
+        MemoryUse::Essential, device.getMakers(), chainOf(128, VK_FORMAT_R16G16B16A16_SFLOAT), "swapped chain"
+    );
     const Image square(
-        MemoryUse::Essential, device.getMakers(), chainOf(4, VK_FORMAT_R16G16B16A16_SFLOAT), "square chain");
-    const Image single(MemoryUse::Essential, device.getMakers(),
+        MemoryUse::Essential, device.getMakers(), chainOf(4, VK_FORMAT_R16G16B16A16_SFLOAT), "square chain"
+    );
+    const Image single(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{ .mWidth = 1,
             .mHeight = 1,
             .mFormat = VK_FORMAT_R16G16B16A16_SFLOAT,
             .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-        "chain of one");
+        "chain of one"
+    );
     ASSERT_EQ(large.getMipLevels(), 9u);
 
     // Four halves a texel.
@@ -121,16 +127,21 @@ TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
         return halves;
     };
     const std::vector<std::uint16_t> largeTexels = texels(
-        256, [](std::uint32_t x, std::uint32_t) { return x; }, [](std::uint32_t, std::uint32_t y) { return y; });
+        256, [](std::uint32_t x, std::uint32_t) { return x; }, [](std::uint32_t, std::uint32_t y) { return y; }
+    );
     const std::vector<std::uint16_t> swappedTexels = texels(
-        128, [](std::uint32_t, std::uint32_t y) { return y; }, [](std::uint32_t x, std::uint32_t) { return x; });
+        128, [](std::uint32_t, std::uint32_t y) { return y; }, [](std::uint32_t x, std::uint32_t) { return x; }
+    );
     const std::vector<std::uint16_t> squareTexels = texels(
         4, [](std::uint32_t x, std::uint32_t y) { return 2 * (x + 4 * y); },
-        [](std::uint32_t, std::uint32_t) { return 0; });
+        [](std::uint32_t, std::uint32_t) { return 0; }
+    );
     const std::vector<std::uint16_t> singleTexels{ toHalf(3.0f), 0, 0, 0 };
-    build(std::vector<std::pair<const Image*, std::span<const std::byte>>>{
-        { &large, std::as_bytes(std::span(largeTexels)) }, { &swapped, std::as_bytes(std::span(swappedTexels)) },
-        { &square, std::as_bytes(std::span(squareTexels)) }, { &single, std::as_bytes(std::span(singleTexels)) } });
+    build(
+        std::vector<std::pair<const Image*, std::span<const std::byte>>>{
+            { &large, std::as_bytes(std::span(largeTexels)) }, { &swapped, std::as_bytes(std::span(swappedTexels)) },
+            { &square, std::as_bytes(std::span(squareTexels)) }, { &single, std::as_bytes(std::span(singleTexels)) } }
+    );
 
     // `across` is the channel holding `x` at the first level, the other `y`.
     const auto expectMeans = [&](const Image& image, std::size_t across, const char* name) {
@@ -169,13 +180,17 @@ TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
 /// is 127 either way.
 TEST_F(RtxMipChainPassTest, anEncodedChainIsAveragedInLight) {
     const Device& device = getDevice();
-    const Image encoded(MemoryUse::Essential, device.getMakers(),
-        chainOf(2, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_R8G8B8A8_UNORM), "encoded chain");
+    const Image encoded(
+        MemoryUse::Essential, device.getMakers(), chainOf(2, VK_FORMAT_R8G8B8A8_SRGB, VK_FORMAT_R8G8B8A8_UNORM),
+        "encoded chain"
+    );
     const Image linear(MemoryUse::Essential, device.getMakers(), chainOf(2, VK_FORMAT_R8G8B8A8_UNORM), "linear chain");
 
     const std::vector<std::uint8_t> texels{ 0, 128, 0, 0, 254, 128, 0, 254, 0, 128, 0, 0, 254, 128, 0, 254 };
-    build(std::vector<std::pair<const Image*, std::span<const std::byte>>>{
-        { &encoded, std::as_bytes(std::span(texels)) }, { &linear, std::as_bytes(std::span(texels)) } });
+    build(
+        std::vector<std::pair<const Image*, std::span<const std::byte>>>{
+            { &encoded, std::as_bytes(std::span(texels)) }, { &linear, std::as_bytes(std::span(texels)) } }
+    );
 
     const float light = 0.5f * (Shaders::decodeSrgb(0.0f) + Shaders::decodeSrgb(254.0f / 255.0f));
     const auto inLight = static_cast<std::uint8_t>(std::lround(Shaders::encodeSrgb(light) * 255.0f));

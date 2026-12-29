@@ -44,9 +44,12 @@ double parseTimeSignature(std::string_view line) {
 }
 } // namespace
 
-RetrieveAnimationsVisitor::RetrieveAnimationsVisitor(SceneUtil::KeyframeHolder& target,
-    osg::ref_ptr<osgAnimation::BasicAnimationManager> animationManager, VFS::Path::NormalizedView path,
-    const VFS::Manager& vfs)
+RetrieveAnimationsVisitor::RetrieveAnimationsVisitor(
+    SceneUtil::KeyframeHolder& target,
+    osg::ref_ptr<osgAnimation::BasicAnimationManager> animationManager,
+    VFS::Path::NormalizedView path,
+    const VFS::Manager& vfs
+)
     : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
     , mTarget(target)
     , mAnimationManager(std::move(animationManager))
@@ -185,8 +188,12 @@ void RetrieveAnimationsVisitor::apply(osg::Node& node) {
     traverse(node);
 }
 
-KeyframeManager::KeyframeManager(const VFS::Manager* vfs, SceneManager* sceneManager, CacheBudget& budget,
-    const ToUTF8::StatelessUtf8Encoder* encoder)
+KeyframeManager::KeyframeManager(
+    const VFS::Manager* vfs,
+    SceneManager* sceneManager,
+    CacheBudget& budget,
+    const ToUTF8::StatelessUtf8Encoder* encoder
+)
     : ResourceManager(vfs, budget)
     , mSceneManager(sceneManager)
     , mEncoder(encoder) {}

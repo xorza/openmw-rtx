@@ -22,7 +22,10 @@ struct TexelScratch;
 /// The colour half of the block that begins at `block`: its last eight bytes whichever format it
 /// is, because BC2 and BC3 put their alpha in front of it and BC1 has none.
 inline std::span<const std::byte, 8> colourHalfAt(
-    const std::span<const std::byte> bytes, const std::size_t block, const TexelLayout& layout) {
+    const std::span<const std::byte> bytes,
+    const std::size_t block,
+    const TexelLayout& layout
+) {
     return bytes.subspan(block + (layout.mBytes - 8)).first<8>();
 }
 
@@ -45,26 +48,42 @@ inline osg::Vec3f looseColourAt(const TextureData& texture, const std::size_t at
 }
 
 /// The loose texel `x`, `y` of `level`, whose format `layout` lays.
-inline osg::Vec3f looseTexel(const TextureData& texture, const MipLevel& level, const TexelLayout& layout,
-    const std::uint32_t x, const std::uint32_t y) {
+inline osg::Vec3f looseTexel(
+    const TextureData& texture,
+    const MipLevel& level,
+    const TexelLayout& layout,
+    const std::uint32_t x,
+    const std::uint32_t y
+) {
     return looseColourAt(texture, level.texelOffset(x, y, layout.mBytes));
 }
 
 /// The colours of the block at `column` and `band` of `level`, counted in blocks.
-inline ColourBlock colourBlockAt(const TextureData& texture, const MipLevel& level, const TexelLayout& layout,
-    const std::uint32_t column, const std::uint32_t band) {
+inline ColourBlock colourBlockAt(
+    const TextureData& texture,
+    const MipLevel& level,
+    const TexelLayout& layout,
+    const std::uint32_t column,
+    const std::uint32_t band
+) {
     return ColourBlock::read(
-        colourHalfAt(texture.mBytes, level.blockOffset(column, band, layout.mBytes), layout), isBc1(texture.mFormat));
+        colourHalfAt(texture.mBytes, level.blockOffset(column, band, layout.mBytes), layout), isBc1(texture.mFormat)
+    );
 }
 
 /// The sixteen texels of the BC7 block at `column` and `band` of `level`, counted in blocks, decoded whole
 /// (`decodeBc7`): RGBA8 along rows from the top left.
 inline std::array<std::uint8_t, 64> bc7BlockAt(
-    const TextureData& texture, const MipLevel& level, const std::uint32_t column, const std::uint32_t band) {
+    const TextureData& texture,
+    const MipLevel& level,
+    const std::uint32_t column,
+    const std::uint32_t band
+) {
     assert(isBc7(texture.mFormat) && "a block decoded as BC7 that is not");
     std::array<std::uint8_t, 64> texels{};
     decodeBc7(
-        texture.mBytes.subspan(level.blockOffset(column, band, layoutOf(texture.mFormat).mBytes)).first<16>(), texels);
+        texture.mBytes.subspan(level.blockOffset(column, band, layoutOf(texture.mFormat).mBytes)).first<16>(), texels
+    );
     return texels;
 }
 
@@ -166,13 +185,21 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
 ///
 /// @param into refilled with `level.mWidth` texels a row.
 void readTexelBand(
-    const TextureData& texture, const MipLevel& level, std::uint32_t band, std::vector<osg::Vec3f>& into);
+    const TextureData& texture,
+    const MipLevel& level,
+    std::uint32_t band,
+    std::vector<osg::Vec3f>& into
+);
 
 /// The same band in light, `Rtx::toLinear` of each texel: a block's four palette entries are
 /// turned once, where a texel at a time turned up to sixteen, and an interpolated entry is
 /// never a stored byte the table answers.
 void readLightBand(
-    const TextureData& texture, const MipLevel& level, std::uint32_t band, std::vector<osg::Vec3f>& into);
+    const TextureData& texture,
+    const MipLevel& level,
+    std::uint32_t band,
+    std::vector<osg::Vec3f>& into
+);
 
 /// What one texel of an image is worth on average.
 struct MeanTexel

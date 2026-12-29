@@ -26,9 +26,12 @@ ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t content) {
     const std::uint32_t allowed = types & content;
     if (allowed == 0) {
         throw Unsupported(
-            std::format("no memory type of video memory alone takes the content's resources: "
-                        "the resource takes types {:#x}, video memory alone is {:#x}",
-                types, content));
+            std::format(
+                "no memory type of video memory alone takes the content's resources: "
+                "the resource takes types {:#x}, video memory alone is {:#x}",
+                types, content
+            )
+        );
     }
     return static_cast<ArenaIndex>(std::countr_zero(allowed));
 }
@@ -41,12 +44,14 @@ ContentArena::ContentArena(const DeviceMakers makers)
     // texture's image stands for every one. A description the device takes: a compressed image asking for storage
     // with no second format is no valid image, which AMD's Windows driver answered with no types at all.
     const std::uint32_t content = makers.getMemory().getContentTypes();
-    const VkMemoryRequirements image = Image::requirementsFor(makers.getDevice(),
+    const VkMemoryRequirements image = Image::requirementsFor(
+        makers.getDevice(),
         ImageDescription{ .mWidth = 256,
             .mHeight = 256,
             .mFormat = toVulkanFormat(TextureFormat::Bc7Srgb),
             .mUsage = sUploadedTextureUsage,
-            .mMipLevels = 9 });
+            .mMipLevels = 9 }
+    );
     const VkMemoryRequirements buffer
         = Buffer::requirementsFor(makers.getDevice(), sContentBlockBytes, sStructureStorageUsage);
     mArenaOf[static_cast<std::size_t>(SlotKind::Image)] = arenaAmong(image.memoryTypeBits, content);
@@ -71,8 +76,10 @@ ContentArena::~ContentArena() {
 
 void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes) {
     mThread.check();
-    assert((arena == arenaOf(SlotKind::Image) || arena == arenaOf(SlotKind::Buffer))
-        && "a block of an arena content does not stand in");
+    assert(
+        (arena == arenaOf(SlotKind::Image) || arena == arenaOf(SlotKind::Buffer))
+        && "a block of an arena content does not stand in"
+    );
     if (block.at() >= mBlocks.size()) {
         mBlocks.resize(std::size_t{ block.at() } + 1);
         mBlockArenas.resize(std::size_t{ block.at() } + 1);
@@ -108,10 +115,13 @@ void ContentArena::collect(std::vector<BlockIndex>& arrived, std::vector<BlockIn
             const VkBufferCreateInfo create = Buffer::createInfoOf(stood.mMemory.getSize(), sStructureStorageUsage);
             stood.mBuffer
                 = Owned<VkBuffer, vkDestroyBuffer>::make(mGraveyard, vkCreateBuffer, create, "vkCreateBuffer");
-            checkVk(device,
+            checkVk(
+                device,
                 vkBindBufferMemory(
-                    device.getHandle(), stood.mBuffer.get(), stood.mMemory.getHandle(), stood.mMemory.getOffset()),
-                "vkBindBufferMemory");
+                    device.getHandle(), stood.mBuffer.get(), stood.mMemory.getHandle(), stood.mMemory.getOffset()
+                ),
+                "vkBindBufferMemory"
+            );
             device.setName(stood.mBuffer.get(), "content structures");
         }
         arrived.push_back(made.mBlock);

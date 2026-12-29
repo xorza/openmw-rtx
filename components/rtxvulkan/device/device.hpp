@@ -41,8 +41,13 @@ public:
     ///        census they count into (`getCensus`).
     /// @param cache where the pipeline cache is kept. An empty directory keeps none, and every
     ///        pipeline is compiled from source every run.
-    Device(const Instance& instance, PhysicalDevice&& physicalDevice, const ShaderSet& shaders,
-        const PipelineCacheSpec& cache, const DeviceReport& report);
+    Device(
+        const Instance& instance,
+        PhysicalDevice&& physicalDevice,
+        const ShaderSet& shaders,
+        const PipelineCacheSpec& cache,
+        const DeviceReport& report
+    );
     ~Device();
 
     /// Pinned: the parts hold one another by reference, and every resource holds a part.

@@ -83,8 +83,10 @@ TEST_F(RtxSceneExtractorTest, twoDrawablesOfOneGeometryAreOneMeshPlacedTwice) {
     EXPECT_EQ(stats.mInstances, 3u);
     EXPECT_EQ(mScene.meshes().getLiveCount(), 2u) << "one geometry made two meshes";
     EXPECT_EQ(mScene.meshes().getTriangleCount(), 4u);
-    EXPECT_EQ(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mMesh,
-        mScene.placements().getRows()[PlacementIndex(1)].mInstance.mMesh);
+    EXPECT_EQ(
+        mScene.placements().getRows()[PlacementIndex(0)].mInstance.mMesh,
+        mScene.placements().getRows()[PlacementIndex(1)].mInstance.mMesh
+    );
 }
 
 /// **What a content file describes and this renderer cannot take is refused per drawable, once, and the walk
@@ -108,7 +110,8 @@ TEST_F(RtxSceneExtractorTest, aMeshThisCannotBuildIsRefusedOnceAndTheWalkGoesOn)
     root->addChild(haze);
     osg::ref_ptr<osg::Geometry> wire = makeQuad();
     wire->getOrCreateStateSet()->setAttribute(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE)
+    );
     root->addChild(wire);
 
     const ExtractionStats first = walk(*root);
@@ -310,9 +313,11 @@ TEST_F(RtxSceneExtractorTest, theRootTransformIsAppliedAfterTheGraphsOwn) {
 
     // The quad's (1,1,0) corner doubles to (2,2,0), then rises by five.
     ASSERT_EQ(mScene.placements().getRows().size(), 1u);
-    EXPECT_EQ(osg::Vec3f(1.0f, 1.0f, 0.0f)
+    EXPECT_EQ(
+        osg::Vec3f(1.0f, 1.0f, 0.0f)
             * SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform),
-        osg::Vec3f(2.0f, 2.0f, 5.0f));
+        osg::Vec3f(2.0f, 2.0f, 5.0f)
+    );
 }
 
 /// The visitor accumulates the local-to-world on its way down instead of rebuilding each
@@ -409,8 +414,10 @@ TEST_F(RtxSceneExtractorTest, aBillboardTurnsTowardTheEyeTheWalkWasTold) {
         EXPECT_EQ(mScene.placements().getCounts().mPlaced, 1u);
         const osg::Matrixf place
             = SceneOrigin().about(mScene.placements().getRows()[PlacementIndex(0)].mInstance.mTransform);
-        return std::pair(osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 0.0f, 1.0f), place),
-            osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 1.0f, 0.0f), place));
+        return std::pair(
+            osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 0.0f, 1.0f), place),
+            osg::Matrixf::transform3x3(osg::Vec3f(0.0f, 1.0f, 0.0f), place)
+        );
     };
 
     const auto expectAxis = [](const osg::Vec3f& axis, const osg::Vec3f& wanted, const char* what) {
@@ -428,13 +435,15 @@ TEST_F(RtxSceneExtractorTest, aBillboardTurnsTowardTheEyeTheWalkWasTold) {
     // An eye looking along +y with z up: the node's z lands on the look and its y on the up,
     // whatever the parent did.
     const auto [towardY, upZ] = axesUnder(
-        ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) }, 2);
+        ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) }, 2
+    );
     expectAxis(towardY, osg::Vec3f(0.0f, 1.0f, 0.0f), "z toward an eye looking along y");
     expectAxis(upZ, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along y");
 
     // And an eye looking along -x turns it the other way.
     const auto [towardX, upStill] = axesUnder(
-        ViewBasis{ .mEye = Misc::WorldPosition(100.0, 0.0, 0.0), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) }, 3);
+        ViewBasis{ .mEye = Misc::WorldPosition(100.0, 0.0, 0.0), .mForward = osg::Vec3f(-1.0f, 0.0f, 0.0f) }, 3
+    );
     expectAxis(towardX, osg::Vec3f(-1.0f, 0.0f, 0.0f), "z toward an eye looking along -x");
     expectAxis(upStill, osg::Vec3f(0.0f, 0.0f, 1.0f), "y up for an eye looking along -x");
 }
@@ -468,8 +477,8 @@ TEST_F(RtxSceneExtractorTest, aPlaceThatIsNotFiniteStandsNothingAndABillboardWit
     osg::ref_ptr<osg::MatrixTransform> collapsed = new osg::MatrixTransform(osg::Matrix::scale(0.0, 0.0, 0.0));
     collapsed->addChild(billboard);
 
-    mEye = std::optional<ViewBasis>(
-        ViewBasis{ .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
+    mEye = std::optional<ViewBasis>(ViewBasis{
+        .mEye = Misc::WorldPosition(0.0, -100.0, 0.0), .mForward = osg::Vec3f(0.0f, 1.0f, 0.0f) });
     mScene.clearPlacement();
     walk(*collapsed, 0, 3);
     ASSERT_EQ(mScene.placements().getCounts().mPlaced, 1u);
@@ -651,9 +660,13 @@ TEST_F(RtxSceneExtractorTest, textureCoordinatesAreReadOnlyWhereTheArrayIsAPairP
     read->setTexCoordArray(0, pairs);
 
     osg::ref_ptr<osg::Geometry> refused = makeQuad();
-    refused->setTexCoordArray(0,
-        makePositions({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.5f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, 1.0f, 0.0f) }));
+    refused->setTexCoordArray(
+        0,
+        makePositions(
+            { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.5f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
+                osg::Vec3f(0.0f, 1.0f, 0.0f) }
+        )
+    );
 
     osg::ref_ptr<osg::Group> root = new osg::Group;
     root->addChild(read);

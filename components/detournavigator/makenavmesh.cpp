@@ -74,16 +74,18 @@ Flag getFlag(AreaType areaType) {
 std::vector<std::uint8_t> getOffMeshConAreas(std::span<const OffMeshConnection> connections) {
     std::vector<std::uint8_t> result;
     result.reserve(connections.size());
-    std::transform(connections.begin(), connections.end(), std::back_inserter(result),
-        [](const OffMeshConnection& v) { return v.mAreaType; });
+    std::transform(connections.begin(), connections.end(), std::back_inserter(result), [](const OffMeshConnection& v) {
+        return v.mAreaType;
+    });
     return result;
 }
 
 std::vector<std::uint16_t> getOffMeshFlags(std::span<const OffMeshConnection> connections) {
     std::vector<std::uint16_t> result;
     result.reserve(connections.size());
-    std::transform(connections.begin(), connections.end(), std::back_inserter(result),
-        [](const OffMeshConnection& v) { return getFlag(v.mAreaType); });
+    std::transform(connections.begin(), connections.end(), std::back_inserter(result), [](const OffMeshConnection& v) {
+        return getFlag(v.mAreaType);
+    });
     return result;
 }
 
@@ -135,8 +137,14 @@ RecastParams makeRecastParams(const RecastSettings& settings, const AgentBounds&
     return result;
 }
 
-[[nodiscard]] bool initHeightfield(RecastContext& context, const TilePosition& tilePosition, float minZ, float maxZ,
-    const RecastSettings& settings, rcHeightfield& solid) {
+[[nodiscard]] bool initHeightfield(
+    RecastContext& context,
+    const TilePosition& tilePosition,
+    float minZ,
+    float maxZ,
+    const RecastSettings& settings,
+    rcHeightfield& solid
+) {
     const std::int32_t size = settings.mTileSize + settings.mBorderSize * 2;
     const std::int32_t width = size;
     const std::int32_t height = size;
@@ -164,7 +172,8 @@ RecastParams makeRecastParams(const RecastSettings& settings, const AgentBounds&
     }
 
     return rcCreateHeightfield(
-        &context, solid, width, height, bmin.ptr(), bmax.ptr(), settings.mCellSize, settings.mCellHeight);
+        &context, solid, width, height, bmin.ptr(), bmax.ptr(), settings.mCellSize, settings.mCellHeight
+    );
 }
 
 bool isSupportedCoordinate(float value) {
@@ -177,8 +186,13 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     return std::all_of(begin, end, isSupportedCoordinate);
 }
 
-[[nodiscard]] bool rasterizeTriangles(RecastContext& context, const Mesh& mesh, const RecastSettings& settings,
-    const RecastParams& params, rcHeightfield& solid) {
+[[nodiscard]] bool rasterizeTriangles(
+    RecastContext& context,
+    const Mesh& mesh,
+    const RecastSettings& settings,
+    const RecastParams& params,
+    rcHeightfield& solid
+) {
     std::vector<std::uint8_t> areas(mesh.getAreaTypes().begin(), mesh.getAreaTypes().end());
     std::vector<float> vertices = mesh.getVertices();
 
@@ -195,16 +209,24 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
         std::swap(vertices[i + 1], vertices[i + 2]);
     }
 
-    rcClearUnwalkableTriangles(&context, settings.mMaxSlope, vertices.data(),
-        static_cast<std::int32_t>(mesh.getVerticesCount()), mesh.getIndices().data(),
-        static_cast<std::int32_t>(areas.size()), areas.data());
+    rcClearUnwalkableTriangles(
+        &context, settings.mMaxSlope, vertices.data(), static_cast<std::int32_t>(mesh.getVerticesCount()),
+        mesh.getIndices().data(), static_cast<std::int32_t>(areas.size()), areas.data()
+    );
 
-    return rcRasterizeTriangles(&context, vertices.data(), static_cast<std::int32_t>(mesh.getVerticesCount()),
-        mesh.getIndices().data(), areas.data(), static_cast<std::int32_t>(areas.size()), solid, params.mWalkableClimb);
+    return rcRasterizeTriangles(
+        &context, vertices.data(), static_cast<std::int32_t>(mesh.getVerticesCount()), mesh.getIndices().data(),
+        areas.data(), static_cast<std::int32_t>(areas.size()), solid, params.mWalkableClimb
+    );
 }
 
-[[nodiscard]] bool rasterizeTriangles(RecastContext& context, const Rectangle& rectangle, AreaType areaType,
-    const RecastParams& params, rcHeightfield& solid) {
+[[nodiscard]] bool rasterizeTriangles(
+    RecastContext& context,
+    const Rectangle& rectangle,
+    AreaType areaType,
+    const RecastParams& params,
+    rcHeightfield& solid
+) {
     const std::array vertices{
         rectangle.mBounds.mMin.x(),
         rectangle.mHeight,
@@ -235,13 +257,21 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
 
     const std::array<std::uint8_t, 2> areas{ areaType, areaType };
 
-    return rcRasterizeTriangles(&context, vertices.data(), static_cast<std::int32_t>(vertices.size() / 3),
-        indices.data(), areas.data(), static_cast<std::int32_t>(areas.size()), solid, params.mWalkableClimb);
+    return rcRasterizeTriangles(
+        &context, vertices.data(), static_cast<std::int32_t>(vertices.size() / 3), indices.data(), areas.data(),
+        static_cast<std::int32_t>(areas.size()), solid, params.mWalkableClimb
+    );
 }
 
-[[nodiscard]] bool rasterizeTriangles(RecastContext& context, float agentHalfExtentsZ,
-    const std::vector<CellWater>& water, const RecastSettings& settings, const RecastParams& params,
-    const TileBounds& realTileBounds, rcHeightfield& solid) {
+[[nodiscard]] bool rasterizeTriangles(
+    RecastContext& context,
+    float agentHalfExtentsZ,
+    const std::vector<CellWater>& water,
+    const RecastSettings& settings,
+    const RecastParams& params,
+    const TileBounds& realTileBounds,
+    rcHeightfield& solid
+) {
     for (const CellWater& cellWater : water) {
         const TileBounds cellTileBounds = maxCellTileBounds(cellWater.mCellPosition, cellWater.mWater.mCellSize);
         if (auto intersection = getIntersection(realTileBounds, cellTileBounds)) {
@@ -255,9 +285,14 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     return true;
 }
 
-[[nodiscard]] bool rasterizeTriangles(RecastContext& context, const TileBounds& realTileBounds,
-    const std::vector<FlatHeightfield>& heightfields, const RecastSettings& settings, const RecastParams& params,
-    rcHeightfield& solid) {
+[[nodiscard]] bool rasterizeTriangles(
+    RecastContext& context,
+    const TileBounds& realTileBounds,
+    const std::vector<FlatHeightfield>& heightfields,
+    const RecastSettings& settings,
+    const RecastParams& params,
+    rcHeightfield& solid
+) {
     for (const FlatHeightfield& heightfield : heightfields) {
         const TileBounds cellTileBounds = maxCellTileBounds(heightfield.mCellPosition, heightfield.mCellSize);
         if (auto intersection = getIntersection(realTileBounds, cellTileBounds)) {
@@ -271,8 +306,13 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     return true;
 }
 
-[[nodiscard]] bool rasterizeTriangles(RecastContext& context, const std::vector<Heightfield>& heightfields,
-    const RecastSettings& settings, const RecastParams& params, rcHeightfield& solid) {
+[[nodiscard]] bool rasterizeTriangles(
+    RecastContext& context,
+    const std::vector<Heightfield>& heightfields,
+    const RecastSettings& settings,
+    const RecastParams& params,
+    rcHeightfield& solid
+) {
     for (const Heightfield& heightfield : heightfields) {
         const Mesh mesh = makeMesh(heightfield);
         if (!rasterizeTriangles(context, mesh, settings, params, solid)) {
@@ -282,12 +322,20 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     return true;
 }
 
-[[nodiscard]] bool rasterizeTriangles(RecastContext& context, const TilePosition& tilePosition, float agentHalfExtentsZ,
-    const RecastMesh& recastMesh, const RecastSettings& settings, const RecastParams& params, rcHeightfield& solid) {
+[[nodiscard]] bool rasterizeTriangles(
+    RecastContext& context,
+    const TilePosition& tilePosition,
+    float agentHalfExtentsZ,
+    const RecastMesh& recastMesh,
+    const RecastSettings& settings,
+    const RecastParams& params,
+    rcHeightfield& solid
+) {
     const TileBounds realTileBounds = makeRealTileBoundsWithBorder(settings, tilePosition);
     return rasterizeTriangles(context, recastMesh.getMesh(), settings, params, solid)
         && rasterizeTriangles(
-            context, agentHalfExtentsZ, recastMesh.getWater(), settings, params, realTileBounds, solid)
+            context, agentHalfExtentsZ, recastMesh.getWater(), settings, params, realTileBounds, solid
+        )
         && rasterizeTriangles(context, recastMesh.getHeightfields(), settings, params, solid)
         && rasterizeTriangles(context, realTileBounds, recastMesh.getFlatHeightfields(), settings, params, solid);
 }
@@ -296,8 +344,13 @@ bool isValidWalkableHeight(std::int32_t value) {
     return value >= 3;
 }
 
-[[nodiscard]] bool buildCompactHeightfield(RecastContext& context, const std::int32_t walkableHeight,
-    const std::int32_t walkableClimb, rcHeightfield& solid, rcCompactHeightfield& compact) {
+[[nodiscard]] bool buildCompactHeightfield(
+    RecastContext& context,
+    const std::int32_t walkableHeight,
+    const std::int32_t walkableClimb,
+    rcHeightfield& solid,
+    rcCompactHeightfield& compact
+) {
     if (!isValidWalkableHeight(walkableHeight)) {
         Log(Debug::Warning) << context.getPrefix()
                             << "Invalid walkableHeight to build compact heightfield: " << walkableHeight;
@@ -318,7 +371,10 @@ bool isValidWalkableRadius(std::int32_t value) {
 }
 
 [[nodiscard]] bool erodeWalkableArea(
-    RecastContext& context, std::int32_t walkableRadius, rcCompactHeightfield& compact) {
+    RecastContext& context,
+    std::int32_t walkableRadius,
+    rcCompactHeightfield& compact
+) {
     if (!isValidWalkableRadius(walkableRadius)) {
         Log(Debug::Warning) << context.getPrefix()
                             << "Invalid walkableRadius to erode walkable area: " << walkableRadius;
@@ -332,8 +388,13 @@ bool isValidWalkableRadius(std::int32_t value) {
     return rcBuildDistanceField(&context, compact);
 }
 
-[[nodiscard]] bool buildRegions(RecastContext& context, rcCompactHeightfield& compact, const std::int32_t borderSize,
-    const std::int32_t minRegionArea, const std::int32_t mergeRegionArea) {
+[[nodiscard]] bool buildRegions(
+    RecastContext& context,
+    rcCompactHeightfield& compact,
+    const std::int32_t borderSize,
+    const std::int32_t minRegionArea,
+    const std::int32_t mergeRegionArea
+) {
     if (borderSize < 0) {
         Log(Debug::Warning) << context.getPrefix() << "Invalid borderSize to build regions: " << borderSize;
         return false;
@@ -352,9 +413,14 @@ bool isValidWalkableRadius(std::int32_t value) {
     return rcBuildRegions(&context, compact, borderSize, minRegionArea, mergeRegionArea);
 }
 
-[[nodiscard]] bool buildContours(RecastContext& context, rcCompactHeightfield& compact, const float maxError,
-    const std::int32_t maxEdgeLen, rcContourSet& contourSet,
-    const std::int32_t buildFlags = RC_CONTOUR_TESS_WALL_EDGES) {
+[[nodiscard]] bool buildContours(
+    RecastContext& context,
+    rcCompactHeightfield& compact,
+    const float maxError,
+    const std::int32_t maxEdgeLen,
+    rcContourSet& contourSet,
+    const std::int32_t buildFlags = RC_CONTOUR_TESS_WALL_EDGES
+) {
     if (maxError < 0) {
         Log(Debug::Warning) << context.getPrefix() << "Invalid maxError to build contours: " << maxError;
         return false;
@@ -369,7 +435,11 @@ bool isValidWalkableRadius(std::int32_t value) {
 }
 
 [[nodiscard]] bool buildPolyMesh(
-    RecastContext& context, rcContourSet& contourSet, const std::int32_t maxVertsPerPoly, rcPolyMesh& polyMesh) {
+    RecastContext& context,
+    rcContourSet& contourSet,
+    const std::int32_t maxVertsPerPoly,
+    rcPolyMesh& polyMesh
+) {
     if (maxVertsPerPoly < 3) {
         Log(Debug::Warning) << context.getPrefix() << "Invalid maxVertsPerPoly to build poly mesh: " << maxVertsPerPoly;
         return false;
@@ -378,9 +448,14 @@ bool isValidWalkableRadius(std::int32_t value) {
     return rcBuildPolyMesh(&context, contourSet, maxVertsPerPoly, polyMesh);
 }
 
-[[nodiscard]] bool buildPolyMeshDetail(RecastContext& context, const rcPolyMesh& polyMesh,
-    const rcCompactHeightfield& compact, const float sampleDist, const float sampleMaxError,
-    rcPolyMeshDetail& polyMeshDetail) {
+[[nodiscard]] bool buildPolyMeshDetail(
+    RecastContext& context,
+    const rcPolyMesh& polyMesh,
+    const rcCompactHeightfield& compact,
+    const float sampleDist,
+    const float sampleMaxError,
+    rcPolyMeshDetail& polyMeshDetail
+) {
     if (sampleDist < 0) {
         Log(Debug::Warning) << context.getPrefix() << "Invalid sampleDist to build poly mesh detail: " << sampleDist;
         return false;
@@ -401,8 +476,14 @@ void setPolyMeshFlags(rcPolyMesh& polyMesh) {
     }
 }
 
-[[nodiscard]] bool fillPolyMesh(RecastContext& context, const RecastSettings& settings, const RecastParams& params,
-    rcHeightfield& solid, rcPolyMesh& polyMesh, rcPolyMeshDetail& polyMeshDetail) {
+[[nodiscard]] bool fillPolyMesh(
+    RecastContext& context,
+    const RecastSettings& settings,
+    const RecastParams& params,
+    rcHeightfield& solid,
+    rcPolyMesh& polyMesh,
+    rcPolyMeshDetail& polyMeshDetail
+) {
     rcCompactHeightfield compact;
     if (!buildCompactHeightfield(context, params.mWalkableHeight, params.mWalkableClimb, solid, compact)) {
         return false;
@@ -447,7 +528,10 @@ void setPolyMeshFlags(rcPolyMesh& polyMesh) {
 }
 
 std::pair<float, float> getBoundsByZ(
-    const RecastMesh& recastMesh, float agentHalfExtentsZ, const RecastSettings& settings) {
+    const RecastMesh& recastMesh,
+    float agentHalfExtentsZ,
+    const RecastSettings& settings
+) {
     float minZ = 0;
     float maxZ = 0;
 
@@ -482,15 +566,22 @@ std::pair<float, float> getBoundsByZ(
 }
 } // namespace
 
-std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& recastMesh, ESM::RefId worldspace,
-    const TilePosition& tilePosition, const AgentBounds& agentBounds, const RecastSettings& settings) {
+std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(
+    const RecastMesh& recastMesh,
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition,
+    const AgentBounds& agentBounds,
+    const RecastSettings& settings
+) {
     RecastContext context(worldspace, tilePosition, agentBounds, recastMesh.getVersion(), settings.mMaxLogLevel);
 
     const auto [minZ, maxZ] = getBoundsByZ(recastMesh, agentBounds.mHalfExtents.z(), settings);
 
     rcHeightfield solid;
-    if (!initHeightfield(context, tilePosition, toNavMeshCoordinates(settings, minZ),
-            toNavMeshCoordinates(settings, maxZ), settings, solid)) {
+    if (!initHeightfield(
+            context, tilePosition, toNavMeshCoordinates(settings, minZ), toNavMeshCoordinates(settings, maxZ), settings,
+            solid
+        )) {
         return nullptr;
     }
 
@@ -516,8 +607,13 @@ std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& re
     return result;
 }
 
-NavMeshData makeNavMeshTileData(const PreparedNavMeshData& data, std::span<const OffMeshConnection> offMeshConnections,
-    const AgentBounds& agentBounds, const TilePosition& tile, const RecastSettings& settings) {
+NavMeshData makeNavMeshTileData(
+    const PreparedNavMeshData& data,
+    std::span<const OffMeshConnection> offMeshConnections,
+    const AgentBounds& agentBounds,
+    const TilePosition& tile,
+    const RecastSettings& settings
+) {
     const auto offMeshConVerts = getOffMeshVerts(offMeshConnections);
     const std::vector<float> offMeshConRad(offMeshConnections.size(), getRadius(settings, agentBounds));
     const std::vector<std::uint8_t> offMeshConDir(offMeshConnections.size(), 0);

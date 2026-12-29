@@ -80,7 +80,8 @@ void MessageBoxManager::onFrame(float frameDuration) {
         mInterMessageBoxe->setVisible(false);
         mInterMessageBoxe.reset();
         MWBase::Environment::get().getInputManager()->changeInputMode(
-            MWBase::Environment::get().getWindowManager()->isGuiMode());
+            MWBase::Environment::get().getWindowManager()->isGuiMode()
+        );
     }
 }
 
@@ -115,7 +116,11 @@ void MessageBoxManager::removeStaticMessageBox() {
 }
 
 bool MessageBoxManager::createInteractiveMessageBox(
-    std::string_view message, const std::vector<std::string>& buttons, bool immediate, std::int32_t defaultFocus) {
+    std::string_view message,
+    const std::vector<std::string>& buttons,
+    bool immediate,
+    std::int32_t defaultFocus
+) {
     if (mInterMessageBoxe != nullptr) {
         Log(Debug::Warning) << "Warning: replacing an interactive message box that was not answered yet";
         mInterMessageBoxe->setVisible(false);
@@ -193,11 +198,17 @@ void MessageBox::setVisible(bool value) {
     mMainWidget->setVisible(value);
 }
 
-InteractiveMessageBox::InteractiveMessageBox(MessageBoxManager& parMessageBoxManager, const std::string& message,
-    const std::vector<std::string>& buttons, bool immediate, std::size_t defaultFocus)
-    : WindowModal(MWBase::Environment::get().getWindowManager()->isGuiMode()
-              ? "openmw_interactive_messagebox_notransp.layout"
-              : "openmw_interactive_messagebox.layout")
+InteractiveMessageBox::InteractiveMessageBox(
+    MessageBoxManager& parMessageBoxManager,
+    const std::string& message,
+    const std::vector<std::string>& buttons,
+    bool immediate,
+    std::size_t defaultFocus
+)
+    : WindowModal(
+          MWBase::Environment::get().getWindowManager()->isGuiMode() ? "openmw_interactive_messagebox_notransp.layout"
+                                                                     : "openmw_interactive_messagebox.layout"
+      )
     , mMessageBoxManager(parMessageBoxManager)
     , mButtonPressed(-1)
     , mDefaultFocus(defaultFocus)
@@ -231,7 +242,8 @@ InteractiveMessageBox::InteractiveMessageBox(MessageBoxManager& parMessageBoxMan
 
     for (const std::string& buttonId : buttons) {
         auto* button = mButtonsWidget->createWidget<MyGUI::Button>(
-            MyGUI::WidgetStyle::Child, "MW_Button", dummyCoord, MyGUI::Align::Default);
+            MyGUI::WidgetStyle::Child, "MW_Button", dummyCoord, MyGUI::Align::Default
+        );
         button->setCaptionWithReplacing(buttonId);
 
         button->eventMouseButtonClick += MyGUI::newDelegate(this, &InteractiveMessageBox::mousePressed);
@@ -338,9 +350,11 @@ InteractiveMessageBox::InteractiveMessageBox(MessageBoxManager& parMessageBoxMan
         }
 
         mainWidgetSize.height = textPadding + textSize.height + textButtonPadding + buttonsHeight + buttonMainPadding;
-        mMainWidget->setSize(mainWidgetSize +
+        mMainWidget->setSize(
+            mainWidgetSize +
             // To account for borders
-            (mMainWidget->getSize() - mMainWidget->getClientWidget()->getSize()));
+            (mMainWidget->getSize() - mMainWidget->getClientWidget()->getSize())
+        );
 
         MyGUI::IntPoint absPos;
         absPos.left = (gameWindowSize.width - mainWidgetSize.width) / 2;
@@ -394,7 +408,8 @@ void InteractiveMessageBox::buttonActivated(MyGUI::Widget* widget) {
 
             mMessageBoxManager.setLastButtonPressed(mButtonPressed);
             MWBase::Environment::get().getInputManager()->changeInputMode(
-                MWBase::Environment::get().getWindowManager()->isGuiMode());
+                MWBase::Environment::get().getWindowManager()->isGuiMode()
+            );
             return;
         }
         index++;

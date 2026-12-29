@@ -36,10 +36,22 @@ PictureTracer::PictureTracer(const Device& device, const TracePasses& passes, co
     , mChain(device, passes, 1)
     , mRadiance(radiance)
     , mMasks(passes.mMasks)
-    , mCounts(Buffer::deviceLocal(
-          device.getMakers(), sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "picture counts"))
-    , mGlareCounts(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::SunGlareCount),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "picture sun glare counts"))
+    , mCounts(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(Shaders::FrameCounts),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+              "picture counts"
+          )
+      )
+    , mGlareCounts(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(Shaders::SunGlareCount),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+              "picture sun glare counts"
+          )
+      )
     , mZones(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false) {}
 
 namespace
@@ -102,19 +114,23 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
 
     // `VisibilityConstants::mTransparentBackground` says why: over the interface the backdrop
     // is the picture's alpha, which is one number, and a medium in front of it asks for three.
-    assert((camera.mTransparentBackground == 0
-               || (camera.mFogExtinction == 0.0f && !(camera.mFogEdge > 0.0f) && std::isinf(camera.mWaterLevel)))
-        && "a picture laid over the interface that stands in air or water");
+    assert(
+        (camera.mTransparentBackground == 0
+            || (camera.mFogExtinction == 0.0f && !(camera.mFogEdge > 0.0f) && std::isinf(camera.mWaterLevel)))
+        && "a picture laid over the interface that stands in air or water"
+    );
 
     // Nothing puts a picture together across frames, so nothing jitters it, and it has no frame
     // before it.
     const Reconstruction reconstruction = Reconstruction::forPicture();
-    const TraceSubject subject = subjectOf(SubjectParts{ .mScene = traced,
-        .mMedia = parts.mMedia,
-        .mCamera = camera,
-        .mSampling = reconstruction.mSampling,
-        .mCounts = mCounts,
-        .mSunGlare = mGlareCounts });
+    const TraceSubject subject = subjectOf(
+        SubjectParts{ .mScene = traced,
+            .mMedia = parts.mMedia,
+            .mCamera = camera,
+            .mSampling = reconstruction.mSampling,
+            .mCounts = mCounts,
+            .mSunGlare = mGlareCounts }
+    );
     Shaders::VisibilityConstants sampled
         = sampleFrame(camera, FrameOptions{}, asked.mProfile, reconstruction, traced.getCounts(), nullptr);
     traced.measureStars(sampled.mStars);
@@ -136,7 +152,8 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
         // A doll and a map tile are one frame with no frame before them, so every history says
         // so: the accumulator becomes a pass-through handing on the largest variance there is,
         // which is what tells the cascade to filter as widely as it can.
-        const TraceResult picture = mChain.record(commands,
+        const TraceResult picture = mChain.record(
+            commands,
             TraceRecording{
                 .mSubject = subject,
                 .mBinSlot = FrameSlot{},
@@ -146,13 +163,15 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
                 .mExposure = parts.mDisplay.getPictureExposure(),
                 .mPastLost = true,
                 .mTimer = &mZones,
-            });
+            }
+        );
 
         // The puffs over the picture — a torch's flame in a doll's hand is a sprite — and the
         // curve, and nothing else: a picture is measured off nothing, mapped with no share and
         // spread by no lens, because a map tile is a diagram and the same armour must be the
         // same brightness in two windows.
-        parts.mDisplay.record(commands,
+        parts.mDisplay.record(
+            commands,
             Display{
                 .mTrace = picture,
                 .mShown = picture.mColour,
@@ -160,7 +179,8 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
                 .mSampled = sampled,
                 .mTarget = mTarget,
                 .mLeftAs = Use::sCopyRead,
-            });
+            }
+        );
 
         // Borrowed rather than transitioned: where a GUI texture rests between writes is
         // `GuiTextures`' to say. Premultiplied, which is what the curve writes a picture as:
@@ -173,16 +193,21 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
                 // clear colour and not what a wider picture left there. Clear and copy are both
                 // transfer writes, which nothing orders, so the clear is left as what the copy meets.
                 if (extent.width < into.getWidth() || extent.height < into.getHeight()) {
-                    into.clear(commands, Use::sTransferWrite,
+                    into.clear(
+                        commands, Use::sTransferWrite,
                         VkClearColorValue{
                             .float32 = { options.mClear[0], options.mClear[1], options.mClear[2], options.mClear[3] } },
-                        Use::sCopyWrite);
+                        Use::sCopyWrite
+                    );
                 }
 
-                assert(layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
-                    && "a texture lent in another layout than a copy takes");
+                assert(
+                    layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+                    && "a texture lent in another layout than a copy takes"
+                );
                 mTarget.copyTo(commands, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, into, layout, extent);
-            });
+            }
+        );
 
         if (options.mReadBack) {
             parts.mTextures.readBackWith(asked.mTexture, commands);

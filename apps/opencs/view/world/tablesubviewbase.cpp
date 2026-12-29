@@ -49,8 +49,10 @@ CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CS
 
     mLayout = new QVBoxLayout;
     mLayout->setSpacing(0);
-    mLayout->setContentsMargins(style()->pixelMetric(QStyle::PM_LayoutLeftMargin), std::max(0, mToolbarSpacing - 1),
-        style()->pixelMetric(QStyle::PM_LayoutRightMargin), style()->pixelMetric(QStyle::PM_LayoutBottomMargin));
+    mLayout->setContentsMargins(
+        style()->pixelMetric(QStyle::PM_LayoutLeftMargin), std::max(0, mToolbarSpacing - 1),
+        style()->pixelMetric(QStyle::PM_LayoutRightMargin), style()->pixelMetric(QStyle::PM_LayoutBottomMargin)
+    );
 
     mFilterBox = new CSVFilter::FilterBox(document.getData(), this);
 
@@ -68,7 +70,8 @@ CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CS
     autoJump->setToolTip(
         tr("Whether to jump to the modified record."
            "\nCan be useful in finding the moved or modified"
-           "\nobject instance while 3D editing."));
+           "\nobject instance while 3D editing.")
+    );
 
     mSettingsActions.append(autoJump);
 
@@ -158,8 +161,11 @@ void CSVWorld::TableSubViewBase::useHint(const std::string& hint) {
     }
 }
 
-void CSVWorld::TableSubViewBase::createFilterRequest(std::vector<CSMWorld::UniversalId>& types,
-    const std::pair<QVariant, std::string>& columnSearchData, Qt::DropAction action) {
+void CSVWorld::TableSubViewBase::createFilterRequest(
+    std::vector<CSMWorld::UniversalId>& types,
+    const std::pair<QVariant, std::string>& columnSearchData,
+    Qt::DropAction action
+) {
     Table* table = getCurrentTable();
     if (table == nullptr) {
         return;
@@ -167,7 +173,8 @@ void CSVWorld::TableSubViewBase::createFilterRequest(std::vector<CSMWorld::Unive
 
     std::vector<CSVFilter::FilterData> sourceFilter;
     std::vector<std::string> refIdColumns = table->getColumnsWithDisplay(
-        CSMWorld::TableMimeData::convertEnums(CSMWorld::UniversalId::Type_Referenceable));
+        CSMWorld::TableMimeData::convertEnums(CSMWorld::UniversalId::Type_Referenceable)
+    );
     bool hasRefIdDisplay = !refIdColumns.empty();
 
     for (auto& universalId : types) {

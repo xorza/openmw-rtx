@@ -58,7 +58,8 @@ MeshIndex addGrid(SceneDesc& scene, const std::uint32_t side, const float z) {
         for (std::uint32_t x = 0; x < side; ++x) {
             const std::uint32_t corner = y * (side + 1) + x;
             indices.insert(
-                indices.end(), { corner, corner + 1, corner + side + 2, corner, corner + side + 2, corner + side + 1 });
+                indices.end(), { corner, corner + 1, corner + side + 2, corner, corner + side + 2, corner + side + 1 }
+            );
         }
     }
     return Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mIndices = indices });
@@ -164,10 +165,12 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
     /// The build residency would issue of `mesh`: priced by the store, into a slot of its own.
     BuildStructure buildOf(const MeshIndex mesh) {
         const MeshRange& range = mScene.meshes().getRows()[mesh];
-        const ContentPrice price = BottomLevelStore::price(getDevice(),
+        const ContentPrice price = BottomLevelStore::price(
+            getDevice(),
             StructureShape{ .mTriangles = range.getTriangleCount(),
                 .mVertices = range.mVertices.mCount,
-                .mRefits = range.mDeformed.has_value() });
+                .mRefits = range.mDeformed.has_value() }
+        );
         return BuildStructure{ .mMesh = mesh,
             .mGeneration = mScene.meshes().generationOf(mesh),
             .mLoose = reserve(price.mBytes, price.mAlignment),
@@ -301,7 +304,8 @@ TEST_F(RtxBottomLevelStoreTest, aStillStructureIsAnsweredTightAndCopiedWhereItIs
     EXPECT_EQ(store.getCompactableBytes(), 0u) << "an answer outlived its copy";
     EXPECT_EQ(store.getCompactableNowBytes(), 0u);
     EXPECT_EQ(
-        std::vector<MeshIndex>(store.getChanged().begin(), store.getChanged().end()), (std::vector<MeshIndex>{ grid }));
+        std::vector<MeshIndex>(store.getChanged().begin(), store.getChanged().end()), (std::vector<MeshIndex>{ grid })
+    );
     EXPECT_TRUE(answers(store).empty()) << "a structure answered twice";
 }
 
@@ -341,8 +345,10 @@ TEST_F(RtxBottomLevelStoreTest, aStructureDroppedBeforeItsAnswerIsReadIsForgotte
     EXPECT_FALSE(store.stands(grids[0]));
     EXPECT_TRUE(store.stands(grids[1]));
     const DropStructure elsewhere{ .mMesh = grids[1], .mFrom = std::get<BuildStructure>(built[0]).mLoose.mSlot };
-    Testing::expectAssertDies([&] { execute(store, std::array{ ResidencyOp(elsewhere) }, true); },
-        "a structure dropped from another slot than it stands in");
+    Testing::expectAssertDies(
+        [&] { execute(store, std::array{ ResidencyOp(elsewhere) }, true); },
+        "a structure dropped from another slot than it stands in"
+    );
 
     getPool().finishDeferred();
     const std::vector<TightSize> answered = answers(store);
@@ -409,7 +415,8 @@ TEST_F(RtxBottomLevelStoreTest, aStructureMovedIsClonedWholeToItsNewSlot) {
     EXPECT_EQ(store.getLiveBytes(), build.mBytes);
     EXPECT_EQ(store.getMovedOutBytes(), build.mBytes);
     EXPECT_EQ(
-        std::vector<MeshIndex>(store.getChanged().begin(), store.getChanged().end()), (std::vector<MeshIndex>{ grid }));
+        std::vector<MeshIndex>(store.getChanged().begin(), store.getChanged().end()), (std::vector<MeshIndex>{ grid })
+    );
     const std::vector<TightSize> answered = answers(store);
     ASSERT_EQ(answered.size(), 1u);
     EXPECT_LT(answered[0].mBytes, build.mBytes);

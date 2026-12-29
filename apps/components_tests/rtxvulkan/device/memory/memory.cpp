@@ -59,8 +59,13 @@ struct Bound
 };
 
 /// A buffer's room as `use`, in memory that is `properties`, at `alignment` at least, bound.
-Bound bindAs(const Device& device, const VkDeviceSize size, const VkMemoryPropertyFlags properties, const MemoryUse use,
-    const VkDeviceSize alignment = 1) {
+Bound bindAs(
+    const Device& device,
+    const VkDeviceSize size,
+    const VkMemoryPropertyFlags properties,
+    const MemoryUse use,
+    const VkDeviceSize alignment = 1
+) {
     const VkBufferCreateInfo create{
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
         .pNext = nullptr,
@@ -76,10 +81,13 @@ Bound bindAs(const Device& device, const VkDeviceSize size, const VkMemoryProper
     bound.mBuffer
         = Owned<VkBuffer, vkDestroyBuffer>::make(device.getGraveyard(), vkCreateBuffer, create, "vkCreateBuffer");
     bound.mMemory = device.getMemory().take(bound.mBuffer.get(), properties, alignment, use, "a test buffer");
-    checkVk(device.getLogical(),
+    checkVk(
+        device.getLogical(),
         vkBindBufferMemory(
-            device.getLogical().getHandle(), bound.mBuffer.get(), bound.mMemory.getHandle(), bound.mMemory.getOffset()),
-        "vkBindBufferMemory");
+            device.getLogical().getHandle(), bound.mBuffer.get(), bound.mMemory.getHandle(), bound.mMemory.getOffset()
+        ),
+        "vkBindBufferMemory"
+    );
 
     return bound;
 }
@@ -300,9 +308,11 @@ TEST_F(RtxMemoryTest, theReportStatesEveryHeapAsTheDeviceDoes) {
     ASSERT_EQ(report.mHeapCount, properties.memoryHeapCount);
     for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap) {
         EXPECT_EQ(report.mHeaps[heap].mSize, properties.memoryHeaps[heap].size) << "heap " << heap;
-        EXPECT_EQ(report.mHeaps[heap].mDeviceLocal,
-            (properties.memoryHeaps[heap].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0)
-            << "heap " << heap;
+        EXPECT_EQ(
+            report.mHeaps[heap].mDeviceLocal,
+            (properties.memoryHeaps[heap].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0
+        ) << "heap "
+          << heap;
     }
 }
 
@@ -356,7 +366,8 @@ TEST_F(RtxMemoryTest, theArenasCapKeepsRoomForTheLargestEssentialGrowthAndTheFra
     const VkDeviceSize sized = std::max(VkDeviceSize{ 1 } << 20, essential);
     {
         GrowableBuffer table(
-            device.getMakers(), BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "owed table");
+            device.getMakers(), BufferKind::DeviceLocal, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "owed table"
+        );
         table.ensure(sized);
         const VkDeviceSize made = table.get().getSize();
         ASSERT_GT(2 * made, essential);
@@ -367,12 +378,14 @@ TEST_F(RtxMemoryTest, theArenasCapKeepsRoomForTheLargestEssentialGrowthAndTheFra
     }
     EXPECT_EQ(memory.getLargestOwed(), essential) << "a table let go of still owed";
 
-    const Image target(MemoryUse::Frame, device.getMakers(),
+    const Image target(
+        MemoryUse::Frame, device.getMakers(),
         ImageDescription{ .mWidth = 1024,
             .mHeight = 1024,
             .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
             .mUsage = VK_IMAGE_USAGE_STORAGE_BIT },
-        "frame target");
+        "frame target"
+    );
     const VkDeviceSize frame = memory.getHeld(memory.getVideoHeap(), MemoryUse::Frame);
     const VkDeviceSize reserve = budget.getFrameReserve();
     budget.reserveFrame(frame);
@@ -390,9 +403,11 @@ TEST_F(RtxMemoryTest, theArenasCapKeepsRoomForTheLargestEssentialGrowthAndTheFra
 /// **The device says whether its memory is the system's by its type**, which holds it to its share of the
 /// system's memory (`SystemShare`).
 TEST_F(RtxMemoryTest, aUnifiedDeviceIsToldByItsType) {
-    EXPECT_EQ(getDevice().getMemory().isUnified(),
+    EXPECT_EQ(
+        getDevice().getMemory().isUnified(),
         getDevice().getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceType
-            == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU);
+            == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU
+    );
 }
 
 /// **A block of the arena is content's, counted as it is made and off as it goes, and essential memory is made
@@ -575,8 +590,10 @@ TEST_F(RtxMemoryTest, whatEachUseHoldsIsItsRangesExactly) {
     // And one on memory the host reads, which stands on this heap on a device whose memory is the system's and
     // on another on a card with memory of its own: taken off this heap as far as it stood on it.
     const VkDeviceSize essentialBefore = held()[1];
-    std::optional<Bound> staged = bindAs(getDevice(), sContentBlockBytes,
-        VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, MemoryUse::Essential);
+    std::optional<Bound> staged = bindAs(
+        getDevice(), sContentBlockBytes, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
+        MemoryUse::Essential
+    );
     const VkDeviceSize stagedHere = held()[1] - essentialBefore;
     const VkDeviceSize heldStaged = budget.getVideoBudget().mHeld;
     staged.reset();

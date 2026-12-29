@@ -46,8 +46,10 @@ bool isNear(btScalar lhs, btScalar rhs) {
 }
 
 bool isNear(const btVector3& lhs, const btVector3& rhs) {
-    return std::equal(static_cast<const btScalar*>(lhs), static_cast<const btScalar*>(lhs) + 3,
-        static_cast<const btScalar*>(rhs), [](btScalar l, btScalar r) { return isNear(l, r); });
+    return std::equal(
+        static_cast<const btScalar*>(lhs), static_cast<const btScalar*>(lhs) + 3, static_cast<const btScalar*>(rhs),
+        [](btScalar l, btScalar r) { return isNear(l, r); }
+    );
 }
 
 bool isNear(const btMatrix3x3& lhs, const btMatrix3x3& rhs) {
@@ -67,8 +69,9 @@ bool isNear(std::span<const btVector3> lhs, std::span<const btVector3> rhs) {
     if (lhs.size() != rhs.size()) {
         return false;
     }
-    return std::equal(
-        lhs.begin(), lhs.end(), rhs.begin(), [](const btVector3& l, const btVector3& r) { return isNear(l, r); });
+    return std::equal(lhs.begin(), lhs.end(), rhs.begin(), [](const btVector3& l, const btVector3& r) {
+        return isNear(l, r);
+    });
 }
 
 struct WriteVec3f
@@ -524,7 +527,9 @@ TEST_F(TestBulletNifLoader, for_root_and_two_children_where_both_with_bounds_but
 }
 
 TEST_F(
-    TestBulletNifLoader, for_root_and_two_children_where_both_with_bounds_but_second_is_bounding_box_use_bounding_box) {
+    TestBulletNifLoader,
+    for_root_and_two_children_where_both_with_bounds_but_second_is_bounding_box_use_bounding_box
+) {
     mNode.mBounds.mType = Nif::BoundingVolume::Type::BOX_BV;
     mNode.mBounds.mBox.mExtents = osg::Vec3f(1, 2, 3);
     mNode.mBounds.mBox.mCenter = osg::Vec3f(-1, -2, -3);
@@ -583,7 +588,8 @@ TEST_F(TestBulletNifLoader, for_tri_shape_root_node_should_return_static_shape) 
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     auto triShape = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -608,7 +614,8 @@ TEST_F(TestBulletNifLoader, for_tri_shape_root_node_with_bounds_should_return_st
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     auto triShape = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -632,7 +639,8 @@ TEST_F(TestBulletNifLoader, for_tri_shape_child_node_should_return_static_shape)
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     auto triShape = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -658,7 +666,8 @@ TEST_F(TestBulletNifLoader, for_nested_tri_shape_child_should_return_static_shap
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     auto triShape = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -686,9 +695,11 @@ TEST_F(TestBulletNifLoader, for_two_tri_shape_children_should_return_static_shap
     auto triShape2 = std::make_unique<Resource::TriangleMeshShape>(triangles2.release(), true);
 
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1))
+    );
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape2.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape2.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -696,8 +707,10 @@ TEST_F(TestBulletNifLoader, for_two_tri_shape_children_should_return_static_shap
     EXPECT_EQ(*result, expected);
 }
 
-TEST_F(TestBulletNifLoader,
-    for_tri_shape_child_node_and_filename_starting_with_x_and_not_empty_skin_should_return_static_shape) {
+TEST_F(
+    TestBulletNifLoader,
+    for_tri_shape_child_node_and_filename_starting_with_x_and_not_empty_skin_should_return_static_shape
+) {
     mNiTriShape.mSkin = Nif::NiSkinInstancePtr(&mNiSkinInstance);
     mNiTriShape.mParents.push_back(&mNiNode);
     mNiNode.mChildren = Nif::NiAVObjectList{ Nif::NiAVObjectPtr(&mNiTriShape) };
@@ -713,7 +726,8 @@ TEST_F(TestBulletNifLoader,
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     auto triShape = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(triShape.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -763,7 +777,8 @@ TEST_F(TestBulletNifLoader, for_tri_shape_child_node_and_filename_starting_with_
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> shape = std::make_unique<btCompoundShape>();
     shape->addChildShape(
-        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(12, 12, 12)));
+        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(12, 12, 12))
+    );
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(shape.release());
     expected.mAnimatedShapes = { { -1, 0 } };
@@ -772,7 +787,9 @@ TEST_F(TestBulletNifLoader, for_tri_shape_child_node_and_filename_starting_with_
 }
 
 TEST_F(
-    TestBulletNifLoader, for_two_tri_shape_children_nodes_and_filename_starting_with_x_should_return_animated_shape) {
+    TestBulletNifLoader,
+    for_two_tri_shape_children_nodes_and_filename_starting_with_x_should_return_animated_shape
+) {
     copy(mTransform, mNiTriShape.mTransform);
     mNiTriShape.mTransform.mScale = 3;
     mNiTriShape.mParents.push_back(&mNiNode);
@@ -831,7 +848,8 @@ TEST_F(TestBulletNifLoader, for_tri_shape_child_node_with_controller_should_retu
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> shape = std::make_unique<btCompoundShape>();
     shape->addChildShape(
-        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(12, 12, 12)));
+        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(12, 12, 12))
+    );
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(shape.release());
     expected.mAnimatedShapes = { { -1, 0 } };
@@ -873,9 +891,11 @@ TEST_F(TestBulletNifLoader, for_two_tri_shape_children_nodes_where_one_with_cont
 
     std::unique_ptr<btCompoundShape> shape = std::make_unique<btCompoundShape>();
     shape->addChildShape(
-        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(12, 12, 12)));
+        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(12, 12, 12))
+    );
     shape->addChildShape(
-        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(12, 12, 12)));
+        mTransformScale4, new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(12, 12, 12))
+    );
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(shape.release());
     expected.mAnimatedShapes = { { -1, 1 } };
@@ -906,9 +926,11 @@ TEST_F(TestBulletNifLoader, should_add_static_mesh_to_existing_compound_mesh) {
 
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -918,7 +940,9 @@ TEST_F(TestBulletNifLoader, should_add_static_mesh_to_existing_compound_mesh) {
 }
 
 TEST_F(
-    TestBulletNifLoader, for_root_avoid_node_and_tri_shape_child_node_should_return_shape_with_null_collision_shape) {
+    TestBulletNifLoader,
+    for_root_avoid_node_and_tri_shape_child_node_should_return_shape_with_null_collision_shape
+) {
     mNiTriShape.mParents.push_back(&mNiNode);
     mNiNode.mChildren = Nif::NiAVObjectList{ Nif::NiAVObjectPtr(&mNiTriShape) };
     mNiNode.mRecordType = Nif::RC_AvoidNode;
@@ -936,7 +960,8 @@ TEST_F(
 
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
     Resource::BulletShape expected;
     expected.mAvoidCollisionShape.reset(compound.release());
 
@@ -959,8 +984,10 @@ TEST_F(TestBulletNifLoader, for_tri_shape_child_node_with_empty_data_should_retu
     EXPECT_EQ(*result, expected);
 }
 
-TEST_F(TestBulletNifLoader,
-    for_tri_shape_child_node_with_empty_data_triangles_should_return_shape_with_null_collision_shape) {
+TEST_F(
+    TestBulletNifLoader,
+    for_tri_shape_child_node_with_empty_data_triangles_should_return_shape_with_null_collision_shape
+) {
     auto data = static_cast<Nif::NiTriShapeData*>(mNiTriShape.mData.getPtr());
     data->mTriangles.clear();
     mNiTriShape.mParents.push_back(&mNiNode);
@@ -978,7 +1005,9 @@ TEST_F(TestBulletNifLoader,
 }
 
 TEST_F(
-    TestBulletNifLoader, for_root_node_with_extra_data_string_equal_ncc_should_return_shape_with_cameraonly_collision) {
+    TestBulletNifLoader,
+    for_root_node_with_extra_data_string_equal_ncc_should_return_shape_with_cameraonly_collision
+) {
     mNiStringExtraData.mData = "NCC__";
     mNiStringExtraData.mRecordType = Nif::RC_NiStringExtraData;
     mNiTriShape.mParents.push_back(&mNiNode);
@@ -997,7 +1026,8 @@ TEST_F(
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1007,8 +1037,10 @@ TEST_F(
     EXPECT_EQ(*result, expected);
 }
 
-TEST_F(TestBulletNifLoader,
-    for_root_node_with_not_first_extra_data_string_equal_ncc_should_return_shape_with_cameraonly_collision) {
+TEST_F(
+    TestBulletNifLoader,
+    for_root_node_with_not_first_extra_data_string_equal_ncc_should_return_shape_with_cameraonly_collision
+) {
     mNiStringExtraData.mNext = Nif::ExtraPtr(&mNiStringExtraData2);
     mNiStringExtraData2.mData = "NCC__";
     mNiStringExtraData2.mRecordType = Nif::RC_NiStringExtraData;
@@ -1028,7 +1060,8 @@ TEST_F(TestBulletNifLoader,
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1038,7 +1071,9 @@ TEST_F(TestBulletNifLoader,
 }
 
 TEST_F(
-    TestBulletNifLoader, for_root_node_with_extra_data_string_starting_with_nc_should_return_shape_with_nocollision) {
+    TestBulletNifLoader,
+    for_root_node_with_extra_data_string_starting_with_nc_should_return_shape_with_nocollision
+) {
     mNiStringExtraData.mData = "NC___";
     mNiStringExtraData.mRecordType = Nif::RC_NiStringExtraData;
     mNiTriShape.mParents.push_back(&mNiNode);
@@ -1057,7 +1092,8 @@ TEST_F(
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1066,8 +1102,10 @@ TEST_F(
     EXPECT_EQ(*result, expected);
 }
 
-TEST_F(TestBulletNifLoader,
-    for_root_node_with_not_first_extra_data_string_starting_with_nc_should_return_shape_with_nocollision) {
+TEST_F(
+    TestBulletNifLoader,
+    for_root_node_with_not_first_extra_data_string_starting_with_nc_should_return_shape_with_nocollision
+) {
     mNiStringExtraData.mNext = Nif::ExtraPtr(&mNiStringExtraData2);
     mNiStringExtraData2.mData = "NC___";
     mNiStringExtraData2.mRecordType = Nif::RC_NiStringExtraData;
@@ -1087,7 +1125,8 @@ TEST_F(TestBulletNifLoader,
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1115,7 +1154,8 @@ TEST_F(TestBulletNifLoader, for_tri_shape_child_node_with_extra_data_string_shou
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1149,7 +1189,8 @@ TEST_F(TestBulletNifLoader, for_empty_root_collision_node_without_nc_should_retu
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1211,7 +1252,8 @@ TEST_F(TestBulletNifLoader, for_tri_strips_root_node_should_return_static_shape)
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1298,7 +1340,8 @@ TEST_F(TestBulletNifLoader, should_not_add_static_mesh_with_no_triangles_to_comp
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1334,7 +1377,8 @@ TEST_F(TestBulletNifLoader, should_handle_node_with_multiple_parents) {
     std::unique_ptr<btCompoundShape> shape = std::make_unique<btCompoundShape>();
     shape->addChildShape(mTransformScale2, new Resource::ScaledTriangleMeshShape(mesh1.release(), btVector3(8, 8, 8)));
     shape->addChildShape(
-        mTransformScale3, new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(12, 12, 12)));
+        mTransformScale3, new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(12, 12, 12))
+    );
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(shape.release());
     expected.mAnimatedShapes = { { -1, 0 } };
@@ -1389,7 +1433,8 @@ TEST_F(TestBulletNifLoader, no_rcn_flag_with_immediate_rcn_uses_rcn_for_collisio
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1429,9 +1474,11 @@ TEST_F(TestBulletNifLoader, no_rcn_flag_with_nested_rcn_ignores_rcn_and_uses_all
 
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh1.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh1.release(), btVector3(1, 1, 1))
+    );
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh2.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1469,7 +1516,8 @@ TEST_F(TestBulletNifLoader, rcn_flag_with_nested_rcn_uses_nested_rcn_for_collisi
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());
@@ -1517,7 +1565,8 @@ TEST_F(TestBulletNifLoader, rcn_flag_with_multiple_nested_rcns_uses_last_rcn) {
         = std::make_unique<Resource::TriangleMeshShape>(triangles.release(), true);
     std::unique_ptr<btCompoundShape> compound = std::make_unique<btCompoundShape>();
     compound->addChildShape(
-        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1)));
+        btTransform::getIdentity(), new Resource::ScaledTriangleMeshShape(mesh.release(), btVector3(1, 1, 1))
+    );
 
     Resource::BulletShape expected;
     expected.mCollisionShape.reset(compound.release());

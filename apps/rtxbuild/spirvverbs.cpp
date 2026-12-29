@@ -95,20 +95,23 @@ std::string embeddedSource(const std::vector<Module>& modules) {
     text += std::format(
         "        constinit const ShaderSet sShipped{{ .mModules = sModules, "
         ".mDigest = {{ {{ 0x{:016x}u, 0x{:016x}u }} }}, .mCensus = false }};\n",
-        digest[0], digest[1]);
+        digest[0], digest[1]
+    );
     text += "    }\n\n    const ShaderSet& shippedVulkanShaders()\n    {\n        return sShipped;\n    }\n}\n";
     return text;
 }
 } // namespace
 
 void guard(const Arguments arguments) {
-    rewriteModule(std::filesystem::path(arguments[0]),
-        [](const std::vector<std::uint32_t>& words) { return Rtx::guardFloatArithmetic(words); });
+    rewriteModule(std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
+        return Rtx::guardFloatArithmetic(words);
+    });
 }
 
 void pin(const Arguments arguments) {
-    rewriteModule(std::filesystem::path(arguments[0]),
-        [](const std::vector<std::uint32_t>& words) { return Rtx::pinModule(words); });
+    rewriteModule(std::filesystem::path(arguments[0]), [](const std::vector<std::uint32_t>& words) {
+        return Rtx::pinModule(words);
+    });
 }
 
 void embed(const Arguments arguments) {

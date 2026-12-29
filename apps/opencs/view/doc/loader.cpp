@@ -93,9 +93,12 @@ void CSVDoc::LoadingDocument::nextStage(const std::string& name, std::int32_t fi
     ++mFilesLoaded;
     std::size_t numFiles = mDocument->getContentFiles().size();
 
-    mTotalRecordsLabel->setText(QString::fromUtf8(
-        ("Loading: " + name + " (" + std::to_string(mFilesLoaded) + " of " + std::to_string((numFiles)) + ")")
-            .c_str()));
+    mTotalRecordsLabel->setText(
+        QString::fromUtf8(
+            ("Loading: " + name + " (" + std::to_string(mFilesLoaded) + " of " + std::to_string((numFiles)) + ")")
+                .c_str()
+        )
+    );
 
     mTotalRecords = mTotalProgress->value();
 
@@ -118,7 +121,8 @@ void CSVDoc::LoadingDocument::nextRecord(std::int32_t records) {
 void CSVDoc::LoadingDocument::abort(const std::string& error) {
     mAborted = true;
     mError->setText(
-        QStringLiteral("<font color=red>Loading failed: %1</font>").arg(QString::fromStdString(error).toHtmlEscaped()));
+        QStringLiteral("<font color=red>Loading failed: %1</font>").arg(QString::fromStdString(error).toHtmlEscaped())
+    );
     Log(Debug::Error) << "Loading failed: " << error;
     mButtons->setStandardButtons(QDialogButtonBox::Close);
 }

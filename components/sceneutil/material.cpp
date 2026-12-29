@@ -19,7 +19,8 @@ Material::Material(const MaterialConfig& config)
     , mEmissiveMult(new osg::Uniform("material.emissiveMult", mConfig.mEmissiveMult))
     , mSpecularStrength(new osg::Uniform("material.specStrength", mConfig.mSpecularStrength))
     , mVertexColorMode(
-          new osg::Uniform("material.vertexColorMode", static_cast<std::int32_t>(mConfig.mVertexColorMode))) {}
+          new osg::Uniform("material.vertexColorMode", static_cast<std::int32_t>(mConfig.mVertexColorMode))
+      ) {}
 
 Material::Material(const Material& other, const osg::CopyOp& copyop)
     : osg::StateAttribute(other, copyop)
@@ -32,7 +33,8 @@ Material::Material(const Material& other, const osg::CopyOp& copyop)
     , mEmissiveMult(new osg::Uniform("material.emissiveMult", mConfig.mEmissiveMult))
     , mSpecularStrength(new osg::Uniform("material.specStrength", mConfig.mSpecularStrength))
     , mVertexColorMode(
-          new osg::Uniform("material.vertexColorMode", static_cast<std::int32_t>(mConfig.mVertexColorMode))) {}
+          new osg::Uniform("material.vertexColorMode", static_cast<std::int32_t>(mConfig.mVertexColorMode))
+      ) {}
 
 Material::~Material() = default;
 
@@ -84,11 +86,13 @@ std::int32_t Material::compare(const StateAttribute& sa) const {
 }
 
 bool Material::operator==(const Material& other) const {
-    return (mConfig.mDiffuse == other.mConfig.mDiffuse && mConfig.mAmbient == other.mConfig.mAmbient
+    return (
+        mConfig.mDiffuse == other.mConfig.mDiffuse && mConfig.mAmbient == other.mConfig.mAmbient
         && mConfig.mSpecular == other.mConfig.mSpecular && mConfig.mEmission == other.mConfig.mEmission
         && mConfig.mShininess == other.mConfig.mShininess && mConfig.mEmissiveMult == other.mConfig.mEmissiveMult
         && mConfig.mSpecularStrength == other.mConfig.mSpecularStrength
-        && mConfig.mVertexColorMode == other.mConfig.mVertexColorMode);
+        && mConfig.mVertexColorMode == other.mConfig.mVertexColorMode
+    );
 }
 
 void Material::setDiffuse(const osg::Vec4f& diffuse) {

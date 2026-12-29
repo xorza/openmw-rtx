@@ -104,18 +104,22 @@ struct Card
         // Every required format offered whole, in optimal tiling, which is where an image
         // the trace samples lives.
         for (const RequiredFormat& required : getRequiredFormats()) {
-            mFormats.push_back(VkFormatProperties{
-                .linearTilingFeatures = 0, .optimalTilingFeatures = required.mFeatures, .bufferFeatures = 0 });
+            mFormats.push_back(
+                VkFormatProperties{
+                    .linearTilingFeatures = 0, .optimalTilingFeatures = required.mFeatures, .bufferFeatures = 0 }
+            );
         }
 
         // And every image a texture is made as, at the side every card of the targets takes.
         mProperties.mProperties2.properties.limits.maxImageDimension2D = 32768;
         for (std::size_t at = 0; at < getRequiredTextureImages().size(); ++at) {
-            mImages.push_back(VkImageFormatProperties{ .maxExtent = { 32768, 32768, 1 },
-                .maxMipLevels = 16,
-                .maxArrayLayers = 2048,
-                .sampleCounts = VK_SAMPLE_COUNT_1_BIT,
-                .maxResourceSize = VkDeviceSize{ 1 } << 40 });
+            mImages.push_back(
+                VkImageFormatProperties{ .maxExtent = { 32768, 32768, 1 },
+                    .maxMipLevels = 16,
+                    .maxArrayLayers = 2048,
+                    .sampleCounts = VK_SAMPLE_COUNT_1_BIT,
+                    .maxResourceSize = VkDeviceSize{ 1 } << 40 }
+            );
         }
     }
 
@@ -277,13 +281,15 @@ TEST(RtxPhysicalDeviceTest, aCardShortOfOneThingIsNamedForThatThing) {
         // version nothing more: its version alone names the obstacle.
         DeviceFeatures none;
         EXPECT_EQ(
-            PhysicalDevice::profileOf(old.mProperties, none, {}, {}, {}, {}, {}).mObstacle, "reports Vulkan 1.3.0");
+            PhysicalDevice::profileOf(old.mProperties, none, {}, {}, {}, {}, {}).mObstacle, "reports Vulkan 1.3.0"
+        );
     }
     {
         Card lacking(&describeTuring);
         lacking.mExtensions.erase(lacking.mExtensions.begin());
         EXPECT_EQ(
-            lacking.profile().mObstacle, "missing extensions: " + std::string(getRequiredDeviceExtensions().front()));
+            lacking.profile().mObstacle, "missing extensions: " + std::string(getRequiredDeviceExtensions().front())
+        );
     }
     {
         // What a Radeon lists — its own memory types, AMD's device-coherent ones among them:
@@ -307,7 +313,8 @@ TEST(RtxPhysicalDeviceTest, aCardShortOfOneThingIsNamedForThatThing) {
             .optimalTilingFeatures = 0,
             .bufferFeatures = 0 };
         EXPECT_EQ(
-            flat.profile().mObstacle, "missing format features for " + std::string(getRequiredFormats().front().mFor));
+            flat.profile().mObstacle, "missing format features for " + std::string(getRequiredFormats().front().mFor)
+        );
 
         // **What is asked is the storage table's optional rows, in its order**: the seven formats the
         // specification's "Required Format Support" tables leave a device to store images in or not,
@@ -335,7 +342,8 @@ TEST(RtxPhysicalDeviceTest, aCardShortOfOneThingIsNamedForThatThing) {
         short2.mFormats[4].optimalTilingFeatures = 0;
         short2.mFormats.back().optimalTilingFeatures = 0;
         EXPECT_EQ(
-            short2.profile().mObstacle, "missing format features for storage images of rg16f, storage images of r8ui");
+            short2.profile().mObstacle, "missing format features for storage images of rg16f, storage images of r8ui"
+        );
     }
     {
         // Subgroups in the fragment stage alone, and in compute only the basic operations.
@@ -454,18 +462,22 @@ TEST(RtxPhysicalDeviceTest, theFirstDiscreteDeviceIsChosenAndTheSurveySaysWhatBe
 
     const std::vector<SurveyedDevice> laptop{ integrated, software, rtx, second };
     ASSERT_EQ(chooseDevice(laptop), 2u);
-    EXPECT_EQ(describeSurvey(laptop, 2),
+    EXPECT_EQ(
+        describeSurvey(laptop, 2),
         "  Intel UHD: passed over for a discrete device (integrated)\n"
         "  llvmpipe: refused, no ray tracing pipeline (software)\n"
         "  RTX: chosen\n"
-        "  RTX 2: passed over for one listed before it (discrete)");
+        "  RTX 2: passed over for one listed before it (discrete)"
+    );
 
     const std::vector<SurveyedDevice> handheld{ software, integrated, integrated };
     ASSERT_EQ(chooseDevice(handheld), 1u);
-    EXPECT_EQ(describeSurvey(handheld, 1),
+    EXPECT_EQ(
+        describeSurvey(handheld, 1),
         "  llvmpipe: refused, no ray tracing pipeline (software)\n"
         "  Intel UHD: chosen\n"
-        "  Intel UHD: passed over for one listed before it (integrated)");
+        "  Intel UHD: passed over for one listed before it (integrated)"
+    );
 
     const std::vector<SurveyedDevice> none{ software };
     EXPECT_EQ(chooseDevice(none), std::nullopt);

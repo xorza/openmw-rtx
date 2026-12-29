@@ -40,12 +40,17 @@ class Reader;
 template <std::size_t numInstances, typename T>
 inline void readBufferOfType(Files::IStreamPtr& pIStream, T* dest) {
     static_assert(
-        std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic");
+        std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic"
+    );
     static_assert(!std::is_same_v<T, bool>, "Buffer element type is boolean");
     pIStream->read(reinterpret_cast<char*>(dest), static_cast<std::streamsize>(numInstances * sizeof(T)));
     if (pIStream->fail()) {
-        throw std::runtime_error(std::format("Failed to read typed ({}) dynamic buffer of {} instances: {}",
-            typeid(T).name(), numInstances, std::generic_category().message(errno)));
+        throw std::runtime_error(
+            std::format(
+                "Failed to read typed ({}) dynamic buffer of {} instances: {}", typeid(T).name(), numInstances,
+                std::generic_category().message(errno)
+            )
+        );
     }
     if constexpr (Misc::IS_BIG_ENDIAN) {
         for (std::size_t i = 0; i < numInstances; i++) {
@@ -62,12 +67,17 @@ inline void readBufferOfType(Files::IStreamPtr& pIStream, T (&dest)[numInstances
 template <typename T>
 inline void readDynamicBufferOfType(Files::IStreamPtr& pIStream, T* dest, std::size_t numInstances) {
     static_assert(
-        std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic");
+        std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic"
+    );
     static_assert(!std::is_same_v<T, bool>, "Buffer element type is boolean");
     pIStream->read(reinterpret_cast<char*>(dest), static_cast<std::streamsize>(numInstances * sizeof(T)));
     if (pIStream->fail()) {
-        throw std::runtime_error(std::format("Failed to read typed ({}) dynamic buffer of {} instances: {}",
-            typeid(T).name(), numInstances, std::generic_category().message(errno)));
+        throw std::runtime_error(
+            std::format(
+                "Failed to read typed ({}) dynamic buffer of {} instances: {}", typeid(T).name(), numInstances,
+                std::generic_category().message(errno)
+            )
+        );
     }
     if constexpr (Misc::IS_BIG_ENDIAN) {
         for (std::size_t i = 0; i < numInstances; i++) {
@@ -104,7 +114,11 @@ public:
 
     /// Convert human-readable version numbers into a number that can be compared.
     static constexpr std::uint32_t generateVersion(
-        std::uint8_t major, std::uint8_t minor, std::uint8_t patch, std::uint8_t rev) {
+        std::uint8_t major,
+        std::uint8_t minor,
+        std::uint8_t patch,
+        std::uint8_t rev
+    ) {
         return static_cast<std::uint32_t>((major << 24) + (minor << 16) + (patch << 8) + rev);
     }
 

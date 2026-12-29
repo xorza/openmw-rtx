@@ -86,8 +86,11 @@ public:
 private slots:
 
     void editRequest(const CSMWorld::UniversalId& id, const std::string& hint);
-    void createFilterRequest(std::vector<CSMWorld::UniversalId>& types,
-        const std::pair<QVariant, std::string>& columnSearchData, Qt::DropAction action);
+    void createFilterRequest(
+        std::vector<CSMWorld::UniversalId>& types,
+        const std::pair<QVariant, std::string>& columnSearchData,
+        Qt::DropAction action
+    );
 
 public slots:
 

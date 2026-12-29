@@ -72,7 +72,11 @@ public:
     /// @param identities,walk the renderer's, which outlive it: what the world's scene takes its identity from, and
     ///        what every walk on the frame's thread shares.
     WorldMirror(
-        const MirrorKnobs& knobs, ContentStore::Store* store, Rtx::SceneIdentities& identities, Rtx::WalkContext& walk);
+        const MirrorKnobs& knobs,
+        ContentStore::Store* store,
+        Rtx::SceneIdentities& identities,
+        Rtx::WalkContext& walk
+    );
 
     /// Asserts the scene empty, so a row a detached world did not give back is named here. Not while an
     /// exception unwinds, where the frame's own message is the one to read.
@@ -120,7 +124,11 @@ public:
     /// Hands the world to `scenes` through `residency`, which decides what stands of it, its texels from `feed`
     /// (`Rtx::handScene`).
     Rtx::SceneUpload hand(
-        Rtx::SceneHolder& scenes, Rtx::Residency& residency, Rtx::TextureFeed& feed, Rtx::FrameSpend& spend);
+        Rtx::SceneHolder& scenes,
+        Rtx::Residency& residency,
+        Rtx::TextureFeed& feed,
+        Rtx::FrameSpend& spend
+    );
 
     /// How much world this renderer builds, in units: the ground, the air and the distant lights are all
     /// measured over it. The settings' count of cells in the cells of the worldspace the last walk stood

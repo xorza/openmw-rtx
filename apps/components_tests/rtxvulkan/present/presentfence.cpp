@@ -66,7 +66,8 @@ TEST_F(RtxPresentFenceTest, aFenceIsWaitedOnlyWhereAQueuedPresentOwesIt) {
             fence.answered(VK_SUCCESS);
             fence.settle(device, "a present nobody queued", 1'000'000ull);
         },
-        "a present nobody queued did not complete within 1 ms");
+        "a present nobody queued did not complete within 1 ms"
+    );
 }
 } // namespace
 } // namespace Rtx

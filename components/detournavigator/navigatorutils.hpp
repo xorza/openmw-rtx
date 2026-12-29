@@ -25,9 +25,17 @@ namespace DetourNavigator
  * @param checkpoints is a sequence of positions the path should go over if possible.
  * @return Status.
  */
-inline Status findPath(const Navigator& navigator, const AgentBounds& agentBounds, const osg::Vec3f& start,
-    const osg::Vec3f& end, const Flags includeFlags, const AreaCosts& areaCosts, float endTolerance,
-    std::span<const osg::Vec3f> checkpoints, std::output_iterator<osg::Vec3f> auto out) {
+inline Status findPath(
+    const Navigator& navigator,
+    const AgentBounds& agentBounds,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const Flags includeFlags,
+    const AreaCosts& areaCosts,
+    float endTolerance,
+    std::span<const osg::Vec3f> checkpoints,
+    std::output_iterator<osg::Vec3f> auto out
+) {
     const auto navMesh = navigator.getNavMesh(agentBounds);
     if (navMesh == nullptr) {
         return Status::NavMeshNotFound;
@@ -35,10 +43,11 @@ inline Status findPath(const Navigator& navigator, const AgentBounds& agentBound
     const Settings& settings = navigator.getSettings();
     FromNavMeshCoordinatesIterator outTransform(out, settings.mRecast);
     const auto locked = navMesh->lock();
-    return findSmoothPath(locked->getQuery(), toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
+    return findSmoothPath(
+        locked->getQuery(), toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
         toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, end), includeFlags,
-        areaCosts, settings.mDetour, endTolerance, ToNavMeshCoordinatesSpan(checkpoints, settings.mRecast),
-        outTransform);
+        areaCosts, settings.mDetour, endTolerance, ToNavMeshCoordinatesSpan(checkpoints, settings.mRecast), outTransform
+    );
 }
 
 /**
@@ -49,8 +58,14 @@ inline Status findPath(const Navigator& navigator, const AgentBounds& agentBound
  * @param includeFlags setup allowed navmesh areas.
  * @return not empty optional with position if point is found and empty optional if point is not found.
  */
-std::optional<osg::Vec3f> findRandomPointAroundCircle(const Navigator& navigator, const AgentBounds& agentBounds,
-    const osg::Vec3f& start, const float maxRadius, const Flags includeFlags, float (*prng)());
+std::optional<osg::Vec3f> findRandomPointAroundCircle(
+    const Navigator& navigator,
+    const AgentBounds& agentBounds,
+    const osg::Vec3f& start,
+    const float maxRadius,
+    const Flags includeFlags,
+    float (*prng)()
+);
 
 /**
  * @brief raycast finds farest navmesh point from start on a line from start to end that has path from start.
@@ -60,8 +75,13 @@ std::optional<osg::Vec3f> findRandomPointAroundCircle(const Navigator& navigator
  * @param includeFlags setup allowed navmesh areas.
  * @return not empty optional with position if point is found and empty optional if point is not found.
  */
-std::optional<osg::Vec3f> raycast(const Navigator& navigator, const AgentBounds& agentBounds, const osg::Vec3f& start,
-    const osg::Vec3f& end, const Flags includeFlags);
+std::optional<osg::Vec3f> raycast(
+    const Navigator& navigator,
+    const AgentBounds& agentBounds,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const Flags includeFlags
+);
 
 /**
  * @brief findNearestNavMeshPosition finds nearest position on navmesh within given area having given flags.
@@ -71,6 +91,11 @@ std::optional<osg::Vec3f> raycast(const Navigator& navigator, const AgentBounds&
  * @param includeFlags setup allowed navmesh areas.
  * @return not empty optional with position if position is found and empty optional if position is not found.
  */
-std::optional<osg::Vec3f> findNearestNavMeshPosition(const Navigator& navigator, const AgentBounds& agentBounds,
-    const osg::Vec3f& position, const osg::Vec3f& searchAreaHalfExtents, const Flags includeFlags);
+std::optional<osg::Vec3f> findNearestNavMeshPosition(
+    const Navigator& navigator,
+    const AgentBounds& agentBounds,
+    const osg::Vec3f& position,
+    const osg::Vec3f& searchAreaHalfExtents,
+    const Flags includeFlags
+);
 } // namespace DetourNavigator

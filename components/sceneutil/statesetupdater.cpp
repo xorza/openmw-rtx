@@ -25,9 +25,11 @@ void StateSetUpdater::operator()(osg::Node* node, osg::NodeVisitor* nv) {
 void StateSetUpdater::applyUpdate(osg::Node* node, osg::NodeVisitor* nv) {
     if (!mStateSetsUpdate[0]) {
         for (std::int32_t i = 0; i < 2; ++i) {
-            mStateSetsUpdate[static_cast<std::size_t>(i)] = new osg::StateSet(*node->getOrCreateStateSet(),
-                osg::CopyOp::SHALLOW_COPY); // Using SHALLOW_COPY for StateAttributes, if users want to modify it is
-                                            // their responsibility to set a non-shared one first in setDefaults
+            mStateSetsUpdate[static_cast<std::size_t>(i)] = new osg::StateSet(
+                *node->getOrCreateStateSet(),
+                osg::CopyOp::SHALLOW_COPY
+            ); // Using SHALLOW_COPY for StateAttributes, if users want to modify it is
+               // their responsibility to set a non-shared one first in setDefaults
             setDefaults(mStateSetsUpdate[static_cast<std::size_t>(i)]);
         }
     }

@@ -178,11 +178,19 @@ TEST_P(MiscConvertMakeGlmQuatTest, shouldMatchOsg) {
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(Rotations, MiscConvertMakeGlmQuatTest,
-    testing::Values(std::array<float, 3>{ 0, 0, 0 }, std::array<float, 3>{ 0.5f, 0, 0 },
-        std::array<float, 3>{ 0, 0.5f, 0 }, std::array<float, 3>{ 0, 0, 0.5f },
-        std::array<float, 3>{ 0.3f, -1.2f, 2.9f }, std::array<float, 3>{ -3.1f, 1.5f, -0.7f },
-        std::array<float, 3>{ 1.5707964f, 0.25f, -1.5707964f }));
+INSTANTIATE_TEST_SUITE_P(
+    Rotations,
+    MiscConvertMakeGlmQuatTest,
+    testing::Values(
+        std::array<float, 3>{ 0, 0, 0 },
+        std::array<float, 3>{ 0.5f, 0, 0 },
+        std::array<float, 3>{ 0, 0.5f, 0 },
+        std::array<float, 3>{ 0, 0, 0.5f },
+        std::array<float, 3>{ 0.3f, -1.2f, 2.9f },
+        std::array<float, 3>{ -3.1f, 1.5f, -0.7f },
+        std::array<float, 3>{ 1.5707964f, 0.25f, -1.5707964f }
+    )
+);
 
 TEST(MiscConvertGlm, MakeGlmQuatFromPosition) {
     ESM::Position position{};

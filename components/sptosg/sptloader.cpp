@@ -22,7 +22,10 @@ void Loader::setBillboardNodeMask(std::uint32_t mask) {
 // camera, and object paging draws all copies of it in a chunk as one instanced draw. The TREE record's billboard
 // size scales it.
 osg::ref_ptr<osg::Node> Loader::load(
-    const Spt::SPTFile& file, VFS::Path::NormalizedView path, Resource::ImageManager* imageManager) {
+    const Spt::SPTFile& file,
+    VFS::Path::NormalizedView path,
+    Resource::ImageManager* imageManager
+) {
     VFS::Path::Normalized imagePath("textures/trees/billboards");
     imagePath /= std::string(path.stem()) + ".dds";
     osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(imageManager->getImage(imagePath));

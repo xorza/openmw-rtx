@@ -106,9 +106,11 @@ RTX_SHADER FogColumn fogThrough(FogColumn column, FogSlice slice, float length, 
 /// light — does not trouble.
 RTX_SHADER vec3 gatheredAlong(vec3 direction, float slant, float path) {
     const float rising = (1.0f - slant * direction[2]) * path;
-    return vec3(WATER_EXTINCTION[0] * path * mediumKept(WATER_EXTINCTION[0] * rising),
+    return vec3(
+        WATER_EXTINCTION[0] * path * mediumKept(WATER_EXTINCTION[0] * rising),
         WATER_EXTINCTION[1] * path * mediumKept(WATER_EXTINCTION[1] * rising),
-        WATER_EXTINCTION[2] * path * mediumKept(WATER_EXTINCTION[2] * rising));
+        WATER_EXTINCTION[2] * path * mediumKept(WATER_EXTINCTION[2] * rising)
+    );
 }
 
 /// What crossing a flat water surface leaves of a light arriving from `toward`, unit toward the

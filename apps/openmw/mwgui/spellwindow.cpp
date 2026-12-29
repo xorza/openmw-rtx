@@ -211,7 +211,8 @@ void SpellWindow::onSpellSelected(const ESM::RefId& spellId) {
     MWWorld::InventoryStore& store = player.getClass().getInventoryStore(player);
     store.setSelectedEnchantItem(store.end());
     MWBase::Environment::get().getWindowManager()->setSelectedSpell(
-        spellId, static_cast<std::int32_t>(MWMechanics::getSpellSuccessChance(spellId, player)));
+        spellId, static_cast<std::int32_t>(MWMechanics::getSpellSuccessChance(spellId, player))
+    );
 
     updateSpells();
 }
@@ -317,7 +318,8 @@ void SpellWindow::setActiveControllerWindow(bool active) {
         window->setCoord(x, active ? y : viewSize.height + 1, width, height);
 
         MWBase::Environment::get().getWindowManager()->setControllerTooltipVisible(
-            active && Settings::gui().mControllerTooltips);
+            active && Settings::gui().mControllerTooltips
+        );
     }
 
     mSpellView->setActiveControllerWindow(active);

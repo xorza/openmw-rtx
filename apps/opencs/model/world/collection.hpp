@@ -165,7 +165,10 @@ public:
     /// \param listDeleted include deleted record in the list
 
     virtual void insertRecord(
-        std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type = UniversalId::Type_None);
+        std::unique_ptr<RecordBase> record,
+        std::int32_t index,
+        UniversalId::Type type = UniversalId::Type_None
+    );
     ///< Insert record before index.
     ///
     /// If the record type does not match, an exception is thrown.
@@ -244,7 +247,10 @@ bool Collection<ESXRecordT>::reorderRowsImp(std::int32_t baseIndex, const std::v
 
 template <typename ESXRecordT>
 std::int32_t Collection<ESXRecordT>::cloneRecordImp(
-    const ESM::RefId& origin, const ESM::RefId& destination, UniversalId::Type type) {
+    const ESM::RefId& origin,
+    const ESM::RefId& destination,
+    UniversalId::Type type
+) {
     auto copy = std::make_unique<Record<ESXRecordT>>();
     copy->mModified = getRecord(origin).get();
     copy->mState = RecordBase::State_ModifiedOnly;
@@ -265,8 +271,10 @@ std::int32_t Collection<ESXRecordT>::touchRecordImp(const ESM::RefId& id) {
     const std::int32_t index = getIndex(id);
     Record<ESXRecordT>& record = *mRecords.at(static_cast<std::size_t>(index));
     if (record.isDeleted()) {
-        throw std::runtime_error("attempt to touch deleted record from collection of "
-            + std::string(ESXRecordT::getRecordType()) + ": " + id.toDebugString());
+        throw std::runtime_error(
+            "attempt to touch deleted record from collection of " + std::string(ESXRecordT::getRecordType()) + ": "
+            + id.toDebugString()
+        );
     }
 
     if (!record.isModified()) {
@@ -279,13 +287,19 @@ std::int32_t Collection<ESXRecordT>::touchRecordImp(const ESM::RefId& id) {
 
 template <typename ESXRecordT>
 void Collection<ESXRecordT>::cloneRecord(
-    const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type) {
+    const ESM::RefId& origin,
+    const ESM::RefId& destination,
+    const UniversalId::Type type
+) {
     cloneRecordImp(origin, destination, type);
 }
 
 template <>
 inline void Collection<Land>::cloneRecord(
-    const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type) {
+    const ESM::RefId& origin,
+    const ESM::RefId& destination,
+    const UniversalId::Type type
+) {
     const std::int32_t index = cloneRecordImp(origin, destination, type);
     mRecords.at(static_cast<std::size_t>(index))->get().setPlugin(-1);
 }
@@ -345,8 +359,10 @@ std::int32_t Collection<ESXRecordT>::getIndex(const ESM::RefId& id) const {
     std::int32_t index = searchId(id);
 
     if (index == -1) {
-        throw std::runtime_error("ID is not found in collection of " + std::string(ESXRecordT::getRecordType())
-            + " records: " + id.getRefIdString());
+        throw std::runtime_error(
+            "ID is not found in collection of " + std::string(ESXRecordT::getRecordType())
+            + " records: " + id.getRefIdString()
+        );
     }
 
     return index;
@@ -376,7 +392,8 @@ template <typename ESXRecordT>
 NestableColumn* Collection<ESXRecordT>::getNestableColumn(std::int32_t column) const {
     if (column < 0 || column >= static_cast<std::int32_t>(mColumns.size())) {
         throw std::runtime_error(
-            "column index out of range [0, " + std::to_string(mColumns.size()) + "): " + std::to_string(column));
+            "column index out of range [0, " + std::to_string(mColumns.size()) + "): " + std::to_string(column)
+        );
     }
 
     return mColumns.at(static_cast<std::size_t>(column));
@@ -500,7 +517,10 @@ const Record<ESXRecordT>& Collection<ESXRecordT>::getRecord(std::int32_t index) 
 
 template <typename ESXRecordT>
 void Collection<ESXRecordT>::insertRecord(
-    std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type) {
+    std::unique_ptr<RecordBase> record,
+    std::int32_t index,
+    UniversalId::Type type
+) {
     auto size = static_cast<std::int32_t>(mRecords.size());
     if (index < 0 || index > size) {
         throw std::runtime_error("index out of range");

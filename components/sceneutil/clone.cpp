@@ -14,9 +14,11 @@ namespace SceneUtil
 {
 
 CopyOp::CopyOp() {
-    setCopyFlags(osg::CopyOp::DEEP_COPY_NODES
+    setCopyFlags(
+        osg::CopyOp::DEEP_COPY_NODES
         // Controller might need different inputs per scene instance
-        | osg::CopyOp::DEEP_COPY_CALLBACKS | osg::CopyOp::DEEP_COPY_USERDATA);
+        | osg::CopyOp::DEEP_COPY_CALLBACKS | osg::CopyOp::DEEP_COPY_USERDATA
+    );
 }
 
 osg::Node* CopyOp::operator()(const osg::Node* node) const {

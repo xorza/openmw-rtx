@@ -96,8 +96,13 @@ private:
     /// `encodeBc7` of `levels`, each level's texels as `texelsOf(level)` hands them, blue and red
     /// swapped where `bgr`.
     template <class TexelsOf>
-    static void encodeLevelsBc7(TextureEncoding encoding, std::span<const MipLevel> levels, const TexelsOf& texelsOf,
-        bool bgr, Misc::ByteBuffer& into);
+    static void encodeLevelsBc7(
+        TextureEncoding encoding,
+        std::span<const MipLevel> levels,
+        const TexelsOf& texelsOf,
+        bool bgr,
+        Misc::ByteBuffer& into
+    );
 
     /// `build` of a normal map: the levels laid, the finest's alpha read.
     void buildNormals(const TextureData& first);

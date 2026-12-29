@@ -87,11 +87,13 @@ std::string_view StandingNote::describeTitle(const std::string_view upscaler) {
     const auto [end, length]
         = std::format_to_n(mTitleNote.data(), static_cast<std::ptrdiff_t>(mTitleNote.size()), "{} - ", upscaler);
     assert(static_cast<std::size_t>(length) < mTitleNote.size() && "the upscaler outgrew the title's room");
-    const std::string_view sky = writeSkyNote(std::span(end, mTitleNote.data() + mTitleNote.size()),
+    const std::string_view sky = writeSkyNote(
+        std::span(end, mTitleNote.data() + mTitleNote.size()),
         SkyNote{ .mWeather = Rtx::nameOf(left->mSky.mWeather.value()),
             .mArriving = mArriving,
             .mCrossed = mCrossed,
-            .mHour = left->mSky.mHour.value() });
+            .mHour = left->mSky.mHour.value() }
+    );
     return std::string_view(mTitleNote.data(), static_cast<std::size_t>(length) + sky.size());
 }
 } // namespace RtxTool

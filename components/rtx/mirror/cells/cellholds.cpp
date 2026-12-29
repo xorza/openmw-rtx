@@ -48,12 +48,14 @@ void CellHolds::adoptParts(HeldModel& held, SceneAdopter& into) {
             = into.adoptMaterial(part.mMaterial, model.chainOf(part), model.flippedOf(part));
         const MeshIndex mesh = into.adoptMesh(*part.mDrawable, model.readingOf(part));
 
-        held.mParts.push_back(AdoptedPart{
-            .mMesh = mesh,
-            .mMaterial = material.mIndex,
-            .mDrawable = part.mDrawable.get(),
-            .mKey = material.mKey,
-        });
+        held.mParts.push_back(
+            AdoptedPart{
+                .mMesh = mesh,
+                .mMaterial = material.mIndex,
+                .mDrawable = part.mDrawable.get(),
+                .mKey = material.mKey,
+            }
+        );
     }
 }
 

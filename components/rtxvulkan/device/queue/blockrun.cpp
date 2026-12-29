@@ -13,8 +13,13 @@
 
 namespace Rtx
 {
-BlockRun::BlockRun(const DeviceMakers makers, const std::uint32_t blockSize, const std::uint32_t stride,
-    const VkBufferUsageFlags usage, const std::string_view name)
+BlockRun::BlockRun(
+    const DeviceMakers makers,
+    const std::uint32_t blockSize,
+    const std::uint32_t stride,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+)
     : mMakers(makers)
     // A shader reaches a block through a pointer out of the table, and a buffer only has an
     // address if it was created saying so. `TRANSFER_DST` because a block is filled and written
@@ -60,8 +65,10 @@ bool BlockRun::reserve(Batch& batch, std::uint32_t elements) {
     // The fills above and the copies after them write the same bytes: a run written into a block this
     // call just emptied is a write after a write, which the queue orders on its own for neither. Found
     // by the layers.
-    handOver(batch.getCommands(), Use::sBufferClearWrite,
-        BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT });
+    handOver(
+        batch.getCommands(), Use::sBufferClearWrite,
+        BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT }
+    );
     return true;
 }
 

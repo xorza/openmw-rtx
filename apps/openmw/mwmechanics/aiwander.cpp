@@ -142,8 +142,13 @@ AiWanderStorage::AiWanderStorage()
     , mCheckIdlePositionTimer(0)
     , mStuckCount(0) {}
 
-AiWander::AiWander(std::int32_t distance, std::int32_t duration, std::int32_t timeOfDay,
-    const std::vector<std::uint8_t>& idle, bool repeat)
+AiWander::AiWander(
+    std::int32_t distance,
+    std::int32_t duration,
+    std::int32_t timeOfDay,
+    const std::vector<std::uint8_t>& idle,
+    bool repeat
+)
     : TypedAiPackage<AiWander>(repeat)
     , mDistance(static_cast<std::uint32_t>(std::max(0, distance)))
     , mDuration(static_cast<std::uint32_t>(std::max(0, duration)))
@@ -205,7 +210,11 @@ AiWander::AiWander(std::int32_t distance, std::int32_t duration, std::int32_t ti
  * will kick in.
  */
 bool AiWander::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     MWMechanics::CreatureStats& cStats = actor.getClass().getCreatureStats(actor);
     if (cStats.isDead() || cStats.getHealth().getCurrent() <= 0) {
         return true; // Don't bother with dead actors
@@ -235,8 +244,10 @@ bool AiWander::execute(
         constexpr float endTolerance = 0;
         const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
         const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
-        mPathFinder.buildPath(actor, pos.asVec3(), mDestination, getPathGridGraph(pathgrid), agentBounds,
-            navigatorFlags, areaCosts, endTolerance, PathType::Full);
+        mPathFinder.buildPath(
+            actor, pos.asVec3(), mDestination, getPathGridGraph(pathgrid), agentBounds, navigatorFlags, areaCosts,
+            endTolerance, PathType::Full
+        );
 
         if (mPathFinder.isPathConstructed()) {
             storage.setState(AiWanderStorage::Wander_Walking, !mUsePathgrid);
@@ -372,14 +383,16 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
             const auto getRandom
                 = []() { return Misc::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
             auto destination = DetourNavigator::findRandomPointAroundCircle(
-                *navigator, agentBounds, mInitialActorPosition, wanderRadius, navigatorFlags, getRandom);
+                *navigator, agentBounds, mInitialActorPosition, wanderRadius, navigatorFlags, getRandom
+            );
             if (destination.has_value()) {
                 osg::Vec3f direction = *destination - mInitialActorPosition;
                 if (direction.length() > static_cast<float>(wanderDistance)) {
                     direction.normalize();
                     const osg::Vec3f adjustedDestination = mInitialActorPosition + direction * wanderRadius;
                     destination = DetourNavigator::raycast(
-                        *navigator, agentBounds, currentPosition, adjustedDestination, navigatorFlags);
+                        *navigator, agentBounds, currentPosition, adjustedDestination, navigatorFlags
+                    );
                     if (destination.has_value()
                         && (*destination - mInitialActorPosition).length() > static_cast<float>(wanderDistance)) {
                         continue;
@@ -410,8 +423,10 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
         if (isWaterCreature || isFlyingCreature) {
             mPathFinder.buildStraightPath(mDestination);
         } else {
-            mPathFinder.buildPathByNavMesh(actor, currentPosition, mDestination, agentBounds, navigatorFlags, areaCosts,
-                endTolerance, PathType::Full);
+            mPathFinder.buildPathByNavMesh(
+                actor, currentPosition, mDestination, agentBounds, navigatorFlags, areaCosts, endTolerance,
+                PathType::Full
+            );
         }
 
         if (mPathFinder.isPathConstructed()) {
@@ -429,7 +444,8 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
  */
 bool AiWander::destinationIsAtWater(const MWWorld::Ptr& actor, const osg::Vec3f& destination) {
     float heightToGroundOrWater = MWBase::Environment::get().getWorld()->getDistToNearestRayHit(
-        destination, osg::Vec3f(0, 0, -1), 1000.0, true);
+        destination, osg::Vec3f(0, 0, -1), 1000.0, true
+    );
     osg::Vec3f positionBelowSurface = destination;
     positionBelowSurface[2] = positionBelowSurface[2] - heightToGroundOrWater - 1.0f;
     return MWBase::Environment::get().getWorld()->isUnderwater(actor.getCell(), positionBelowSurface);
@@ -441,8 +457,12 @@ void AiWander::completeManualWalking(const MWWorld::Ptr& actor, AiWanderStorage&
     storage.setState(AiWanderStorage::Wander_IdleNow);
 }
 
-void AiWander::doPerFrameActionsForState(const MWWorld::Ptr& actor, float duration,
-    MWWorld::MovementDirectionFlags supportedMovementDirections, AiWanderStorage& storage) {
+void AiWander::doPerFrameActionsForState(
+    const MWWorld::Ptr& actor,
+    float duration,
+    MWWorld::MovementDirectionFlags supportedMovementDirections,
+    AiWanderStorage& storage
+) {
     // Attempt to fast forward to the next state instead of remaining in an intermediate state for a frame
     for (std::int32_t i = 0; i < 2; ++i) {
         switch (storage.mState) {
@@ -516,12 +536,17 @@ bool AiWander::isNearAllowedPosition(const MWWorld::Ptr& actor, const AiWanderSt
     }) != storage.mAllowedPositions.end();
 }
 
-void AiWander::onWalkingStatePerFrameActions(const MWWorld::Ptr& actor, float duration,
-    MWWorld::MovementDirectionFlags supportedMovementDirections, AiWanderStorage& storage) {
+void AiWander::onWalkingStatePerFrameActions(
+    const MWWorld::Ptr& actor,
+    float duration,
+    MWWorld::MovementDirectionFlags supportedMovementDirections,
+    AiWanderStorage& storage
+) {
     // Is there no destination or are we there yet?
     if ((!mPathFinder.isPathConstructed())
-        || pathTo(actor, osg::Vec3f(mPathFinder.getPath().back()), duration, supportedMovementDirections,
-            destinationTolerance)) {
+        || pathTo(
+            actor, osg::Vec3f(mPathFinder.getPath().back()), duration, supportedMovementDirections, destinationTolerance
+        )) {
         stopWalking(actor);
         storage.setState(AiWanderStorage::Wander_ChooseAction);
     } else {
@@ -583,7 +608,10 @@ void AiWander::evadeObstacles(const MWWorld::Ptr& actor, AiWanderStorage& storag
 }
 
 void AiWander::setPathToAnAllowedPosition(
-    const MWWorld::Ptr& actor, AiWanderStorage& storage, const ESM::Position& actorPos) {
+    const MWWorld::Ptr& actor,
+    AiWanderStorage& storage,
+    const ESM::Position& actorPos
+) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     Misc::Rng::Generator& prng = world.getPrng();
     const std::size_t randomAllowedPositionIndex = Misc::Rng::rollDice(storage.mAllowedPositions.size(), prng);
@@ -601,14 +629,16 @@ void AiWander::setPathToAnAllowedPosition(
     const PathgridGraph& pathgridGraph = getPathGridGraph(pathgrid);
 
     const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(cell);
-    std::deque<ESM::Pathgrid::Point> path
-        = pathgridGraph.aStarSearch(Misc::getClosestPoint(*pathgrid, converter.toLocalVec3(start)),
-            Misc::getClosestPoint(*pathgrid, converter.toLocalVec3(randomAllowedPosition)));
+    std::deque<ESM::Pathgrid::Point> path = pathgridGraph.aStarSearch(
+        Misc::getClosestPoint(*pathgrid, converter.toLocalVec3(start)),
+        Misc::getClosestPoint(*pathgrid, converter.toLocalVec3(randomAllowedPosition))
+    );
 
     // Choose a different position and delete this one from possible positions because it is uncreachable:
     if (path.empty()) {
         storage.mAllowedPositions.erase(
-            storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex));
+            storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex)
+        );
         return;
     }
 
@@ -624,12 +654,15 @@ void AiWander::setPathToAnAllowedPosition(
     const DetourNavigator::Flags flags = getNavigatorFlags(actor);
     const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, flags);
     constexpr float endTolerance = 0;
-    mPathFinder.buildPath(actor, start, randomAllowedPosition, pathgridGraph, agentBounds, flags, areaCosts,
-        endTolerance, PathType::Full, checkpoints);
+    mPathFinder.buildPath(
+        actor, start, randomAllowedPosition, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, PathType::Full,
+        checkpoints
+    );
 
     if (!mPathFinder.isPathConstructed()) {
         storage.mAllowedPositions.erase(
-            storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex));
+            storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex)
+        );
         return;
     }
 
@@ -639,7 +672,8 @@ void AiWander::setPathToAnAllowedPosition(
     // Remove this position as an option and add back the previously used position (stops NPC from picking the
     // same position):
     storage.mAllowedPositions.erase(
-        storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex));
+        storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex)
+    );
     // check if mCurrentPosition was taken out of mAllowedPositions
     if (storage.mTrimCurrentPosition && storage.mAllowedPositions.size() > 1) {
         storage.mTrimCurrentPosition = false;
@@ -754,7 +788,8 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
                 dest = dest + dir * (static_cast<float>(j * 5) * length / 100.f);
 
                 isOccupied = MWBase::Environment::get().getMechanicsManager()->isAnyActorInRange(
-                    converter.toWorldVec3(dest), 60);
+                    converter.toWorldVec3(dest), 60
+                );
 
                 if (!isOccupied) {
                     break;
@@ -788,7 +823,10 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
 }
 
 void AiWander::getNeighbouringNodes(
-    const osg::Vec3f& dest, const MWWorld::CellStore* currentCell, ESM::Pathgrid::PointList& points) {
+    const osg::Vec3f& dest,
+    const MWWorld::CellStore* currentCell,
+    ESM::Pathgrid::PointList& points
+) {
     const ESM::Pathgrid* pathgrid
         = MWBase::Environment::get().getESMStore()->get<ESM::Pathgrid>().search(*currentCell->getCell());
 
@@ -839,7 +877,8 @@ void AiWander::fillAllowedPositions(const MWWorld::Ptr& actor, AiWanderStorage& 
             if ((npcPos - nodePos).length2() <= static_cast<float>(mDistance * mDistance)
                 && getPathGridGraph(pathgrid).isPointConnected(closestPointIndex, counter)) {
                 storage.mAllowedPositions.push_back(
-                    Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid->mPoints[counter])));
+                    Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid->mPoints[counter]))
+                );
                 pointIndex = counter;
             }
         }
@@ -859,18 +898,27 @@ void AiWander::fillAllowedPositions(const MWWorld::Ptr& actor, AiWanderStorage& 
 // additional points for NPC to wander to are:
 // 1. NPC's initial location
 // 2. Partway along the path between the point and its connected points.
-void AiWander::addNonPathGridAllowedPoints(const ESM::Pathgrid* pathGrid, std::size_t pointIndex,
-    AiWanderStorage& storage, const Misc::CoordinateConverter& converter) {
+void AiWander::addNonPathGridAllowedPoints(
+    const ESM::Pathgrid* pathGrid,
+    std::size_t pointIndex,
+    AiWanderStorage& storage,
+    const Misc::CoordinateConverter& converter
+) {
     for (const auto& edge : pathGrid->mEdges) {
         if (edge.mV0 == pointIndex) {
-            addPositionBetweenPathgridPoints(converter.toWorldPoint(pathGrid->mPoints[edge.mV0]),
-                converter.toWorldPoint(pathGrid->mPoints[edge.mV1]), storage);
+            addPositionBetweenPathgridPoints(
+                converter.toWorldPoint(pathGrid->mPoints[edge.mV0]),
+                converter.toWorldPoint(pathGrid->mPoints[edge.mV1]), storage
+            );
         }
     }
 }
 
 void AiWander::addPositionBetweenPathgridPoints(
-    const ESM::Pathgrid::Point& start, const ESM::Pathgrid::Point& end, AiWanderStorage& storage) {
+    const ESM::Pathgrid::Point& start,
+    const ESM::Pathgrid::Point& end,
+    AiWanderStorage& storage
+) {
     osg::Vec3f vectorStart = Misc::Convert::makeOsgVec3f(start);
     osg::Vec3f delta = Misc::Convert::makeOsgVec3f(end) - vectorStart;
     float length = delta.length();

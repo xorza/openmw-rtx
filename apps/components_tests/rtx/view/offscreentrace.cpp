@@ -85,12 +85,14 @@ TEST(RtxOffscreenTraceTest, aPictureOfTheWorldOwnsNoSceneAndOneOfASubjectDoes) {
     EXPECT_EQ(renderer.mPictureHeight, 64u);
 
     {
-        const OffscreenTrace doll(host,
+        const OffscreenTrace doll(
+            host,
             ViewRequest{ .mWidth = 32,
                 .mHeight = 128,
                 .mRayMask = Shaders::MASK_EVERY_CLASS,
                 .mSubject = subject.get(),
-                .mSubjectMask = sEveryNode });
+                .mSubjectMask = sEveryNode }
+        );
         EXPECT_FALSE(doll.isOfWorld());
         ASSERT_NE(doll.getScene(), nullptr);
         EXPECT_EQ(renderer.mPictureWidth, 64u) << "a narrower view shrank the room";
@@ -116,7 +118,8 @@ TEST(RtxOffscreenTraceTest, aPictureHandsItsLightWhatItDrawsAndItsBackdrop) {
     const PictureHost host{
         .mRenderer = renderer, .mResidency = residency, .mFeed = feed, .mIdentities = identities, .mWalks = context
     };
-    OffscreenTrace world(host,
+    OffscreenTrace world(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_STATIC,
@@ -125,7 +128,8 @@ TEST(RtxOffscreenTraceTest, aPictureHandsItsLightWhatItDrawsAndItsBackdrop) {
             .mLight = { .mDirection = osg::Vec3f(0.f, 0.f, 2.f),
                 .mDiffuse = osg::Vec4f(1.f, 1.f, 1.f, 1.f),
                 .mAmbient = osg::Vec4f(0.f, 0.f, 0.f, 1.f) },
-            .mClear = osg::Vec4f(0.f, 0.f, 0.f, 0.5f) });
+            .mClear = osg::Vec4f(0.f, 0.f, 0.f, 0.5f) }
+    );
     EXPECT_TRUE(world.traceInto(GuiSlot(0), OffscreenTrace::Copy::None)) << "a picture traced said it recorded nothing";
 
     ASSERT_TRUE(renderer.mTraced.has_value());
@@ -142,11 +146,13 @@ TEST(RtxOffscreenTraceTest, aPictureHandsItsLightWhatItDrawsAndItsBackdrop) {
 
     // A field of view of nought is no camera, and nothing is traced or said to be.
     renderer.mTraced.reset();
-    OffscreenTrace blind(host,
+    OffscreenTrace blind(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_STATIC,
-            .mFraming = { .mProjection = SceneUtil::Perspective{ .mFieldOfView = 0.f } } });
+            .mFraming = { .mProjection = SceneUtil::Perspective{ .mFieldOfView = 0.f } } }
+    );
     EXPECT_FALSE(blind.traceInto(GuiSlot(0), OffscreenTrace::Copy::Kept)) << "a camera refused said it recorded";
     EXPECT_FALSE(renderer.mTraced.has_value());
 }
@@ -210,12 +216,14 @@ TEST(RtxOffscreenTraceTest, aRebuiltSubjectPlacesWhatArrivedAndHandsTheRoomToWha
     subject->addChild(body);
     subject->addChild(shirt);
 
-    OffscreenTrace trace(host,
+    OffscreenTrace trace(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_EVERY_CLASS,
             .mSubject = subject.get(),
-            .mSubjectMask = sEveryNode });
+            .mSubjectMask = sEveryNode }
+    );
     const SceneDesc& scene = *trace.getScene();
 
     ASSERT_TRUE(trace.rebuildSubject(*stampAt(1), releasing));
@@ -236,8 +244,9 @@ TEST(RtxOffscreenTraceTest, aRebuiltSubjectPlacesWhatArrivedAndHandsTheRoomToWha
     // reference is dropped on the queue the world's go to: the picture's own sink is empty,
     // and the caller's holds the shirt the sweep let go of.
     const auto holds = [&](const osg::Referenced* object) {
-        return std::ranges::any_of(
-            releasing.get(), [&](const osg::ref_ptr<const osg::Referenced>& kept) { return kept.get() == object; });
+        return std::ranges::any_of(releasing.get(), [&](const osg::ref_ptr<const osg::Referenced>& kept) {
+            return kept.get() == object;
+        });
     };
     EXPECT_TRUE(holds(shirt.get()));
     EXPECT_FALSE(holds(body.get())) << "a part still worn was let go of";
@@ -320,12 +329,14 @@ TEST(RtxOffscreenTraceTest, aSubjectsWalkSharesTheThreadsContentAndRunsAtTheWorl
     subject->setCullCallback(glow);
     subject->addChild(Testing::makeQuad());
 
-    OffscreenTrace trace(host,
+    OffscreenTrace trace(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_EVERY_CLASS,
             .mSubject = subject.get(),
-            .mSubjectMask = sEveryNode });
+            .mSubjectMask = sEveryNode }
+    );
     ASSERT_TRUE(trace.rebuildSubject(*stampAt(7), releasing));
 
     EXPECT_EQ(context.mContent.mPreprocessor.takeStats().at(ContentPassId::Shape).mAsked, 1u)
@@ -341,8 +352,10 @@ TEST(RtxOffscreenTraceTest, aPictureAwaitsTheTexelsOnTheirWay) {
     SceneIdentities identities;
     Released releasing;
 
-    const osg::ref_ptr<osg::Image> file = Testing::makeImageOf("textures/tx_rain.dds", 2, 2, GL_RGBA,
-        std::array<std::uint8_t, 16>{ 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 });
+    const osg::ref_ptr<osg::Image> file = Testing::makeImageOf(
+        "textures/tx_rain.dds", 2, 2, GL_RGBA,
+        std::array<std::uint8_t, 16>{ 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+    );
     osg::ref_ptr<osg::Geometry> subject = Testing::makeQuad();
     Testing::paint(*subject->getOrCreateStateSet(), *file);
 
@@ -353,8 +366,9 @@ TEST(RtxOffscreenTraceTest, aPictureAwaitsTheTexelsOnTheirWay) {
         .mSubject = subject.get(),
         .mSubjectMask = sEveryNode };
     const auto holdsChain = [&](const Testing::CountingRenderer& renderer) {
-        return std::ranges::any_of(renderer.mDescribedSecondTexels,
-            [&](const Testing::Texel& texel) { return static_cast<bool>(Testing::isNear(texel, box, 2)); });
+        return std::ranges::any_of(renderer.mDescribedSecondTexels, [&](const Testing::Texel& texel) {
+            return static_cast<bool>(Testing::isNear(texel, box, 2));
+        });
     };
 
     Testing::CountingRenderer renderer;
@@ -398,12 +412,14 @@ TEST(RtxOffscreenTraceTest, anEmptySubjectSaysThereIsNothingToTrace) {
 
     osg::ref_ptr<osg::Group> subject = new osg::Group;
 
-    OffscreenTrace trace(host,
+    OffscreenTrace trace(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_EVERY_CLASS,
             .mSubject = subject.get(),
-            .mSubjectMask = sEveryNode });
+            .mSubjectMask = sEveryNode }
+    );
     EXPECT_FALSE(trace.rebuildSubject(*stampAt(1), releasing));
     EXPECT_EQ(trace.getScene()->placements().getCounts().mPlaced, 0u);
 }
@@ -436,24 +452,28 @@ TEST(RtxOffscreenTraceTest, theSubjectMaskKeepsTheWalkOutOfWhatItDoesNotName) {
     subject->addChild(kept);
     subject->addChild(skipped);
 
-    OffscreenTrace trace(host,
+    OffscreenTrace trace(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_EVERY_CLASS,
             .mSubject = subject.get(),
-            .mSubjectMask = wanted });
+            .mSubjectMask = wanted }
+    );
     ASSERT_TRUE(trace.rebuildSubject(*stampAt(1), releasing));
 
     // One of the two, and the same fixture with `wanted | other` would take both — which is
     // what says the mask is doing the choosing rather than the fixture.
     EXPECT_EQ(trace.getScene()->placements().getCounts().mPlaced, 1u);
 
-    OffscreenTrace both(host,
+    OffscreenTrace both(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_EVERY_CLASS,
             .mSubject = subject.get(),
-            .mSubjectMask = wanted | other });
+            .mSubjectMask = wanted | other }
+    );
     ASSERT_TRUE(both.rebuildSubject(*stampAt(1), releasing));
     EXPECT_EQ(both.getScene()->placements().getCounts().mPlaced, 2u);
 }
@@ -461,11 +481,14 @@ TEST(RtxOffscreenTraceTest, theSubjectMaskKeepsTheWalkOutOfWhatItDoesNotName) {
 /// A unit quad bound rigidly to the one bone of `skeleton`, as a body part is.
 osg::ref_ptr<SceneUtil::RigGeometry> makePart() {
     osg::ref_ptr<SceneUtil::RigGeometry> rig = new SceneUtil::RigGeometry;
-    rig->setBoneInfo({ SceneUtil::RigGeometry::BoneInfo{ .mName = "bone",
-        .mBoundSphere = osg::BoundingSpheref(osg::Vec3f(0.5f, 0.5f, 0.0f), 1.0f),
-        .mInvBindMatrix = osg::Matrixf::identity() } });
+    rig->setBoneInfo(
+        { SceneUtil::RigGeometry::BoneInfo{ .mName = "bone",
+            .mBoundSphere = osg::BoundingSpheref(osg::Vec3f(0.5f, 0.5f, 0.0f), 1.0f),
+            .mInvBindMatrix = osg::Matrixf::identity() } }
+    );
     rig->setInfluences(
-        std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } }));
+        std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } })
+    );
     rig->setSourceGeometry(Testing::makeQuad());
     return rig;
 }
@@ -496,16 +519,19 @@ TEST(RtxOffscreenTraceTest, aPickMeetsAPartPutOnSinceTheLastRedrawAndLogsNothing
     worn->addChild(makePart());
     skeleton->addChild(worn);
 
-    OffscreenTrace trace(host,
+    OffscreenTrace trace(
+        host,
         ViewRequest{ .mWidth = 64,
             .mHeight = 64,
             .mRayMask = Shaders::MASK_EVERY_CLASS,
             .mFraming
             = SceneUtil::Framing{ .mProjection = SceneUtil::Perspective{ 60.0f }, .mNear = 1.0f, .mFar = 100.0f },
             .mSubject = skeleton.get(),
-            .mSubjectMask = sEveryNode });
+            .mSubjectMask = sEveryNode }
+    );
     trace.setView(
-        osg::Matrixd::lookAt(osg::Vec3d(0.5, 0.5, 10.0), osg::Vec3d(0.5, 0.5, 0.0), osg::Vec3d(0.0, 1.0, 0.0)));
+        osg::Matrixd::lookAt(osg::Vec3d(0.5, 0.5, 10.0), osg::Vec3d(0.5, 0.5, 0.0), osg::Vec3d(0.0, 1.0, 0.0))
+    );
 
     osg::NodePath hit;
     EXPECT_FALSE(trace.pick(0.0f, 0.0f, hit)) << "picked before there was a picture";

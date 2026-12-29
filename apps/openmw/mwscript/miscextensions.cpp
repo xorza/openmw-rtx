@@ -158,7 +158,8 @@ public:
 
         if (!MWBase::Environment::get().getESMStore()->get<ESM::Script>().search(name)) {
             runtime.getContext().report(
-                "Failed to start global script '" + name.getRefIdString() + "': script record not found");
+                "Failed to start global script '" + name.getRefIdString() + "': script record not found"
+            );
             return;
         }
 
@@ -185,7 +186,8 @@ public:
 
         if (!MWBase::Environment::get().getESMStore()->get<ESM::Script>().search(name)) {
             runtime.getContext().report(
-                "Failed to stop global script '" + name.getRefIdString() + "': script record not found");
+                "Failed to stop global script '" + name.getRefIdString() + "': script record not found"
+            );
             return;
         }
 
@@ -463,7 +465,8 @@ class OpToggleWater : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
-            MWBase::Environment::get().getWorld()->toggleWater() ? "Water -> On" : "Water -> Off");
+            MWBase::Environment::get().getWorld()->toggleWater() ? "Water -> On" : "Water -> Off"
+        );
     }
 };
 
@@ -472,7 +475,8 @@ class OpToggleWorld : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
-            MWBase::Environment::get().getWorld()->toggleWorld() ? "World -> On" : "World -> Off");
+            MWBase::Environment::get().getWorld()->toggleWorld() ? "World -> On" : "World -> Off"
+        );
     }
 };
 
@@ -721,7 +725,8 @@ public:
         }
 
         MWBase::Environment::get().getSoundManager()->playSound3D(
-            ptr, itemPtr.getClass().getDownSoundId(itemPtr), 1.f, 1.f);
+            ptr, itemPtr.getClass().getDownSoundId(itemPtr), 1.f, 1.f
+        );
     }
 };
 
@@ -1481,7 +1486,8 @@ public:
         if (ptr.isEmpty() && !confirmed) {
             runtime.getContext().report(
                 "Exporting the entire scene graph will result in a large file. Confirm this action using "
-                "'showscenegraph 1' or select an object instead.");
+                "'showscenegraph 1' or select an object instead."
+            );
         } else {
             const auto filename = MWBase::Environment::get().getWorld()->exportSceneGraph(ptr);
             runtime.getContext().report("Wrote '" + Files::pathToUnicodeString(filename) + "'");

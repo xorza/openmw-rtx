@@ -283,7 +283,8 @@ TEST(CrashNoteTest, theFirstEndingReasonStands) {
             Crash::readNotes(Crash::noteTable(), 0, read);
             std::_Exit(std::string_view(read.mReason) == "the first" ? 7 : 8);
         },
-        ::testing::ExitedWithCode(7), "");
+        ::testing::ExitedWithCode(7), ""
+    );
 }
 
 /// **A scope ends on the thread it began on**: one ended on another would write that thread's
@@ -294,7 +295,8 @@ TEST(CrashNoteTest, aScopeEndedOnAnotherThreadDies) {
             auto scope = std::make_unique<Crash::NoteScope>("moved across");
             std::thread([&] { scope.reset(); }).join();
         },
-        "a note scope ended on a thread other than the one it began on");
+        "a note scope ended on a thread other than the one it began on"
+    );
 }
 
 /// **Crashpad's annotations lock nothing**, so they are set from one thread, the first to set one:
@@ -305,6 +307,7 @@ TEST(CrashNoteTest, annotationsFromASecondThreadDie) {
             Crash::annotate("first", "this thread");
             std::thread([] { Crash::annotate("second", "another thread"); }).join();
         },
-        "Crash::annotate was called from a second thread");
+        "Crash::annotate was called from a second thread"
+    );
 }
 } // namespace

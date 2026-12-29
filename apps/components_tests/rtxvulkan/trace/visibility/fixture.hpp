@@ -133,7 +133,8 @@ inline Shaders::VisibilityConstants grazingTheWater(std::uint32_t size) {
     // 400 units of water along the view, which the frame sees `sin 10°` of.
     const float across = 400.0f * std::sin(grazing);
     Shaders::VisibilityConstants camera = constantsFor(
-        makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 5000.0f).value(), SceneOrigin());
+        makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 5000.0f).value(), SceneOrigin()
+    );
     camera.mWaterLevel = 0.0f;
     return camera;
 }
@@ -158,20 +159,29 @@ inline SceneDesc makeWall(SceneIdentities& identities, float scale = 1.0f) {
 /// **The two numbers an opacity is made of, added the one way.** The shader multiplies a material's alpha
 /// by a placement's fade, and a helper that built either its own way would hold up a surface this renderer
 /// does not have.
-inline PlacementIndex addPane(SceneDesc& scene, std::span<const osg::Vec3f, 4> quad, const osg::Vec4f& colour,
-    float fade = 1.0f, bool twoSided = false, InstanceClass kind = InstanceClass::Static) {
+inline PlacementIndex addPane(
+    SceneDesc& scene,
+    std::span<const osg::Vec3f, 4> quad,
+    const osg::Vec4f& colour,
+    float fade = 1.0f,
+    bool twoSided = false,
+    InstanceClass kind = InstanceClass::Static
+) {
     // A test states a pane as a colour and how much of it there is, which is the pair the
     // record states too. Linear already, so there is nothing to decode: `Rtx::decodeColour` is
     // for what a content file wrote.
-    const MaterialIndex glass = scene.addMaterial(Material{
-        .mDiffuseColour = osg::Vec3f(colour.r(), colour.g(), colour.b()),
-        .mOpacity = colour.a(),
-        .mAlphaMode = AlphaMode::Blend,
-        .mTwoSided = twoSided,
-    });
+    const MaterialIndex glass = scene.addMaterial(
+        Material{
+            .mDiffuseColour = osg::Vec3f(colour.r(), colour.g(), colour.b()),
+            .mOpacity = colour.a(),
+            .mAlphaMode = AlphaMode::Blend,
+            .mTwoSided = twoSided,
+        }
+    );
 
     return scene.addInstance(
-        MeshInstance{ .mMesh = addQuadMesh(scene, quad), .mMaterial = glass, .mOpacity = fade, .mClass = kind });
+        MeshInstance{ .mMesh = addQuadMesh(scene, quad), .mMaterial = glass, .mOpacity = fade, .mClass = kind }
+    );
 }
 
 /// The sine of a sun shadow cone of two degrees, for a test whose arithmetic needs a cone of its
@@ -211,8 +221,12 @@ inline std::array<osg::Vec3f, 4> roofOver(float left, float right, float height)
 ///
 /// @param origin,target where to aim it instead, for the one test that has to see the pane rather than
 ///        what it shadows.
-inline Shaders::VisibilityConstants wallCamera(std::uint32_t size, const osg::Vec3f& irradiance,
-    const osg::Vec3f& origin = osg::Vec3f(100.0f, -100.0f, 0.0f), const osg::Vec3f& target = osg::Vec3f()) {
+inline Shaders::VisibilityConstants wallCamera(
+    std::uint32_t size,
+    const osg::Vec3f& irradiance,
+    const osg::Vec3f& origin = osg::Vec3f(100.0f, -100.0f, 0.0f),
+    const osg::Vec3f& target = osg::Vec3f()
+) {
     Shaders::VisibilityConstants camera = Testing::makeCamera(origin, target, 60.0f, size, size, 10000.0f);
     camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, -1.0f, 0.0f), irradiance);
 
@@ -501,11 +515,13 @@ void addFourLamps(SceneDesc& scene, const Place& at, std::uint32_t which = sFour
     } };
     for (std::size_t lamp = 0; lamp < lamps.size(); ++lamp) {
         if ((which & (1u << lamp)) != 0u) {
-            scene.addLight(Light{
-                .mPosition = at(lamps[lamp].first),
-                .mIntensity = lamps[lamp].second,
-                .mReach = 500.0f,
-            });
+            scene.addLight(
+                Light{
+                    .mPosition = at(lamps[lamp].first),
+                    .mIntensity = lamps[lamp].second,
+                    .mReach = 500.0f,
+                }
+            );
         }
     }
 }
@@ -547,13 +563,18 @@ protected:
     /// `shoot` hands its own: for a test that reads the shown picture, which `shoot` does not.
     void setWorld(const SceneDesc& scene, std::span<const TextureData> textures) {
         Testing::standerOf(mRenderer).setScene(
-            mRenderer, Rtx::SceneSlot::world(), scene, inSceneOrder(scene, textures));
+            mRenderer, Rtx::SceneSlot::world(), scene, inSceneOrder(scene, textures)
+        );
     }
 
     /// What `shoot` hands the renderer before its frames: `scene` at `size` square, and the
     /// shot's bounce rays, sea, anisotropy and gamma. For a test that draws its own frames.
     void prepare(
-        const SceneDesc& scene, std::span<const TextureData> textures, std::uint32_t size, const Shot& shot = {}) {
+        const SceneDesc& scene,
+        std::span<const TextureData> textures,
+        std::uint32_t size,
+        const Shot& shot = {}
+    ) {
         // Before the size, so a move across one ray and a new size make the targets once.
         mRenderer.setBounceRays(shot.mBounceRays);
         mRenderer.resize(size, size);
@@ -571,8 +592,13 @@ protected:
     ///
     /// **The one render loop over this fixture**, so what a shot means is said once rather than
     /// once per way of reading the answer.
-    Frame shoot(const SceneDesc& scene, std::span<const TextureData> textures,
-        const Shaders::VisibilityConstants& camera, std::uint32_t size, const Shot& shot = {}) {
+    Frame shoot(
+        const SceneDesc& scene,
+        std::span<const TextureData> textures,
+        const Shaders::VisibilityConstants& camera,
+        std::uint32_t size,
+        const Shot& shot = {}
+    ) {
         prepare(scene, textures, size, shot);
 
         // **Each frame's result collected a frame behind**, as the game runs, so the card draws one frame
@@ -603,7 +629,8 @@ protected:
             if (shot.mWaterStep > 0.0f) {
                 sampled.mWaterTime = splitSeconds(waterSeconds);
             }
-            mProbe.traceFrame(sampled,
+            mProbe.traceFrame(
+                sampled,
                 FrameOptions{ .mAccumulate = shot.mFrames > 0 && shot.mAverage ? at + 1 : 0,
                     .mWorldSinceLast = shot.mWorldSinceLast,
                     .mLoss = at == shot.mLossAt ? shot.mLoss : HistoryLoss::None,
@@ -624,7 +651,8 @@ protected:
                     .mDither = shot.mDither,
                     .mJitter = shot.mOffset,
                     .mDebug = shot.mDebug },
-                WorldOptions{ .mGlare = shot.mGlare, .mWaterSeconds = waterSeconds });
+                WorldOptions{ .mGlare = shot.mGlare, .mWaterSeconds = waterSeconds }
+            );
 
             if (shot.mEachFrame) {
                 collect();
@@ -669,9 +697,14 @@ protected:
     /// The one thing here that wants the picture, because it measures the exposure pass. Settled: the
     /// scene's first frame has no past and holds a day's exposure (`EXPOSURE_DAY`), so the same frame is
     /// drawn again over a time the eye closes the whole gap in, and that is the picture read.
-    void renderPicture(const SceneDesc& scene, std::span<const TextureData> textures,
-        const Shaders::VisibilityConstants& camera, std::uint32_t size, std::vector<std::uint8_t>& pixels,
-        Shot shot = {}) {
+    void renderPicture(
+        const SceneDesc& scene,
+        std::span<const TextureData> textures,
+        const Shaders::VisibilityConstants& camera,
+        std::uint32_t size,
+        std::vector<std::uint8_t>& pixels,
+        Shot shot = {}
+    ) {
         shot.mExposure = std::nullopt;
         shoot(scene, textures, camera, size, shot);
         shot.mSetScene = false;
@@ -703,10 +736,16 @@ protected:
     /// @param fade how much of the pane the game is showing, the other number a surface's opacity is made of.
     /// @param where the caller's own line, never passed: one test holds five panes up, and a failure would
     ///        otherwise report at this helper's line.
-    std::uint8_t litThroughPane(std::span<const osg::Vec3f, 4> pane, std::optional<osg::Vec4f> colour,
-        const osg::Vec3f& irradiance, float fade = 1.0f, std::source_location where = std::source_location::current()) {
+    std::uint8_t litThroughPane(
+        std::span<const osg::Vec3f, 4> pane,
+        std::optional<osg::Vec4f> colour,
+        const osg::Vec3f& irradiance,
+        float fade = 1.0f,
+        std::source_location where = std::source_location::current()
+    ) {
         const ::testing::ScopedTrace trace(
-            where.file_name(), static_cast<std::int32_t>(where.line()), "litThroughPane");
+            where.file_name(), static_cast<std::int32_t>(where.line()), "litThroughPane"
+        );
 
         constexpr std::uint32_t size = 33;
         SceneIdentities identities;
@@ -738,13 +777,19 @@ protected:
     /// @param onArms how many of the nearest panes stand on the player's arms, whose eye is the world's here,
     ///        and the rest in the world.
     /// @param where the caller's own line, never passed, for the reason `litThroughPane` gives.
-    std::uint8_t litThroughStack(std::span<const osg::Vec4f> layers, const osg::Vec3f& irradiance, float apart = 10.0f,
-        std::size_t onArms = 0, std::source_location where = std::source_location::current()) {
+    std::uint8_t litThroughStack(
+        std::span<const osg::Vec4f> layers,
+        const osg::Vec3f& irradiance,
+        float apart = 10.0f,
+        std::size_t onArms = 0,
+        std::source_location where = std::source_location::current()
+    ) {
         assert(onArms <= layers.size());
         assert(layers.empty() || -60.0f + apart * static_cast<float>(layers.size() - 1) < 0.0f);
 
         const ::testing::ScopedTrace trace(
-            where.file_name(), static_cast<std::int32_t>(where.line()), "litThroughStack");
+            where.file_name(), static_cast<std::int32_t>(where.line()), "litThroughStack"
+        );
 
         constexpr std::uint32_t size = 33;
         SceneIdentities identities;
@@ -759,7 +804,8 @@ protected:
             }
 
             addPane(
-                scene, pane, layers[at], 1.0f, false, at < onArms ? InstanceClass::FirstPerson : InstanceClass::Static);
+                scene, pane, layers[at], 1.0f, false, at < onArms ? InstanceClass::FirstPerson : InstanceClass::Static
+            );
         }
 
         const Shaders::VisibilityConstants camera = wallCamera(size, irradiance);
@@ -780,8 +826,10 @@ protected:
     /// renderer, which names its sides by which way a ray climbs, and a level ray climbs neither way.
     /// @param where the caller's own line, never passed, for the reason `litThroughPane` gives.
     std::array<std::uint8_t, 3> paneOverWall(
-        const std::function<void(SceneDesc&, std::span<const osg::Vec3f, 4>)>& place, bool lookAtIt,
-        std::source_location where = std::source_location::current()) {
+        const std::function<void(SceneDesc&, std::span<const osg::Vec3f, 4>)>& place,
+        bool lookAtIt,
+        std::source_location where = std::source_location::current()
+    ) {
         const ::testing::ScopedTrace trace(where.file_name(), static_cast<std::int32_t>(where.line()), "paneOverWall");
 
         constexpr std::uint32_t size = 33;
@@ -812,8 +860,10 @@ protected:
     static void requireFrame(const std::vector<T>& read, std::uint32_t size) {
         const std::size_t wanted = std::size_t{ size } * size * 4;
         if (read.size() != wanted) {
-            throw std::runtime_error("a probe read back " + std::to_string(read.size()) + " values where a "
-                + std::to_string(size) + " by " + std::to_string(size) + " frame is " + std::to_string(wanted));
+            throw std::runtime_error(
+                "a probe read back " + std::to_string(read.size()) + " values where a " + std::to_string(size) + " by "
+                + std::to_string(size) + " frame is " + std::to_string(wanted)
+            );
         }
     }
 

@@ -113,9 +113,11 @@ void MaterialTable::forEachRead(const TextureTable& textures, const Material& ma
             const osg::Image* const image = imageAt(map);
             std::size_t ceiling = 0;
             if (image != nullptr && image->s() > 0 && image->t() > 0) {
-                const float across = std::max({ static_cast<float>(image->s()) * std::abs(layer.mDiffuseTransform.x()),
-                    static_cast<float>(image->t()) * std::abs(layer.mDiffuseTransform.y()),
-                    static_cast<float>(Shaders::GROUND_COMPOSITE_EXTENT) });
+                const float across = std::max(
+                    { static_cast<float>(image->s()) * std::abs(layer.mDiffuseTransform.x()),
+                        static_cast<float>(image->t()) * std::abs(layer.mDiffuseTransform.y()),
+                        static_cast<float>(Shaders::GROUND_COMPOSITE_EXTENT) }
+                );
                 const float level
                     = std::floor(std::log2(across / static_cast<float>(Shaders::GROUND_COMPOSITE_EXTENT)));
                 ceiling = level > 0.0f ? std::min(static_cast<std::size_t>(level), sTextureLevels - 1) : 0;
@@ -125,8 +127,12 @@ void MaterialTable::forEachRead(const TextureTable& textures, const Material& ma
     }
 }
 
-void MaterialTable::moveAsk(TextureTable& textures, const TextureRead& read, const std::optional<std::uint8_t> before,
-    const std::optional<std::uint8_t> after) {
+void MaterialTable::moveAsk(
+    TextureTable& textures,
+    const TextureRead& read,
+    const std::optional<std::uint8_t> before,
+    const std::optional<std::uint8_t> after
+) {
     const std::optional<std::size_t> was
         = before.has_value() ? std::optional(levelAsked(*before, read.mOffset, read.mCeiling)) : std::nullopt;
     const std::optional<std::size_t> now
@@ -142,8 +148,12 @@ void MaterialTable::moveAsk(TextureTable& textures, const TextureRead& read, con
     }
 }
 
-void MaterialTable::askTextures(TextureTable& textures, const Material& material,
-    const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after) const {
+void MaterialTable::askTextures(
+    TextureTable& textures,
+    const Material& material,
+    const std::optional<std::uint8_t> before,
+    const std::optional<std::uint8_t> after
+) const {
     if (before == after) {
         return;
     }
@@ -153,8 +163,13 @@ void MaterialTable::askTextures(TextureTable& textures, const Material& material
     });
 }
 
-void MaterialTable::askFrames(TextureTable& textures, const Material& row, const Run frames,
-    const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after) const {
+void MaterialTable::askFrames(
+    TextureTable& textures,
+    const Material& row,
+    const Run frames,
+    const std::optional<std::uint8_t> before,
+    const std::optional<std::uint8_t> after
+) const {
     if (before == after) {
         return;
     }
@@ -164,8 +179,10 @@ void MaterialTable::askFrames(TextureTable& textures, const Material& row, const
         const float offset = frame.mUnit.has_value()
             ? offsetOf(imageOf(rows[frame.mTexture]), stretchOf(row.mUnitTransforms[*frame.mUnit]))
             : -std::numeric_limits<float>::infinity();
-        moveAsk(textures, TextureRead{ .mSlot = frame.mTexture, .mOffset = offset, .mCeiling = sTextureLevels - 1 },
-            before, after);
+        moveAsk(
+            textures, TextureRead{ .mSlot = frame.mTexture, .mOffset = offset, .mCeiling = sTextureLevels - 1 }, before,
+            after
+        );
     }
 }
 
@@ -182,7 +199,10 @@ void MaterialTable::dropFrames(TextureTable& textures, const Run frames, const H
 }
 
 void MaterialTable::setFrames(
-    TextureTable& textures, const MaterialIndex material, const std::span<const MaterialFrame> frames) {
+    TextureTable& textures,
+    const MaterialIndex material,
+    const std::span<const MaterialFrame> frames
+) {
     assert(isLive(material) && "frames handed to a material nothing holds");
     assert(frames.size() <= sFramesMost && "more frames than a material holds ahead");
 
@@ -309,7 +329,8 @@ void MaterialTable::holdTextures(TextureTable& textures, const Material& materia
     // companion a slot of no spread binds read as a loss is a gloss gone matt.
     Crash::contract(
         material.mNormal == sNoRow || textures.getRows()[material.mNormal].mEncoding == TextureEncoding::Normal,
-        "a material's normal map in a slot not taken as one");
+        "a material's normal map in a slot not taken as one"
+    );
 
     forEachTexture(material, [&](const TextureIndex texture) { textures.hold(texture, tier); });
 }
@@ -322,7 +343,8 @@ Run MaterialTable::addMask(std::span<const float> weights) {
     assert(!weights.empty() && "a mask of nothing is not a run");
     const Run run = mMaskRuns.allocate(static_cast<std::uint32_t>(weights.size()));
     mArrived.mMasks.push_back(
-        ArrivedMask{ .mRun = run, .mStart = static_cast<std::uint32_t>(mArrived.mWeights.size()) });
+        ArrivedMask{ .mRun = run, .mStart = static_cast<std::uint32_t>(mArrived.mWeights.size()) }
+    );
     mArrived.mWeights.insert(mArrived.mWeights.end(), weights.begin(), weights.end());
     if (mKeepsDigests) {
         Misc::HashState digest;

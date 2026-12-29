@@ -37,25 +37,29 @@ TEST(SettingsMigrationTest, anUpstreamFileKeepsTheWindowItHad) {
         { { "Video", "resolution y" }, "1440" },
     };
     migrateUserSettings(upstream);
-    EXPECT_EQ(upstream,
+    EXPECT_EQ(
+        upstream,
         (CategorySettingValueMap{
             { { "Video", "resolution x" }, "0" },
             { { "Video", "resolution y" }, "0" },
             { { "Video", "window width" }, "2560" },
             { { "Video", "window height" }, "1440" },
             { { "Video", "resolution sets the frame" }, "true" },
-        }));
+        })
+    );
 
     // Upstream writes a side only where it differs from 800 × 600, so a window of 800 × 480
     // is `resolution y` alone, which is the window's height, and the width stays default.
     CategorySettingValueMap shorter{ { { "Video", "resolution y" }, "480" } };
     migrateUserSettings(shorter);
-    EXPECT_EQ(shorter,
+    EXPECT_EQ(
+        shorter,
         (CategorySettingValueMap{
             { { "Video", "resolution y" }, "0" },
             { { "Video", "window height" }, "480" },
             { { "Video", "resolution sets the frame" }, "true" },
-        }));
+        })
+    );
 
     CategorySettingValueMap marked{
         { { "Video", "resolution x" }, "1920" },
@@ -78,9 +82,11 @@ TEST(SettingsMigrationTest, anUpstreamFileKeepsTheWindowItHad) {
 
     CategorySettingValueMap none{ { { "Video", "window mode" }, "2" } };
     migrateUserSettings(none);
-    EXPECT_EQ(none,
+    EXPECT_EQ(
+        none,
         (CategorySettingValueMap{
-            { { "Video", "window mode" }, "2" }, { { "Video", "resolution sets the frame" }, "true" } }));
+            { { "Video", "window mode" }, "2" }, { { "Video", "resolution sets the frame" }, "true" } })
+    );
 }
 
 /// **A released build's no upscaler moves to the upscaler.** It was a mode, `upscale = off`: 0.4.5 had no
@@ -127,15 +133,18 @@ TEST(SettingsMigrationTest, aLayerAheadOfTheUsersIsMigratedAsTheUsersIs) {
     const std::vector<const char*> arguments{ "test", "--replace=config", "--config", playerArg.c_str(), "--config",
         runArg.c_str() };
     bpo::variables_map variables;
-    bpo::store(bpo::command_line_parser(static_cast<std::int32_t>(arguments.size()), arguments.data())
-                   .options(description)
-                   .run(),
-        variables);
+    bpo::store(
+        bpo::command_line_parser(static_cast<std::int32_t>(arguments.size()), arguments.data())
+            .options(description)
+            .run(),
+        variables
+    );
     bpo::notify(variables);
     Files::ConfigurationManager config(true);
     config.readConfiguration(variables, description, true);
     ASSERT_EQ(
-        config.getActiveConfigPaths(), (std::vector<std::filesystem::path>{ config.getLocalPath(), player, run }));
+        config.getActiveConfigPaths(), (std::vector<std::filesystem::path>{ config.getLocalPath(), player, run })
+    );
 
     // The binary's registry, which a load adds to rather than replaces, made again for the tests after.
     Manager::clear();

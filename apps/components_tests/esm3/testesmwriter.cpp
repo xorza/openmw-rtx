@@ -22,8 +22,9 @@ struct Esm3EsmWriterTest : public Test
 
     std::string generateRandomString(std::size_t size) {
         std::string result;
-        std::generate_n(
-            std::back_inserter(result), size, [&] { return static_cast<char>(mRefIdDistribution(mRandom)); });
+        std::generate_n(std::back_inserter(result), size, [&] {
+            return static_cast<char>(mRefIdDistribution(mRandom));
+        });
         return result;
     }
 };

@@ -25,8 +25,10 @@
 namespace
 {
 
-bool sortBirthSigns(const std::pair<ESM::RefId, const ESM::BirthSign*>& left,
-    const std::pair<ESM::RefId, const ESM::BirthSign*>& right) {
+bool sortBirthSigns(
+    const std::pair<ESM::RefId, const ESM::BirthSign*>& left,
+    const std::pair<ESM::RefId, const ESM::BirthSign*>& right
+) {
     return left.second->mName.compare(right.second->mName) < 0;
 }
 
@@ -54,7 +56,8 @@ BirthDialog::BirthDialog()
 
     getWidget(mOkButton, "OKButton");
     mOkButton->setCaption(
-        MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+        MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+    );
     mOkButton->eventMouseButtonClick += MyGUI::newDelegate(this, &BirthDialog::onOkClicked);
 
     if (Settings::gui().mControllerMenus) {
@@ -73,15 +76,18 @@ void BirthDialog::setNextButtonShow(bool shown) {
 
     if (shown) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {}))
+        );
         mControllerButtons.mX = "#{Interface:Next}";
     } else if (Settings::gui().mControllerMenus) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {}))
+        );
         mControllerButtons.mX = "#{Interface:Done}";
     } else {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+        );
     }
 }
 
@@ -195,8 +201,11 @@ void BirthDialog::updateSpells() {
 
     const ESM::BirthSign* birth = store.get<ESM::BirthSign>().find(mCurrentBirthId);
 
-    mBirthImage->setImageTexture(Misc::ResourceHelpers::correctTexturePath(
-        birth->mTexture.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()));
+    mBirthImage->setImageTexture(
+        Misc::ResourceHelpers::correctTexturePath(
+            birth->mTexture.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
+        )
+    );
 
     std::vector<ESM::RefId> abilities, powers, spells;
 
@@ -234,8 +243,11 @@ void BirthDialog::updateSpells() {
         if (!categories[category].spells.empty()) {
             auto* label
                 = mSpellArea->createWidget<MyGUI::TextBox>("SandBrightText", coord, MyGUI::Align::Default, "Label");
-            label->setCaption(MyGUI::UString(
-                MWBase::Environment::get().getWindowManager()->getGameSettingString(categories[category].label, {})));
+            label->setCaption(
+                MyGUI::UString(
+                    MWBase::Environment::get().getWindowManager()->getGameSettingString(categories[category].label, {})
+                )
+            );
             mSpellItems.push_back(label);
             coord.top += lineHeight;
 
@@ -243,7 +255,8 @@ void BirthDialog::updateSpells() {
             for (it = categories[category].spells.begin(); it != end; ++it) {
                 const ESM::RefId& spellId = *it;
                 spellWidget = mSpellArea->createWidget<Widgets::MWSpell>(
-                    "MW_StatName", coord, MyGUI::Align::Default, "Spell" + MyGUI::utility::toString(i));
+                    "MW_StatName", coord, MyGUI::Align::Default, "Spell" + MyGUI::utility::toString(i)
+                );
                 spellWidget->setSpellId(spellId);
 
                 mSpellItems.push_back(spellWidget);
@@ -253,7 +266,8 @@ void BirthDialog::updateSpells() {
                 spellCoord.height = 24; // TODO: This should be fetched from the skin somehow, or perhaps a widget
                                         // in the layout as a template?
                 spellWidget->createEffectWidgets(
-                    mSpellItems, mSpellArea, spellCoord, (category == 0) ? Widgets::MWEffectList::EF_Constant : 0);
+                    mSpellItems, mSpellArea, spellCoord, (category == 0) ? Widgets::MWEffectList::EF_Constant : 0
+                );
                 coord.top = spellCoord.top;
 
                 ++i;

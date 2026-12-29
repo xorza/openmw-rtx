@@ -50,11 +50,15 @@ CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
     , mUserWarned(false) {
     mDelegateFactories = new CSVWorld::CommandDelegateFactoryCollection;
 
-    mDelegateFactories->add(CSMWorld::ColumnBase::Display_GmstVarType,
-        new CSVWorld::VarTypeDelegateFactory(ESM::VT_None, ESM::VT_String, ESM::VT_Int, ESM::VT_Float));
+    mDelegateFactories->add(
+        CSMWorld::ColumnBase::Display_GmstVarType,
+        new CSVWorld::VarTypeDelegateFactory(ESM::VT_None, ESM::VT_String, ESM::VT_Int, ESM::VT_Float)
+    );
 
-    mDelegateFactories->add(CSMWorld::ColumnBase::Display_GlobalVarType,
-        new CSVWorld::VarTypeDelegateFactory(ESM::VT_Short, ESM::VT_Long, ESM::VT_Float));
+    mDelegateFactories->add(
+        CSMWorld::ColumnBase::Display_GlobalVarType,
+        new CSVWorld::VarTypeDelegateFactory(ESM::VT_Short, ESM::VT_Long, ESM::VT_Float)
+    );
 
     mDelegateFactories->add(CSMWorld::ColumnBase::Display_RecordState, new CSVWorld::RecordStatusDelegateFactory());
 
@@ -108,8 +112,10 @@ CSVDoc::ViewManager::ViewManager(CSMDoc::DocumentManager& documentManager)
     };
 
     for (auto entry : sMapping) {
-        mDelegateFactories->add(entry.mDisplay,
-            new CSVWorld::EnumDelegateFactory(CSMWorld::Columns::getEnums(entry.mColumnId), entry.mAllowNone));
+        mDelegateFactories->add(
+            entry.mDisplay,
+            new CSVWorld::EnumDelegateFactory(CSMWorld::Columns::getEnums(entry.mColumnId), entry.mAllowNone)
+        );
     }
 
     connect(&mDocumentManager, &CSMDoc::DocumentManager::loadRequest, &mLoader, &Loader::add);
@@ -140,10 +146,13 @@ CSVDoc::View* CSVDoc::ViewManager::addView(CSMDoc::Document* document) {
         // new document
         connect(document, &CSMDoc::Document::stateChanged, this, &ViewManager::documentStateChanged);
 
-        connect(document,
+        connect(
+            document,
             qOverload<std::int32_t, std::int32_t, std::int32_t, std::int32_t, CSMDoc::Document*>(
-                &CSMDoc::Document::progress),
-            this, &ViewManager::progress);
+                &CSMDoc::Document::progress
+            ),
+            this, &ViewManager::progress
+        );
     }
 
     View* view = new View(*this, document, countViews(document) + 1);
@@ -165,7 +174,10 @@ CSVDoc::View* CSVDoc::ViewManager::addView(CSMDoc::Document* document) {
 }
 
 CSVDoc::View* CSVDoc::ViewManager::addView(
-    CSMDoc::Document* document, const CSMWorld::UniversalId& id, const std::string& hint) {
+    CSMDoc::Document* document,
+    const CSMWorld::UniversalId& id,
+    const std::string& hint
+) {
     View* view = addView(document);
     view->addSubView(id, hint);
 
@@ -348,7 +360,12 @@ void CSVDoc::ViewManager::documentStateChanged(std::int32_t state, CSMDoc::Docum
 }
 
 void CSVDoc::ViewManager::progress(
-    std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document) {
+    std::int32_t current,
+    std::int32_t max,
+    std::int32_t type,
+    std::int32_t threads,
+    CSMDoc::Document* document
+) {
     for (auto* view : mViews) {
         if (view->getDocument() == document) {
             view->updateProgress(current, max, type, threads);

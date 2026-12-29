@@ -75,8 +75,10 @@ const MWWorld::Ptr& containerPtr(const Object& o) {
 } // namespace
 
 void addContainerBindings(sol::table container, const Context& context) {
-    container["content"] = sol::overload([](const LObject& o) { return Inventory<LObject>{ o }; },
-        [](const GObject& o) { return Inventory<GObject>{ o }; });
+    container["content"] = sol::overload(
+        [](const LObject& o) { return Inventory<LObject>{ o }; },
+        [](const GObject& o) { return Inventory<GObject>{ o }; }
+    );
     container["inventory"] = container["content"];
     container["getEncumbrance"] = [](const Object& obj) -> float {
         const MWWorld::Ptr& ptr = containerPtr(obj);
@@ -101,9 +103,11 @@ void addContainerBindings(sol::table container, const Context& context) {
     addModelProperty(record);
     record["mwscript"] = sol::readonly_property([](const ESM::Container& rec) -> ESM::RefId { return rec.mScript; });
     record["weight"] = sol::readonly_property([](const ESM::Container& rec) -> float { return rec.mWeight; });
-    record["isOrganic"] = sol::readonly_property(
-        [](const ESM::Container& rec) -> bool { return rec.mFlags & ESM::Container::Organic; });
-    record["isRespawning"] = sol::readonly_property(
-        [](const ESM::Container& rec) -> bool { return rec.mFlags & ESM::Container::Respawn; });
+    record["isOrganic"] = sol::readonly_property([](const ESM::Container& rec) -> bool {
+        return rec.mFlags & ESM::Container::Organic;
+    });
+    record["isRespawning"] = sol::readonly_property([](const ESM::Container& rec) -> bool {
+        return rec.mFlags & ESM::Container::Respawn;
+    });
 }
 } // namespace MWLua

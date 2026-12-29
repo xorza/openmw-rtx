@@ -21,7 +21,11 @@
 namespace MWRender
 {
 osg::ref_ptr<osg::Image> FrameReader::read(
-    Rtx::Renderer& renderer, const std::int32_t width, const std::int32_t height, const Rtx::Channels channels) {
+    Rtx::Renderer& renderer,
+    const std::int32_t width,
+    const std::int32_t height,
+    const Rtx::Channels channels
+) {
     const Rtx::FrameExtents extents = renderer.getExtents();
     if (extents.mOutputWidth == 0 || extents.mOutputHeight == 0) {
         return nullptr;
@@ -36,8 +40,10 @@ osg::ref_ptr<osg::Image> FrameReader::read(
         .mPixels = pixels,
     };
 
-    return Rtx::frameImage(frame, width > 0 ? width : static_cast<std::int32_t>(frame.mWidth),
-        height > 0 ? height : static_cast<std::int32_t>(frame.mHeight), Rtx::RowOrder::BottomFirst, channels);
+    return Rtx::frameImage(
+        frame, width > 0 ? width : static_cast<std::int32_t>(frame.mWidth),
+        height > 0 ? height : static_cast<std::int32_t>(frame.mHeight), Rtx::RowOrder::BottomFirst, channels
+    );
 }
 
 namespace
@@ -80,8 +86,9 @@ MyGUI::ITexture& FrameReader::freeze(Rtx::Renderer& renderer, MyGUIRtx::RenderMa
         const Rtx::TracedFrame frame{
             .mWidth = extents.mOutputWidth, .mHeight = extents.mOutputHeight, .mPixels = pixels
         };
-        write(*mFrozen, frame.mWidth, frame.mHeight,
-            [&](const std::span<std::uint8_t> into) { Rtx::copyFrame(frame, Rtx::RowOrder::BottomFirst, into); });
+        write(*mFrozen, frame.mWidth, frame.mHeight, [&](const std::span<std::uint8_t> into) {
+            Rtx::copyFrame(frame, Rtx::RowOrder::BottomFirst, into);
+        });
     } else if (mFrozen->getWidth() == 0) {
         write(*mFrozen, 1, 1, [](const std::span<std::uint8_t> into) {
             constexpr std::array<std::uint8_t, 4> black{ 0, 0, 0, 255 };

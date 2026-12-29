@@ -41,8 +41,10 @@ constexpr std::uint32_t sInfinity = 0x7f800000u;
 std::array<std::uint32_t, 4> texelAt(std::uint32_t x, std::uint32_t y, std::uint32_t image) {
     std::array<std::uint32_t, 4> texel{};
     for (std::uint32_t component = 0; component < 4; ++component) {
-        texel[component] = std::bit_cast<std::uint32_t>(static_cast<float>(x) + 100.0f * static_cast<float>(y)
-            + 0.25f * static_cast<float>(component) + 10000.0f * static_cast<float>(image));
+        texel[component] = std::bit_cast<std::uint32_t>(
+            static_cast<float>(x) + 100.0f * static_cast<float>(y) + 0.25f * static_cast<float>(component)
+            + 10000.0f * static_cast<float>(image)
+        );
     }
     return texel;
 }

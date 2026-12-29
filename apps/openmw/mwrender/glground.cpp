@@ -15,8 +15,11 @@
 
 namespace MWRender
 {
-GlGround::GlGround(std::unique_ptr<Terrain::World> terrain, std::unique_ptr<ObjectPaging> paging,
-    std::unique_ptr<Groundcover> groundcover)
+GlGround::GlGround(
+    std::unique_ptr<Terrain::World> terrain,
+    std::unique_ptr<ObjectPaging> paging,
+    std::unique_ptr<Groundcover> groundcover
+)
     : mTerrain(std::move(terrain))
     , mObjectPaging(std::move(paging))
     , mGroundcover(std::move(groundcover)) {}
@@ -39,7 +42,8 @@ bool GlGround::enableReference(const std::int32_t type, const MWWorld::ConstPtr&
         return false;
     }
     if (mObjectPaging->enableObject(
-            type, ptr.getCellRef().getRefNum(), ptr.getCellRef().getPosition().asVec3(), cellOf(ptr), enabled)) {
+            type, ptr.getCellRef().getRefNum(), ptr.getCellRef().getPosition().asVec3(), cellOf(ptr), enabled
+        )) {
         mTerrain->rebuildViews();
         return true;
     }
@@ -52,7 +56,8 @@ void GlGround::blacklistReference(const std::int32_t type, const MWWorld::ConstP
         return;
     }
     if (mObjectPaging->blacklistObject(
-            type, paged.getCellRef().getRefNum(), paged.getCellRef().getPosition().asVec3(), cellOf(paged))) {
+            type, paged.getCellRef().getRefNum(), paged.getCellRef().getPosition().asVec3(), cellOf(paged)
+        )) {
         mTerrain->rebuildViews();
     }
 }

@@ -25,7 +25,8 @@ TEST(RtxSceneSlotsTest, slotsTakenApartWithAPicturesSlotOutDie) {
             SceneSlots slots;
             slots.add();
         },
-        "a renderer taken apart with a picture's scene slot still out");
+        "a renderer taken apart with a picture's scene slot still out"
+    );
 }
 } // namespace
 } // namespace Rtx

@@ -100,8 +100,14 @@ LandObject::LandObject(const ESM::Land& land, std::int32_t loadFlags)
 
 const float defaultHeight = ESM::Land::DEFAULT_HEIGHT;
 
-Storage::Storage(const VFS::Manager* vfs, std::string_view normalMapPattern, std::string_view normalHeightMapPattern,
-    bool autoUseNormalMaps, std::string_view specularMapPattern, bool autoUseSpecularMaps)
+Storage::Storage(
+    const VFS::Manager* vfs,
+    std::string_view normalMapPattern,
+    std::string_view normalHeightMapPattern,
+    bool autoUseNormalMaps,
+    std::string_view specularMapPattern,
+    bool autoUseSpecularMaps
+)
     : mVFS(vfs)
     , mNormalMapPattern(normalMapPattern)
     , mNormalHeightMapPattern(normalHeightMapPattern)
@@ -133,8 +139,9 @@ bool Storage::getMinMaxHeights(float size, const osg::Vec2f& center, ESM::RefId 
         max = -std::numeric_limits<float>::max();
         for (std::int32_t row = startRow; row < endRow; ++row) {
             for (std::int32_t col = startColumn; col < endColumn; ++col) {
-                float h = data->getHeights()[static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                    + static_cast<std::size_t>(row)];
+                float h = data->getHeights()
+                              [static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
+                                  + static_cast<std::size_t>(row)];
                 max = std::max(h, max);
                 min = std::min(h, min);
             }
@@ -148,7 +155,12 @@ bool Storage::getMinMaxHeights(float size, const osg::Vec2f& center, ESM::RefId 
 }
 
 void Storage::fixNormal(
-    osg::Vec3f& normal, ESM::ExteriorCellLocation cellLocation, std::int32_t col, std::int32_t row, LandCache& cache) {
+    osg::Vec3f& normal,
+    ESM::ExteriorCellLocation cellLocation,
+    std::int32_t col,
+    std::int32_t row,
+    LandCache& cache
+) {
 
     const std::int32_t landSize = ESM::getLandSize(cellLocation.mWorldspace);
 
@@ -171,17 +183,20 @@ void Storage::fixNormal(
     const LandObject* land = getLand(cellLocation, cache);
     const ESM::LandData* data = land ? land->getData(ESM::Land::DATA_VNML) : nullptr;
     if (data) {
-        normal.x() = data->getNormals()[(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                                            + static_cast<std::size_t>(row))
-            * 3];
-        normal.y() = data->getNormals()[(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                                            + static_cast<std::size_t>(row))
-                * 3
-            + 1];
-        normal.z() = data->getNormals()[(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                                            + static_cast<std::size_t>(row))
-                * 3
-            + 2];
+        normal.x()
+            = data->getNormals()
+                  [(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(row))
+                      * 3];
+        normal.y()
+            = data->getNormals()
+                  [(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(row))
+                          * 3
+                      + 1];
+        normal.z()
+            = data->getNormals()
+                  [(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(row))
+                          * 3
+                      + 2];
         normal.normalize();
     } else {
         normal = osg::Vec3f(0, 0, 1);
@@ -189,7 +204,12 @@ void Storage::fixNormal(
 }
 
 void Storage::averageNormal(
-    osg::Vec3f& normal, ESM::ExteriorCellLocation cellLocation, std::int32_t col, std::int32_t row, LandCache& cache) {
+    osg::Vec3f& normal,
+    ESM::ExteriorCellLocation cellLocation,
+    std::int32_t col,
+    std::int32_t row,
+    LandCache& cache
+) {
     osg::Vec3f n1, n2, n3, n4;
     fixNormal(n1, cellLocation, col + 1, row, cache);
     fixNormal(n2, cellLocation, col - 1, row, cache);
@@ -200,7 +220,12 @@ void Storage::averageNormal(
 }
 
 void Storage::fixColour(
-    osg::Vec4ub& color, ESM::ExteriorCellLocation cellLocation, std::int32_t col, std::int32_t row, LandCache& cache) {
+    osg::Vec4ub& color,
+    ESM::ExteriorCellLocation cellLocation,
+    std::int32_t col,
+    std::int32_t row,
+    LandCache& cache
+) {
 
     const std::int32_t landSize = ESM::getLandSize(cellLocation.mWorldspace);
 
@@ -215,17 +240,20 @@ void Storage::fixColour(
     const LandObject* land = getLand(cellLocation, cache);
     const ESM::LandData* data = land ? land->getData(ESM::Land::DATA_VCLR) : nullptr;
     if (data) {
-        color.r() = data->getColors()[(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                                          + static_cast<std::size_t>(row))
-            * 3];
-        color.g() = data->getColors()[(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                                          + static_cast<std::size_t>(row))
-                * 3
-            + 1];
-        color.b() = data->getColors()[(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize)
-                                          + static_cast<std::size_t>(row))
-                * 3
-            + 2];
+        color.r()
+            = data->getColors()
+                  [(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(row))
+                      * 3];
+        color.g()
+            = data->getColors()
+                  [(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(row))
+                          * 3
+                      + 1];
+        color.b()
+            = data->getColors()
+                  [(static_cast<std::size_t>(col) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(row))
+                          * 3
+                      + 2];
     } else {
         color.r() = 255;
         color.g() = 255;
@@ -233,8 +261,15 @@ void Storage::fixColour(
     }
 }
 
-void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Vec2f& center, ESM::RefId worldspace,
-    osg::Vec3Array& positions, osg::Vec3Array& normals, osg::Vec4ubArray& colours) {
+void Storage::fillVertexBuffers(
+    std::int32_t lodLevel,
+    float size,
+    const osg::Vec2f& center,
+    ESM::RefId worldspace,
+    osg::Vec3Array& positions,
+    osg::Vec3Array& normals,
+    osg::Vec4ubArray& colours
+) {
     if (lodLevel < 0 || 63 < lodLevel) {
         throw std::invalid_argument("Invalid terrain lod level: " + std::to_string(lodLevel));
     }
@@ -307,11 +342,13 @@ void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Ve
 
         const std::size_t vertIndex = vertX * numVerts + vertY;
 
-        positions[vertIndex] = osg::Vec3f((static_cast<float>(vertX) / static_cast<float>(numVerts - 1) - 0.5f) * size
+        positions[vertIndex] = osg::Vec3f(
+            (static_cast<float>(vertX) / static_cast<float>(numVerts - 1) - 0.5f) * size
                 * static_cast<float>(landSizeInUnits),
             (static_cast<float>(vertY) / static_cast<float>(numVerts - 1) - 0.5f) * size
                 * static_cast<float>(landSizeInUnits),
-            height);
+            height
+        );
 
         const std::size_t srcArrayIndex = col * cellSize * 3 + row * 3;
 
@@ -389,8 +426,13 @@ VFS::Path::Normalized Storage::getTextureName(UniqueTextureId id) {
     return Misc::ResourceHelpers::correctTexturePath(texture, *mVFS);
 }
 
-void Storage::getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
-    std::vector<Terrain::LayerInfo>& layerList, ESM::RefId worldspace) {
+void Storage::getEsm4Blendmaps(
+    float chunkSize,
+    const osg::Vec2f& chunkCenter,
+    ImageVector& blendmaps,
+    std::vector<Terrain::LayerInfo>& layerList,
+    ESM::RefId worldspace
+) {
     const osg::Vec2f origin = chunkCenter - osg::Vec2f(chunkSize - 1, chunkSize + 1) * 0.5f;
     const auto startCellX = static_cast<std::int32_t>(std::floor(origin.x()));
     const auto startCellY = static_cast<std::int32_t>(std::floor(origin.y()));
@@ -494,8 +536,13 @@ void Storage::getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, I
     }
 }
 
-void Storage::getBlendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
-    std::vector<Terrain::LayerInfo>& layerList, ESM::RefId worldspace) {
+void Storage::getBlendmaps(
+    float chunkSize,
+    const osg::Vec2f& chunkCenter,
+    ImageVector& blendmaps,
+    std::vector<Terrain::LayerInfo>& layerList,
+    ESM::RefId worldspace
+) {
     if (ESM::isEsm4Ext(worldspace)) {
         getEsm4Blendmaps(chunkSize, chunkCenter, blendmaps, layerList, worldspace);
         return;
@@ -549,8 +596,10 @@ void Storage::getBlendmaps(float chunkSize, const osg::Vec2f& chunkCenter, Image
 
                 if (layerIndex >= layerList.size()) {
                     osg::ref_ptr<osg::Image> image(new osg::Image);
-                    image->allocateImage(static_cast<std::int32_t>(blendmapImageSize),
-                        static_cast<std::int32_t>(blendmapImageSize), 1, GL_ALPHA, GL_UNSIGNED_BYTE);
+                    image->allocateImage(
+                        static_cast<std::int32_t>(blendmapImageSize), static_cast<std::int32_t>(blendmapImageSize), 1,
+                        GL_ALPHA, GL_UNSIGNED_BYTE
+                    );
                     std::memset(image->data(), 0, image->getTotalDataSize());
                     blendmaps.push_back(std::move(image));
                     layerList.push_back(std::move(info));
@@ -656,7 +705,8 @@ float Storage::getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) {
     const osg::Vec3d normal = plane.getNormal();
     return static_cast<float>(
         (-normal.x() * static_cast<double>(nX) - normal.y() * static_cast<double>(nY) - static_cast<double>(plane[3]))
-        / normal.z() * static_cast<double>(cellSize));
+        / normal.z() * static_cast<double>(cellSize)
+    );
 }
 
 const LandObject* Storage::getLand(ESM::ExteriorCellLocation cellLocation, LandCache& cache) {
@@ -670,7 +720,11 @@ const LandObject* Storage::getLand(ESM::ExteriorCellLocation cellLocation, LandC
 }
 
 void Storage::adjustColor(
-    std::int32_t col, std::int32_t row, const ESM::LandData* heightData, osg::Vec4ub& color) const {}
+    std::int32_t col,
+    std::int32_t row,
+    const ESM::LandData* heightData,
+    osg::Vec4ub& color
+) const {}
 
 float Storage::getAlteredHeight(std::int32_t col, std::int32_t row) const {
     return 0;
@@ -747,7 +801,8 @@ Terrain::LayerInfo Storage::getTextureSetLayerInfo(const ESM4::TextureSet& txst)
     Bgsm::MaterialFilePtr material;
     if (!txst.mMaterial.empty()) {
         material = getEsm4Material(
-            Misc::ResourceHelpers::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS));
+            Misc::ResourceHelpers::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS)
+        );
     }
 
     // FO4.exe takes the normal and diffuse maps from the material if it exists.

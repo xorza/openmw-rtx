@@ -179,7 +179,9 @@ public:
     }
 
     static MWScript::VisibilityScript scriptOf(
-        const Compiled& compiled, std::span<const MWScript::VisibilityLocal> writtenOutside = {}) {
+        const Compiled& compiled,
+        std::span<const MWScript::VisibilityLocal> writtenOutside = {}
+    ) {
         return MWScript::VisibilityScript{
             .mProgram = &compiled.mProgram, .mLocals = &compiled.mLocals, .mWrittenOutside = writtenOutside
         };
@@ -289,24 +291,27 @@ TEST_F(VisibilityGatesTest, aRunAnswersWhatTheReferencesFramesInAnActiveCellWoul
 /// or toggles never settles, and stands by a history only its cell has.
 TEST_F(VisibilityGatesTest, aRunGoesOnFrameAfterFrameUntilTheScriptSettles) {
     std::vector<MWScript::VisibilityInput> inputs;
-    EXPECT_EQ(run("begin s\nshort done\nif ( done == 0 )\nset done to 1\nreturn\nendif\ndisable\nend s\n", inputs),
-        GateState::Closed)
-        << "down on its second frame";
+    EXPECT_EQ(
+        run("begin s\nshort done\nif ( done == 0 )\nset done to 1\nreturn\nendif\ndisable\nend s\n", inputs),
+        GateState::Closed
+    ) << "down on its second frame";
 
     mReads.mGlobals["flag"] = 0;
     EXPECT_EQ(
-        run("begin s\nif ( flag == 0 )\nset flag to 1\nreturn\nendif\ndisable\nend s\n", inputs), GateState::Closed)
-        << "the run's own write stands for the next frame";
+        run("begin s\nif ( flag == 0 )\nset flag to 1\nreturn\nendif\ndisable\nend s\n", inputs), GateState::Closed
+    ) << "the run's own write stands for the next frame";
     ASSERT_EQ(inputs.size(), 1u);
     EXPECT_EQ(inputs[0].mValue, 0) << "the game's value, read once";
 
     EXPECT_EQ(run("begin s\nshort count\nset count to ( count + 1 )\nend s\n", inputs), GateState::Undecided)
         << "a count never repeats a frame";
     EXPECT_EQ(
-        run("begin s\nif ( GetDisabled == 1 )\nenable\nelse\ndisable\nendif\nend s\n", inputs), GateState::Undecided)
-        << "a toggle stands one way on one frame and the other on the next";
-    EXPECT_EQ(run("begin s\nshort done\nif ( done == 0 )\nset done to 1\n\"plank\"->disable\nendif\nend s\n", inputs),
-        GateState::Open);
+        run("begin s\nif ( GetDisabled == 1 )\nenable\nelse\ndisable\nendif\nend s\n", inputs), GateState::Undecided
+    ) << "a toggle stands one way on one frame and the other on the next";
+    EXPECT_EQ(
+        run("begin s\nshort done\nif ( done == 0 )\nset done to 1\n\"plank\"->disable\nendif\nend s\n", inputs),
+        GateState::Open
+    );
     EXPECT_EQ(plank(), GateState::Closed) << "a name's last word stands once the script settles";
 
     // **A run again goes to the heap for nothing**: the gate runs on the frame the story moves,
@@ -314,7 +319,8 @@ TEST_F(VisibilityGatesTest, aRunGoesOnFrameAfterFrameUntilTheScriptSettles) {
     // is read by its id, which keeps no string of its own.
     const Compiled settling = compile(
         "begin s\nshort done\nif ( done == 0 )\nset done to 1\nset flag to 2\nreturn\nendif\nif ( flag == 2 )\n"
-        "\"plank\"->disable\nendif\ndisable\nend s\n");
+        "\"plank\"->disable\nendif\ndisable\nend s\n"
+    );
     static_cast<void>(mRun.run(scriptOf(settling), mReads, inputs, mNamed));
     inputs.clear();
     GateState settled = GateState::Open;
@@ -333,8 +339,10 @@ TEST_F(VisibilityGatesTest, aProgramRunWithoutItsLocalsIsAFaultAndNotAnAnswer) {
     EXPECT_THROW(
         static_cast<void>(mRun.run(
             MWScript::VisibilityScript{ .mProgram = &compiled.mProgram, .mLocals = &none, .mWrittenOutside = {} },
-            mReads, inputs, mNamed)),
-        std::out_of_range);
+            mReads, inputs, mNamed
+        )),
+        std::out_of_range
+    );
 }
 
 /// **Nothing a run does reaches the game, and what it cannot see it does not guess.** A global
@@ -348,8 +356,10 @@ TEST_F(VisibilityGatesTest, aRunKeepsWhatItWritesAndDoesNotGuessWhatItCannotSee)
     std::vector<MWScript::VisibilityInput> inputs;
     mReads.mGlobals["flag"] = 0;
 
-    EXPECT_EQ(run("begin s\nif ( flag == 0 )\nset flag to 1\nendif\nif ( flag == 1 )\ndisable\nendif\nend s\n", inputs),
-        GateState::Closed);
+    EXPECT_EQ(
+        run("begin s\nif ( flag == 0 )\nset flag to 1\nendif\nif ( flag == 1 )\ndisable\nendif\nend s\n", inputs),
+        GateState::Closed
+    );
     EXPECT_EQ(mReads.mGlobals["flag"], 0) << "the game's global is untouched";
     ASSERT_EQ(inputs.size(), 1u) << "the read after the write is the run's own";
     EXPECT_EQ(inputs[0].mValue, 0);
@@ -357,27 +367,31 @@ TEST_F(VisibilityGatesTest, aRunKeepsWhatItWritesAndDoesNotGuessWhatItCannotSee)
     EXPECT_EQ(run("begin s\ndisable\nif ( GetDisabled == 1 )\nenable\nendif\nend s\n", inputs), GateState::Open);
     EXPECT_EQ(run("begin s\nif ( OnActivate == 1 )\ndisable\nendif\nend s\n", inputs), GateState::Undecided)
         << "taken down by an activation only its cell has seen";
-    EXPECT_EQ(run("begin s\ndisable\nif ( OnActivate == 1 )\nmessagebox \"closed\"\nendif\nend s\n", inputs),
-        GateState::Closed)
-        << "an activation that only shows a message";
-    EXPECT_EQ(run("begin s\nif ( CellChanged == 1 )\nif ( OnActivate == 1 )\nenable\nendif\nendif\ndisable\n"
-                  "end s\n",
-                  inputs),
-        GateState::Closed)
-        << "an event asked only under another's answer is tried too, and still decides nothing";
-    EXPECT_EQ(run("begin s\nif ( CellChanged == 1 )\nif ( OnActivate == 1 )\ndisable\nendif\nendif\nend s\n", inputs),
-        GateState::Undecided)
-        << "and where it does decide, under that answer alone, the run says so";
+    EXPECT_EQ(
+        run("begin s\ndisable\nif ( OnActivate == 1 )\nmessagebox \"closed\"\nendif\nend s\n", inputs),
+        GateState::Closed
+    ) << "an activation that only shows a message";
+    EXPECT_EQ(
+        run("begin s\nif ( CellChanged == 1 )\nif ( OnActivate == 1 )\nenable\nendif\nendif\ndisable\n"
+            "end s\n",
+            inputs),
+        GateState::Closed
+    ) << "an event asked only under another's answer is tried too, and still decides nothing";
+    EXPECT_EQ(
+        run("begin s\nif ( CellChanged == 1 )\nif ( OnActivate == 1 )\ndisable\nendif\nendif\nend s\n", inputs),
+        GateState::Undecided
+    ) << "and where it does decide, under that answer alone, the run says so";
     EXPECT_EQ(run("begin s\nif ( flag == 0 )\nlock 50\nendif\nend s\n", inputs), GateState::Undecided)
         << "an instruction the run does not model, on its path";
     EXPECT_EQ(run("begin s\nif ( flag == 1 )\nlock 50\nendif\ndisable\nend s\n", inputs), GateState::Closed)
         << "the same instruction off its path";
     EXPECT_EQ(run("begin s\nif ( MenuMode == 1 )\nreturn\nendif\nstopscript s\nend s\n", inputs), GateState::Open)
         << "a menu and a stopped script say nothing of the reference, which stands as the files have it";
-    EXPECT_EQ(run("begin s\nif ( MenuMode == 1 )\nreturn\nendif\nif ( flag == 0 )\ndisable\nendif\nend s\n", inputs),
-        GateState::Closed)
-        << "the distance is seen with the menus closed: a script that waits out a menu still decides, as "
-           "Solstheim's standing stones do";
+    EXPECT_EQ(
+        run("begin s\nif ( MenuMode == 1 )\nreturn\nendif\nif ( flag == 0 )\ndisable\nendif\nend s\n", inputs),
+        GateState::Closed
+    ) << "the distance is seen with the menus closed: a script that waits out a menu still decides, as "
+         "Solstheim's standing stones do";
     EXPECT_EQ(run("begin s\n\"plank\"->enable\ndisable\nend s\n", inputs), GateState::Closed)
         << "another reference enabled by name says nothing of this one";
     EXPECT_EQ(plank(), GateState::Open) << "and is enabled";
@@ -414,9 +428,11 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
     script("ghostfencescript", sFenceScript);
     script("chimes", "begin chimes\nplaysound \"chimes\"\nend chimes\n");
     script("stage_two", "begin stage_two\nif ( Stronghold == 2 )\nenable\nelse\ndisable\nendif\nend stage_two\n");
-    script("thirsk",
+    script(
+        "thirsk",
         "begin thirsk\nif ( GetJournalIndex bm_meadhall < 40 )\n\"plank\"->disable\n\"plank_b\"->disable\nelse\n"
-        "\"plank\"->enable\nendif\n\"player\"->disable\nend thirsk\n");
+        "\"plank\"->enable\nendif\n\"player\"->disable\nend thirsk\n"
+    );
 
     const auto wears = [](std::string_view id, std::string_view worn) {
         ESM::Activator record;
@@ -477,8 +493,9 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
     MWScript::VisibilityGates gates;
     gates.build(store, scripts);
 
-    EXPECT_EQ(gates.getGateCount(), 5u)
-        << "three scripts' own references, and the two planks: the player is no record the distance shows";
+    EXPECT_EQ(
+        gates.getGateCount(), 5u
+    ) << "three scripts' own references, and the two planks: the player is no record the distance shows";
     EXPECT_EQ(scripts.mCompiled, 4u) << "the chimes' text names neither instruction, so it is never compiled";
 
     // The gates of one cell's references, in the order given.
@@ -518,9 +535,10 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
     EXPECT_NE(plankB, Terrain::sNoGate);
     EXPECT_NE(plank, plankB);
     EXPECT_EQ(cell({ "plank" })[0], Terrain::sNoGate) << "with no door in its cell";
-    EXPECT_EQ(cell({ "plank", "hall_door", "plank" }),
-        (std::vector<std::uint32_t>{ Terrain::sNoGate, Terrain::sNoGate, Terrain::sNoGate }))
-        << "two planks of one record, and which the door means is the game's to say";
+    EXPECT_EQ(
+        cell({ "plank", "hall_door", "plank" }),
+        (std::vector<std::uint32_t>{ Terrain::sNoGate, Terrain::sNoGate, Terrain::sNoGate })
+    ) << "two planks of one record, and which the door means is the game's to say";
 
     std::vector<MWScript::GateChange> changes;
     mReads.mGlobals["stronghold"] = 0;
@@ -570,8 +588,10 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
 
     // A report names each script once, where it first appears, with what each of its gates decides. In
     // lower case, since an id is spelled as whichever test made it first spelled it.
-    EXPECT_EQ(Misc::StringUtils::lowerCase(gates.describe(std::vector<std::uint32_t>{ stage, plank, ghost, plankB })),
-        R"("strong1_construct" (its own); "thirsk" ("plank", "plank_b"); "ghostfencescript" (its own))");
+    EXPECT_EQ(
+        Misc::StringUtils::lowerCase(gates.describe(std::vector<std::uint32_t>{ stage, plank, ghost, plankB })),
+        R"("strong1_construct" (its own); "thirsk" ("plank", "plank_b"); "ghostfencescript" (its own))"
+    );
     EXPECT_EQ(gates.describe(std::vector<std::uint32_t>{}), "");
 }
 

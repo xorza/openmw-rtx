@@ -194,8 +194,12 @@ void BSAFile::readHeader(std::istream& input) {
         }
 
         if (std::cmp_greater(offset, std::numeric_limits<std::uint32_t>::max())) {
-            fail(std::format(
-                "Absolute file {} offset is too large: {} > {}", i, offset, std::numeric_limits<std::uint32_t>::max()));
+            fail(
+                std::format(
+                    "Absolute file {} offset is too large: {} > {}", i, offset,
+                    std::numeric_limits<std::uint32_t>::max()
+                )
+            );
         }
 
         const std::uint32_t nameOffset = offsets[static_cast<std::size_t>(2 * filenum + i)];
@@ -229,8 +233,9 @@ void BSAFile::readHeader(std::istream& input) {
     }
     mStringBuf.resize(endOfNameBuffer);
 
-    std::sort(mFiles.begin(), mFiles.end(),
-        [](const FileStruct& left, const FileStruct& right) { return left.mOffset < right.mOffset; });
+    std::sort(mFiles.begin(), mFiles.end(), [](const FileStruct& left, const FileStruct& right) {
+        return left.mOffset < right.mOffset;
+    });
 }
 
 /// Write header information to the output sink
@@ -263,7 +268,8 @@ void Bsa::BSAFile::writeHeader() {
         hashes[i] = f.mHash;
     }
     output.write(
-        reinterpret_cast<char*>(offsets.data()), static_cast<std::streamsize>(sizeof(std::uint32_t) * offsets.size()));
+        reinterpret_cast<char*>(offsets.data()), static_cast<std::streamsize>(sizeof(std::uint32_t) * offsets.size())
+    );
     output.write(reinterpret_cast<char*>(mStringBuf.data()), static_cast<std::streamsize>(mStringBuf.size()));
     output.seekp(static_cast<std::streamoff>(fileDataOffset - 8 * mFiles.size()), std::ios_base::beg);
     output.write(reinterpret_cast<char*>(hashes.data()), static_cast<std::streamsize>(sizeof(Hash) * hashes.size()));

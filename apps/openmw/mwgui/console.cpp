@@ -73,7 +73,8 @@ bool Console::compile(const std::string& cmd, Compiler::Output& output) {
         Compiler::Scanner scanner(*this, input, mCompilerContext.getExtensions());
 
         Compiler::LineParser parser(
-            *this, mCompilerContext, output.getLocals(), output.getLiterals(), output.getCode(), true);
+            *this, mCompilerContext, output.getLocals(), output.getLiterals(), output.getCode(), true
+        );
 
         scanner.scan(parser);
 
@@ -246,8 +247,10 @@ void Console::executeFile(const std::filesystem::path& path) {
     std::ifstream stream(path);
 
     if (!stream.is_open()) {
-        printError("Failed to open script file \"" + Files::pathToUnicodeString(path)
-            + "\": " + std::generic_category().message(errno));
+        printError(
+            "Failed to open script file \"" + Files::pathToUnicodeString(path)
+            + "\": " + std::generic_category().message(errno)
+        );
         return;
     }
 
@@ -470,8 +473,12 @@ void Console::findOccurrence(const SearchDirection direction) {
     }
 }
 
-void Console::findInHistoryText(const std::string& historyText, const SearchDirection direction,
-    const std::size_t firstIndex, const std::size_t lastIndex) {
+void Console::findInHistoryText(
+    const std::string& historyText,
+    const SearchDirection direction,
+    const std::size_t firstIndex,
+    const std::size_t lastIndex
+) {
     if (lastIndex <= firstIndex) {
         mCurrentOccurrenceIndex = std::string::npos;
         mCurrentOccurrenceLength = 0;
@@ -485,8 +492,12 @@ void Console::findInHistoryText(const std::string& historyText, const SearchDire
     }
 }
 
-void Console::findWithRegex(const std::string& historyText, const SearchDirection direction,
-    const std::size_t firstIndex, const std::size_t lastIndex) {
+void Console::findWithRegex(
+    const std::string& historyText,
+    const SearchDirection direction,
+    const std::size_t firstIndex,
+    const std::size_t lastIndex
+) {
     // Search text for regex match in given interval
     const std::regex pattern{ mCurrentSearchTerm };
     std::sregex_iterator match{ (historyText.cbegin() + static_cast<std::ptrdiff_t>(firstIndex)),
@@ -513,8 +524,12 @@ void Console::findWithRegex(const std::string& historyText, const SearchDirectio
     }
 }
 
-void Console::findWithStringSearch(const std::string& historyText, const SearchDirection direction,
-    const std::size_t firstIndex, const std::size_t lastIndex) {
+void Console::findWithStringSearch(
+    const std::string& historyText,
+    const SearchDirection direction,
+    const std::size_t firstIndex,
+    const std::size_t lastIndex
+) {
     // Search in given text interval for search term
     const std::size_t substringLength = lastIndex - firstIndex;
     const std::string_view historyTextView((historyText.c_str() + firstIndex), substringLength);

@@ -91,7 +91,10 @@ ESM::RecNameInts getType(const EsmLoader::EsmData& esmData, const ESM::RefId& re
 }
 
 std::vector<CellRef> loadCellRefs(
-    const ESM::Cell& cell, const EsmLoader::EsmData& esmData, ESM::ReadersCache& readers) {
+    const ESM::Cell& cell,
+    const EsmLoader::EsmData& esmData,
+    ESM::ReadersCache& readers
+) {
     std::vector<EsmLoader::Record<CellRef>> cellRefs;
 
     for (std::size_t i = 0; i < cell.mContextList.size(); i++) {
@@ -119,8 +122,14 @@ std::vector<CellRef> loadCellRefs(
 }
 
 template <class F>
-void forEachObject(const ESM::Cell& cell, const EsmLoader::EsmData& esmData, const VFS::Manager& vfs,
-    Resource::BulletShapeManager& bulletShapeManager, ESM::ReadersCache& readers, F&& f) {
+void forEachObject(
+    const ESM::Cell& cell,
+    const EsmLoader::EsmData& esmData,
+    const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager,
+    ESM::ReadersCache& readers,
+    F&& f
+) {
     std::vector<CellRef> cellRefs = loadCellRefs(cell, esmData, readers);
 
     Log(Debug::Debug) << "Prepared " << cellRefs.size() << " unique cell refs";
@@ -150,7 +159,8 @@ void forEachObject(const ESM::Cell& cell, const EsmLoader::EsmData& esmData, con
         }
 
         std::shared_ptr<Resource::BulletShapeInstance> shapeInstance(
-            new Resource::BulletShapeInstance(std::move(shape)));
+            new Resource::BulletShapeInstance(std::move(shape))
+        );
 
         switch (cellRef.mType) {
             case ESM::REC_ACTI:
@@ -179,8 +189,12 @@ struct LessByXY
     bool operator()(const osg::Vec2i& lhs, const ESM::Land& rhs) const { return lhs < GetXY{}(rhs); }
 };
 
-HeightfieldShape makeHeightfieldShape(const std::optional<ESM::Land>& land, const osg::Vec2i& cellPosition,
-    std::vector<std::vector<float>>& heightfields, std::vector<std::unique_ptr<ESM::Land::LandData>>& landDatas) {
+HeightfieldShape makeHeightfieldShape(
+    const std::optional<ESM::Land>& land,
+    const osg::Vec2i& cellPosition,
+    std::vector<std::vector<float>>& heightfields,
+    std::vector<std::unique_ptr<ESM::Land::LandData>>& landDatas
+) {
     if (!land.has_value() || osg::Vec2i(land->mX, land->mY) != cellPosition
         || (land->mDataTypes & ESM::Land::DATA_VHGT) == 0) {
         return HeightfieldPlane{ static_cast<float>(ESM::Land::DEFAULT_HEIGHT) };
@@ -204,7 +218,10 @@ void serializeToStderr(const T& value) {
 }
 
 std::string makeAddObjectErrorMessage(
-    ObjectId objectId, DetourNavigator::AreaType areaType, const CollisionShape& shape) {
+    ObjectId objectId,
+    DetourNavigator::AreaType areaType,
+    const CollisionShape& shape
+) {
     std::ostringstream stream;
     stream << "Failed to add object to recast mesh objectId=" << objectId.value() << " areaType=" << areaType
            << " fileName=" << shape.getInstance()->mFileName
@@ -212,8 +229,11 @@ std::string makeAddObjectErrorMessage(
     return stream.str();
 }
 
-void detectDisconnectedTileGroups(ESM::RefId worldspace,
-    const std::map<osg::Vec2i, DetourNavigator::ChangeType>& changedTiles, std::span<const AddedCellRef> cellRefs) {
+void detectDisconnectedTileGroups(
+    ESM::RefId worldspace,
+    const std::map<osg::Vec2i, DetourNavigator::ChangeType>& changedTiles,
+    std::span<const AddedCellRef> cellRefs
+) {
     if (changedTiles.empty()) {
         return;
     }
@@ -274,7 +294,8 @@ void detectDisconnectedTileGroups(ESM::RefId worldspace,
     }
 
     const std::size_t largestComponent = static_cast<std::size_t>(
-        std::max_element(cellRefsPerComponent.begin(), cellRefsPerComponent.end()) - cellRefsPerComponent.begin());
+        std::max_element(cellRefsPerComponent.begin(), cellRefsPerComponent.end()) - cellRefsPerComponent.begin()
+    );
 
     for (const AddedCellRef& v : cellRefs) {
         const std::size_t component = positionToComponent.at(v.mRange.mBegin);
@@ -299,7 +320,10 @@ WorldspaceData::WorldspaceData(ESM::RefId worldspace, const DetourNavigator::Rec
     , mTilesData(std::make_shared<TilesData>(settings)) {}
 
 std::unordered_map<ESM::RefId, std::vector<std::size_t>> collectWorldspaceCells(
-    const EsmLoader::EsmData& esmData, bool processInteriorCells, const std::regex& worldspaceFilter) {
+    const EsmLoader::EsmData& esmData,
+    bool processInteriorCells,
+    const std::regex& worldspaceFilter
+) {
     Log(Debug::Info) << "Collecting worldspaces from " << esmData.mCells.size() << " cells...";
 
     std::unordered_map<ESM::RefId, std::vector<std::size_t>> result;
@@ -335,9 +359,16 @@ std::unordered_map<ESM::RefId, std::vector<std::size_t>> collectWorldspaceCells(
     return result;
 }
 
-WorldspaceData gatherWorldspaceData(const DetourNavigator::Settings& settings, ESM::ReadersCache& readers,
-    const VFS::Manager& vfs, Resource::BulletShapeManager& bulletShapeManager, const EsmLoader::EsmData& esmData,
-    bool writeBinaryLog, ESM::RefId worldspace, std::span<const std::size_t> cells) {
+WorldspaceData gatherWorldspaceData(
+    const DetourNavigator::Settings& settings,
+    ESM::ReadersCache& readers,
+    const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager,
+    const EsmLoader::EsmData& esmData,
+    bool writeBinaryLog,
+    ESM::RefId worldspace,
+    std::span<const std::size_t> cells
+) {
     Log(Debug::Info) << "Processing " << cells.size() << " cells from worldspace " << worldspace << "...";
 
     if (writeBinaryLog) {
@@ -366,9 +397,10 @@ WorldspaceData gatherWorldspaceData(const DetourNavigator::Settings& settings, E
 
         if (exterior) {
             const auto it = std::lower_bound(esmData.mLands.begin(), esmData.mLands.end(), cellPosition, LessByXY{});
-            const HeightfieldShape heightfieldShape
-                = makeHeightfieldShape(it == esmData.mLands.end() ? std::optional<ESM::Land>() : *it, cellPosition,
-                    data.mTilesData->mHeightfields, data.mTilesData->mLandData);
+            const HeightfieldShape heightfieldShape = makeHeightfieldShape(
+                it == esmData.mLands.end() ? std::optional<ESM::Land>() : *it, cellPosition,
+                data.mTilesData->mHeightfields, data.mTilesData->mLandData
+            );
 
             manager.addHeightfield(cellPosition, ESM::Land::REAL_SIZE, heightfieldShape, guard.get());
 
@@ -390,30 +422,39 @@ WorldspaceData gatherWorldspaceData(const DetourNavigator::Settings& settings, E
                 const ObjectId objectId(++objectsCounter);
                 const CollisionShape shape(object.getShapeInstance(), *object.getCollisionObject().getCollisionShape());
 
-                if (!manager.addObject(objectId, shape, transform, DetourNavigator::AreaType_ground,
-                        DetourNavigator::ObjectPlacement::Placed, guard.get())) {
+                if (!manager.addObject(
+                        objectId, shape, transform, DetourNavigator::AreaType_ground,
+                        DetourNavigator::ObjectPlacement::Placed, guard.get()
+                    )) {
                     throw std::logic_error(
-                        makeAddObjectErrorMessage(objectId, DetourNavigator::AreaType_ground, shape));
+                        makeAddObjectErrorMessage(objectId, DetourNavigator::AreaType_ground, shape)
+                    );
                 }
 
-                addedCellRefs.push_back(AddedCellRef{
-                    .mCell = cell.getDescription(),
-                    .mCellRef = cellRef,
-                    .mRange = makeTilesPositionsRange(shape.getShape(), transform, settings.mRecast),
-                });
+                addedCellRefs.push_back(
+                    AddedCellRef{
+                        .mCell = cell.getDescription(),
+                        .mCellRef = cellRef,
+                        .mRange = makeTilesPositionsRange(shape.getShape(), transform, settings.mRecast),
+                    }
+                );
 
                 if (const btCollisionShape* avoid = object.getShapeInstance()->mAvoidCollisionShape.get()) {
                     const ObjectId avoidObjectId(++objectsCounter);
                     const CollisionShape avoidShape(object.getShapeInstance(), *avoid);
-                    if (!manager.addObject(avoidObjectId, avoidShape, transform, DetourNavigator::AreaType_null,
-                            DetourNavigator::ObjectPlacement::Placed, guard.get())) {
+                    if (!manager.addObject(
+                            avoidObjectId, avoidShape, transform, DetourNavigator::AreaType_null,
+                            DetourNavigator::ObjectPlacement::Placed, guard.get()
+                        )) {
                         throw std::logic_error(
-                            makeAddObjectErrorMessage(avoidObjectId, DetourNavigator::AreaType_null, avoidShape));
+                            makeAddObjectErrorMessage(avoidObjectId, DetourNavigator::AreaType_null, avoidShape)
+                        );
                     }
                 }
 
                 data.mTilesData->mObjects.emplace_back(std::move(object));
-            });
+            }
+        );
 
         if (writeBinaryLog) {
             serializeToStderr(ProcessedCells{ static_cast<std::uint64_t>(i + 1) });

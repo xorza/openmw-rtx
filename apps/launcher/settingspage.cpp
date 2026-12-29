@@ -91,7 +91,10 @@ const std::array configDirectoryFiles{
 } // namespace
 
 Launcher::SettingsPage::SettingsPage(
-    const Files::ConfigurationManager& configurationManager, Config::GameSettings& gameSettings, QWidget* parent)
+    const Files::ConfigurationManager& configurationManager,
+    Config::GameSettings& gameSettings,
+    QWidget* parent
+)
     : QWidget(parent)
     , mCfgMgr(configurationManager)
     , mGameSettings(gameSettings) {
@@ -132,7 +135,8 @@ Launcher::SettingsPage::SettingsPage(
         openFileActions.push_back(action);
     }
 
-    connect(configsList, &QTreeWidget::customContextMenuRequested,
+    connect(
+        configsList, &QTreeWidget::customContextMenuRequested,
         [actionOpenDir, openFileActions, this](const QPoint& pos) {
             if (configsList->currentItem()) {
                 QMenu contextMenu;
@@ -145,7 +149,8 @@ Launcher::SettingsPage::SettingsPage(
                     if (configsList->currentItem()->data(0, Role_IsMainUserConfigDirectory).toBool()
                         || configDirectoryFiles[static_cast<std::size_t>(i)].showInAllConfigDirectories) {
                         QVariant fileUrl = configsList->currentItem()->data(
-                            0, configDirectoryFiles[static_cast<std::size_t>(i)].itemDataRole);
+                            0, configDirectoryFiles[static_cast<std::size_t>(i)].itemDataRole
+                        );
                         bool fileExists = fileUrl.isValid();
                         openFileActions[i]->setEnabled(fileExists);
                         openFileActions[i]->setVisible(topLevel || fileExists);
@@ -155,7 +160,8 @@ Launcher::SettingsPage::SettingsPage(
 
                 contextMenu.exec(configsList->mapToGlobal(pos));
             }
-        });
+        }
+    );
 }
 
 void Launcher::SettingsPage::loadCellsForAutocomplete(const QStringList& cellNames) {
@@ -172,7 +178,8 @@ void Launcher::SettingsPage::slotSkipMenuToggled(bool checked) {
 
 void Launcher::SettingsPage::on_runScriptAfterStartupBrowseButton_clicked() {
     QString scriptFile = QFileDialog::getOpenFileName(
-        this, QObject::tr("Select script file"), QDir::currentPath(), QString(tr("Text file (*.txt)")));
+        this, QObject::tr("Select script file"), QDir::currentPath(), QString(tr("Text file (*.txt)"))
+    );
 
     if (scriptFile.isEmpty()) {
         return;
@@ -196,11 +203,13 @@ bool Launcher::SettingsPage::loadSettings() {
         loadSettingBool(Settings::game().mRebalanceSoulGemValues, *rebalanceSoulGemValuesCheckBox);
         loadSettingBool(Settings::game().mEnchantedWeaponsAreMagical, *enchantedWeaponsMagicalCheckBox);
         loadSettingBool(
-            Settings::game().mBarterDispositionChangeIsPermanent, *permanentBarterDispositionChangeCheckBox);
+            Settings::game().mBarterDispositionChangeIsPermanent, *permanentBarterDispositionChangeCheckBox
+        );
         loadSettingBool(Settings::game().mClassicReflectedAbsorbSpellsBehavior, *classicReflectedAbsorbSpellsCheckBox);
         loadSettingBool(Settings::game().mClassicCalmSpellsBehavior, *classicCalmSpellsCheckBox);
         loadSettingBool(
-            Settings::game().mOnlyAppropriateAmmunitionBypassesResistance, *requireAppropriateAmmunitionCheckBox);
+            Settings::game().mOnlyAppropriateAmmunitionBypassesResistance, *requireAppropriateAmmunitionCheckBox
+        );
         loadSettingBool(Settings::game().mUncappedDamageFatigue, *uncappedDamageFatigueCheckBox);
         loadSettingBool(Settings::game().mNormaliseRaceSpeed, *normaliseRaceSpeedCheckBox);
         loadSettingBool(Settings::game().mSwimUpwardCorrection, *swimUpwardCorrectionCheckBox);
@@ -210,7 +219,8 @@ bool Launcher::SettingsPage::loadSettings() {
         loadSettingBool(Settings::navigator().mEnable, *enableNavigatorCheckBox);
         loadSettingInt(Settings::physics().mAsyncNumThreads, *physicsThreadsSpinBox);
         loadSettingBool(
-            Settings::game().mAllowActorsToFollowOverWaterSurface, *allowNPCToFollowOverWaterSurfaceCheckBox);
+            Settings::game().mAllowActorsToFollowOverWaterSurface, *allowNPCToFollowOverWaterSurfaceCheckBox
+        );
         loadSettingInt(Settings::game().mActorCollisionShapeType, *actorCollisonShapeTypeComboBox);
     }
 
@@ -285,7 +295,8 @@ bool Launcher::SettingsPage::loadSettings() {
     {
         loadSettingBool(Settings::game().mPreventMerchantEquipping, *preventMerchantEquippingCheckBox);
         loadSettingBool(
-            Settings::game().mTrainersTrainingSkillsBasedOnBaseSkill, *trainersTrainingSkillsBasedOnBaseSkillCheckBox);
+            Settings::game().mTrainersTrainingSkillsBasedOnBaseSkill, *trainersTrainingSkillsBasedOnBaseSkillCheckBox
+        );
     }
 
     // Miscellaneous
@@ -335,7 +346,8 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
             if (isMainUserConfig) {
                 toolTipText = tr(
                     "Local config directory used because it contains an openmw.cfg.\n"
-                    "Logs and settings changed through the launcher and in-game will be saved here.");
+                    "Logs and settings changed through the launcher and in-game will be saved here."
+                );
             } else {
                 toolTipText = tr("Local config directory used because it contains an openmw.cfg.");
             }
@@ -344,7 +356,8 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
                 toolTipText = tr(
                     "Global config directory used because local directory did not contain an openmw.cfg.\n"
                     "Logs and settings changed through the launcher and in-game will be saved here.\n"
-                    "This is typically a symptom of a broken OpenMW installation or bad package.");
+                    "This is typically a symptom of a broken OpenMW installation or bad package."
+                );
             } else {
                 toolTipText = tr("Global config directory used because local directory did not contain an openmw.cfg.");
             }
@@ -362,7 +375,8 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
                 if (isMainUserConfig) {
                     toolTipText = tr(
                         "User config directory used because %1 contains the line config=%2.\n"
-                        "Logs and settings changed through the launcher and in-game will be saved here.")
+                        "Logs and settings changed through the launcher and in-game will be saved here."
+                    )
                                       .arg(configPathInfo.absoluteFilePath(), configSetting.originalRepresentation);
                 } else {
                     toolTipText = tr("User config directory used because %1 contains the line config=%2.")
@@ -410,11 +424,13 @@ void Launcher::SettingsPage::saveSettings() {
         saveSettingBool(*rebalanceSoulGemValuesCheckBox, Settings::game().mRebalanceSoulGemValues);
         saveSettingBool(*enchantedWeaponsMagicalCheckBox, Settings::game().mEnchantedWeaponsAreMagical);
         saveSettingBool(
-            *permanentBarterDispositionChangeCheckBox, Settings::game().mBarterDispositionChangeIsPermanent);
+            *permanentBarterDispositionChangeCheckBox, Settings::game().mBarterDispositionChangeIsPermanent
+        );
         saveSettingBool(*classicReflectedAbsorbSpellsCheckBox, Settings::game().mClassicReflectedAbsorbSpellsBehavior);
         saveSettingBool(*classicCalmSpellsCheckBox, Settings::game().mClassicCalmSpellsBehavior);
         saveSettingBool(
-            *requireAppropriateAmmunitionCheckBox, Settings::game().mOnlyAppropriateAmmunitionBypassesResistance);
+            *requireAppropriateAmmunitionCheckBox, Settings::game().mOnlyAppropriateAmmunitionBypassesResistance
+        );
         saveSettingBool(*uncappedDamageFatigueCheckBox, Settings::game().mUncappedDamageFatigue);
         saveSettingBool(*normaliseRaceSpeedCheckBox, Settings::game().mNormaliseRaceSpeed);
         saveSettingBool(*swimUpwardCorrectionCheckBox, Settings::game().mSwimUpwardCorrection);
@@ -424,7 +440,8 @@ void Launcher::SettingsPage::saveSettings() {
         saveSettingBool(*enableNavigatorCheckBox, Settings::navigator().mEnable);
         saveSettingInt(*physicsThreadsSpinBox, Settings::physics().mAsyncNumThreads);
         saveSettingBool(
-            *allowNPCToFollowOverWaterSurfaceCheckBox, Settings::game().mAllowActorsToFollowOverWaterSurface);
+            *allowNPCToFollowOverWaterSurfaceCheckBox, Settings::game().mAllowActorsToFollowOverWaterSurface
+        );
         saveSettingInt(*actorCollisonShapeTypeComboBox, Settings::game().mActorCollisionShapeType);
     }
 
@@ -496,7 +513,8 @@ void Launcher::SettingsPage::saveSettings() {
     {
         saveSettingBool(*preventMerchantEquippingCheckBox, Settings::game().mPreventMerchantEquipping);
         saveSettingBool(
-            *trainersTrainingSkillsBasedOnBaseSkillCheckBox, Settings::game().mTrainersTrainingSkillsBasedOnBaseSkill);
+            *trainersTrainingSkillsBasedOnBaseSkillCheckBox, Settings::game().mTrainersTrainingSkillsBasedOnBaseSkill
+        );
     }
 
     // Miscellaneous

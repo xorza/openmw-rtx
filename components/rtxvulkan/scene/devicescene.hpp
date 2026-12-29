@@ -64,8 +64,15 @@ public:
     ///        for every scene: `TextureArray`'s constructor says why one.
     /// @param anisotropy `RenderProfile::mAnisotropy`, which the textures are read along a
     ///        footprint by.
-    DeviceScene(const Device& device, Batch& batch, const ScenePasses& passes, TextureArrival& arrival,
-        const SceneDesc& scene, std::uint32_t anisotropy, const SceneRoom& room);
+    DeviceScene(
+        const Device& device,
+        Batch& batch,
+        const ScenePasses& passes,
+        TextureArrival& arrival,
+        const SceneDesc& scene,
+        std::uint32_t anisotropy,
+        const SceneRoom& room
+    );
 
     /// `TextureArray::setAnisotropy`.
     void setAnisotropy(std::uint32_t anisotropy) { mTextures.setAnisotropy(anisotropy); }

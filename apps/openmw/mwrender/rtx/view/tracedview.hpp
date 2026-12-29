@@ -52,8 +52,13 @@ public:
     /// @param host what the trace is made within, the renderer's own (`Rtx::PictureHost`).
     /// @param views the register this joins and asks to be drawn in, which outlives it.
     /// @param gui whose texture the trace writes into, and which draws it.
-    TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewRegister& views,
-        MyGUIRtx::RenderManager& gui);
+    TracedView(
+        const OffscreenViewSpec& spec,
+        ViewKind kind,
+        const Rtx::PictureHost& host,
+        ViewRegister& views,
+        MyGUIRtx::RenderManager& gui
+    );
     ~TracedView() override;
 
     void setView(const osg::Matrixd& view) override { mTrace.setView(view); }

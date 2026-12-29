@@ -35,8 +35,10 @@ void CSMTools::RaceCheckStage::performPerRecord(std::int32_t stage, CSMDoc::Mess
 
     // test for empty name and description
     if (race.mName.empty()) {
-        messages.add(id, "Name is missing", "",
-            (race.mData.mFlags & 0x1) ? CSMDoc::Message::Severity_Error : CSMDoc::Message::Severity_Warning);
+        messages.add(
+            id, "Name is missing", "",
+            (race.mData.mFlags & 0x1) ? CSMDoc::Message::Severity_Error : CSMDoc::Message::Severity_Warning
+        );
     }
 
     if (race.mDescription.empty()) {

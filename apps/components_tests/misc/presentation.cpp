@@ -145,12 +145,16 @@ TEST(MiscPresentationTest, theInterfaceKeepsOneSizeOnTheDisplay) {
 /// at the thumbnail's own aspect is not cut at all.
 TEST(MiscPresentationTest, aThumbnailIsTheMiddleOfTheFrameAtItsOwnAspect) {
     const osg::Vec2i thumbnail(518, 266);
-    EXPECT_EQ(cropToAspect({ 1920, 1080 }, thumbnail),
-        (Crop{ .mOrigin = osg::Vec2i(0, 47), .mSize = osg::Vec2i(1920, 986) }));
-    EXPECT_EQ(cropToAspect({ 7680, 2160 }, thumbnail),
-        (Crop{ .mOrigin = osg::Vec2i(1736, 0), .mSize = osg::Vec2i(4208, 2160) }));
     EXPECT_EQ(
-        cropToAspect({ 1036, 532 }, thumbnail), (Crop{ .mOrigin = osg::Vec2i(0, 0), .mSize = osg::Vec2i(1036, 532) }));
+        cropToAspect({ 1920, 1080 }, thumbnail), (Crop{ .mOrigin = osg::Vec2i(0, 47), .mSize = osg::Vec2i(1920, 986) })
+    );
+    EXPECT_EQ(
+        cropToAspect({ 7680, 2160 }, thumbnail),
+        (Crop{ .mOrigin = osg::Vec2i(1736, 0), .mSize = osg::Vec2i(4208, 2160) })
+    );
+    EXPECT_EQ(
+        cropToAspect({ 1036, 532 }, thumbnail), (Crop{ .mOrigin = osg::Vec2i(0, 0), .mSize = osg::Vec2i(1036, 532) })
+    );
 }
 
 /// **A Native file saves Native**, whatever the custom sides hold: loaded, the setting of

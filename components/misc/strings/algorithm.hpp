@@ -30,15 +30,17 @@ inline bool ciEqual(std::string_view x, std::string_view y) {
     if (std::size(x) != std::size(y)) {
         return false;
     }
-    return std::equal(
-        std::begin(x), std::end(x), std::begin(y), [](char l, char r) { return toLower(l) == toLower(r); });
+    return std::equal(std::begin(x), std::end(x), std::begin(y), [](char l, char r) {
+        return toLower(l) == toLower(r);
+    });
 }
 inline bool ciEqual(std::u8string_view x, std::u8string_view y) {
     if (std::size(x) != std::size(y)) {
         return false;
     }
-    return std::equal(
-        std::begin(x), std::end(x), std::begin(y), [](char l, char r) { return toLower(l) == toLower(r); });
+    return std::equal(std::begin(x), std::end(x), std::begin(y), [](char l, char r) {
+        return toLower(l) == toLower(r);
+    });
 }
 
 inline bool ciStartsWith(std::string_view value, std::string_view prefix) {

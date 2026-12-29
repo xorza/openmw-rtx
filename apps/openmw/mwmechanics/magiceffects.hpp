@@ -112,5 +112,8 @@ public:
 };
 
 std::string getMagicEffectString(
-    const ESM::MagicEffect& effect, const ESM::Attribute* attribute, const ESM::Skill* skill);
+    const ESM::MagicEffect& effect,
+    const ESM::Attribute* attribute,
+    const ESM::Skill* skill
+);
 } // namespace MWMechanics

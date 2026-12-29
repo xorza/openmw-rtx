@@ -83,9 +83,11 @@ T deserializeDecIntegral(std::size_t shift, std::size_t end, std::string_view va
     T result{};
     const auto r = std::from_chars(value.data() + shift, value.data() + end, result, 10);
     if (r.ec != std::errc()) {
-        throw std::system_error(std::make_error_code(r.ec),
+        throw std::system_error(
+            std::make_error_code(r.ec),
             "Failed to deserialize ESM::RefId dec integral value: \""
-                + std::string(value.data() + shift, value.data() + end) + '"');
+                + std::string(value.data() + shift, value.data() + end) + '"'
+        );
     }
     return result;
 }
@@ -96,9 +98,11 @@ T deserializeHexIntegral(std::size_t shift, std::string_view value) {
     T result{};
     const auto r = std::from_chars(value.data() + shift + 2, value.data() + value.size(), result, 16);
     if (r.ec != std::errc()) {
-        throw std::system_error(std::make_error_code(r.ec),
+        throw std::system_error(
+            std::make_error_code(r.ec),
             "Failed to deserialize ESM::RefId hex integral value: \""
-                + std::string(value.data() + shift + 2, value.data() + value.size()) + '"');
+                + std::string(value.data() + shift + 2, value.data() + value.size()) + '"'
+        );
     }
     return result;
 }

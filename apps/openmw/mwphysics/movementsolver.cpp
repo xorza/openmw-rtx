@@ -44,9 +44,15 @@ public:
             = me.getBroadphaseHandle()->m_collisionFilterMask & ~(CollisionType_Projectile | CollisionType_Actor);
     }
 
-    btScalar addSingleResult(btManifoldPoint& contact, const btCollisionObjectWrapper* /*colObj0Wrap*/,
-        std::int32_t /*partId0*/, std::int32_t /*index0*/, const btCollisionObjectWrapper* /*colObj1Wrap*/,
-        std::int32_t /*partId1*/, std::int32_t /*index1*/) override {
+    btScalar addSingleResult(
+        btManifoldPoint& contact,
+        const btCollisionObjectWrapper* /*colObj0Wrap*/,
+        std::int32_t /*partId0*/,
+        std::int32_t /*index0*/,
+        const btCollisionObjectWrapper* /*colObj1Wrap*/,
+        std::int32_t /*partId1*/,
+        std::int32_t /*index1*/
+    ) override {
         // ignore overlap if we're moving in the same direction as it would push us out (don't change this to
         // >=, that would break detection when not moving)
         if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0) {
@@ -80,8 +86,13 @@ protected:
 };
 } // namespace
 
-Misc::WorldPosition MovementSolver::traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position,
-    Actor* actor, btCollisionWorld* collisionWorld, float maxHeight) {
+Misc::WorldPosition MovementSolver::traceDown(
+    const MWWorld::Ptr& ptr,
+    const Misc::WorldPosition& position,
+    Actor* actor,
+    btCollisionWorld* collisionWorld,
+    float maxHeight
+) {
     const osg::Vec3d offset = actor->getCollisionObjectPosition() - ptr.getRefData().getWorldPosition().fromOrigin();
     const osg::Vec3d start = position.fromOrigin() + offset;
 
@@ -111,7 +122,8 @@ Misc::WorldPosition MovementSolver::traceDown(const MWWorld::Ptr& ptr, const Mis
             || !isWalkableSlope(tracer.mPlaneNormal))) {
         actor->setOnSlope(!isWalkableSlope(resultCallback1.m_hitNormalWorld));
         return Misc::WorldPosition(
-            Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3d(0.0, 0.0, sGroundOffset));
+            Misc::Convert::toOsg(resultCallback1.m_hitPointWorld) + osg::Vec3d(0.0, 0.0, sGroundOffset)
+        );
     }
 
     actor->setOnSlope(!isWalkableSlope(tracer.mPlaneNormal));
@@ -120,7 +132,11 @@ Misc::WorldPosition MovementSolver::traceDown(const MWWorld::Ptr& ptr, const Mis
 }
 
 void MovementSolver::move(
-    ActorFrameData& actor, float time, const btCollisionWorld* collisionWorld, const WorldFrameData& worldData) {
+    ActorFrameData& actor,
+    float time,
+    const btCollisionWorld* collisionWorld,
+    const WorldFrameData& worldData
+) {
     // Reset per-frame data
     actor.mWalkingOnWater = false;
     // Anything to collide with?
@@ -297,8 +313,10 @@ void MovementSolver::move(
                         // version of surface rejection for acute crevices/seams
                         auto averageNormal = bestNormal + origPlaneNormal;
                         averageNormal.normalize();
-                        tracer.doTrace(actor.mCollisionObject, newPosition,
-                            newPosition + averageNormal * (sCollisionMargin * 2.0), collisionWorld);
+                        tracer.doTrace(
+                            actor.mCollisionObject, newPosition, newPosition + averageNormal * (sCollisionMargin * 2.0),
+                            collisionWorld
+                        );
                         newPosition = (newPosition + tracer.mEndPos) / 2.0;
 
                         usedSeamLogic = true;
@@ -312,8 +330,10 @@ void MovementSolver::move(
             // ald'ruhn buildings this is different from the normal collision margin, because the normal collision
             // margin is along the movement path, but this is along the collision normal
             if (!usedSeamLogic) {
-                tracer.doTrace(actor.mCollisionObject, newPosition,
-                    newPosition + planeNormal * (sCollisionMargin * 2.0), collisionWorld);
+                tracer.doTrace(
+                    actor.mCollisionObject, newPosition, newPosition + planeNormal * (sCollisionMargin * 2.0),
+                    collisionWorld
+                );
                 newPosition = (newPosition + tracer.mEndPos) / 2.0;
             }
 
@@ -368,8 +388,10 @@ void MovementSolver::move(
                         newPosition.z() = tracer.mEndPos.z() + sGroundOffset;
                     } else {
                         newPosition.z() = tracer.mEndPos.z();
-                        tracer.doTrace(actor.mCollisionObject, newPosition,
-                            newPosition + osg::Vec3f(0, 0, 2 * sGroundOffset), collisionWorld);
+                        tracer.doTrace(
+                            actor.mCollisionObject, newPosition, newPosition + osg::Vec3f(0, 0, 2 * sGroundOffset),
+                            collisionWorld
+                        );
                         newPosition = (newPosition + tracer.mEndPos) / 2.0;
                     }
                 }
@@ -424,7 +446,8 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
     assert(projectile.mProjectile != nullptr);
 
     ProjectileConvexCallback resultCallback(
-        projectile.mCaster, projectile.mCollisionObject, btFrom, btTo, *projectile.mProjectile);
+        projectile.mCaster, projectile.mCollisionObject, btFrom, btTo, *projectile.mProjectile
+    );
     resultCallback.m_collisionFilterMask = CollisionType_AnyPhysical;
     resultCallback.m_collisionFilterGroup = CollisionType_Projectile;
 
@@ -433,7 +456,8 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
     const btCollisionShape* shape = projectile.mCollisionObject->getCollisionShape();
     assert(shape->isConvex());
     collisionWorld->convexSweepTest(
-        static_cast<const btConvexShape*>(shape), btTransform(btrot, btFrom), btTransform(btrot, btTo), resultCallback);
+        static_cast<const btConvexShape*>(shape), btTransform(btrot, btFrom), btTransform(btrot, btTo), resultCallback
+    );
 
     projectile.mPosition
         = Misc::Convert::toOsg(projectile.mProjectile->isActive() ? btTo : resultCallback.m_hitPointWorld);
@@ -497,7 +521,8 @@ void MovementSolver::unstuck(ActorFrameData& actor, const btCollisionWorld* coll
 
         ContactCollectionCallback callback(*actor.mCollisionObject, velocity);
         ContactTestWrapper::contactTest(
-            const_cast<btCollisionWorld*>(collisionWorld), actor.mCollisionObject, callback);
+            const_cast<btCollisionWorld*>(collisionWorld), actor.mCollisionObject, callback
+        );
         return callback;
     };
 

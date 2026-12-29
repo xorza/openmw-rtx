@@ -400,8 +400,10 @@ TEST(OsgGlmEquivalence, matrixMakeRotateAppliedToRowVector) {
         const float distance = random.scalar(0, 1000);
         osg::Matrixf rotation;
         rotation.makeRotate(angle, osg::Vec3f(0, 0, 1));
-        expectNear(glm::angleAxis(angle, glm::vec3(0, 0, 1)) * glm::vec3(distance, 0, 0),
-            osg::Vec3f(distance, 0, 0) * rotation, 1e-2f);
+        expectNear(
+            glm::angleAxis(angle, glm::vec3(0, 0, 1)) * glm::vec3(distance, 0, 0),
+            osg::Vec3f(distance, 0, 0) * rotation, 1e-2f
+        );
     }
 }
 

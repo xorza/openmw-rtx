@@ -95,8 +95,15 @@ std::optional<ViewBasis> basisOf(const osg::Matrixd& view) {
 
 /// The one recipe both projections share: the eye and its axes out of `view`, the image
 /// plane's half extents and the angle a pixel covers out of `spread`.
-std::optional<Viewpoint> cameraAt(const osg::Matrixd& view, const Spread& spread, const bool orthographic,
-    std::uint32_t width, std::uint32_t height, float near, float far) {
+std::optional<Viewpoint> cameraAt(
+    const osg::Matrixd& view,
+    const Spread& spread,
+    const bool orthographic,
+    std::uint32_t width,
+    std::uint32_t height,
+    float near,
+    float far
+) {
     assert(width > 0 && height > 0);
 
     const std::optional<ViewBasis> basis = basisOf(view);
@@ -140,7 +147,8 @@ std::optional<ViewBasis> viewBasisOf(const osg::Matrixd& world) {
     ViewBasis basis{
         .mEye = Misc::WorldPosition(world.getTrans()),
         .mForward = -osg::Vec3f(
-            static_cast<float>(world(2, 0)), static_cast<float>(world(2, 1)), static_cast<float>(world(2, 2))),
+            static_cast<float>(world(2, 0)), static_cast<float>(world(2, 1)), static_cast<float>(world(2, 2))
+        ),
         .mRight
         = osg::Vec3f(static_cast<float>(world(0, 0)), static_cast<float>(world(0, 1)), static_cast<float>(world(0, 2))),
         .mUp
@@ -198,8 +206,14 @@ Shaders::ScreenBasis screenBasisOf(const Shaders::Basis& basis) {
     };
 }
 
-std::optional<Viewpoint> makeCameraFromView(const osg::Matrixd& view, float verticalFovDegrees, std::uint32_t width,
-    std::uint32_t height, float near, float far) {
+std::optional<Viewpoint> makeCameraFromView(
+    const osg::Matrixd& view,
+    float verticalFovDegrees,
+    std::uint32_t width,
+    std::uint32_t height,
+    float near,
+    float far
+) {
     if (!isFieldOfView(verticalFovDegrees)) {
         return std::nullopt;
     }
@@ -207,15 +221,24 @@ std::optional<Viewpoint> makeCameraFromView(const osg::Matrixd& view, float vert
     return cameraAt(view, spreadOf(verticalFovDegrees, width, height), false, width, height, near, far);
 }
 
-std::optional<Viewpoint> makeOrthographicCameraFromView(const osg::Matrixd& view, float worldWidth, float worldHeight,
-    std::uint32_t width, std::uint32_t height, float near, float far) {
+std::optional<Viewpoint> makeOrthographicCameraFromView(
+    const osg::Matrixd& view,
+    float worldWidth,
+    float worldHeight,
+    std::uint32_t width,
+    std::uint32_t height,
+    float near,
+    float far
+) {
     Crash::contract(worldWidth > 0.f && worldHeight > 0.f, "an orthographic camera with no extent sees nothing");
 
     // A spread angle of zero, and not for want of an answer. A parallel ray's cone does not
     // widen with distance; what it has instead is a footprint one pixel of the box wide for its
     // whole length, which the shader works out from `mRight` rather than carry twice.
-    return cameraAt(view, Spread{ .mHalfWidth = worldWidth * 0.5f, .mHalfHeight = worldHeight * 0.5f, .mAngle = 0.f },
-        true, width, height, near, far);
+    return cameraAt(
+        view, Spread{ .mHalfWidth = worldWidth * 0.5f, .mHalfHeight = worldHeight * 0.5f, .mAngle = 0.f }, true, width,
+        height, near, far
+    );
 }
 
 osg::Vec2f haltonJitter(std::uint32_t index) {

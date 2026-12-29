@@ -55,7 +55,8 @@ void ActionTeleport::teleport(const Ptr& actor) {
             return;
         } else {
             teleported = world->moveObject(
-                actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true);
+                actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true
+            );
         }
     }
 
@@ -70,7 +71,11 @@ void ActionTeleport::teleport(const Ptr& actor) {
 }
 
 void ActionTeleport::getFollowers(
-    const MWWorld::Ptr& actor, std::set<MWWorld::Ptr>& out, bool toExterior, bool includeHostiles) {
+    const MWWorld::Ptr& actor,
+    std::set<MWWorld::Ptr>& out,
+    bool toExterior,
+    bool includeHostiles
+) {
     std::set<MWWorld::Ptr> followers;
     MWBase::Environment::get().getMechanicsManager()->getActorsFollowing(actor, followers);
 

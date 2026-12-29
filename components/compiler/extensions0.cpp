@@ -40,7 +40,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("aifollowcell", "ccffff/l", opcodeAiFollowCell, opcodeAiFollowCellExplicit);
     extensions.registerFunction("getaipackagedone", 'l', "", opcodeGetAiPackageDone, opcodeGetAiPackageDoneExplicit);
     extensions.registerFunction(
-        "getcurrentaipackage", 'l', "", opcodeGetCurrentAiPackage, opcodeGetCurrentAiPackageExplicit);
+        "getcurrentaipackage", 'l', "", opcodeGetCurrentAiPackage, opcodeGetCurrentAiPackageExplicit
+    );
     extensions.registerFunction("getdetected", 'l', "c", opcodeGetDetected, opcodeGetDetectedExplicit);
     extensions.registerInstruction("sethello", "l", opcodeSetHello, opcodeSetHelloExplicit);
     extensions.registerInstruction("setfight", "l", opcodeSetFight, opcodeSetFightExplicit);
@@ -121,7 +122,8 @@ void registerExtensions(Extensions& extensions) {
         extensions.registerInstruction(enable + controls[i], "", opcodeEnable + i);
         extensions.registerInstruction(disable + controls[i], "", opcodeDisable + i);
         extensions.registerFunction(
-            std::string("get") + controls[i] + std::string("disabled"), 'l', "", opcodeGetDisabled + i);
+            std::string("get") + controls[i] + std::string("disabled"), 'l', "", opcodeGetDisabled + i
+        );
     }
 
     extensions.registerInstruction("togglecollision", "", opcodeToggleCollision);
@@ -134,7 +136,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("forcejump", "", opcodeForceJump, opcodeForceJumpExplicit);
 
     extensions.registerInstruction(
-        "clearforcemovejump", "", opcodeClearForceMoveJump, opcodeClearForceMoveJumpExplicit);
+        "clearforcemovejump", "", opcodeClearForceMoveJump, opcodeClearForceMoveJumpExplicit
+    );
     extensions.registerInstruction("forcemovejump", "", opcodeForceMoveJump, opcodeForceMoveJumpExplicit);
 
     extensions.registerInstruction("clearforcesneak", "", opcodeClearForceSneak, opcodeClearForceSneakExplicit);
@@ -272,7 +275,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerFunction("getcollidingactor", 'l', "", opcodeGetCollidingActor, opcodeGetCollidingActorExplicit);
     extensions.registerInstruction("hurtstandingactor", "f", opcodeHurtStandingActor, opcodeHurtStandingActorExplicit);
     extensions.registerInstruction(
-        "hurtcollidingactor", "f", opcodeHurtCollidingActor, opcodeHurtCollidingActorExplicit);
+        "hurtcollidingactor", "f", opcodeHurtCollidingActor, opcodeHurtCollidingActorExplicit
+    );
     extensions.registerFunction("getwindspeed", 'f', "", opcodeGetWindSpeed);
     extensions.registerFunction("hitonme", 'l', "S", opcodeHitOnMe, opcodeHitOnMeExplicit);
     extensions.registerFunction("hitattemptonme", 'l', "S", opcodeHitAttemptOnMe, opcodeHitAttemptOnMeExplicit);
@@ -291,7 +295,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("betacomment", "/S", opcodeBetaComment, opcodeBetaCommentExplicit);
     extensions.registerInstruction("bc", "/S", opcodeBetaComment, opcodeBetaCommentExplicit);
     extensions.registerInstruction(
-        "ori", "/S", opcodeBetaComment, opcodeBetaCommentExplicit); // 'ori' stands for 'OutputRefInfo'
+        "ori", "/S", opcodeBetaComment, opcodeBetaCommentExplicit
+    ); // 'ori' stands for 'OutputRefInfo'
     extensions.registerInstruction("outputrefinfo", "/S", opcodeBetaComment, opcodeBetaCommentExplicit);
     extensions.registerInstruction("showscenegraph", "/l", opcodeShowSceneGraph, opcodeShowSceneGraphExplicit);
     extensions.registerInstruction("ssg", "/l", opcodeShowSceneGraph, opcodeShowSceneGraphExplicit);
@@ -341,7 +346,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("playsound3dvp", "cff", opcodePlaySound3DVP, opcodePlaySound3DVPExplicit);
     extensions.registerInstruction("playloopsound3d", "cXX", opcodePlayLoopSound3D, opcodePlayLoopSound3DExplicit);
     extensions.registerInstruction(
-        "playloopsound3dvp", "cff", opcodePlayLoopSound3DVP, opcodePlayLoopSound3DVPExplicit);
+        "playloopsound3dvp", "cff", opcodePlayLoopSound3DVP, opcodePlayLoopSound3DVPExplicit
+    );
     extensions.registerInstruction("stopsound", "cXX", opcodeStopSound, opcodeStopSoundExplicit);
     extensions.registerFunction("getsoundplaying", 'l', "c", opcodeGetSoundPlaying, opcodeGetSoundPlayingExplicit);
 }
@@ -373,13 +379,16 @@ void registerExtensions(Extensions& extensions) {
 
     for (std::int32_t i = 0; i < numberOfAttributes; ++i) {
         extensions.registerFunction(
-            get + attributes[i], 'f', "", opcodeGetAttribute + i, opcodeGetAttributeExplicit + i);
+            get + attributes[i], 'f', "", opcodeGetAttribute + i, opcodeGetAttributeExplicit + i
+        );
 
         extensions.registerInstruction(
-            set + attributes[i], "f", opcodeSetAttribute + i, opcodeSetAttributeExplicit + i);
+            set + attributes[i], "f", opcodeSetAttribute + i, opcodeSetAttributeExplicit + i
+        );
 
         extensions.registerInstruction(
-            mod + attributes[i], "f", opcodeModAttribute + i, opcodeModAttributeExplicit + i);
+            mod + attributes[i], "f", opcodeModAttribute + i, opcodeModAttributeExplicit + i
+        );
     }
 
     for (std::int32_t i = 0; i < numberOfDynamics; ++i) {
@@ -390,10 +399,13 @@ void registerExtensions(Extensions& extensions) {
         extensions.registerInstruction(mod + dynamics[i], "f", opcodeModDynamic + i, opcodeModDynamicExplicit + i);
 
         extensions.registerInstruction(
-            modCurrent + dynamics[i], "f", opcodeModCurrentDynamic + i, opcodeModCurrentDynamicExplicit + i);
+            modCurrent + dynamics[i], "f", opcodeModCurrentDynamic + i, opcodeModCurrentDynamicExplicit + i
+        );
 
-        extensions.registerFunction(std::format("{}{}{}", get, dynamics[i], getRatio), 'f', "",
-            opcodeGetDynamicGetRatio + i, opcodeGetDynamicGetRatioExplicit + i);
+        extensions.registerFunction(
+            std::format("{}{}{}", get, dynamics[i], getRatio), 'f', "", opcodeGetDynamicGetRatio + i,
+            opcodeGetDynamicGetRatioExplicit + i
+        );
     }
 
     for (std::int32_t i = 0; i < numberOfSkills; ++i) {
@@ -406,13 +418,16 @@ void registerExtensions(Extensions& extensions) {
 
     for (std::int32_t i = 0; i < numberOfMagicEffects; ++i) {
         extensions.registerFunction(
-            get + magicEffects[i], 'l', "", opcodeGetMagicEffect + i, opcodeGetMagicEffectExplicit + i);
+            get + magicEffects[i], 'l', "", opcodeGetMagicEffect + i, opcodeGetMagicEffectExplicit + i
+        );
 
         extensions.registerInstruction(
-            set + magicEffects[i], "l", opcodeSetMagicEffect + i, opcodeSetMagicEffectExplicit + i);
+            set + magicEffects[i], "l", opcodeSetMagicEffect + i, opcodeSetMagicEffectExplicit + i
+        );
 
         extensions.registerInstruction(
-            mod + magicEffects[i], "l", opcodeModMagicEffect + i, opcodeModMagicEffectExplicit + i);
+            mod + magicEffects[i], "l", opcodeModMagicEffect + i, opcodeModMagicEffectExplicit + i
+        );
     }
 
     extensions.registerFunction("getpccrimelevel", 'f', "", opcodeGetPCCrimeLevel);
@@ -422,7 +437,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("addspell", "cz", opcodeAddSpell, opcodeAddSpellExplicit);
     extensions.registerInstruction("removespell", "cz", opcodeRemoveSpell, opcodeRemoveSpellExplicit);
     extensions.registerInstruction(
-        "removespelleffects", "c", opcodeRemoveSpellEffects, opcodeRemoveSpellEffectsExplicit);
+        "removespelleffects", "c", opcodeRemoveSpellEffects, opcodeRemoveSpellEffectsExplicit
+    );
     extensions.registerInstruction("removeeffects", "l", opcodeRemoveEffects, opcodeRemoveEffectsExplicit);
     extensions.registerInstruction("resurrect", "", opcodeResurrect, opcodeResurrectExplicit);
     extensions.registerFunction("getspell", 'l', "c", opcodeGetSpell, opcodeGetSpellExplicit);
@@ -466,7 +482,8 @@ void registerExtensions(Extensions& extensions) {
     extensions.registerInstruction("becomewerewolf", "", opcodeBecomeWerewolf, opcodeBecomeWerewolfExplicit);
     extensions.registerInstruction("undowerewolf", "", opcodeUndoWerewolf, opcodeUndoWerewolfExplicit);
     extensions.registerInstruction(
-        "setwerewolfacrobatics", "", opcodeSetWerewolfAcrobatics, opcodeSetWerewolfAcrobaticsExplicit);
+        "setwerewolfacrobatics", "", opcodeSetWerewolfAcrobatics, opcodeSetWerewolfAcrobaticsExplicit
+    );
 
     extensions.registerFunction("getpcvisionbonus", 'f', "", opcodeGetPCVisionBonus);
     extensions.registerInstruction("setpcvisionbonus", "f", opcodeSetPCVisionBonus);

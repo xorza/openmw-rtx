@@ -44,12 +44,19 @@ using DetourNavigator::TileCachedRecastMeshManager;
 class BulletObject
 {
 public:
-    BulletObject(std::shared_ptr<Resource::BulletShapeInstance>&& shapeInstance, const ESM::Position& position,
-        float localScaling)
+    BulletObject(
+        std::shared_ptr<Resource::BulletShapeInstance>&& shapeInstance,
+        const ESM::Position& position,
+        float localScaling
+    )
         : mShapeInstance(std::move(shapeInstance))
-        , mCollisionObject(BulletHelpers::makeCollisionObject(mShapeInstance->mCollisionShape.get(),
-              Misc::Convert::toBullet(position.asVec3()),
-              Misc::Convert::toBullet(Misc::Convert::makeOsgQuat(position)))) {
+        , mCollisionObject(
+              BulletHelpers::makeCollisionObject(
+                  mShapeInstance->mCollisionShape.get(),
+                  Misc::Convert::toBullet(position.asVec3()),
+                  Misc::Convert::toBullet(Misc::Convert::makeOsgQuat(position))
+              )
+          ) {
         mShapeInstance->setLocalScaling(btVector3(localScaling, localScaling, localScaling));
     }
 
@@ -84,9 +91,19 @@ struct WorldspaceData
 };
 
 std::unordered_map<ESM::RefId, std::vector<std::size_t>> collectWorldspaceCells(
-    const EsmLoader::EsmData& esmData, bool processInteriorCells, const std::regex& worldspaceFilter);
+    const EsmLoader::EsmData& esmData,
+    bool processInteriorCells,
+    const std::regex& worldspaceFilter
+);
 
-WorldspaceData gatherWorldspaceData(const DetourNavigator::Settings& settings, ESM::ReadersCache& readers,
-    const VFS::Manager& vfs, Resource::BulletShapeManager& bulletShapeManager, const EsmLoader::EsmData& esmData,
-    bool writeBinaryLog, ESM::RefId worldspace, std::span<const std::size_t> cells);
+WorldspaceData gatherWorldspaceData(
+    const DetourNavigator::Settings& settings,
+    ESM::ReadersCache& readers,
+    const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager,
+    const EsmLoader::EsmData& esmData,
+    bool writeBinaryLog,
+    ESM::RefId worldspace,
+    std::span<const std::size_t> cells
+);
 } // namespace NavMeshTool

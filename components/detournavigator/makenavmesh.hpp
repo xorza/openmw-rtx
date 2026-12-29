@@ -41,11 +41,21 @@ inline bool isEmpty(const RecastMesh& recastMesh) {
 
 /// The tile Recast builds of `recastMesh`: one with no polygon where nothing in it can be walked on
 /// (`isEmpty`), and nothing where the build failed.
-std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& recastMesh, ESM::RefId worldspace,
-    const TilePosition& tilePosition, const AgentBounds& agentBounds, const RecastSettings& settings);
+std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(
+    const RecastMesh& recastMesh,
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition,
+    const AgentBounds& agentBounds,
+    const RecastSettings& settings
+);
 
-NavMeshData makeNavMeshTileData(const PreparedNavMeshData& data, std::span<const OffMeshConnection> offMeshConnections,
-    const AgentBounds& agentBounds, const TilePosition& tile, const RecastSettings& settings);
+NavMeshData makeNavMeshTileData(
+    const PreparedNavMeshData& data,
+    std::span<const OffMeshConnection> offMeshConnections,
+    const AgentBounds& agentBounds,
+    const TilePosition& tile,
+    const RecastSettings& settings
+);
 
 void initEmptyNavMesh(const Settings& settings, dtNavMesh& navMesh);
 

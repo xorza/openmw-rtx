@@ -44,7 +44,8 @@ GameSetting::Data readData(ESM::FormId formId, std::string_view editorId, Reader
         }
         default:
             throw std::runtime_error(
-                "Unsupported ESM4 GMST (" + formId.toString() + ") data type: " + std::string(editorId));
+                "Unsupported ESM4 GMST (" + formId.toString() + ") data type: " + std::string(editorId)
+            );
     }
 }
 } // namespace
@@ -64,7 +65,8 @@ void GameSetting::load(Reader& reader) {
                 break;
             default:
                 throw std::runtime_error(
-                    "Unknown ESM4 GMST (" + mId.toString() + ") subrecord " + ESM::printName(subHdr.typeId));
+                    "Unknown ESM4 GMST (" + mId.toString() + ") subrecord " + ESM::printName(subHdr.typeId)
+                );
         }
     }
 }

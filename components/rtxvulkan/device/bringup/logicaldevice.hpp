@@ -163,7 +163,8 @@ public:
         // caller may hand over a literal or a view into a path it is already holding.
         if constexpr (sDebugNames) {
             setNameImpl(
-                ObjectTypeOf<Handle>::value, reinterpret_cast<std::uint64_t>(handle), std::string(name).c_str());
+                ObjectTypeOf<Handle>::value, reinterpret_cast<std::uint64_t>(handle), std::string(name).c_str()
+            );
         }
     }
 
@@ -267,8 +268,14 @@ void awaitVk(const LogicalDevice& device, VkFence fence, const char* what, std::
 /// A list of `device`'s, as `enumerateChecked` asks it.
 template <class T, class Enumerate>
 std::vector<T> enumerateVk(
-    const LogicalDevice& device, const char* call, Enumerate&& enumerate, const T& prototype = T{}) {
-    return enumerateChecked([&](const VkResult result, const char* const named) { checkVk(device, result, named); },
-        call, std::forward<Enumerate>(enumerate), prototype);
+    const LogicalDevice& device,
+    const char* call,
+    Enumerate&& enumerate,
+    const T& prototype = T{}
+) {
+    return enumerateChecked(
+        [&](const VkResult result, const char* const named) { checkVk(device, result, named); }, call,
+        std::forward<Enumerate>(enumerate), prototype
+    );
 }
 } // namespace Rtx

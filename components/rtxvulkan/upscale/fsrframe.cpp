@@ -42,9 +42,11 @@ const Shaders::FsrConstants& FsrFrame::advance(const Frame& frame) {
 
     Shaders::FsrConstants& at = mConstants;
     const Shaders::ivec2 render(
-        static_cast<std::int32_t>(frame.mRender.width), static_cast<std::int32_t>(frame.mRender.height));
+        static_cast<std::int32_t>(frame.mRender.width), static_cast<std::int32_t>(frame.mRender.height)
+    );
     const Shaders::ivec2 output(
-        static_cast<std::int32_t>(frame.mOutput.width), static_cast<std::int32_t>(frame.mOutput.height));
+        static_cast<std::int32_t>(frame.mOutput.width), static_cast<std::int32_t>(frame.mOutput.height)
+    );
 
     at.mPreviousJitter = -frame.mPreviousJitter;
     at.mJitter = -frame.mCamera.mJitter;
@@ -69,8 +71,10 @@ const Shaders::FsrConstants& FsrFrame::advance(const Frame& frame) {
     // projection's `a` and `b`, the half extents' tangents.
     at.mDeviceToViewDepth = Shaders::vec4(-(0.0f + FLT_EPSILON), sUpscaleNear, tanHalfWidth, tanHalfHeight);
 
-    at.mDownscaleFactor = Shaders::vec2(static_cast<float>(render.x()) / static_cast<float>(output.x()),
-        static_cast<float>(render.y()) / static_cast<float>(output.y()));
+    at.mDownscaleFactor = Shaders::vec2(
+        static_cast<float>(render.x()) / static_cast<float>(output.x()),
+        static_cast<float>(render.y()) / static_cast<float>(output.y())
+    );
 
     // A pre-exposure of one, the renderer's frame being linear radiance before any exposure.
     at.mDeltaPreExposure = 1.0f;
@@ -110,7 +114,8 @@ FsrFrame::Pyramid FsrFrame::pyramidFor(const VkExtent2D render) {
     const std::uint32_t groupsX = groupsFor(render.width, tile);
     const std::uint32_t groupsY = groupsFor(render.height, tile);
     const auto mips = std::min(
-        static_cast<std::uint32_t>(std::bit_width(std::max(render.width, render.height))) - 1, std::uint32_t{ 12 });
+        static_cast<std::uint32_t>(std::bit_width(std::max(render.width, render.height))) - 1, std::uint32_t{ 12 }
+    );
 
     return Pyramid{
             .mConstants = Shaders::FsrPyramidConstants{

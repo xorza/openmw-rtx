@@ -46,7 +46,10 @@ bool isInventoryItem(CSMWorld::UniversalId::Type type) {
 }
 
 bool isCompatibleType(
-    CSMWorld::UniversalId::Type parentType, CSMWorld::Columns::ColumnId column, CSMWorld::UniversalId::Type type) {
+    CSMWorld::UniversalId::Type parentType,
+    CSMWorld::Columns::ColumnId column,
+    CSMWorld::UniversalId::Type type
+) {
     using Column = CSMWorld::Columns::ColumnId;
     using Type = CSMWorld::UniversalId::Type;
     switch (column) {
@@ -67,7 +70,10 @@ bool isCompatibleType(
 }
 
 bool isAllowedRecord(
-    CSMWorld::UniversalId::Type parentType, CSMWorld::Columns::ColumnId column, const CSMWorld::UniversalId& record) {
+    CSMWorld::UniversalId::Type parentType,
+    CSMWorld::Columns::ColumnId column,
+    const CSMWorld::UniversalId& record
+) {
     if (!isCompatibleType(parentType, column, record.getType())) {
         return false;
     }
@@ -152,9 +158,13 @@ std::optional<CSVWorld::NestedDropColumns> CSVWorld::findNestedDropColumns(const
     return result;
 }
 
-std::vector<CSMWorld::UniversalId> CSVWorld::filterNestedTableDrop(CSMWorld::UniversalId::Type parentType,
-    CSMWorld::Columns::ColumnId column, const std::vector<CSMWorld::UniversalId>& records,
-    std::set<std::string> existingIds, CSMWorld::Data& data) {
+std::vector<CSMWorld::UniversalId> CSVWorld::filterNestedTableDrop(
+    CSMWorld::UniversalId::Type parentType,
+    CSMWorld::Columns::ColumnId column,
+    const std::vector<CSMWorld::UniversalId>& records,
+    std::set<std::string> existingIds,
+    CSMWorld::Data& data
+) {
     std::vector<CSMWorld::UniversalId> result;
     if (records.empty()) {
         return result;
@@ -201,8 +211,12 @@ std::set<std::string> CSVWorld::getNestedTableIds(const CSMWorld::NestedTablePro
     return ids;
 }
 
-void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUndoStack& undoStack,
-    const std::vector<CSMWorld::UniversalId>& records, const CSMWorld::IdCollection<ESM::MagicEffect>& magicEffects) {
+void CSVWorld::appendNestedTableDrop(
+    CSMWorld::NestedTableProxyModel& model,
+    QUndoStack& undoStack,
+    const std::vector<CSMWorld::UniversalId>& records,
+    const CSMWorld::IdCollection<ESM::MagicEffect>& magicEffects
+) {
     const auto columns = findNestedDropColumns(model);
     if (!columns) {
         throw std::logic_error("Nested table has no supported ID column");
@@ -275,7 +289,8 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
                 if (columns->mAttributeIndex != -1 && flags & ESM::MagicEffect::TargetAttribute) {
                     const std::int32_t attribute = ESM::Attribute::refIdToIndex(ESM::Attribute::Agility);
                     macro.push(
-                        new CSMWorld::ModifyCommand(model, model.index(row, columns->mAttributeIndex), attribute));
+                        new CSMWorld::ModifyCommand(model, model.index(row, columns->mAttributeIndex), attribute)
+                    );
                 }
             }
         } else {

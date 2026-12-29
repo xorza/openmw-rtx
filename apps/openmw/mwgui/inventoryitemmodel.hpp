@@ -21,7 +21,11 @@ public:
 
     /// Move items from this model to \a otherModel.
     MWWorld::Ptr moveItem(
-        const ItemStack& item, std::size_t count, ItemModel* otherModel, bool allowAutoEquip = true) override;
+        const ItemStack& item,
+        std::size_t count,
+        ItemModel* otherModel,
+        bool allowAutoEquip = true
+    ) override;
 
     void update() override;
 

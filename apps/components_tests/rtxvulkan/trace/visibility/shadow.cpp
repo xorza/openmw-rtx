@@ -82,7 +82,8 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
             for (std::size_t value = 0; value < sunlit.size(); value += 4) {
                 const std::size_t pixel = value / 4;
                 const Shaders::uvec2 at(
-                    static_cast<std::uint32_t>(pixel % size), static_cast<std::uint32_t>(pixel / size));
+                    static_cast<std::uint32_t>(pixel % size), static_cast<std::uint32_t>(pixel / size)
+                );
                 if (flooded && Shaders::fieldOf(at, swap) == 0u) {
                     ASSERT_EQ(sunlit[value], 0.0f) << "the reflection's pixel " << pixel << " holds sun";
                     continue;
@@ -91,8 +92,10 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
                 ASSERT_EQ(Testing::shadowBit(sunlit[value + 3]), roofed ? 0.0f : 1.0f) << "pixel " << value / 4;
             }
 
-            const Frame filtered = shoot(scene, {}, camera, size,
-                { .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mFilter = true, .mLoss = HistoryLoss::Cut });
+            const Frame filtered = shoot(
+                scene, {}, camera, size,
+                { .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mFilter = true, .mLoss = HistoryLoss::Cut }
+            );
             if (!flooded) {
                 EXPECT_EQ(filtered.mRadiance, raw.mRadiance);
                 continue;
@@ -145,18 +148,23 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
     // edge meets the wall 150 + 300 tan 10° = 203 units up, under its top, and its bottom edge the floor.
     SCOPED_TRACE("beside a wall");
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -300.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 40.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -300.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 40.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
     SceneDesc scene(identities);
     addQuad(scene, sheetAt(4000.0f, 0.0f));
-    addQuad(scene,
+    addQuad(
+        scene,
         std::array<osg::Vec3f, 4>{ osg::Vec3f(-8000.0f, -8000.0f, 2000.0f), osg::Vec3f(8000.0f, -8000.0f, 2000.0f),
-            osg::Vec3f(8000.0f, 8000.0f, 2000.0f), osg::Vec3f(-8000.0f, 8000.0f, 2000.0f) });
-    addQuad(scene,
+            osg::Vec3f(8000.0f, 8000.0f, 2000.0f), osg::Vec3f(-8000.0f, 8000.0f, 2000.0f) }
+    );
+    addQuad(
+        scene,
         std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, 0.0f, 0.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f),
-            osg::Vec3f(4000.0f, 0.0f, 400.0f), osg::Vec3f(-4000.0f, 0.0f, 400.0f) });
+            osg::Vec3f(4000.0f, 0.0f, 400.0f), osg::Vec3f(-4000.0f, 0.0f, 400.0f) }
+    );
 
     const Frame raw = shoot(scene, {}, camera, size, {});
 
@@ -173,7 +181,8 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
     ASSERT_GT(wall, std::size_t{ 8 } * size) << "no wall over the floor, or this proves nothing";
 
     const Frame filtered = shoot(
-        scene, {}, camera, size, { .mFrames = 16, .mAverage = false, .mFilter = true, .mLoss = HistoryLoss::Cut });
+        scene, {}, camera, size, { .mFrames = 16, .mAverage = false, .mFilter = true, .mLoss = HistoryLoss::Cut }
+    );
     EXPECT_EQ(filtered.mRadiance, raw.mRadiance);
 }
 
@@ -190,7 +199,8 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
 TEST_F(RtxVisibilityTest, theFloorAtAWallsFootIsShadowedByTheWallNoMatterHowNear) {
     constexpr std::uint32_t size = 64;
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -8.0f, 8.0f), osg::Vec3f(0.0f, -1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -8.0f, 8.0f), osg::Vec3f(0.0f, -1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     const float elevation = osg::DegreesToRadians(14.0f);
@@ -204,10 +214,12 @@ TEST_F(RtxVisibilityTest, theFloorAtAWallsFootIsShadowedByTheWallNoMatterHowNear
         addQuad(scene, sheetAt(4000.0f, 0.0f));
         const MaterialIndex wall
             = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = twoSided });
-        addQuad(scene,
+        addQuad(
+            scene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, 0.0f, 0.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f),
                 osg::Vec3f(4000.0f, 0.0f, 400.0f), osg::Vec3f(-4000.0f, 0.0f, 400.0f) },
-            wall);
+            wall
+        );
 
         shoot(scene, {}, camera, size, {});
 
@@ -272,9 +284,11 @@ TEST_F(RtxVisibilityTest, theSkysShadowedLightIsEverySourcesAndAMinorOneDrawsNoB
         const osg::Vec3f sum = (sunlight + moonlight * std::cos(tilt)) * (0.5f * Shaders::INV_PI);
         for (std::size_t pixel = 0; pixel < shadowed.size() / 4; ++pixel) {
             for (std::size_t channel = 0; channel < 3; ++channel) {
-                EXPECT_NEAR(shadowed[pixel * 4 + channel], sum[static_cast<std::int32_t>(channel)],
-                    sum[static_cast<std::int32_t>(channel)] * 1e-5f)
-                    << "pixel " << pixel << ", channel " << channel;
+                EXPECT_NEAR(
+                    shadowed[pixel * 4 + channel], sum[static_cast<std::int32_t>(channel)],
+                    sum[static_cast<std::int32_t>(channel)] * 1e-5f
+                ) << "pixel "
+                  << pixel << ", channel " << channel;
             }
             EXPECT_TRUE(Testing::shadowOpen(shadowed[pixel * 4 + 3])) << "pixel " << pixel;
         }
@@ -347,8 +361,10 @@ TEST_F(RtxVisibilityTest, aThinHardShadowKeepsItsDepth) {
     }
     EXPECT_GT(stopped, std::size_t{ 7 } * size) << "the bar cast less than the shadow it casts";
 
-    const Frame denoised = shoot(scene, {}, camera, size,
-        { .mFrames = frames, .mAverage = false, .mFirstFrame = 300, .mFilter = true, .mLoss = HistoryLoss::Cut });
+    const Frame denoised = shoot(
+        scene, {}, camera, size,
+        { .mFrames = frames, .mAverage = false, .mFirstFrame = 300, .mFilter = true, .mLoss = HistoryLoss::Cut }
+    );
     EXPECT_EQ(denoised.mRadiance, raw.mRadiance);
 }
 
@@ -438,7 +454,8 @@ TEST_F(RtxVisibilityTest, aPenumbraIsItsNearestOccludersOnTheReceiverAndAStopped
     EXPECT_GT(stopped, std::size_t{ 7 } * size) << "the bar cast less than the shadow it casts";
 
     Shaders::VisibilityConstants between = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 30.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 30.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     between.mSkyHorizon = osg::Vec3f();
     between.mSkyZenith = osg::Vec3f();
     between.mSun = overhead.mSun;
@@ -490,7 +507,8 @@ TEST_F(RtxVisibilityTest, aPanesDarkMapLeavesItsShadowAtThePanesOwnCoverage) {
     Testing::paintFlat(dark, 2, texels, "dark.dds");
 
     Shaders::VisibilityConstants between = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 30.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 30.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     between.mSkyHorizon = osg::Vec3f();
     between.mSkyZenith = osg::Vec3f();
     between.mSun = overheadSun(size).mSun;
@@ -498,24 +516,30 @@ TEST_F(RtxVisibilityTest, aPanesDarkMapLeavesItsShadowAtThePanesOwnCoverage) {
     SceneDesc scene(identities);
     addQuad(scene, sheetAt(4000.0f, 0.0f));
     const TextureIndex darkMap = scene.textures().add(VFS::Path::NormalizedView("dark.dds"));
-    const MaterialIndex stained = scene.addMaterial(Material{
-        .mDark = darkMap,
-        .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
-        .mOpacity = 0.5f,
-        .mAlphaMode = AlphaMode::Blend,
-        .mTwoSided = true,
-    });
+    const MaterialIndex stained = scene.addMaterial(
+        Material{
+            .mDark = darkMap,
+            .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
+            .mOpacity = 0.5f,
+            .mAlphaMode = AlphaMode::Blend,
+            .mTwoSided = true,
+        }
+    );
     const std::array<osg::Vec3f, 4> pane = sheetAt(4000.0f, 40.0f);
-    scene.addInstance(MeshInstance{ .mMesh
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-        .mMaterial = stained });
+    scene.addInstance(
+        MeshInstance{ .mMesh = Testing::addMesh(
+                          scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                      ),
+            .mMaterial = stained }
+    );
 
     constexpr std::uint32_t frames = 32;
     std::vector<float> shadowed;
     std::vector<float> penumbrae;
     std::size_t drawn = 0;
     std::size_t opened = 0;
-    shoot(scene, std::span<const TextureData>(&dark.mData, 1), between, size,
+    shoot(
+        scene, std::span<const TextureData>(&dark.mData, 1), between, size,
         { .mFrames = frames, .mAverage = false, .mEachFrame = [&](const Frame&) {
              mProbe.readChannel(Channel::Shadowed, shadowed);
              Testing::penumbraeOf(shadowed, penumbrae);
@@ -525,7 +549,8 @@ TEST_F(RtxVisibilityTest, aPanesDarkMapLeavesItsShadowAtThePanesOwnCoverage) {
                      opened += Testing::shadowBit(shadowed[pixel * 4 + 3]) == 1.0f ? 1 : 0;
                  }
              }
-         } });
+         } }
+    );
     ASSERT_GE(drawn, static_cast<std::size_t>(frames) * size * size / 2);
     const double open = static_cast<double>(opened) / static_cast<double>(drawn);
     const double owed = 0.5;
@@ -612,13 +637,15 @@ protected:
         camera.mFrame = 1000;
         const Frame raw = shoot(scene, {}, camera, size, { .mSea = SeaState{ .mSignificantHeight = 0.0f } });
 
-        const Frame denoised = shoot(scene, {}, camera, size,
+        const Frame denoised = shoot(
+            scene, {}, camera, size,
             { .mSea = SeaState{ .mSignificantHeight = 0.0f },
                 .mFrames = 64,
                 .mAverage = false,
                 .mFirstFrame = 2000,
                 .mFilter = true,
-                .mLoss = HistoryLoss::Cut });
+                .mLoss = HistoryLoss::Cut }
+        );
 
         const float rawError = raw.errorFrom(reference);
         const float denoisedError = denoised.errorFrom(reference);
@@ -670,37 +697,48 @@ TEST_F(RtxVisibilityTest, aShadowsHistoryTakesNothingFromAPixelThatReceivesNothi
 
     const auto run = [&](bool farLit, std::vector<float>* unshadowed) {
         SceneDesc scene(identities);
-        addQuad(scene,
+        addQuad(
+            scene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, -4000.0f, 0.0f), osg::Vec3f(4000.0f, -4000.0f, 0.0f),
-                osg::Vec3f(4000.0f, 0.0f, 0.0f), osg::Vec3f(-4000.0f, 0.0f, 0.0f) });
-        addQuad(scene,
+                osg::Vec3f(4000.0f, 0.0f, 0.0f), osg::Vec3f(-4000.0f, 0.0f, 0.0f) }
+        );
+        addQuad(
+            scene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, 0.0f, 0.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f),
                 osg::Vec3f(4000.0f, 4000.0f, 0.0f), osg::Vec3f(-4000.0f, 4000.0f, 0.0f) },
-            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mLampLit = farLit }));
+            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mLampLit = farLit })
+        );
         for (std::int32_t bar = -6; bar <= 6; ++bar) {
             const float middle = 30.0f * static_cast<float>(bar);
-            addQuad(scene,
+            addQuad(
+                scene,
                 std::array<osg::Vec3f, 4>{ osg::Vec3f(middle - 5.0f, -400.0f, 30.0f),
                     osg::Vec3f(middle + 5.0f, -400.0f, 30.0f), osg::Vec3f(middle + 5.0f, 400.0f, 30.0f),
-                    osg::Vec3f(middle - 5.0f, 400.0f, 30.0f) });
+                    osg::Vec3f(middle - 5.0f, 400.0f, 30.0f) }
+            );
         }
-        scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 60.0f),
-            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-            .mReach = 2000.0f,
-            .mSourceRadius = 10.0f,
-            .mShadowRadius = 10.0f });
+        scene.addLight(
+            Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 60.0f),
+                .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                .mReach = 2000.0f,
+                .mSourceRadius = 10.0f,
+                .mShadowRadius = 10.0f }
+        );
 
         Frame last;
         for (std::uint32_t at = 0; at < frames; ++at) {
             const float along = step * static_cast<float>(at);
             Shaders::VisibilityConstants camera = Testing::makeCamera(
-                osg::Vec3f(0.0f, along - 1.0f, 300.0f), osg::Vec3f(0.0f, along, 0.0f), 60.0f, size, size, 100000.0f);
+                osg::Vec3f(0.0f, along - 1.0f, 300.0f), osg::Vec3f(0.0f, along, 0.0f), 60.0f, size, size, 100000.0f
+            );
             camera.mSkyHorizon = osg::Vec3f();
             camera.mSkyZenith = osg::Vec3f();
             camera.mSun.mIrradiance = osg::Vec3f();
             camera.mFrame = 3000 + at;
-            last = shoot(scene, {}, camera, size,
-                { .mFilter = true, .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None, .mSetScene = at == 0 });
+            last = shoot(
+                scene, {}, camera, size,
+                { .mFilter = true, .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None, .mSetScene = at == 0 }
+            );
         }
         if (unshadowed != nullptr) {
             mProbe.readChannel(Channel::Lamped, *unshadowed);
@@ -753,7 +791,8 @@ TEST_F(RtxVisibilityTest, theLampsLightIsExactOnAnOpenFloorAndTheirShadowsComeOu
     constexpr std::uint32_t size = 64;
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun.mIrradiance = osg::Vec3f();
@@ -775,8 +814,10 @@ TEST_F(RtxVisibilityTest, theLampsLightIsExactOnAnOpenFloorAndTheirShadowsComeOu
 
         camera.mFrame = 1000;
         const Frame raw = shoot(scene, {}, camera, size);
-        const Frame filtered = shoot(scene, {}, camera, size,
-            { .mFrames = 16, .mAverage = false, .mFirstFrame = 2000, .mFilter = true, .mLoss = HistoryLoss::Cut });
+        const Frame filtered = shoot(
+            scene, {}, camera, size,
+            { .mFrames = 16, .mAverage = false, .mFirstFrame = 2000, .mFilter = true, .mLoss = HistoryLoss::Cut }
+        );
 
         for (std::size_t channel = 0; channel < 3; ++channel) {
             SCOPED_TRACE(channel);
@@ -813,9 +854,11 @@ TEST_F(RtxVisibilityTest, theLampsLightIsExactOnAnOpenFloorAndTheirShadowsComeOu
             ASSERT_EQ(osg::Vec3f(lobe[value], lobe[value + 1], lobe[value + 2]), osg::Vec3f())
                 << "pixel " << value / 4 << " of a floor with no lobe";
             ASSERT_EQ(lobe[value + 3], Shaders::SPECULAR_NO_LOBE) << "pixel " << value / 4;
-            ASSERT_EQ(osg::Vec3f(lobeAlbedo[value], lobeAlbedo[value + 1], lobeAlbedo[value + 2]),
-                osg::Vec3f(1.0f, 1.0f, 1.0f))
-                << "pixel " << value / 4;
+            ASSERT_EQ(
+                osg::Vec3f(lobeAlbedo[value], lobeAlbedo[value + 1], lobeAlbedo[value + 2]),
+                osg::Vec3f(1.0f, 1.0f, 1.0f)
+            ) << "pixel "
+              << value / 4;
         }
     }
 }
@@ -838,24 +881,31 @@ TEST_F(RtxVisibilityTest, theLampsShareIsOneFractionOnceItsOpenLampIsListed) {
 
     const auto sceneWith = [&identities](bool stopped) {
         SceneDesc scene(identities);
-        addQuad(scene,
+        addQuad(
+            scene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, -4000.0f, 0.0f), osg::Vec3f(4000.0f, -4000.0f, 0.0f),
                 osg::Vec3f(4000.0f, 4000.0f, 0.0f), osg::Vec3f(-4000.0f, 4000.0f, 0.0f) },
-            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f) }));
+            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f) })
+        );
         addQuad(scene, roofOver(-4000.0f, 4000.0f, 200.0f));
-        scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 100.0f),
-            .mIntensity = osg::Vec3f(20000.0f, 20000.0f, 20000.0f),
-            .mReach = 3000.0f });
+        scene.addLight(
+            Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 100.0f),
+                .mIntensity = osg::Vec3f(20000.0f, 20000.0f, 20000.0f),
+                .mReach = 3000.0f }
+        );
         if (stopped) {
-            scene.addLight(Light{ .mPosition = osg::Vec3f(40.0f, 0.0f, 300.0f),
-                .mIntensity = osg::Vec3f(60000.0f, 60000.0f, 60000.0f),
-                .mReach = 3000.0f });
+            scene.addLight(
+                Light{ .mPosition = osg::Vec3f(40.0f, 0.0f, 300.0f),
+                    .mIntensity = osg::Vec3f(60000.0f, 60000.0f, 60000.0f),
+                    .mReach = 3000.0f }
+            );
         }
         return scene;
     };
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun.mIrradiance = osg::Vec3f();
@@ -875,7 +925,8 @@ TEST_F(RtxVisibilityTest, theLampsShareIsOneFractionOnceItsOpenLampIsListed) {
     std::size_t open = 0;
     std::size_t closed = 0;
     std::size_t checked = 0;
-    shoot(sceneWith(true), {}, camera, size,
+    shoot(
+        sceneWith(true), {}, camera, size,
         { .mFrames = 3, .mAverage = false, .mEachFrame = [&](const Frame&) {
              mProbe.readLampLists(lists);
              ASSERT_GE(lists.size(), std::size_t{ tiles } * Shaders::LAMP_LIST_WORDS);
@@ -910,7 +961,8 @@ TEST_F(RtxVisibilityTest, theLampsShareIsOneFractionOnceItsOpenLampIsListed) {
                  ++checked;
              }
              ++frame;
-         } });
+         } }
+    );
     ASSERT_EQ(frame, 3u);
     EXPECT_GT(open, 0u) << "no pixel of the first frame drew the open lamp";
     EXPECT_GT(closed, 0u) << "no pixel of the first frame drew the stopped lamp";
@@ -934,21 +986,27 @@ TEST_F(RtxVisibilityTest, theSunsBitAndALampsAreKeptApartAndNeitherIsFilteredInt
     const auto sceneWith = [&identities](bool lamp) {
         SceneDesc scene(identities);
         const osg::Vec3f grey(0.5f, 0.5f, 0.5f);
-        addQuad(scene,
+        addQuad(
+            scene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, -4000.0f, 0.0f), osg::Vec3f(4000.0f, -4000.0f, 0.0f),
                 osg::Vec3f(4000.0f, 0.0f, 0.0f), osg::Vec3f(-4000.0f, 0.0f, 0.0f) },
-            scene.addMaterial(Material{ .mDiffuseColour = grey }));
-        addQuad(scene,
+            scene.addMaterial(Material{ .mDiffuseColour = grey })
+        );
+        addQuad(
+            scene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, 0.0f, 0.0f), osg::Vec3f(4000.0f, 0.0f, 0.0f),
                 osg::Vec3f(4000.0f, 4000.0f, 0.0f), osg::Vec3f(-4000.0f, 4000.0f, 0.0f) },
-            scene.addMaterial(Material{ .mDiffuseColour = grey, .mLampLit = false }));
+            scene.addMaterial(Material{ .mDiffuseColour = grey, .mLampLit = false })
+        );
         addQuad(scene, roofOver(-4000.0f, 4000.0f, 2000.0f));
         if (lamp) {
-            scene.addLight(Light{
-                .mPosition = osg::Vec3f(0.0f, -100.0f, 60.0f),
-                .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
-                .mReach = 500.0f,
-            });
+            scene.addLight(
+                Light{
+                    .mPosition = osg::Vec3f(0.0f, -100.0f, 60.0f),
+                    .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
+                    .mReach = 500.0f,
+                }
+            );
         }
         return scene;
     };
@@ -971,23 +1029,26 @@ TEST_F(RtxVisibilityTest, theSunsBitAndALampsAreKeptApartAndNeitherIsFilteredInt
     std::vector<float> sky;
     std::vector<float> lamps;
     std::size_t frame = 0;
-    shoot(lit, {}, camera, size,
-        { .mFrames = frames, .mAverage = false, .mEachFrame = [&](const Frame&) {
-             mProbe.readChannel(Channel::Shadowed, sky);
-             mProbe.readChannel(Channel::Lamped, lamps);
-             for (std::size_t value = 0; value < pixels * 4; ++value) {
-                 if (value % 4 == 3) {
-                     ASSERT_FALSE(Testing::shadowOpen(sky[value])) << "the sun's ray got through at " << value / 4;
-                     ASSERT_TRUE(Testing::shadowOpen(lamps[value])) << "the lamp's ray was stopped at " << value / 4;
-                     continue;
-                 }
-                 ASSERT_NEAR(sky[value], sunAlone[value], 1e-5f * sunAlone[value])
-                     << "the sun's channel took other light at value " << value << ", frame " << frame;
-                 ASSERT_NEAR(lamps[value], lampAlone[value], 1e-5f * lampAlone[value])
-                     << "the lamp's channel took other light at value " << value << ", frame " << frame;
-             }
-             ++frame;
-         } });
+    shoot(lit, {}, camera, size, { .mFrames = frames, .mAverage = false, .mEachFrame = [&](const Frame&) {
+                                      mProbe.readChannel(Channel::Shadowed, sky);
+                                      mProbe.readChannel(Channel::Lamped, lamps);
+                                      for (std::size_t value = 0; value < pixels * 4; ++value) {
+                                          if (value % 4 == 3) {
+                                              ASSERT_FALSE(Testing::shadowOpen(sky[value]))
+                                                  << "the sun's ray got through at " << value / 4;
+                                              ASSERT_TRUE(Testing::shadowOpen(lamps[value]))
+                                                  << "the lamp's ray was stopped at " << value / 4;
+                                              continue;
+                                          }
+                                          ASSERT_NEAR(sky[value], sunAlone[value], 1e-5f * sunAlone[value])
+                                              << "the sun's channel took other light at value " << value << ", frame "
+                                              << frame;
+                                          ASSERT_NEAR(lamps[value], lampAlone[value], 1e-5f * lampAlone[value])
+                                              << "the lamp's channel took other light at value " << value << ", frame "
+                                              << frame;
+                                      }
+                                      ++frame;
+                                  } });
     ASSERT_EQ(frame, frames);
 
     const Shot filtered{
@@ -1010,7 +1071,8 @@ TEST_F(RtxVisibilityTest, theSunsBitAndALampsAreKeptApartAndNeitherIsFilteredInt
         sunLight = std::max(sunLight, sky[pixel * 4 + 1]);
         for (std::size_t channel = 0; channel < 3; ++channel) {
             worst = std::max(
-                worst, std::abs(withLamp.mRadiance[pixel * 4 + channel] - withoutLamp.mRadiance[pixel * 4 + channel]));
+                worst, std::abs(withLamp.mRadiance[pixel * 4 + channel] - withoutLamp.mRadiance[pixel * 4 + channel])
+            );
         }
         ++counted;
     }

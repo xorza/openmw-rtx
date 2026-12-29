@@ -97,7 +97,8 @@ void ItemChargeView::update() {
             line.mIcon->eventMouseWheel += MyGUI::newDelegate(this, &ItemChargeView::onMouseWheelMoved);
 
             line.mCharge = mScrollView->createWidget<Widgets::MWDynamicStat>(
-                "MW_ChargeBar", MyGUI::IntCoord(), MyGUI::Align::Default);
+                "MW_ChargeBar", MyGUI::IntCoord(), MyGUI::Align::Default
+            );
             line.mCharge->setNeedMouseFocus(false);
 
             updateLine(line);
@@ -122,7 +123,8 @@ void ItemChargeView::update() {
     std::stable_sort(
         mLines.begin(), mLines.end(), [](const MWGui::ItemChargeView::Line& a, const MWGui::ItemChargeView::Line& b) {
             return Misc::StringUtils::ciLess(a.mText->getCaption(), b.mText->getCaption());
-        });
+        }
+    );
 
     layoutWidgets();
 }
@@ -187,8 +189,10 @@ void ItemChargeView::updateLine(const ItemChargeView::Line& line) {
             }
 
             line.mCharge->setVisible(true);
-            line.mCharge->setValue(line.mItemPtr.getClass().getItemHealth(line.mItemPtr),
-                line.mItemPtr.getClass().getItemMaxHealth(line.mItemPtr));
+            line.mCharge->setValue(
+                line.mItemPtr.getClass().getItemHealth(line.mItemPtr),
+                line.mItemPtr.getClass().getItemMaxHealth(line.mItemPtr)
+            );
             break;
         case DisplayMode_EnchantmentCharge:
             const ESM::RefId& enchId = line.mItemPtr.getClass().getEnchantment(line.mItemPtr);
@@ -202,8 +206,10 @@ void ItemChargeView::updateLine(const ItemChargeView::Line& line) {
             }
 
             line.mCharge->setVisible(true);
-            line.mCharge->setValue(static_cast<std::int32_t>(line.mItemPtr.getCellRef().getEnchantmentCharge()),
-                MWMechanics::getEnchantmentCharge(*ench));
+            line.mCharge->setValue(
+                static_cast<std::int32_t>(line.mItemPtr.getCellRef().getEnchantmentCharge()),
+                MWMechanics::getEnchantmentCharge(*ench)
+            );
             break;
     }
 }
@@ -216,9 +222,14 @@ void ItemChargeView::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t r
     if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
-        mScrollView->setViewOffset(MyGUI::IntPoint(0,
-            static_cast<std::int32_t>(
-                static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+        mScrollView->setViewOffset(
+            MyGUI::IntPoint(
+                0,
+                static_cast<std::int32_t>(
+                    static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f
+                )
+            )
+        );
     }
 }
 

@@ -20,7 +20,11 @@ class MirrorTexture : public SlotTexture
 {
 public:
     void createManual(
-        std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format) override;
+        std::int32_t width,
+        std::int32_t height,
+        MyGUI::TextureUsage usage,
+        MyGUI::PixelFormat format
+    ) override;
     void loadFromFile(const std::string& fname) override;
     void destroy() override { drop(); }
 

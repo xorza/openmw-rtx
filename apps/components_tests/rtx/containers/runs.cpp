@@ -24,7 +24,8 @@ TEST(RtxSplitIntoRunsTest, itemsSplitIntoRunsWhoseBytesFitTheRoom) {
     std::vector<std::size_t> ends{ 7 };
     const std::uint64_t most = splitIntoRuns(
         bytes.size(), 8, [&](const std::size_t at) { return bytes[at]; },
-        [&](const std::size_t at, const std::uint64_t offset) { offsets[at] = offset; }, ends);
+        [&](const std::size_t at, const std::uint64_t offset) { offsets[at] = offset; }, ends
+    );
 
     EXPECT_EQ(most, 9u);
     EXPECT_EQ(ends, (std::vector<std::size_t>{ 3, 4, 5, 6 }));
@@ -32,8 +33,10 @@ TEST(RtxSplitIntoRunsTest, itemsSplitIntoRunsWhoseBytesFitTheRoom) {
 
     EXPECT_EQ(
         splitIntoRuns(
-            2, 8, [](std::size_t) { return std::optional<std::uint64_t>(); }, [](std::size_t, std::uint64_t) {}, ends),
-        0u);
+            2, 8, [](std::size_t) { return std::optional<std::uint64_t>(); }, [](std::size_t, std::uint64_t) {}, ends
+        ),
+        0u
+    );
     EXPECT_TRUE(ends.empty()) << "a run of nothing";
 }
 

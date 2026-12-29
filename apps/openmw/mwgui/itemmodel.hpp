@@ -67,7 +67,11 @@ public:
     /// Move items from this model to \a otherModel.
     /// @note Derived implementations may return an empty Ptr if the move was unsuccessful.
     virtual MWWorld::Ptr moveItem(
-        const ItemStack& item, std::size_t count, ItemModel* otherModel, bool allowAutoEquip = true);
+        const ItemStack& item,
+        std::size_t count,
+        ItemModel* otherModel,
+        bool allowAutoEquip = true
+    );
 
     /// Is the player allowed to use items from this item model? (default true)
     virtual bool allowedToUseItems() const;

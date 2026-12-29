@@ -16,13 +16,19 @@ bool ViewQueue::holdsRoom() const {
 
 void ViewQueue::handOverHolding(const osg::FrameStamp& posing, Rtx::Released& releasing) {
     mRegister.getSchedule().handOverHolding(
-        mRegister.getViews(), ViewSchedule<TracedView>::Follows::Nothing, posing, releasing);
+        mRegister.getViews(), ViewSchedule<TracedView>::Follows::Nothing, posing, releasing
+    );
 }
 
-void ViewQueue::draw(const std::uint32_t worldViews, const osg::FrameStamp& posing, const Rtx::CellStreamer& ring,
-    Rtx::Released& releasing) {
+void ViewQueue::draw(
+    const std::uint32_t worldViews,
+    const osg::FrameStamp& posing,
+    const Rtx::CellStreamer& ring,
+    Rtx::Released& releasing
+) {
     mRegister.getSchedule().handOverHolding(
-        mRegister.getViews(), ViewSchedule<TracedView>::Follows::Flush, posing, releasing);
+        mRegister.getViews(), ViewSchedule<TracedView>::Follows::Flush, posing, releasing
+    );
     mRegister.getSchedule().draw(worldViews, ring, posing, releasing);
 }
 

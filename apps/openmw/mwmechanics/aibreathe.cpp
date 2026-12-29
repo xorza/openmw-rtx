@@ -9,7 +9,11 @@
 #include "steering.hpp"
 
 bool MWMechanics::AiBreathe::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     static const float fHoldBreathTime
         = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("fHoldBreathTime")->mValue.getFloat();
 

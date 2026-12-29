@@ -117,8 +117,15 @@ public:
      * @remarks This is used to draw a "fog of war" effect
      * to hide areas on the map the player has not discovered yet.
      */
-    void updatePlayer(const osg::Vec3f& position, const osg::Quat& orientation, float& u, float& v, std::int32_t& x,
-        std::int32_t& y, osg::Vec3f& direction);
+    void updatePlayer(
+        const osg::Vec3f& position,
+        const osg::Quat& orientation,
+        float& u,
+        float& v,
+        std::int32_t& x,
+        std::int32_t& y,
+        osg::Vec3f& direction
+    );
 
     /**
      * Save the fog of war for this cell to its CellStore.
@@ -202,8 +209,14 @@ private:
     void requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& segment);
     void requestInteriorMap(const MWWorld::CellStore* cell);
 
-    void draw(std::int32_t segmentX, std::int32_t segmentY, float left, float top, const osg::Vec3d& upVector,
-        const DepthRange& range);
+    void draw(
+        std::int32_t segmentX,
+        std::int32_t segmentY,
+        float left,
+        float top,
+        const osg::Vec3d& upVector,
+        const DepthRange& range
+    );
 
     osg::BoundingBox mBounds;
     osg::Vec2f mCenter;

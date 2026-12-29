@@ -121,28 +121,35 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
 
     // Each rig with the first mesh on it, and the second mesh on the one-bone rig by its
     // index: the slots come out as they would have with the rigs made first.
-    const DeformedMesh onOneBone = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
-        oneBone);
+    const DeformedMesh onOneBone = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices },
+        {}, oneBone
+    );
     const MeshIndex raised = onOneBone.mMesh;
     Testing::addMesh(
-        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices });
-    const DeformedMesh onTwoBones = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
-        twoBones);
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }
+    );
+    const DeformedMesh onTwoBones = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices },
+        {}, twoBones
+    );
     const MeshIndex blended = onTwoBones.mMesh;
 
     // Held as a walk's identity holds it, so letting go of it below is what frees it.
     Testing::SceneHolds holds(scene);
     holds.mesh(blended);
-    const MeshIndex turned = Testing::addMesh(scene,
+    const MeshIndex turned = Testing::addMesh(
+        scene,
         MeshArrays{ .mPositions = Testing::sUnitQuad,
             .mNormals = sideways,
             .mTangents = alongX,
             .mIndices = Testing::sQuadIndices },
-        {}, onOneBone.mDeformer);
-    const MeshIndex lifted = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {}, lift)
+        {}, onOneBone.mDeformer
+    );
+    const MeshIndex lifted = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices },
+        {}, lift
+    )
                                  .mMesh;
 
     const osg::BoundingBoxf anywhere(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 1.0f));
@@ -155,8 +162,9 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
 
     // A quarter turn about z, in OpenSceneGraph's row-vector convention: `(x, y)` goes to
     // `(-y, x)`, and so does a normal along x.
-    const std::array quarterTurn{ toGpuBone(osg::Matrixf(
-        0.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f)) };
+    const std::array quarterTurn{ toGpuBone(
+        osg::Matrixf(0.0f, 1.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f)
+    ) };
     Testing::poseRig(scene, turned, quarterTurn, anywhere);
 
     const std::array halfway{ 1.0f, 0.5f };
@@ -179,7 +187,8 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
         = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
     SlotBlocks<MeshIndex> poses(
-        device.getMakers(), 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+        device.getMakers(), 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions"
+    );
     BlockRun normals(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
     BlockRun tangents(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
     // Its own scope, because the blocks are device memory: the fills have to reach the
@@ -198,7 +207,8 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
     Batch tableSetup(pool);
     std::vector<MeshIndex> everyMesh;
     SkinTables tables(
-        device, tableSetup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{});
+        device, tableSetup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{}
+    );
     tableSetup.flush();
     const SkinPass pass(device);
 
@@ -216,17 +226,21 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
     const auto poseAndRead = [&](FrameSlot slot) {
         bool recorded = false;
         Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
-            recorded = pass.record(commands,
+            recorded = pass.record(
+                commands,
                 Skinning{ .mScene = scene,
                     .mSlot = slot,
                     .mTables = tables,
                     .mPoses = poses,
                     .mNormals = normals,
                     .mTangents = tangents },
-                uploads);
+                uploads
+            );
 
-            handOver(commands, Use::sBufferComputeWrite,
-                BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
+            handOver(
+                commands, Use::sBufferComputeWrite,
+                BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT }
+            );
 
             poses.at(slot).getRun().getBlock(0).copyTo(commands, readPositions, poseBytes);
             normals.getBlock(0).copyTo(commands, readNormals, normalBytes);
@@ -243,11 +257,13 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
     };
     const auto normalOf = [&](MeshIndex mesh, std::uint32_t vertex) {
         return Shaders::unpackNormal(
-            readAt<std::uint32_t>(readNormals, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex));
+            readAt<std::uint32_t>(readNormals, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex)
+        );
     };
     const auto tangentOf = [&](MeshIndex mesh, std::uint32_t vertex) {
         return readAt<std::uint32_t>(
-            readTangents, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex);
+            readTangents, scene.meshes().getRows()[mesh].mDeformed.value().mBindOffset + vertex
+        );
     };
 
     // One bone at five: every corner five up, and an upward normal left as it was.
@@ -283,7 +299,8 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
     const osg::Vec4f stored
         = Shaders::unpackTangent(Shaders::packTangent(osg::Vec3f(along.x(), along.y(), along.z()), along.w() < 0.0f));
     EXPECT_EQ(
-        tangentOf(turned, 2), Shaders::packTangent(osg::Vec3f(-stored.y(), stored.x(), stored.z()), stored.w() < 0.0f));
+        tangentOf(turned, 2), Shaders::packTangent(osg::Vec3f(-stored.y(), stored.x(), stored.z()), stored.w() < 0.0f)
+    );
     EXPECT_EQ(tangentOf(turned, 3), 0u) << "no tangent posed into one";
 
     // The morph: half of a unit lift on every corner, and a normal a morph never touches
@@ -330,9 +347,10 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
     for (osg::Vec3f& corner : shifted) {
         corner += osg::Vec3f(1.0f, 0.0f, 0.0f);
     }
-    const DeformedMesh moreArrived = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = shifted, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
-        RigSpec{ .mRuns = twoRuns, .mInfluences = halfAndHalf, .mBones = 2 });
+    const DeformedMesh moreArrived = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = shifted, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
+        RigSpec{ .mRuns = twoRuns, .mInfluences = halfAndHalf, .mBones = 2 }
+    );
     const DeformerIndex twoMore = moreArrived.mDeformer;
     const MeshIndex arrived = moreArrived.mMesh;
     const MeshRange& taken = scene.meshes().getRows()[arrived];
@@ -349,18 +367,21 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
     {
         Batch arrival(pool);
         tables.extend(arrival, scene);
-        EXPECT_TRUE(pass.recordArrived(arrival.getCommands(),
+        EXPECT_TRUE(pass.recordArrived(
+            arrival.getCommands(),
             Skinning{ .mScene = scene,
                 .mSlot = FrameSlot{ 0 },
                 .mTables = tables,
                 .mPoses = poses,
                 .mNormals = normals,
                 .mTangents = tangents },
-            scene.meshes().getArrived()))
-            << "an arrival with nothing to pose";
+            scene.meshes().getArrived()
+        )) << "an arrival with nothing to pose";
 
-        handOver(arrival.getCommands(), Use::sBufferComputeWrite,
-            BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
+        handOver(
+            arrival.getCommands(), Use::sBufferComputeWrite,
+            BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT }
+        );
         poses.at(FrameSlot{ 0 }).getRun().getBlock(0).copyTo(arrival.getCommands(), readPositions, poseBytes);
         arrival.flush();
     }
@@ -401,20 +422,24 @@ TEST_F(RtxSkinPassTest, theSkinTransformIsAppliedOnceToTheBlendAsCullAppliesIt) 
         osg::Vec3f(0.0f, 0.0f, 1.0f),
         osg::Vec3f(0.0f, 0.0f, 1.0f),
     };
-    const MeshIndex mesh = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
-        RigSpec{ .mRuns = runs, .mInfluences = influences, .mBones = 2 })
+    const MeshIndex mesh = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices },
+        {}, RigSpec{ .mRuns = runs, .mInfluences = influences, .mBones = 2 }
+    )
                                .mMesh;
 
     const std::array bones{ Testing::boneUp(4.0f), Shaders::GpuBone{} };
-    Testing::poseRig(scene, mesh, bones, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(11.0f, 1.0f, 4.0f)),
-        toGpuBone(osg::Matrixf::translate(10.0f, 0.0f, 0.0f)));
+    Testing::poseRig(
+        scene, mesh, bones, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(11.0f, 1.0f, 4.0f)),
+        toGpuBone(osg::Matrixf::translate(10.0f, 0.0f, 0.0f))
+    );
 
     const std::uint32_t posedVertices = scene.deformers().getBindVertexCount();
     constexpr VkBufferUsageFlags readable
         = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
     SlotBlocks<MeshIndex> poses(
-        device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+        device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions"
+    );
     BlockRun normals(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
     BlockRun tangents(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
     {
@@ -429,7 +454,8 @@ TEST_F(RtxSkinPassTest, theSkinTransformIsAppliedOnceToTheBlendAsCullAppliesIt) 
     Batch tableSetup(pool);
     std::vector<MeshIndex> everyMesh;
     SkinTables tables(
-        device, tableSetup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 1, SceneRoom{});
+        device, tableSetup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 1, SceneRoom{}
+    );
     tableSetup.flush();
     const SkinPass pass(device);
 
@@ -439,16 +465,19 @@ TEST_F(RtxSkinPassTest, theSkinTransformIsAppliedOnceToTheBlendAsCullAppliesIt) 
     const Buffer readNormals
         = Buffer::readBack(device.getMakers(), normalBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
     Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
-        ASSERT_TRUE(pass.record(commands,
+        ASSERT_TRUE(pass.record(
+            commands,
             Skinning{ .mScene = scene,
                 .mSlot = FrameSlot{ 0 },
                 .mTables = tables,
                 .mPoses = poses,
                 .mNormals = normals,
                 .mTangents = tangents },
-            uploads));
-        handOver(commands, Use::sBufferComputeWrite,
-            BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
+            uploads
+        ));
+        handOver(
+            commands, Use::sBufferComputeWrite, BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT }
+        );
         poses.at(FrameSlot{ 0 }).getRun().getBlock(0).copyTo(commands, readPositions, bytes);
         normals.getBlock(0).copyTo(commands, readNormals, normalBytes);
     });
@@ -493,9 +522,10 @@ TEST_F(RtxSkinPassTest, aPlacementWaitsForTheArrivalThatPosedTheFirstCopy) {
     };
     const osg::BoundingBoxf anywhere(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 1.0f));
 
-    const DeformedMesh body = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
-        oneBone);
+    const DeformedMesh body = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices },
+        {}, oneBone
+    );
     const MeshIndex first = body.mMesh;
     const std::array atFive{ Testing::boneUp(5.0f) };
     Testing::poseRig(scene, first, atFive, anywhere);
@@ -504,7 +534,8 @@ TEST_F(RtxSkinPassTest, aPlacementWaitsForTheArrivalThatPosedTheFirstCopy) {
         = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 
     SlotBlocks<MeshIndex> poses(
-        device.getMakers(), 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions");
+        device.getMakers(), 2, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), readable, "posed positions"
+    );
     BlockRun normals(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed normals");
     BlockRun tangents(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), readable, "posed tangents");
 
@@ -528,9 +559,10 @@ TEST_F(RtxSkinPassTest, aPlacementWaitsForTheArrivalThatPosedTheFirstCopy) {
     // the first quad's bind pose is the one the growth copied.
     scene.clearArrivals();
     scene.clearPlacement();
-    const MeshIndex second = Testing::addMesh(scene,
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
-        body.mDeformer);
+    const MeshIndex second = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mNormals = upward, .mIndices = Testing::sQuadIndices },
+        {}, body.mDeformer
+    );
     const std::array atTwo{ Testing::boneUp(2.0f) };
     Testing::poseRig(scene, second, atTwo, anywhere);
     ASSERT_EQ(scene.meshes().getArrived().size(), 1u);
@@ -541,14 +573,16 @@ TEST_F(RtxSkinPassTest, aPlacementWaitsForTheArrivalThatPosedTheFirstCopy) {
         normals.reserve(arrival, 8);
         tangents.reserve(arrival, 8);
         tables.extend(arrival, scene);
-        EXPECT_TRUE(pass.recordArrived(arrival.getCommands(),
+        EXPECT_TRUE(pass.recordArrived(
+            arrival.getCommands(),
             Skinning{ .mScene = scene,
                 .mSlot = FrameSlot{ 0 },
                 .mTables = tables,
                 .mPoses = poses,
                 .mNormals = normals,
                 .mTangents = tangents },
-            scene.meshes().getArrived()));
+            scene.meshes().getArrived()
+        ));
         arrival.defer();
     }
 
@@ -577,17 +611,20 @@ TEST_F(RtxSkinPassTest, aPlacementWaitsForTheArrivalThatPosedTheFirstCopy) {
     const VkDeviceSize poseBytes = 8 * sizeof(osg::Vec3f);
     const Buffer read = Buffer::readBack(device.getMakers(), poseBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
     Testing::submitAndWaitWriting(pool, [&](VkCommandBuffer commands, Uploads& uploads) {
-        EXPECT_TRUE(pass.record(commands,
+        EXPECT_TRUE(pass.record(
+            commands,
             Skinning{ .mScene = scene,
                 .mSlot = FrameSlot{ 0 },
                 .mTables = tables,
                 .mPoses = poses,
                 .mNormals = normals,
                 .mTangents = tangents },
-            uploads));
+            uploads
+        ));
 
-        handOver(commands, Use::sBufferComputeWrite,
-            BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT });
+        handOver(
+            commands, Use::sBufferComputeWrite, BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT, VK_ACCESS_2_TRANSFER_READ_BIT }
+        );
         poses.at(FrameSlot{ 0 }).getRun().getBlock(0).copyTo(commands, read, poseBytes);
     });
 

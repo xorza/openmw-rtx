@@ -108,7 +108,8 @@ constexpr std::int32_t sBoostedGold = 10'000'000;
 /// Puts the sky under `weather` over the player's region, as `changeweather` would.
 void setWeather(MWBase::World& world, const Rtx::Weather weather) {
     world.changeWeather(
-        world.getPlayerPtr().getCell()->getCell()->getRegion(), ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather)));
+        world.getPlayerPtr().getCell()->getCell()->getRegion(), ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather))
+    );
 }
 
 /// Gives the player every attribute and skill at 255, a Speed of 2000, level 255 and ten
@@ -201,8 +202,9 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         const ESM::RefId found = cell.isExterior() ? world.findExteriorPosition(cell.getSpelling(), where)
                                                    : world.findInteriorPosition(cell.getSpelling(), where);
         if (found.empty()) {
-            return Err{ std::format(
-                "no {} is called \"{}\"", cell.isExterior() ? "exterior" : "interior", cell.getSpelling()) };
+            return Err{
+                std::format("no {} is called \"{}\"", cell.isExterior() ? "exterior" : "interior", cell.getSpelling())
+            };
         }
 
         // Where the eye goes and not where the cell centres, where the stop says: the ring is the same either
@@ -346,7 +348,8 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
 
 std::int32_t Staging::newGameDaysPassed() {
     const ESM::Global* global = MWBase::Environment::get().getESMStore()->get<ESM::Global>().find(
-        ESM::RefId::stringRefId(MWWorld::Globals::sDaysPassed.getValue()));
+        ESM::RefId::stringRefId(MWWorld::Globals::sDaysPassed.getValue())
+    );
     return global->mValue.getInteger();
 }
 

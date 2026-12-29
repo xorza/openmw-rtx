@@ -88,9 +88,15 @@ void MWMechanics::AiPackage::reset() {
     mObstacleCheck.clear();
 }
 
-bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f& dest, float duration,
-    MWWorld::MovementDirectionFlags supportedMovementDirections, float destTolerance, float endTolerance,
-    PathType pathType) {
+bool MWMechanics::AiPackage::pathTo(
+    const MWWorld::Ptr& actor,
+    const osg::Vec3f& dest,
+    float duration,
+    MWWorld::MovementDirectionFlags supportedMovementDirections,
+    float destTolerance,
+    float endTolerance,
+    PathType pathType
+) {
     const Misc::TimerStatus timerStatus = mReaction.update(duration);
 
     const osg::Vec3f position = actor.getRefData().getPosition().asVec3(); // position of the actor
@@ -134,8 +140,10 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
                     = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
                 const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
                 const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
-                mPathFinder.buildLimitedPath(actor, position, dest, getPathGridGraph(pathgrid), agentBounds,
-                    navigatorFlags, areaCosts, endTolerance, pathType);
+                mPathFinder.buildLimitedPath(
+                    actor, position, dest, getPathGridGraph(pathgrid), agentBounds, navigatorFlags, areaCosts,
+                    endTolerance, pathType
+                );
                 mRotateOnTheRunChecks = 3;
 
                 // give priority to go directly on target if there is minimal opportunity
@@ -158,7 +166,8 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
 
                 if (distance(dest, lastPos) > 100) { // End of the path is far from the destination
                     mPathFinder.addPointToPath(
-                        dest); // Adds the final destination to the path, to try to get to where you want to go
+                        dest
+                    ); // Adds the final destination to the path, to try to get to where you want to go
                 }
             }
         }
@@ -198,7 +207,8 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
 
     if (mRotateOnTheRunChecks == 0
         || isReachableRotatingOnTheRun(
-            actor, *mPathFinder.getPath().begin())) // to prevent circling around a path point
+            actor, *mPathFinder.getPath().begin()
+        )) // to prevent circling around a path point
     {
         actor.getClass().getMovementSettings(actor).mPosition[1] = 1; // move to the target
         if (mRotateOnTheRunChecks > 0) {
@@ -318,8 +328,13 @@ const MWMechanics::PathgridGraph& MWMechanics::AiPackage::getPathGridGraph(const
     return *found->second.get();
 }
 
-bool MWMechanics::AiPackage::shortcutPath(const osg::Vec3f& startPoint, const osg::Vec3f& endPoint,
-    const MWWorld::Ptr& actor, bool* destInLOS, bool isPathClear) {
+bool MWMechanics::AiPackage::shortcutPath(
+    const osg::Vec3f& startPoint,
+    const osg::Vec3f& endPoint,
+    const MWWorld::Ptr& actor,
+    bool* destInLOS,
+    bool isPathClear
+) {
     if (!mShortcutProhibited || (mShortcutFailPos - startPoint).length() >= PATHFIND_SHORTCUT_RETRY_DIST) {
         // check if target is clearly visible
         isPathClear
@@ -352,7 +367,10 @@ bool MWMechanics::AiPackage::shortcutPath(const osg::Vec3f& startPoint, const os
 }
 
 bool MWMechanics::AiPackage::checkWayIsClearForActor(
-    const osg::Vec3f& startPoint, const osg::Vec3f& endPoint, const MWWorld::Ptr& actor) {
+    const osg::Vec3f& startPoint,
+    const osg::Vec3f& endPoint,
+    const MWWorld::Ptr& actor
+) {
     if (canActorMoveByZAxis(actor)) {
         return true;
     }
@@ -458,7 +476,9 @@ DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::
 }
 
 DetourNavigator::AreaCosts MWMechanics::AiPackage::getAreaCosts(
-    const MWWorld::Ptr& actor, DetourNavigator::Flags flags) const {
+    const MWWorld::Ptr& actor,
+    DetourNavigator::Flags flags
+) const {
     DetourNavigator::AreaCosts costs;
     const MWWorld::Class& actorClass = actor.getClass();
 
@@ -504,7 +524,10 @@ osg::Vec3f MWMechanics::AiPackage::getNextPathPoint(const osg::Vec3f& destinatio
 }
 
 float MWMechanics::AiPackage::getNextPathPointTolerance(
-    float speed, float duration, const osg::Vec3f& halfExtents) const {
+    float speed,
+    float duration,
+    const osg::Vec3f& halfExtents
+) const {
     if (mPathFinder.getPathSize() <= 1) {
         return std::max(DEFAULT_TOLERANCE, mLastDestinationTolerance);
     }

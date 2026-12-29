@@ -91,10 +91,11 @@ Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& r
     Fg::FaceBlueprint blueprint;
     const bool femaleFace = isFemale && !race.mSymShapeModeCoeffFemale.empty();
     blueprint.mSymShape = Fg::addCoefficients(
-        femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients, traits.mSymShapeModeCoefficients);
-    blueprint.mAsymShape
-        = Fg::addCoefficients(femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients,
-            traits.mAsymShapeModeCoefficients);
+        femaleFace ? race.mSymShapeModeCoeffFemale : race.mSymShapeModeCoefficients, traits.mSymShapeModeCoefficients
+    );
+    blueprint.mAsymShape = Fg::addCoefficients(
+        femaleFace ? race.mAsymShapeModeCoeffFemale : race.mAsymShapeModeCoefficients, traits.mAsymShapeModeCoefficients
+    );
 
     const auto addPart = [&](VFS::Path::NormalizedView model) {
         if (!model.empty()) {
@@ -150,7 +151,8 @@ Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& r
 namespace MWRender
 {
 std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getESM4ActorModels(
-    const MWWorld::ESMStore& store) {
+    const MWWorld::ESMStore& store
+) {
     std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> modelPaths{};
     const auto getMeshPath
         = [](const auto& path) { return Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(path)); };
@@ -198,7 +200,10 @@ std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getE
 }
 
 ESM4NpcAnimation::ESM4NpcAnimation(
-    const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem)
+    const MWWorld::Ptr& ptr,
+    osg::ref_ptr<osg::Group> parentNode,
+    Resource::ResourceSystem* resourceSystem
+)
     : Animation(ptr, std::move(parentNode), resourceSystem) {
     setObjectRoot(mPtr.getClass().getCorrectedModel(mPtr), true, true, false);
     updateParts();
@@ -290,7 +295,9 @@ void ESM4NpcAnimation::updatePartsTES4(const ESM4::Npc& traits) {
 }
 
 void ESM4NpcAnimation::insertHeadParts(
-    const std::vector<ESM::FormId>& partIds, std::set<std::uint32_t>& usedHeadPartTypes) {
+    const std::vector<ESM::FormId>& partIds,
+    std::set<std::uint32_t>& usedHeadPartTypes
+) {
     const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
     std::vector<ESM::FormId> chosenIds;
     for (ESM::FormId partId : partIds) {
@@ -388,11 +395,13 @@ void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
     }
 
     if (isFemale) {
-        std::sort(armorAddons.begin(), armorAddons.end(),
-            [](auto x, auto y) { return x->mFemalePriority > y->mFemalePriority; });
+        std::sort(armorAddons.begin(), armorAddons.end(), [](auto x, auto y) {
+            return x->mFemalePriority > y->mFemalePriority;
+        });
     } else {
-        std::sort(
-            armorAddons.begin(), armorAddons.end(), [](auto x, auto y) { return x->mMalePriority > y->mMalePriority; });
+        std::sort(armorAddons.begin(), armorAddons.end(), [](auto x, auto y) {
+            return x->mMalePriority > y->mMalePriority;
+        });
     }
 
     std::uint32_t bodySlots = 0;

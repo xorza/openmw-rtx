@@ -51,8 +51,12 @@ VkDebugUtilsMessengerCreateInfoEXT LoaderLayers::makeMessengerCreateInfo() {
     };
 }
 
-VKAPI_ATTR VkBool32 VKAPI_CALL LoaderLayers::onMessage(VkDebugUtilsMessageSeverityFlagBitsEXT,
-    VkDebugUtilsMessageTypeFlagsEXT, const VkDebugUtilsMessengerCallbackDataEXT* data, void* userData) {
+VKAPI_ATTR VkBool32 VKAPI_CALL LoaderLayers::onMessage(
+    VkDebugUtilsMessageSeverityFlagBitsEXT,
+    VkDebugUtilsMessageTypeFlagsEXT,
+    const VkDebugUtilsMessengerCallbackDataEXT* data,
+    void* userData
+) {
     if (data->pMessageIdName != nullptr && data->pMessage != nullptr) {
         static_cast<LoaderLayers*>(userData)->hear(data->pMessageIdName, data->pMessage);
     }
@@ -80,8 +84,10 @@ void LoaderLayers::hear(const std::string_view idName, const std::string_view me
         mInserted.push_back(InsertedLayer{ .mName = std::string(rest), .mLibrary = {} });
     } else {
         const std::size_t library = closed + closing.size();
-        mInserted.push_back(InsertedLayer{ .mName = std::string(rest.substr(1, closed - 1)),
-            .mLibrary = std::string(rest.substr(library, rest.size() - library - 1)) });
+        mInserted.push_back(
+            InsertedLayer{ .mName = std::string(rest.substr(1, closed - 1)),
+                .mLibrary = std::string(rest.substr(library, rest.size() - library - 1)) }
+        );
     }
     annotate();
 }

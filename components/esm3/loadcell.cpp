@@ -281,7 +281,13 @@ bool Cell::getNextRef(ESMReader& esm, CellRef& ref, bool& isDeleted) {
 }
 
 bool Cell::getNextRef(
-    ESMReader& esm, CellRef& cellRef, bool& deleted, MovedCellRef& movedCellRef, bool& moved, GetNextRefMode mode) {
+    ESMReader& esm,
+    CellRef& cellRef,
+    bool& deleted,
+    MovedCellRef& movedCellRef,
+    bool& moved,
+    GetNextRefMode mode
+) {
     // A reference no number holds, moved or not, is read past (`adjustRefNum`), and the one after it answers.
     for (;;) {
         deleted = false;

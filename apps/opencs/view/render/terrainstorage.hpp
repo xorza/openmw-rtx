@@ -32,7 +32,11 @@ public:
 
     bool useAlteration() const override { return true; }
     float getSumOfAlteredAndTrueHeight(
-        std::int32_t cellX, std::int32_t cellY, std::int32_t inCellX, std::int32_t inCellY);
+        std::int32_t cellX,
+        std::int32_t cellY,
+        std::int32_t inCellX,
+        std::int32_t inCellY
+    );
     float* getAlteredHeight(std::int32_t inCellX, std::int32_t inCellY);
 
 private:
@@ -55,16 +59,31 @@ private:
     std::int32_t getDownHeight(std::int32_t col, std::int32_t row, std::span<const float> heightData) const;
     std::int32_t getHeightDifferenceToLeft(std::int32_t col, std::int32_t row, std::span<const float> heightData) const;
     std::int32_t getHeightDifferenceToRight(
-        std::int32_t col, std::int32_t row, std::span<const float> heightData) const;
+        std::int32_t col,
+        std::int32_t row,
+        std::span<const float> heightData
+    ) const;
     std::int32_t getHeightDifferenceToUp(std::int32_t col, std::int32_t row, std::span<const float> heightData) const;
     std::int32_t getHeightDifferenceToDown(std::int32_t col, std::int32_t row, std::span<const float> heightData) const;
     bool leftOrUpIsOverTheLimit(
-        std::int32_t col, std::int32_t row, std::int32_t heightWarningLimit, std::span<const float> heightData) const;
+        std::int32_t col,
+        std::int32_t row,
+        std::int32_t heightWarningLimit,
+        std::span<const float> heightData
+    ) const;
     bool rightOrDownIsOverTheLimit(
-        std::int32_t col, std::int32_t row, std::int32_t heightWarningLimit, std::span<const float> heightData) const;
+        std::int32_t col,
+        std::int32_t row,
+        std::int32_t heightWarningLimit,
+        std::span<const float> heightData
+    ) const;
 
     void adjustColor(
-        std::int32_t col, std::int32_t row, const ESM::LandData* heightData, osg::Vec4ub& color) const override;
+        std::int32_t col,
+        std::int32_t row,
+        const ESM::LandData* heightData,
+        osg::Vec4ub& color
+    ) const override;
     float getAlteredHeight(std::int32_t col, std::int32_t row) const override;
 };
 

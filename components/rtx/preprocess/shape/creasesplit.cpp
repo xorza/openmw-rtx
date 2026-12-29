@@ -27,8 +27,13 @@ float cornerAngle(const osg::Vec3f& corner, const osg::Vec3f& next, const osg::V
 }
 } // namespace
 
-void CreaseSplit::split(const std::span<const osg::Vec3f> positions, const std::span<const osg::Vec3f> normals,
-    std::vector<std::uint32_t>& triangles, const Beside& beside, Split& split) {
+void CreaseSplit::split(
+    const std::span<const osg::Vec3f> positions,
+    const std::span<const osg::Vec3f> normals,
+    std::vector<std::uint32_t>& triangles,
+    const Beside& beside,
+    Split& split
+) {
     split.mNormals.clear();
     split.mSources.clear();
 
@@ -62,7 +67,8 @@ void CreaseSplit::split(const std::span<const osg::Vec3f> positions, const std::
     mTwiceAreas.resize(count);
     for (std::size_t t = 0; t < count; ++t) {
         const FaceCross face = FaceCross::of(
-            allPositions[mOriginal[3 * t]], allPositions[mOriginal[3 * t + 1]], allPositions[mOriginal[3 * t + 2]]);
+            allPositions[mOriginal[3 * t]], allPositions[mOriginal[3 * t + 1]], allPositions[mOriginal[3 * t + 2]]
+        );
         mFaces[t] = face.mUnit;
         mTwiceAreas[t] = face.mTwiceArea;
     }
@@ -95,8 +101,10 @@ void CreaseSplit::split(const std::span<const osg::Vec3f> positions, const std::
             continue;
         }
 
-        cutFan(std::span(mFanCorners).subspan(first, end - first), allPositions, allNormals, normals.size(), triangles,
-            split);
+        cutFan(
+            std::span(mFanCorners).subspan(first, end - first), allPositions, allNormals, normals.size(), triangles,
+            split
+        );
     }
 }
 
@@ -134,9 +142,14 @@ std::uint32_t CreaseSplit::pieceOf(std::uint32_t corner) {
     return corner;
 }
 
-void CreaseSplit::cutFan(const std::span<const std::uint32_t> fan, const std::span<const osg::Vec3f> positions,
-    const std::span<const osg::Vec3f> normals, const std::size_t ownVertices, std::vector<std::uint32_t>& triangles,
-    Split& split) {
+void CreaseSplit::cutFan(
+    const std::span<const std::uint32_t> fan,
+    const std::span<const osg::Vec3f> positions,
+    const std::span<const osg::Vec3f> normals,
+    const std::size_t ownVertices,
+    std::vector<std::uint32_t>& triangles,
+    Split& split
+) {
     const auto size = static_cast<std::uint32_t>(fan.size());
     const auto own = [&](std::uint32_t at) { return fan[at] < mOwnCorners; };
     const auto vertexOf = [&](std::uint32_t at) { return mOriginal[fan[at]]; };
@@ -182,7 +195,8 @@ void CreaseSplit::cutFan(const std::span<const std::uint32_t> fan, const std::sp
         if (mGroup[at] != sNoEntry) {
             for (const std::uint32_t ahead : { 1u, 2u }) {
                 mKeyed.push_back(
-                    Keyed{ .mFirst = mGroup[at], .mSecond = mPositionOf[neighbour(at, ahead)], .mAt = at });
+                    Keyed{ .mFirst = mGroup[at], .mSecond = mPositionOf[neighbour(at, ahead)], .mAt = at }
+                );
             }
         }
     }

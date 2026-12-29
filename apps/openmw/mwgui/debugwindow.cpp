@@ -34,7 +34,8 @@ DebugWindow::DebugWindow()
     MyGUI::TabItem* itemLuaProfiler = mTabControl->addItem("Lua Profiler");
     itemLuaProfiler->setCaptionWithReplacing(" #{OMWEngine:LuaProfiler} ");
     mLuaProfiler = itemLuaProfiler->createWidgetReal<MyGUI::EditBox>(
-        "LogEdit", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Stretch);
+        "LogEdit", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Stretch
+    );
     mLuaProfiler->setEditReadOnly(true);
 }
 
@@ -121,10 +122,12 @@ void DebugWindow::updateLogView() {
     {
         if (sLogStartIndex < sLogEndIndex) {
             addition = std::string(
-                sLogCircularBuffer.data() + sLogStartIndex, static_cast<std::size_t>(sLogEndIndex - sLogStartIndex));
+                sLogCircularBuffer.data() + sLogStartIndex, static_cast<std::size_t>(sLogEndIndex - sLogStartIndex)
+            );
         } else {
             addition = std::string(
-                sLogCircularBuffer.data() + sLogStartIndex, static_cast<std::size_t>(bufSize - sLogStartIndex));
+                sLogCircularBuffer.data() + sLogStartIndex, static_cast<std::size_t>(bufSize - sLogStartIndex)
+            );
             addition.append(sLogCircularBuffer.data(), static_cast<std::size_t>(sLogEndIndex));
         }
         sLogStartIndex = sLogEndIndex;

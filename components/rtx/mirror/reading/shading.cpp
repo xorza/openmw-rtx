@@ -22,8 +22,12 @@ bool describeSurface(std::span<const Shading> shading, SurfaceDescription& mater
     return said;
 }
 
-Shading Shading::under(const std::span<const Shading> chain, const osg::StateSet& stateSet,
-    const Controlled& controlled, ChainKeys* const keys) {
+Shading Shading::under(
+    const std::span<const Shading> chain,
+    const osg::StateSet& stateSet,
+    const Controlled& controlled,
+    ChainKeys* const keys
+) {
     const bool animated = controlled.mRewritten;
     const Shading* const above = chain.empty() ? nullptr : &chain.back();
     const bool states = describesAnything(stateSet);

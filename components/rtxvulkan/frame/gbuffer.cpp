@@ -102,8 +102,10 @@ ChannelFormat formatOf(const Channel channel, const RadianceWidth width) {
         return every;
     }();
 
-    static_assert(std::ranges::none_of(sFormats, [](const ChannelFormat& one) { return one.mUsage == 0; }),
-        "a channel the format table did not fill");
+    static_assert(
+        std::ranges::none_of(sFormats, [](const ChannelFormat& one) { return one.mUsage == 0; }),
+        "a channel the format table did not fill"
+    );
 
     ChannelFormat described = sFormats[indexOf(channel)];
     if (described.mFormat == VK_FORMAT_UNDEFINED) {
@@ -154,8 +156,13 @@ constexpr std::optional<std::size_t> heldIndexOf(const Channel channel) {
 
 /// `channel`'s image at a frame `width` by `height`, or a texel where `keeping` keeps it no wider,
 /// which every set still binds.
-ImageDescription descriptionOf(const Channel channel, const std::uint32_t width, const std::uint32_t height,
-    const RadianceWidth radiance, const ChannelKeeping& keeping) {
+ImageDescription descriptionOf(
+    const Channel channel,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const RadianceWidth radiance,
+    const ChannelKeeping& keeping
+) {
     const ChannelFormat described = formatOf(channel, radiance);
     const bool whole = keeping.keepsWhole(channel);
     return ImageDescription{ .mWidth = whole ? channelWidth(channel, width) : 1u,
@@ -220,8 +227,12 @@ static_assert(stagesInOrder(), "the stage table holds every stage image in the o
 /// A stage image, in fields as the trace writes it, and storage alone: only the trace's
 /// stages and the composing passes touch them. **A texel where the frame does not read it**,
 /// since the set binds every image whatever the frame reads.
-ImageDescription stageDescriptionOf(const StageDeclared& declared, const std::uint32_t width,
-    const std::uint32_t height, const std::uint32_t bounceRays) {
+ImageDescription stageDescriptionOf(
+    const StageDeclared& declared,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::uint32_t bounceRays
+) {
     const bool read = declared.mRead == StageRead::EveryFrame || bounceRays > 1;
     return ImageDescription{ .mWidth = read ? Shaders::storedWidth(width) : 1u,
         .mHeight = read ? height : 1u,
@@ -276,39 +287,76 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS
 }();
 } // namespace
 
-GBuffer::GBuffer(const Device& device, const SetLayout& layout, const std::uint32_t width, const std::uint32_t height,
-    const RadianceWidth radiance, const ChannelKeeping& keeping, const ArenaRun& stages)
-    : mStageTiles(Buffer::make(MemoryUse::Frame, device.getMakers(), BufferKind::DeviceLocal,
-          stageTilesBytes(width, height), sTileUsage, "stage tiles"))
-    , mLampLists{ Buffer::make(MemoryUse::Frame, device.getMakers(), BufferKind::DeviceLocal,
-                      lampListBytes(width, height), sLampListUsage, "lamp lists"),
-        Buffer::make(MemoryUse::Frame, device.getMakers(), BufferKind::DeviceLocal, lampListBytes(width, height),
-            sLampListUsage, "lamp lists") }
+GBuffer::GBuffer(
+    const Device& device,
+    const SetLayout& layout,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const RadianceWidth radiance,
+    const ChannelKeeping& keeping,
+    const ArenaRun& stages
+)
+    : mStageTiles(
+          Buffer::make(
+              MemoryUse::Frame,
+              device.getMakers(),
+              BufferKind::DeviceLocal,
+              stageTilesBytes(width, height),
+              sTileUsage,
+              "stage tiles"
+          )
+      )
+    , mLampLists{ Buffer::make(
+                      MemoryUse::Frame,
+                      device.getMakers(),
+                      BufferKind::DeviceLocal,
+                      lampListBytes(width, height),
+                      sLampListUsage,
+                      "lamp lists"
+                  ),
+        Buffer::make(
+            MemoryUse::Frame,
+            device.getMakers(),
+            BufferKind::DeviceLocal,
+            lampListBytes(width, height),
+            sLampListUsage,
+            "lamp lists"
+        ) }
     , mSet(device.getGraveyard(), sBindings, layout.get(), keeping.keepsHeld() ? 2 : 1)
     , mKeeping(keeping) {
     static_assert(sHeldChannels.size() == std::tuple_size_v<decltype(mOthers)>, "a held channel with no image");
 
     for (const Channel channel : sEveryChannel) {
-        mChannels[indexOf(channel)] = Image(MemoryUse::Frame, device.getMakers(),
-            descriptionOf(channel, width, height, radiance, keeping), channelName(channel));
+        mChannels[indexOf(channel)] = Image(
+            MemoryUse::Frame, device.getMakers(), descriptionOf(channel, width, height, radiance, keeping),
+            channelName(channel)
+        );
     }
 
     if (keeping.keepsHeld()) {
         for (std::size_t at = 0; at < sHeldChannels.size(); ++at) {
-            mOthers[at] = Image(MemoryUse::Frame, device.getMakers(),
-                descriptionOf(sHeldChannels[at], width, height, radiance, keeping), channelName(sHeldChannels[at]));
+            mOthers[at] = Image(
+                MemoryUse::Frame, device.getMakers(),
+                descriptionOf(sHeldChannels[at], width, height, radiance, keeping), channelName(sHeldChannels[at])
+            );
         }
     }
 
     place(device, layout, stages);
 }
 
-void GBuffer::declareStages(const std::uint32_t width, const std::uint32_t height, const std::uint32_t bounceRays,
-    std::vector<ArenaImage>& into) {
+void GBuffer::declareStages(
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::uint32_t bounceRays,
+    std::vector<ArenaImage>& into
+) {
     for (const StageDeclared& declared : sStages) {
-        into.push_back(ArenaImage{ .mDescription = stageDescriptionOf(declared, width, height, bounceRays),
-            .mSpan = spanOf(FrameStep::Trace, declared.mLast),
-            .mName = declared.mName });
+        into.push_back(
+            ArenaImage{ .mDescription = stageDescriptionOf(declared, width, height, bounceRays),
+                .mSpan = spanOf(FrameStep::Trace, declared.mLast),
+                .mName = declared.mName }
+        );
     }
 }
 
@@ -336,8 +384,10 @@ void GBuffer::place(const Device& device, const SetLayout& layout, const ArenaRu
     }
 }
 
-static_assert(!Shaders::channelInFields(Shaders::CHANNEL_BACKDROP),
-    "the G-buffer reads the frame's extent off the backdrop, which a field would widen");
+static_assert(
+    !Shaders::channelInFields(Shaders::CHANNEL_BACKDROP),
+    "the G-buffer reads the frame's extent off the backdrop, which a field would widen"
+);
 
 bool ChannelKeeping::keepsWhole(const Channel channel) const {
     switch (channel) {
@@ -351,8 +401,13 @@ bool ChannelKeeping::keepsWhole(const Channel channel) const {
     }
 }
 
-VkDeviceSize GBuffer::bytesAt(const Device& device, const std::uint32_t width, const std::uint32_t height,
-    const RadianceWidth radiance, const ChannelKeeping& keeping) {
+VkDeviceSize GBuffer::bytesAt(
+    const Device& device,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const RadianceWidth radiance,
+    const ChannelKeeping& keeping
+) {
     VkDeviceSize bytes = 0;
     for (const Channel channel : sEveryChannel) {
         bytes += Image::bytesFor(device.getLogical(), descriptionOf(channel, width, height, radiance, keeping))
@@ -388,7 +443,9 @@ bool GBuffer::holdsLandingsApart() const {
 
 // One command a hand-over and not two: a run past the batch's room emits what it holds.
 static_assert(
-    Shaders::CHANNEL_SET_BINDINGS <= Barriers::sMostImages, "the G-buffer's channels overflow one barrier batch");
+    Shaders::CHANNEL_SET_BINDINGS <= Barriers::sMostImages,
+    "the G-buffer's channels overflow one barrier batch"
+);
 static_assert(Shaders::CHANNEL_SET_BINDINGS <= BindingTable::sMost, "the G-buffer's set overflows a binding table");
 
 bool ChannelWrites::writes(const Channel channel) const {
@@ -473,10 +530,12 @@ void GBuffer::turn(const std::uint32_t width, const std::uint32_t height) {
 }
 
 void GBuffer::handToStage(VkCommandBuffer commands) {
-    Rtx::handOver(commands, Use::sBufferComputeWrite,
+    Rtx::handOver(
+        commands, Use::sBufferComputeWrite,
         BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT,
             VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
-                | VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT });
+                | VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT }
+    );
 }
 
 void GBuffer::dispatchOver(const VkCommandBuffer commands, const std::uint32_t list) const {
@@ -491,7 +550,8 @@ void GBuffer::handOver(VkCommandBuffer commands) const {
     // dependency over all of them**, the stage's record among them: each rests in `GENERAL`, so a
     // barrier an image stated the one order some twenty times.
     Rtx::handOver(
-        commands, Use::sBufferComputeWrite, BufferUse{ Use::sAnyShaderRead.mStage, Use::sAnyShaderRead.mAccess });
+        commands, Use::sBufferComputeWrite, BufferUse{ Use::sAnyShaderRead.mStage, Use::sAnyShaderRead.mAccess }
+    );
 }
 
 SetLayout GBuffer::describeLayout(const Device& device) {

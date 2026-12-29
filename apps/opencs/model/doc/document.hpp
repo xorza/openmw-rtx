@@ -88,9 +88,16 @@ private:
     void addOptionalMagicEffect(const ESM::MagicEffect& effect);
 
 public:
-    Document(const Files::ConfigurationManager& configuration, std::vector<std::filesystem::path> files, bool isNew,
-        const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
-        const Files::PathContainer& dataPaths, const std::vector<std::string>& archives);
+    Document(
+        const Files::ConfigurationManager& configuration,
+        std::vector<std::filesystem::path> files,
+        bool isNew,
+        const std::filesystem::path& savePath,
+        const std::filesystem::path& resDir,
+        ToUTF8::FromType encoding,
+        const Files::PathContainer& dataPaths,
+        const std::vector<std::string>& archives
+    );
 
     ~Document() override = default;
 
@@ -145,7 +152,12 @@ signals:
     void stateChanged(std::int32_t state, CSMDoc::Document* document);
 
     void progress(
-        std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document);
+        std::int32_t current,
+        std::int32_t max,
+        std::int32_t type,
+        std::int32_t threads,
+        CSMDoc::Document* document
+    );
 
     /// \attention When this signal is emitted, *this hands over the ownership of the
     /// document. This signal must be handled to avoid a leak.

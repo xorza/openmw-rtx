@@ -45,8 +45,11 @@ public:
     /// is not necessarily identical to the moment the child process is started.
     bool isRunning() const;
 
-    void configure(const ESM::DebugProfile& profile, const std::vector<std::filesystem::path>& contentFiles,
-        const std::string& startupInstruction);
+    void configure(
+        const ESM::DebugProfile& profile,
+        const std::vector<std::filesystem::path>& contentFiles,
+        const std::string& startupInstruction
+    );
 
     QTextDocument* getLog();
 

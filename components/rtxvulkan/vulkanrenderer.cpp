@@ -86,9 +86,16 @@ namespace
 /// What the frame's targets take under `profile` at an output `width` by `height`, shown in `range`, with
 /// the pictures' chain at `pictures`: what `createTargets` makes, including the arena of `declared`
 /// and, where the run sums, the running sum and the deep picture.
-VkDeviceSize frameAt(const Device& device, const std::uint32_t width, const std::uint32_t height,
-    const PictureRange range, const VkExtent2D pictures, const RenderProfile& profile, const Upscaler& upscaler,
-    const std::span<const ArenaImage> declared) {
+VkDeviceSize frameAt(
+    const Device& device,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const PictureRange range,
+    const VkExtent2D pictures,
+    const RenderProfile& profile,
+    const Upscaler& upscaler,
+    const std::span<const ArenaImage> declared
+) {
     const VkExtent2D output{ width, height };
     const FrameExtents extents = upscaler.extentsFor(width, height, profile.mUpscale);
     const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
@@ -96,7 +103,8 @@ VkDeviceSize frameAt(const Device& device, const std::uint32_t width, const std:
         + FrameTracer::bytesAt(device, FrameTracer::shapeOf(render, output, profile, upscaler), upscaler, declared);
     if (pictures.width > 0) {
         bytes += PictureTracer::bytesAt(
-            device, PictureTracer::shapeAt(pictures, profile.mRadianceWidth, upscaler.getMasks()));
+            device, PictureTracer::shapeAt(pictures, profile.mRadianceWidth, upscaler.getMasks())
+        );
     }
 
     // **Only a run at the reference's width sums** (`RadianceWidth`): room for the sum is room a
@@ -140,24 +148,35 @@ VulkanRenderer::VulkanRenderer(const RendererOptions& options)
     : mUpscalerHost(options.mRun.mProfile.mUpscaler, options.mHostFolders)
     , mInstance(options.mRun.mValidation, surfaceExtensionsFor(options), mUpscalerHost.instanceExtensions())
     , mSurface(options.mWindow != nullptr ? std::make_unique<Surface>(mInstance, options.mWindow) : nullptr)
-    , mDevice(mInstance, PhysicalDevice::select(mInstance.getHandle(), presentsTo(mSurface.get())), options.mShaders,
+    , mDevice(
+          mInstance,
+          PhysicalDevice::select(mInstance.getHandle(), presentsTo(mSurface.get())),
+          options.mShaders,
           PipelineCacheSpec{ .mDirectory = options.mCacheDirectory },
           DeviceReport{ .mCodeFolder = options.mRun.mPipelineCode,
               .mCounters = options.mRun.mZoneCounters,
               .mBreadcrumbs = options.mRun.mValidation.mBreadcrumbs,
-              .mAskedExtensions
-              = [this](const VkInstance instance, const VkPhysicalDevice device,
-                    const DriverProfile& driver) { return mUpscalerHost.deviceExtensions(instance, device, driver); } })
+              .mAskedExtensions =
+                  [this](const VkInstance instance, const VkPhysicalDevice device, const DriverProfile& driver) {
+                      return mUpscalerHost.deviceExtensions(instance, device, driver);
+                  } }
+      )
     , mUpscaler(mDevice, mUpscalerHost)
     , mUpscalers(offeredUpscalers(offersDlss(mUpscaler.getDlss())))
     , mCounting(measured(options))
     , mProfile(options.mRun.mProfile)
     , mInverseGamma(1.0f / mProfile.mGamma)
     , mStress(
-          mProfile.mStressOverlapMs > 0.0 ? std::make_unique<StressPass>(mDevice, mProfile.mStressOverlapMs) : nullptr)
+          mProfile.mStressOverlapMs > 0.0 ? std::make_unique<StressPass>(mDevice, mProfile.mStressOverlapMs) : nullptr
+      )
     , mRing(mDevice, options.mReporting)
-    , mReadBack(mDevice.getMakers(), BufferKind::ReadBack, PresentTarget::sReadUsage, "picture read back",
-          GrowableBuffer::Exact{})
+    , mReadBack(
+          mDevice.getMakers(),
+          BufferKind::ReadBack,
+          PresentTarget::sReadUsage,
+          "picture read back",
+          GrowableBuffer::Exact{}
+      )
     , mScenePasses(mDevice)
     , mArrival(mDevice)
     , mTracePasses(mDevice, mScenePasses.mTextureLayout, mCounting, mProfile.mSpecializeKernels, mUpscaler.getMasks())
@@ -169,8 +188,9 @@ VulkanRenderer::VulkanRenderer(const RendererOptions& options)
     , mReservedUpscales(options.mRun.mReservedUpscales) {
     if (mProfile.mUpscaler == UpscalerChoice::Off) {
         assert(mProfile.mUpscale == Upscale::Off && "a mode under no upscaler");
-        assert(std::ranges::all_of(mReservedUpscales, [](Upscale mode) { return mode == Upscale::Off; })
-            && "a mode reserved under no upscaler");
+        assert(std::ranges::all_of(mReservedUpscales, [](Upscale mode) {
+            return mode == Upscale::Off;
+        }) && "a mode reserved under no upscaler");
     }
     mDevice.getBudget().limit(options.mRun.mMemoryBudget);
 
@@ -184,7 +204,8 @@ VulkanRenderer::VulkanRenderer(const RendererOptions& options)
 
     if (options.mWindow != nullptr) {
         mPresenter = std::make_unique<Presenter>(
-            mDevice, std::move(mSurface), options.mWindow, options.mVerticalSync, mProfile.mHdr);
+            mDevice, std::move(mSurface), options.mWindow, options.mVerticalSync, mProfile.mHdr
+        );
     }
 
     createTargets(options.mWidth, options.mHeight);
@@ -230,8 +251,10 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     const VkExtent2D output{ width, height };
     const FrameExtents extents = mUpscaler.extentsFor(width, height, mProfile.mUpscale);
     const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
-    const Crash::NoteScope noted("making the frame's targets: {}x{} shown, traced at {}x{}, upscale {}", output.width,
-        output.height, render.width, render.height, sUpscaleNames.name(mProfile.mUpscale));
+    const Crash::NoteScope noted(
+        "making the frame's targets: {}x{} shown, traced at {}x{}, upscale {}", output.width, output.height,
+        render.width, render.height, sUpscaleNames.name(mProfile.mUpscale)
+    );
 
     const FrameTracer::Shape shape = FrameTracer::shapeOf(render, output, mProfile, mUpscaler);
     std::vector<ArenaImage> declared;
@@ -248,12 +271,13 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     // **Logged where the frame differs from the last one logged or anything is made again**: the mode
     // alone, Native against Off, moves no extent, and keeps the chain and every history wherever one filter
     // serves both; a resize to the size the targets stand at says nothing new.
-    std::string frame
-        = std::format("{}x{} shown, traced at {}x{} ({}, {:.1f}% a side), by {}, the light filtered by the {}",
-            output.width, output.height, render.width, render.height, sUpscaleNames.name(mProfile.mUpscale),
-            100.0 * render.width / output.width,
-            mUpscaler.getChoice() == UpscalerChoice::Off ? "no upscaler" : sUpscalerNames.name(mUpscaler.getChoice()),
-            rendererFilters(mProfile.mUpscale, mUpscaler.getInput()) ? "renderer" : "upscaler");
+    std::string frame = std::format(
+        "{}x{} shown, traced at {}x{} ({}, {:.1f}% a side), by {}, the light filtered by the {}", output.width,
+        output.height, render.width, render.height, sUpscaleNames.name(mProfile.mUpscale),
+        100.0 * render.width / output.width,
+        mUpscaler.getChoice() == UpscalerChoice::Off ? "no upscaler" : sUpscalerNames.name(mUpscaler.getChoice()),
+        rendererFilters(mProfile.mUpscale, mUpscaler.getInput()) ? "renderer" : "upscaler"
+    );
     if (frame != mFrameLogged || moves.mTrace || moves.mUpscaler) {
         Log(Debug::Info) << "Frame: " << frame << ", the trace chain " << (moves.mTrace ? "made again" : "kept")
                          << ", the upscaler's targets " << (moves.mUpscaler ? "made again" : "kept");
@@ -302,7 +326,10 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
 }
 
 void VulkanRenderer::reserveFrame(
-    const VkExtent2D output, const VkExtent2D render, const std::span<const ArenaImage> declared) {
+    const VkExtent2D output,
+    const VkExtent2D render,
+    const std::span<const ArenaImage> declared
+) {
     const std::uint32_t width = output.width;
     const std::uint32_t height = output.height;
     const PictureRange range = rangeShown();
@@ -353,7 +380,8 @@ void VulkanRenderer::reserveFrame(
         std::vector<ArenaImage> itsDeclared;
         FrameTracer::declare(
             FrameTracer::shapeOf(VkExtent2D{ its.mRenderWidth, its.mRenderHeight }, output, itsProfile, mUpscaler),
-            mUpscaler, itsDeclared);
+            mUpscaler, itsDeclared
+        );
         most = std::max(most, frameAt(mDevice, width, height, range, mPictureRoom, itsProfile, mUpscaler, itsDeclared));
     }
 
@@ -420,9 +448,12 @@ void VulkanRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
 
     // The world's tables are flushed and waited on; a picture's ride the next submit and may not wait.
     Batch setup(mDevice.getPool());
-    mScenes.hold(slot,
+    mScenes.hold(
+        slot,
         std::make_unique<DeviceScene>(
-            mDevice, setup, mScenePasses, mArrival, scene, mProfile.mAnisotropy, scene.getRoom()));
+            mDevice, setup, mScenePasses, mArrival, scene, mProfile.mAnisotropy, scene.getRoom()
+        )
+    );
 
     // A picture's scene rides the next submit, as an arrival does. The world's is one submit for the
     // whole cell, made by hand rather than by the destructor, so a failed submit throws from here.
@@ -443,7 +474,10 @@ void VulkanRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
 }
 
 DeviceEpoch VulkanRenderer::handOver(
-    const SceneSlot slot, const SceneDesc& scene, const std::span<const ResidencyOp> ops) {
+    const SceneSlot slot,
+    const SceneDesc& scene,
+    const std::span<const ResidencyOp> ops
+) {
     const Crash::NoteScope noted("handing the scene over: {} operations", ops.size());
 
     DeviceScene& held = mScenes.at(slot);
@@ -462,7 +496,8 @@ DeviceEpoch VulkanRenderer::handOver(
     held.extend(
         DeviceScene::Extending{
             .mBatch = setup, .mArrival = mArrival, .mArena = mDevice.getContent(), .mTimer = timer },
-        scene, ops);
+        scene, ops
+    );
     mHandedOver = true;
 
     // Deferred to the placement's submit below, so what arrived costs no submit, fence or wait of its own: the
@@ -551,13 +586,15 @@ void VulkanRenderer::place(const SceneSlot slot, const SceneDesc& scene) {
     // **The placement is recorded once, into whichever commands carry it**: the rows it wrote ordered behind it
     // and deferred ahead, which the pool submits first.
     const auto placeInto = [&](const VkCommandBuffer commands, GpuTimer* const timer) {
-        const bool placed = held.place(scene,
+        const bool placed = held.place(
+            scene,
             Placing{
                 .mCommands = commands,
                 .mSlot = into,
                 .mTimer = timer,
                 .mUploads = uploads,
-            });
+            }
+        );
         uploads.order();
         written.defer();
         held.placed(into);
@@ -837,7 +874,10 @@ void VulkanRenderer::holdAir(const AirClock& air) {
 }
 
 void VulkanRenderer::traceFrame(
-    const Shaders::VisibilityConstants& camera, const FrameOptions& options, const WorldOptions& described) {
+    const Shaders::VisibilityConstants& camera,
+    const FrameOptions& options,
+    const WorldOptions& described
+) {
     // A frame that handed nothing over gives the ring a block back where an arrival grew it past what
     // it keeps (`StagingRing::shed`).
     if (!std::exchange(mHandedOver, false)) {
@@ -847,18 +887,26 @@ void VulkanRenderer::traceFrame(
     const DeviceScene* const held = mScenes.find(SceneSlot::world());
     assert(held != nullptr && "renderFrame before standScene");
     const DeviceScene& world = *held;
-    assert((options.mAccumulate == 0 || mProfile.mRadianceWidth == RadianceWidth::Summed)
-        && "a sum of frames in a run that only shows them, whose reserve keeps no room for it");
+    assert(
+        (options.mAccumulate == 0 || mProfile.mRadianceWidth == RadianceWidth::Summed)
+        && "a sum of frames in a run that only shows them, whose reserve keeps no room for it"
+    );
     TraceChain& chain = mFrame.getChain();
-    assert(camera.mEyes.mWorld.mWidth == chain.getShape().mExtent.width
-        && "the camera has to be built for the render extent; ask getExtents");
-    assert(camera.mEyes.mWorld.mHeight == chain.getShape().mExtent.height
-        && "the camera has to be built for the render extent; ask getExtents");
+    assert(
+        camera.mEyes.mWorld.mWidth == chain.getShape().mExtent.width
+        && "the camera has to be built for the render extent; ask getExtents"
+    );
+    assert(
+        camera.mEyes.mWorld.mHeight == chain.getShape().mExtent.height
+        && "the camera has to be built for the render extent; ask getExtents"
+    );
 
     // Coverage and an upscaler do not meet: an upscaler writes the upscaled image itself and is
     // handed no coverage, so a picture that stops where nothing was hit is `traceGuiTexture`'s.
-    assert((camera.mTransparentBackground == 0 || !upscaling())
-        && "a frame that stops where nothing was hit belongs to traceGuiTexture, which does not upscale");
+    assert(
+        (camera.mTransparentBackground == 0 || !upscaling())
+        && "a frame that stops where nothing was hit belongs to traceGuiTexture, which does not upscale"
+    );
 
     // The frame a hand-over opened, or a new one where nothing was placed.
     FrameRecord& frame = mRing.begin();
@@ -881,18 +929,21 @@ void VulkanRenderer::traceFrame(
 
     const std::optional<FrameBefore> before = mDescriber.reprojectingFrom(past, camera, world.getOrigin());
     Shaders::VisibilityConstants sampled = sampleFrame(
-        camera, options, mProfile, reconstruction, world.getCounts(), before.has_value() ? &*before : nullptr);
+        camera, options, mProfile, reconstruction, world.getCounts(), before.has_value() ? &*before : nullptr
+    );
     world.measureStars(sampled.mStars);
 
     // The rays the misses are counted against: one a pixel of the traced extent, not the shown one.
     frame.mCountedRays = mCounting ? sampled.mEyes.mWorld.mWidth * sampled.mEyes.mWorld.mHeight : 0u;
 
-    const TraceSubject subject = subjectOf(SubjectParts{ .mScene = world,
-        .mMedia = mMedia,
-        .mCamera = camera,
-        .mSampling = reconstruction.mSampling,
-        .mCounts = frame.mCounts,
-        .mSunGlare = mDisplay.getGlareCounts() });
+    const TraceSubject subject = subjectOf(
+        SubjectParts{ .mScene = world,
+            .mMedia = mMedia,
+            .mCamera = camera,
+            .mSampling = reconstruction.mSampling,
+            .mCounts = frame.mCounts,
+            .mSunGlare = mDisplay.getGlareCounts() }
+    );
 
     if (past.mReprojectionLost) {
         mUpscaler.reset();
@@ -924,7 +975,8 @@ void VulkanRenderer::traceFrame(
     if (subject.mSea) {
         const Misc::WorldPosition eye = world.getOrigin().inWorld(camera.mOrigin);
         mMedia.stepRipples(
-            commands, uploads, mRing.getRecordingSlot(), osg::Vec2d(eye.x(), eye.y()), described.mWaterSeconds, &timer);
+            commands, uploads, mRing.getRecordingSlot(), osg::Vec2d(eye.x(), eye.y()), described.mWaterSeconds, &timer
+        );
         mMedia.placeRipples(world.getOrigin(), sampled);
         mMedia.synthesiseSea(commands, sampled.mWaterTime, &timer);
     }
@@ -934,10 +986,12 @@ void VulkanRenderer::traceFrame(
     mDisplay.recordFixedExposure(commands, exposure, &timer);
 
     Image* const deep = mTarget.beginPicture(
-        mDevice, options.mAccumulate > 0, PictureCurve{ .mHeadroom = headroomShown(), .mInverseGamma = mInverseGamma });
+        mDevice, options.mAccumulate > 0, PictureCurve{ .mHeadroom = headroomShown(), .mInverseGamma = mInverseGamma }
+    );
     Image& target = mTarget.getPicture();
 
-    const TraceResult traced = chain.record(commands,
+    const TraceResult traced = chain.record(
+        commands,
         TraceRecording{
             .mSubject = subject,
             .mBinSlot = mRing.getRecordingSlot(),
@@ -950,7 +1004,8 @@ void VulkanRenderer::traceFrame(
             .mLampChanges = mLampChanges.spend(sampled.mOrigin),
             .mPastLost = past.mReprojectionLost,
             .mTimer = &timer,
-        });
+        }
+    );
     const GBuffer& channels = traced.mInputs.mChannels;
 
     // Before anything past the trace has a say; `FrameDigest` says why the picture is not enough.
@@ -972,16 +1027,19 @@ void VulkanRenderer::traceFrame(
         chain.denoiserWritten(denoiser);
 
         const DigestImages images(
-            digested, inFields, denoiser, VkExtent2D{ sampled.mEyes.mWorld.mWidth, sampled.mEyes.mWorld.mHeight });
+            digested, inFields, denoiser, VkExtent2D{ sampled.mEyes.mWorld.mWidth, sampled.mEyes.mWorld.mHeight }
+        );
         if (options.mReadBack) {
-            mRing.readDigest(frame, commands, images, sampled.mFrame,
+            mRing.readDigest(
+                frame, commands, images, sampled.mFrame,
                 FrameDigest{
                     .mJitterX = sampled.mEyes.mWorld.mJitter.x(),
                     .mJitterY = sampled.mEyes.mWorld.mJitter.y(),
                     .mFrameDeltaMs = sinceLastMs,
                     .mReset = reconstruction.upscaled() && mUpscaler.isFresh() ? 1u : 0u,
                 },
-                &timer);
+                &timer
+            );
         }
         if (mRing.keepsNotFinite()) {
             mRing.keepNotFinite(commands, images, sampled.mFrame);
@@ -995,7 +1053,8 @@ void VulkanRenderer::traceFrame(
             return traced.mColour;
         }
 
-        return mUpscaler.record(commands,
+        return mUpscaler.record(
+            commands,
             UpscaleInputs{
                 .mColour = traced.mColour,
                 .mSurface = channels.get(Channel::Surface),
@@ -1011,7 +1070,8 @@ void VulkanRenderer::traceFrame(
                 .mJitterPhases = reconstruction.mJitterPhases,
                 .mSeconds = options.mSinceLast,
             },
-            &timer);
+            &timer
+        );
     }();
 
     mShownRadiance = &mDisplay.record(commands,
@@ -1080,13 +1140,22 @@ void VulkanRenderer::dropViewScene(const SceneSlot scene) {
 }
 
 bool VulkanRenderer::traceGuiTexture(
-    const GuiSlot texture, const SceneSlot scene, const Viewpoint& view, const GuiTraceOptions& options) {
+    const GuiSlot texture,
+    const SceneSlot scene,
+    const Viewpoint& view,
+    const GuiTraceOptions& options
+) {
     return tracePicture(
-        texture, scene, FrameDescriber::describePicture(view, mScenes.at(scene).getOrigin(), options), options);
+        texture, scene, FrameDescriber::describePicture(view, mScenes.at(scene).getOrigin(), options), options
+    );
 }
 
-bool VulkanRenderer::tracePicture(const GuiSlot texture, const SceneSlot scene,
-    const Shaders::VisibilityConstants& camera, const GuiTraceOptions& options) {
+bool VulkanRenderer::tracePicture(
+    const GuiSlot texture,
+    const SceneSlot scene,
+    const Shaders::VisibilityConstants& camera,
+    const GuiTraceOptions& options
+) {
     assert(mGui.getTextures().holds(texture) && "a trace into a slot nothing holds");
 
     const VkExtent2D extent{ camera.mEyes.mWorld.mWidth, camera.mEyes.mWorld.mHeight };
@@ -1095,13 +1164,15 @@ bool VulkanRenderer::tracePicture(const GuiSlot texture, const SceneSlot scene,
     }
 
     assert(mPictures.holds(extent) && "a picture past the room its view reserved");
-    mPictures.trace(PictureTracer::Picture{ .mTexture = texture,
-                        .mScene = mScenes.at(scene),
-                        .mOfWorld = scene.isWorld(),
-                        .mCamera = camera,
-                        .mOptions = options,
-                        .mProfile = mProfile },
-        PictureTracer::Parts{ .mMedia = mMedia, .mDisplay = mDisplay, .mTextures = mGui.getTextures() });
+    mPictures.trace(
+        PictureTracer::Picture{ .mTexture = texture,
+            .mScene = mScenes.at(scene),
+            .mOfWorld = scene.isWorld(),
+            .mCamera = camera,
+            .mOptions = options,
+            .mProfile = mProfile },
+        PictureTracer::Parts{ .mMedia = mMedia, .mDisplay = mDisplay, .mTextures = mGui.getTextures() }
+    );
     return true;
 }
 

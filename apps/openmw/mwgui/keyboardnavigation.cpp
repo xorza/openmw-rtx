@@ -239,7 +239,8 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
     index = forward ? (index + 1) : (index - 1);
     if (wrap) {
         index = static_cast<std::ptrdiff_t>(
-            (static_cast<std::size_t>(index) + keyFocusList.size()) % keyFocusList.size());
+            (static_cast<std::size_t>(index) + keyFocusList.size()) % keyFocusList.size()
+        );
     } else {
         index = std::clamp<std::ptrdiff_t>(index, 0, static_cast<std::ptrdiff_t>(keyFocusList.size() - 1));
     }

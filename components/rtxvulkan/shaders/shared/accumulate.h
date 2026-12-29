@@ -276,8 +276,10 @@ RTX_SHADER float shortHistoryVariance(float first, float second, float frames) {
 static_assert(sizeof(HistoryConstants) == 224, "HistoryConstants must be scalar-packed on every side");
 static_assert(sizeof(AccumulateConstants) == 240, "AccumulateConstants must be scalar-packed on every side");
 static_assert(sizeof(AccumulateClampConstants) == 160, "AccumulateClampConstants must be scalar-packed on every side");
-static_assert(ACCUMULATE_RING_REACH >= ACCUMULATE_CLAMP_REACH && ACCUMULATE_RING_HOLE < ACCUMULATE_RING_REACH,
-    "the clamp's square and the ring's hole are read out of the ring's square");
+static_assert(
+    ACCUMULATE_RING_REACH >= ACCUMULATE_CLAMP_REACH && ACCUMULATE_RING_HOLE < ACCUMULATE_RING_REACH,
+    "the clamp's square and the ring's hole are read out of the ring's square"
+);
 #endif
 
 #ifdef RTX_HOST

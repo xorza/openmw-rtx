@@ -340,7 +340,8 @@ TEST(LuaUtilYamlLoader, Scalars) {
 
     sol::object multiLinePlanarScalars = LuaUtil::loadYaml(multiLinePlanarScalarsInput, lua);
     ASSERT_TRUE(
-        multiLinePlanarScalars.as<sol::table>()["plain"] == std::string("This unquoted scalar spans many lines."));
+        multiLinePlanarScalars.as<sol::table>()["plain"] == std::string("This unquoted scalar spans many lines.")
+    );
     ASSERT_TRUE(multiLinePlanarScalars.as<sol::table>()["quoted"] == std::string("So does this quoted scalar.\n"));
 }
 } // namespace

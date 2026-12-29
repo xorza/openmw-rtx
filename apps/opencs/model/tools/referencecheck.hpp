@@ -29,9 +29,13 @@ namespace CSMTools
 class ReferenceCheckStage : public CSMDoc::Stage
 {
 public:
-    ReferenceCheckStage(const CSMWorld::RefCollection& references, const CSMWorld::RefIdCollection& referencables,
-        const CSMWorld::IdCollection<CSMWorld::Cell>& cells, const CSMWorld::IdCollection<ESM::Faction>& factions,
-        const CSMWorld::IdCollection<ESM::BodyPart>& bodyparts);
+    ReferenceCheckStage(
+        const CSMWorld::RefCollection& references,
+        const CSMWorld::RefIdCollection& referencables,
+        const CSMWorld::IdCollection<CSMWorld::Cell>& cells,
+        const CSMWorld::IdCollection<ESM::Faction>& factions,
+        const CSMWorld::IdCollection<ESM::BodyPart>& bodyparts
+    );
 
     void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
     std::int32_t setup() override;

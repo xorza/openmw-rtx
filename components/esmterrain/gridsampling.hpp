@@ -26,7 +26,13 @@ inline std::pair<std::size_t, std::size_t> toCellAndLocal(std::size_t begin, std
 
 template <class F>
 void sampleGrid(
-    std::size_t sampleSize, std::size_t beginX, std::size_t beginY, std::size_t endX, std::size_t endY, F&& f) {
+    std::size_t sampleSize,
+    std::size_t beginX,
+    std::size_t beginY,
+    std::size_t endX,
+    std::size_t endY,
+    F&& f
+) {
     std::size_t vertY = 0;
     for (std::size_t y = beginY; y < endY; y += sampleSize) {
         std::size_t vertX = 0;
@@ -48,23 +54,38 @@ struct CellSample
 };
 
 template <class F>
-void sampleCellGridSimple(std::size_t cellSize, std::size_t sampleSize, std::size_t beginX, std::size_t beginY,
-    std::size_t endX, std::size_t endY, F&& f) {
+void sampleCellGridSimple(
+    std::size_t cellSize,
+    std::size_t sampleSize,
+    std::size_t beginX,
+    std::size_t beginY,
+    std::size_t endX,
+    std::size_t endY,
+    F&& f
+) {
     assert(cellSize > 1);
     assert(Misc::isPowerOfTwo(cellSize - 1));
     assert(sampleSize != 0);
 
-    sampleGrid(sampleSize, beginX, beginY, endX, endY,
+    sampleGrid(
+        sampleSize, beginX, beginY, endX, endY,
         [&](std::size_t globalX, std::size_t globalY, std::size_t vertX, std::size_t vertY) {
             const auto [cellX, x] = toCellAndLocal(beginX, globalX, cellSize);
             const auto [cellY, y] = toCellAndLocal(beginY, globalY, cellSize);
             f(cellX, cellY, x, y, vertX, vertY);
-        });
+        }
+    );
 }
 
 template <class F>
 void sampleCellGrid(
-    std::size_t cellSize, std::size_t sampleSize, std::size_t beginX, std::size_t beginY, std::size_t distance, F&& f) {
+    std::size_t cellSize,
+    std::size_t sampleSize,
+    std::size_t beginX,
+    std::size_t beginY,
+    std::size_t distance,
+    F&& f
+) {
     if (cellSize < 2 || !Misc::isPowerOfTwo(cellSize - 1)) {
         throw std::invalid_argument("Invalid cell size for cell grid sampling: " + std::to_string(cellSize));
     }
@@ -111,12 +132,14 @@ void sampleCellGrid(
             vertY = baseVertY;
             std::size_t vertX = baseVertX;
 
-            sampleGrid(sampleSize, globalBeginX, globalBeginY, globalEndX, globalEndY,
+            sampleGrid(
+                sampleSize, globalBeginX, globalBeginY, globalEndX, globalEndY,
                 [&](std::size_t globalX, std::size_t globalY, std::size_t localVertX, std::size_t localVertY) {
                     vertX = baseVertX + localVertX;
                     vertY = baseVertY + localVertY;
                     f(cellX, cellY, globalX - offsetX, globalY - offsetY, vertX, vertY);
-                });
+                }
+            );
 
             baseVertX = vertX + 1;
         }
@@ -130,7 +153,12 @@ inline std::int32_t getBlendmapSize(float size, std::int32_t textureSize) {
 }
 
 inline std::pair<std::size_t, std::size_t> getBlendmapLocalRange(
-    std::int32_t cell, std::int32_t minCell, std::int32_t textureSize, std::int32_t min, std::int32_t max) {
+    std::int32_t cell,
+    std::int32_t minCell,
+    std::int32_t textureSize,
+    std::int32_t min,
+    std::int32_t max
+) {
     const std::int32_t cellMin = (cell - minCell) * textureSize;
     const std::int32_t cellMax = cellMin + textureSize - 1;
     const std::size_t begin = min > cellMin ? static_cast<std::size_t>(min - cellMin) : 0;

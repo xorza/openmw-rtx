@@ -45,7 +45,10 @@ void NullRenderer::standScene(const SceneSlot slot, const SceneDesc& scene) {
 }
 
 DeviceEpoch NullRenderer::handOver(
-    const SceneSlot slot, const SceneDesc& scene, const std::span<const ResidencyOp> ops) {
+    const SceneSlot slot,
+    const SceneDesc& scene,
+    const std::span<const ResidencyOp> ops
+) {
     assert(heldAt(slot).mIdentity == scene.getIdentity() && "a scene handed over that the slot was not built from");
     heldAt(slot).mStructureRevision = scene.getStructureRevision();
     heldAt(slot).mOrigin = scene.getOrigin();
@@ -74,8 +77,12 @@ NullRenderer::GuiTexture& NullRenderer::textureAt(const GuiSlot slot) {
     return mGuiTextures.at(GuiTextureRow(slot.at()));
 }
 
-bool NullRenderer::traceGuiTexture(const GuiSlot texture, [[maybe_unused]] const SceneSlot scene, const Viewpoint& view,
-    const GuiTraceOptions& options) {
+bool NullRenderer::traceGuiTexture(
+    const GuiSlot texture,
+    [[maybe_unused]] const SceneSlot scene,
+    const Viewpoint& view,
+    const GuiTraceOptions& options
+) {
     assert(holds(scene) && "a picture of a scene that is not held");
     GuiTexture& traced = textureAt(texture);
     if (view.mEyes.mWorld.mWidth == 0 || view.mEyes.mWorld.mHeight == 0) {
@@ -108,8 +115,10 @@ GuiSlot NullRenderer::addGuiTexture(const std::uint32_t width, const std::uint32
 std::span<std::uint8_t> NullRenderer::lendGuiTexture(const GuiSlot texture, const GuiRegion& region) {
     [[maybe_unused]] const GuiTexture& lent = textureAt(texture);
     assert(!mLent.has_value() && "a second rectangle lent before the first was sent");
-    assert(region.mX + region.mWidth <= lent.mWidth && region.mY + region.mHeight <= lent.mHeight
-        && "a rectangle outside its texture");
+    assert(
+        region.mX + region.mWidth <= lent.mWidth && region.mY + region.mHeight <= lent.mHeight
+        && "a rectangle outside its texture"
+    );
     mLent = texture;
 
     const std::size_t bytes = std::size_t{ region.mWidth } * region.mHeight * 4;
@@ -209,13 +218,15 @@ MemoryPrices NullRenderer::priceMemory() const {
     for (const TextureFormat format : sPricedFormats) {
         for (std::uint32_t side = 1; side <= 4096; side *= 2) {
             const std::uint64_t bytes = chainTexelBytes(format, side);
-            prices.mTextures.push_back(TexturePrice{ .mFormat = format,
-                .mSide = side,
-                .mLevels = chainLevels(side),
-                .mTexelBytes = bytes,
-                .mBytes = bytes,
-                .mAlignment = 1,
-                .mKinds = 0 });
+            prices.mTextures.push_back(
+                TexturePrice{ .mFormat = format,
+                    .mSide = side,
+                    .mLevels = chainLevels(side),
+                    .mTexelBytes = bytes,
+                    .mBytes = bytes,
+                    .mAlignment = 1,
+                    .mKinds = 0 }
+            );
         }
     }
     return prices;

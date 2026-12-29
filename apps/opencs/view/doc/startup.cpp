@@ -111,7 +111,8 @@ CSVDoc::StartupDialogue::StartupDialogue()
     auto* warning = new QLabel(
         "<font color=Red>WARNING: OpenMW-CS is in alpha stage.<p>The editor is not feature complete and not "
         "sufficiently tested.<br>In theory your data should be safe. But we strongly advise to make backups regularly "
-        "if you are working with live data.</font color>");
+        "if you are working with live data.</font color>"
+    );
 
     QFont font;
     font.setPointSize(12);

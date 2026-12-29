@@ -68,13 +68,21 @@ TemplateWalk::TemplateWalk(const osg::StateSet* const above)
     , mAbove(above) {}
 
 void TemplateWalk::read(
-    const osg::Node& root, const osg::Node::NodeMask mask, PreparedModel& into, ThreadContent& content) {
+    const osg::Node& root,
+    const osg::Node::NodeMask mask,
+    PreparedModel& into,
+    ThreadContent& content
+) {
     mInto = &into;
     walk(root, mask, content);
 }
 
 void TemplateWalk::readMaterials(
-    const osg::Node& root, const osg::Node::NodeMask mask, ModelMaterials& into, ThreadContent& content) {
+    const osg::Node& root,
+    const osg::Node::NodeMask mask,
+    ModelMaterials& into,
+    ThreadContent& content
+) {
     mInto = &into;
     walk(root, mask, content);
 }
@@ -260,7 +268,8 @@ void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into) {
 
     if (into.mParts.size() == PreparedModel::sPartsMost) {
         refuse(
-            into, "its parts past the " + std::to_string(PreparedModel::sPartsMost) + " a model stands are left out");
+            into, "its parts past the " + std::to_string(PreparedModel::sPartsMost) + " a model stands are left out"
+        );
         return;
     }
 

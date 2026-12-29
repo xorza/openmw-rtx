@@ -29,13 +29,17 @@ auto getNativeHandle(Handle handle) {
 
 Handle open(const std::filesystem::path& filename) {
     // Shared as a POSIX system shares it: an archive held open for its entries' reads is written by its own tool.
-    HANDLE handle = CreateFileW(filename.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-        nullptr, OPEN_EXISTING, 0, nullptr);
+    HANDLE handle = CreateFileW(
+        filename.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+        0, nullptr
+    );
     if (handle == INVALID_HANDLE_VALUE) {
         // Read before the path is converted, which asks the system again.
         const DWORD error = GetLastError();
-        throw std::system_error(static_cast<std::int32_t>(error), std::system_category(),
-            std::format("Failed to open '{}' for reading", Files::pathToUnicodeString(filename)));
+        throw std::system_error(
+            static_cast<std::int32_t>(error), std::system_category(),
+            std::format("Failed to open '{}' for reading", Files::pathToUnicodeString(filename))
+        );
     }
     return static_cast<Handle>(reinterpret_cast<std::intptr_t>(handle));
 }
@@ -50,14 +54,19 @@ std::size_t size(Handle handle) {
     LARGE_INTEGER li;
     if (!GetFileSizeEx(nativeHandle, &li)) {
         throw std::system_error(
-            static_cast<std::int32_t>(GetLastError()), std::system_category(), "Failed to get file size");
+            static_cast<std::int32_t>(GetLastError()), std::system_category(), "Failed to get file size"
+        );
     }
 
     return static_cast<std::size_t>(li.QuadPart);
 }
 
 Result<std::size_t, std::error_code> readAt(
-    Handle handle, std::uint64_t offset, void* data, std::size_t size) noexcept {
+    Handle handle,
+    std::uint64_t offset,
+    void* data,
+    std::size_t size
+) noexcept {
     const auto nativeHandle = getNativeHandle(handle);
 
     std::size_t done = 0;

@@ -22,7 +22,9 @@ namespace Resource
 ResourceSystem::ResourceSystem(const VFS::Manager* vfs, double expiryDelay, const ToUTF8::StatelessUtf8Encoder* encoder)
     : mCacheBudget(CacheBudget::sUnbounded)
     , mArbiter(
-          mCacheBudget, SystemSampler::Sources{ .mAvailable = Platform::availableMemory, .mHeap = Platform::heapHeld })
+          mCacheBudget,
+          SystemSampler::Sources{ .mAvailable = Platform::availableMemory, .mHeap = Platform::heapHeld }
+      )
     , mVFS(vfs)
     , mExpiryDelay(expiryDelay) {
     mNifFileManager = std::make_unique<NifFileManager>(vfs, mCacheBudget, encoder);
@@ -31,7 +33,8 @@ ResourceSystem::ResourceSystem(const VFS::Manager* vfs, double expiryDelay, cons
     mFgFileManager = std::make_unique<FgFileManager>(vfs, expiryDelay);
     mImageManager = std::make_unique<ImageManager>(vfs, mCacheBudget);
     mSceneManager = std::make_unique<SceneManager>(
-        vfs, mImageManager.get(), mNifFileManager.get(), mBgsmFileManager.get(), mSptFileManager.get(), mCacheBudget);
+        vfs, mImageManager.get(), mNifFileManager.get(), mBgsmFileManager.get(), mSptFileManager.get(), mCacheBudget
+    );
     mKeyframeManager = std::make_unique<KeyframeManager>(vfs, mSceneManager.get(), mCacheBudget, encoder);
     mAnimBlendRulesManager = std::make_unique<AnimBlendRulesManager>(vfs, expiryDelay);
 

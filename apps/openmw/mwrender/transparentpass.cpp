@@ -55,7 +55,10 @@ void TransparentDepthBinCallback::releaseGLObjects(osg::State* state) const {
 }
 
 void TransparentDepthBinCallback::drawImplementation(
-    osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) {
+    osgUtil::RenderBin* bin,
+    osg::RenderInfo& renderInfo,
+    osgUtil::RenderLeaf*& previous
+) {
     osg::State& state = *renderInfo.getState();
 
     bool validFbo = false;

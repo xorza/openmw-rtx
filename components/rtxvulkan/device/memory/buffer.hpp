@@ -86,19 +86,32 @@ public:
     /// @param usage what the device does with it. `TRANSFER_DST` is added for a table the host writes
     ///        (`BufferKind::HostWritten`), which a staged write copies into, and for no other kind.
     /// @param name what a capture and a validation message call it.
-    static Buffer make(MemoryUse use, DeviceMakers makers, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage,
-        std::string_view name);
+    static Buffer make(
+        MemoryUse use,
+        DeviceMakers makers,
+        BufferKind kind,
+        VkDeviceSize size,
+        VkBufferUsageFlags usage,
+        std::string_view name
+    );
 
     /// What a buffer of `kind` and `size` bytes for `usage` takes of the memory it is made in: the size the
     /// driver asks of it as `make` makes it, with the usage its kind adds, which is what the allocator counts it
     /// at.
     static VkDeviceSize bytesFor(
-        const LogicalDevice& device, BufferKind kind, VkDeviceSize size, VkBufferUsageFlags usage);
+        const LogicalDevice& device,
+        BufferKind kind,
+        VkDeviceSize size,
+        VkBufferUsageFlags usage
+    );
 
     /// What the device asks of the memory a buffer of `size` bytes and `usage` is bound to: its size there, its
     /// alignment and the kinds of memory it takes, asked without making one.
     static VkMemoryRequirements requirementsFor(
-        const LogicalDevice& device, VkDeviceSize size, VkBufferUsageFlags usage);
+        const LogicalDevice& device,
+        VkDeviceSize size,
+        VkBufferUsageFlags usage
+    );
 
     /// A buffer of `size` bytes for `usage`, as one is made and as its memory is asked about: the one spelling
     /// of it, for a buffer made here and one an arena makes over a block of its own.

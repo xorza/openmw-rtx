@@ -50,7 +50,8 @@ MWWorld::Ptr InventoryItemModel::addItem(const ItemStack& item, std::size_t coun
         throw std::runtime_error("Item to add needs to be from a different container!");
     }
     return *mActor.getClass().getContainerStore(mActor).add(
-        item.mBase, static_cast<std::int32_t>(count), allowAutoEquip);
+        item.mBase, static_cast<std::int32_t>(count), allowAutoEquip
+    );
 }
 
 MWWorld::Ptr InventoryItemModel::copyItem(const ItemStack& item, std::size_t count, bool allowAutoEquip) {
@@ -60,7 +61,8 @@ MWWorld::Ptr InventoryItemModel::copyItem(const ItemStack& item, std::size_t cou
 
     MWWorld::ManualRef newRef(*MWBase::Environment::get().getESMStore(), item.mBase, static_cast<std::int32_t>(count));
     return *mActor.getClass().getContainerStore(mActor).add(
-        newRef.getPtr(), static_cast<std::int32_t>(count), allowAutoEquip);
+        newRef.getPtr(), static_cast<std::int32_t>(count), allowAutoEquip
+    );
 }
 
 void InventoryItemModel::removeItem(const ItemStack& item, std::size_t count) {
@@ -87,7 +89,11 @@ void InventoryItemModel::removeItem(const ItemStack& item, std::size_t count) {
 }
 
 MWWorld::Ptr InventoryItemModel::moveItem(
-    const ItemStack& item, std::size_t count, ItemModel* otherModel, bool allowAutoEquip) {
+    const ItemStack& item,
+    std::size_t count,
+    ItemModel* otherModel,
+    bool allowAutoEquip
+) {
     // Can't move conjured items: This is a general fix that also takes care of issues with taking conjured items
     // via the 'Take All' button.
     if (item.mFlags & ItemStack::Flag_Bound) {

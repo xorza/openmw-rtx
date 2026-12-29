@@ -6,7 +6,9 @@
 #include "conversion.hpp"
 
 std::optional<std::filesystem::path> Files::pathInside(
-    const std::filesystem::path& folder, const std::string_view name) {
+    const std::filesystem::path& folder,
+    const std::string_view name
+) {
     std::filesystem::path inside;
     bool named = false;
     for (std::size_t at = 0; at <= name.size();) {

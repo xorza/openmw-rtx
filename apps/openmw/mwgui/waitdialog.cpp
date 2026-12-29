@@ -149,7 +149,8 @@ void WaitDialog::onOpen() {
     ESM::EpochTimeStamp currentDate = timeManager.getEpochTimeStamp();
     std::string timeOfDay = timeManager.formatTimeOfDay(timeManager.getTimeStamp().getHour());
     std::string dateTimeText = std::format(
-        "{} {} (#{{Calendar:day}} {}) {}", currentDate.mDay, month, timeManager.getTimeStamp().getDay(), timeOfDay);
+        "{} {} (#{{Calendar:day}} {}) {}", currentDate.mDay, month, timeManager.getTimeStamp().getDay(), timeOfDay
+    );
     mDateTimeText->setCaptionWithReplacing(dateTimeText);
 }
 
@@ -217,10 +218,12 @@ void WaitDialog::onHourSliderChangedPosition(MyGUI::ScrollBar* sender, std::size
 void WaitDialog::onKeyButtonPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char character) {
     if (key == MyGUI::KeyCode::ArrowUp) {
         mHourSlider->setScrollPosition(
-            std::min(mHourSlider->getScrollPosition() + 1, mHourSlider->getScrollRange() - 1));
+            std::min(mHourSlider->getScrollPosition() + 1, mHourSlider->getScrollRange() - 1)
+        );
     } else if (key == MyGUI::KeyCode::ArrowDown) {
         mHourSlider->setScrollPosition(
-            static_cast<std::size_t>(std::max(static_cast<std::int32_t>(mHourSlider->getScrollPosition()) - 1, 0)));
+            static_cast<std::size_t>(std::max(static_cast<std::int32_t>(mHourSlider->getScrollPosition()) - 1, 0))
+        );
     } else {
         return;
     }
@@ -268,7 +271,8 @@ void WaitDialog::setCanRest(bool canRest) {
     mUntilHealedButton->setVisible(canRest && !full);
     mWaitButton->setCaptionWithReplacing(canRest ? "#{sRest}" : "#{sWait}");
     mRestText->setCaptionWithReplacing(
-        canRest ? "#{sRestMenu3}" : (werewolf ? "#{sWerewolfRestMessage}" : "#{sRestIllegal}"));
+        canRest ? "#{sRestMenu3}" : (werewolf ? "#{sWerewolfRestMessage}" : "#{sRestIllegal}")
+    );
 
     mSleeping = canRest;
 

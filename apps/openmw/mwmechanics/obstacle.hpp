@@ -32,8 +32,12 @@ public:
     bool isEvading() const;
 
     // Updates internal state, call each frame for moving actor
-    void update(const MWWorld::Ptr& actor, const osg::Vec3f& destination, float duration,
-        MWWorld::MovementDirectionFlags supportedMovementDirection);
+    void update(
+        const MWWorld::Ptr& actor,
+        const osg::Vec3f& destination,
+        float duration,
+        MWWorld::MovementDirectionFlags supportedMovementDirection
+    );
 
     // change direction to try to fix "stuck" actor
     void takeEvasiveAction(Movement& actorMovement) const;

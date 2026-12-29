@@ -37,6 +37,10 @@ struct UvDensity
 /// `positions`' triangles, `indices` three at a time, read through `first`, empty where the mesh brings none or as
 /// long as `positions`, and through each of the sets past it `extra` lays set after set
 /// (`MeshArrays::mExtraTexCoords`).
-UvDensity uvDensityOf(std::span<const osg::Vec3f> positions, std::span<const osg::Vec2f> first,
-    std::span<const osg::Vec2f> extra, std::span<const std::uint32_t> indices);
+UvDensity uvDensityOf(
+    std::span<const osg::Vec3f> positions,
+    std::span<const osg::Vec2f> first,
+    std::span<const osg::Vec2f> extra,
+    std::span<const std::uint32_t> indices
+);
 } // namespace Rtx

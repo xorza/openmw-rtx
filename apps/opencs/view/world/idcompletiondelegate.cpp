@@ -18,16 +18,26 @@ class QObject;
 class QWidget;
 
 CSVWorld::IdCompletionDelegate::IdCompletionDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+)
     : CommandDelegate(dispatcher, document, parent) {}
 
 QWidget* CSVWorld::IdCompletionDelegate::createEditor(
-    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     return createEditor(parent, option, index, getDisplayTypeFromIndex(index));
 }
 
-QWidget* CSVWorld::IdCompletionDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
-    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
+QWidget* CSVWorld::IdCompletionDelegate::createEditor(
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index,
+    CSMWorld::ColumnBase::Display display
+) const {
     if (!index.data(Qt::EditRole).isValid() && !index.data(Qt::DisplayRole).isValid()) {
         return nullptr;
     }
@@ -89,6 +99,9 @@ QWidget* CSVWorld::IdCompletionDelegate::createEditor(QWidget* parent, const QSt
 }
 
 CSVWorld::CommandDelegate* CSVWorld::IdCompletionDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+) const {
     return new IdCompletionDelegate(dispatcher, document, parent);
 }

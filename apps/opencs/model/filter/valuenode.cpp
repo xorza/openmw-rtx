@@ -15,7 +15,10 @@ CSMFilter::ValueNode::ValueNode(std::int32_t columnId, Type lowerType, Type uppe
     , mUpperType(upperType) {}
 
 bool CSMFilter::ValueNode::test(
-    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
+    const CSMWorld::IdTableBase& table,
+    std::int32_t row,
+    const std::map<std::int32_t, std::int32_t>& columns
+) const {
     const auto iter = columns.find(mColumnId);
 
     if (iter == columns.end()) {

@@ -161,13 +161,15 @@ void Script::load(ESMReader& esm, bool& isDeleted) {
 void Script::save(ESMWriter& esm, bool isDeleted) const {
     esm.startSubRecord("SCHD");
     esm.writeMaybeFixedSizeRefId(mId, 32);
-    esm.writeComposite(Script::SCHD{
-        .mNumShorts = mNumShorts,
-        .mNumLongs = mNumLongs,
-        .mNumFloats = mNumFloats,
-        .mScriptDataSize = static_cast<std::uint32_t>(mScriptData.size()),
-        .mStringTableSize = computeScriptStringTableSize(mVarNames),
-    });
+    esm.writeComposite(
+        Script::SCHD{
+            .mNumShorts = mNumShorts,
+            .mNumLongs = mNumLongs,
+            .mNumFloats = mNumFloats,
+            .mScriptDataSize = static_cast<std::uint32_t>(mScriptData.size()),
+            .mStringTableSize = computeScriptStringTableSize(mVarNames),
+        }
+    );
     esm.endRecord("SCHD");
 
     if (isDeleted) {
@@ -207,7 +209,9 @@ void Script::blank() {
 }
 
 std::uint32_t computeScriptStringTableSize(const std::vector<std::string>& varNames) {
-    return std::accumulate(varNames.begin(), varNames.end(), static_cast<std::uint32_t>(0),
-        [](std::uint32_t r, const std::string& v) { return r + 1 + static_cast<std::uint32_t>(v.size()); });
+    return std::accumulate(
+        varNames.begin(), varNames.end(), static_cast<std::uint32_t>(0),
+        [](std::uint32_t r, const std::string& v) { return r + 1 + static_cast<std::uint32_t>(v.size()); }
+    );
 }
 } // namespace ESM

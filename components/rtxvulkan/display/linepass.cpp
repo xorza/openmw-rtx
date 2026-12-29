@@ -77,10 +77,14 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
     const std::uint32_t lineCount = what.mLineCount;
     const std::uint32_t triangleCount = what.mTriangleCount;
 
-    assert(constants.mExtent.x() == target.getWidth() && constants.mExtent.y() == target.getHeight()
-        && "lines on a grid other than the target's");
-    assert(channelWidth(Channel::Surface, constants.mTraced.x()) == surface.getWidth()
-        && constants.mTraced.y() == surface.getHeight() && "a traced extent other than the surface channel's");
+    assert(
+        constants.mExtent.x() == target.getWidth() && constants.mExtent.y() == target.getHeight()
+        && "lines on a grid other than the target's"
+    );
+    assert(
+        channelWidth(Channel::Surface, constants.mTraced.x()) == surface.getWidth()
+        && constants.mTraced.y() == surface.getHeight() && "a traced extent other than the surface channel's"
+    );
 
     if (lineCount == 0 && triangleCount == 0) {
         return;

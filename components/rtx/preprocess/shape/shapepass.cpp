@@ -23,9 +23,11 @@ void ShapePass::run(const Input& input, Output& output) {
     // An input spanning its own output would be read as it is overwritten.
     [[maybe_unused]] const std::uint32_t* const from = input.mTriangles.data();
     [[maybe_unused]] const std::uint32_t* const kept = output.mKept.data();
-    assert((std::less_equal<>()(from + input.mTriangles.size(), kept)
-               || std::less_equal<>()(kept + output.mKept.capacity(), from))
-        && "a shape's input spans its own output");
+    assert(
+        (std::less_equal<>()(from + input.mTriangles.size(), kept)
+            || std::less_equal<>()(kept + output.mKept.capacity(), from))
+        && "a shape's input spans its own output"
+    );
 
     output.mKept.assign(input.mTriangles.begin(), input.mTriangles.end());
     output.mShape = mFold.fold(input.mPositions, output.mKept);
@@ -37,7 +39,8 @@ void ShapePass::run(const Input& input, Output& output) {
     const bool splits = input.mSplits && !output.mShape.mSheet;
     CreaseSplit::Split split{ .mNormals = output.mNormals, .mSources = output.mSources };
     mSplit.split(
-        input.mPositions, splits ? input.mNormals : std::span<const osg::Vec3f>(), output.mKept, input.mBeside, split);
+        input.mPositions, splits ? input.mNormals : std::span<const osg::Vec3f>(), output.mKept, input.mBeside, split
+    );
 
     // **The normals as the device's words read them back**, the form the store keeps them in
     // (`ContentCodec<ShapePass::Output>`): a shape is one output whether a store holds it, it was run

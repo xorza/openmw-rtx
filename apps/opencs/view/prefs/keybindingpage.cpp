@@ -33,8 +33,10 @@ KeyBindingPage::KeyBindingPage(CSMPrefs::Category& category, QWidget* parent)
     mStackedLayout = new QStackedLayout(stackedWidget);
 
     mPageSelector = new QComboBox();
-    connect(mPageSelector, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), mStackedLayout,
-        &QStackedLayout::setCurrentIndex);
+    connect(
+        mPageSelector, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), mStackedLayout,
+        &QStackedLayout::setCurrentIndex
+    );
 
     auto* lineSeparator = new QFrame(topWidget);
     lineSeparator->setFrameShape(QFrame::HLine);

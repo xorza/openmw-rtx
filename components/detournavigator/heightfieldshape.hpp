@@ -30,7 +30,10 @@ inline btVector3 getHeightfieldShift(const HeightfieldPlane& v, const osg::Vec2i
 }
 
 inline btVector3 getHeightfieldShift(
-    const HeightfieldSurface& v, const osg::Vec2i& cellPosition, std::int32_t cellSize) {
+    const HeightfieldSurface& v,
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize
+) {
     return BulletHelpers::getHeightfieldShift(cellPosition.x(), cellPosition.y(), cellSize, v.mMinHeight, v.mMaxHeight);
 }
 

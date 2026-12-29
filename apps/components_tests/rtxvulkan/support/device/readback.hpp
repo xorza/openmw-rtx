@@ -24,7 +24,11 @@ void orderStorageWrites(VkCommandBuffer commands);
 
 /// The four bytes at a pixel of an RGBA8 image `width` texels across, row zero at the top.
 inline std::array<std::uint8_t, 4> rgbaAt(
-    std::span<const std::uint8_t> pixels, std::uint32_t width, std::uint32_t x, std::uint32_t y) {
+    std::span<const std::uint8_t> pixels,
+    std::uint32_t width,
+    std::uint32_t x,
+    std::uint32_t y
+) {
     const std::size_t offset = (static_cast<std::size_t>(y) * width + x) * 4;
 
     return { pixels[offset], pixels[offset + 1], pixels[offset + 2], pixels[offset + 3] };

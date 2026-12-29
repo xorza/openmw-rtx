@@ -75,11 +75,13 @@ std::vector<Shaders::ProbeRow> makeRows() {
     rows.reserve(sCount);
     for (std::uint32_t at = 0; at < sCount; ++at) {
         const auto index = static_cast<float>(at);
-        rows.push_back(Shaders::ProbeRow{
-            .mA = osg::Vec4f(index * 0.5f + 1.0f, -index * 0.25f - 2.0f, index * 0.125f + 0.375f, index),
-            .mB = osg::Vec4f(index + 1024.0f, -index * 2.0f, index * 0.0625f, -index - 0.5f),
-            .mC = osg::Vec4f(index * 4.0f + 3.0f, index * 0.5f - 1.0f, -index * 0.125f, index + 0.75f),
-        });
+        rows.push_back(
+            Shaders::ProbeRow{
+                .mA = osg::Vec4f(index * 0.5f + 1.0f, -index * 0.25f - 2.0f, index * 0.125f + 0.375f, index),
+                .mB = osg::Vec4f(index + 1024.0f, -index * 2.0f, index * 0.0625f, -index - 0.5f),
+                .mC = osg::Vec4f(index * 4.0f + 3.0f, index * 0.5f - 1.0f, -index * 0.125f, index + 0.75f),
+            }
+        );
     }
 
     return rows;
@@ -113,12 +115,22 @@ struct Readings
 /// Runs the probe and gives back everything it read.
 ///
 /// @param addresses the uniform block holding the pattern's address and the rows'.
-Readings runProbe(const Device& device, const ComputePipeline<Shaders::ProbeConstants>& pipeline, CommandPool& pool,
-    VkBuffer source, VkDeviceAddress address, const Buffer& blocks, const Buffer& addresses) {
-    const Buffer readings = Buffer::readBack(device.getMakers(), sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS,
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+Readings runProbe(
+    const Device& device,
+    const ComputePipeline<Shaders::ProbeConstants>& pipeline,
+    CommandPool& pool,
+    VkBuffer source,
+    VkDeviceAddress address,
+    const Buffer& blocks,
+    const Buffer& addresses
+) {
+    const Buffer readings = Buffer::readBack(
+        device.getMakers(), sizeof(osg::Vec3f) * sCount * Shaders::PROBE_READINGS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        "test"
+    );
     const Buffer rowReadings = Buffer::readBack(
-        device.getMakers(), sizeof(Shaders::ProbeRow) * sCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+        device.getMakers(), sizeof(Shaders::ProbeRow) * sCount, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test"
+    );
 
     DescriptorWrites writes(pipeline);
     writes.buffer(Shaders::PROBE_BIND_SOURCE, VkDescriptorBufferInfo{ source, 0, VK_WHOLE_SIZE });
@@ -126,7 +138,8 @@ Readings runProbe(const Device& device, const ComputePipeline<Shaders::ProbeCons
     writes.buffer(Shaders::PROBE_BIND_BLOCKS, VkDescriptorBufferInfo{ blocks.getHandle(), 0, VK_WHOLE_SIZE });
     writes.buffer(Shaders::PROBE_BIND_ADDRESSES, VkDescriptorBufferInfo{ addresses.getHandle(), 0, VK_WHOLE_SIZE });
     writes.buffer(
-        Shaders::PROBE_BIND_ROW_READINGS, VkDescriptorBufferInfo{ rowReadings.getHandle(), 0, VK_WHOLE_SIZE });
+        Shaders::PROBE_BIND_ROW_READINGS, VkDescriptorBufferInfo{ rowReadings.getHandle(), 0, VK_WHOLE_SIZE }
+    );
 
     const Shaders::ProbeConstants constants{ .mSource = address, .mCount = sCount, .mBlock = sBlock };
 
@@ -154,9 +167,15 @@ std::string describe(const osg::Vec4f& value) {
 }
 
 /// One memory kind, every reading, against the patterns.
-void expectEveryReadingAgrees(const Device& device, const ComputePipeline<Shaders::ProbeConstants>& pipeline,
-    CommandPool& pool, const std::vector<osg::Vec3f>& pattern, const std::vector<Shaders::ProbeRow>& rows, Place place,
-    const std::string& memory) {
+void expectEveryReadingAgrees(
+    const Device& device,
+    const ComputePipeline<Shaders::ProbeConstants>& pipeline,
+    CommandPool& pool,
+    const std::vector<osg::Vec3f>& pattern,
+    const std::vector<Shaders::ProbeRow>& rows,
+    Place place,
+    const std::string& memory
+) {
     const Buffer whole = place(device, pool, std::as_bytes(std::span<const osg::Vec3f>(pattern)));
 
     // The same pattern again, cut into separate buffers at separate addresses.
@@ -182,7 +201,8 @@ void expectEveryReadingAgrees(const Device& device, const ComputePipeline<Shader
         << "the rows' reference claims an alignment the buffer does not have";
 
     const Buffer uniform = Testing::hostWritten(
-        pool, std::span<const Shaders::ProbeAddresses>(&named, 1), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+        pool, std::span<const Shaders::ProbeAddresses>(&named, 1), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT
+    );
 
     const Readings read = runProbe(device, pipeline, pool, whole.getHandle(), named.mSource, table, uniform);
 
@@ -230,7 +250,8 @@ TEST_F(RtxProbeTest, aPointerAndADescriptorReadTheSameBytes) {
     const Device& device = getDevice();
     const PipelineLayout layout = computeLayout<Shaders::ProbeConstants>(device, sBindings);
     const ComputePipeline<Shaders::ProbeConstants> pipeline(
-        device, { .mLayout = layout, .mModule = "probe.comp.spv", .mName = "probe" });
+        device, { .mLayout = layout, .mModule = "probe.comp.spv", .mName = "probe" }
+    );
     ASSERT_EQ(pipeline.getPushRange().size, sizeof(Shaders::ProbeConstants));
     CommandPool& pool = getPool();
 

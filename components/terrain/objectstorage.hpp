@@ -113,8 +113,14 @@ public:
     /// implementation must be safe to call on several at once, each with a collector of its own.
     ///
     /// @param collector what `makeCollector` made for this caller.
-    virtual void collect(float size, const osg::Vec2i& startCell, ESM::RefId worldspace, RefKinds kinds,
-        RefCollector& collector, std::vector<PagedCellRef>& into) const = 0;
+    virtual void collect(
+        float size,
+        const osg::Vec2i& startCell,
+        ESM::RefId worldspace,
+        RefKinds kinds,
+        RefCollector& collector,
+        std::vector<PagedCellRef>& into
+    ) const = 0;
 
     /// A collector for one caller of `collect`, which that caller keeps.
     virtual std::unique_ptr<RefCollector> makeCollector() const = 0;

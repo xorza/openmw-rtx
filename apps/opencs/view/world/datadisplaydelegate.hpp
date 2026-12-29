@@ -68,8 +68,15 @@ private:
     std::string mSettingKey;
 
 public:
-    DataDisplayDelegate(const ValueList& values, IconList icons, CSMWorld::CommandDispatcher* dispatcher,
-        CSMDoc::Document& document, const std::string& pageName, const std::string& settingName, QObject* parent);
+    DataDisplayDelegate(
+        const ValueList& values,
+        IconList icons,
+        CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document,
+        const std::string& pageName,
+        const std::string& settingName,
+        QObject* parent
+    );
 
     ~DataDisplayDelegate() override = default;
 
@@ -105,7 +112,10 @@ protected:
 
 public:
     CommandDelegate* makeDelegate(
-        CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const override;
+        CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document,
+        QObject* parent
+    ) const override;
     ///< The ownership of the returned CommandDelegate is transferred to the caller.
 
 protected:

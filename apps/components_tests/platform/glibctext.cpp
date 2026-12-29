@@ -82,13 +82,13 @@ TEST(PlatformGlibcTextTest, aReportItCannotReadWholeSaysNothing) {
         << "fast bins' size that is not a number";
     EXPECT_FALSE(
         GlibcText::heapHeld(replaced("size=\"270336\"/>\n<system type=\"max\"", "size=\"x\"/>\n<system type=\"max\""))
-            .has_value())
-        << "an arena's taken that is not a number";
+            .has_value()
+    ) << "an arena's taken that is not a number";
     EXPECT_FALSE(GlibcText::heapHeld(replaced("size=\"200000\"", "size=\"300000\"")).has_value())
         << "more free than taken";
     EXPECT_FALSE(
-        GlibcText::heapHeld(replaced("<total type=\"mmap\" count=\"1\" size=\"65540096\"/>\n", "")).has_value())
-        << "no chunks mapped on their own";
+        GlibcText::heapHeld(replaced("<total type=\"mmap\" count=\"1\" size=\"65540096\"/>\n", "")).has_value()
+    ) << "no chunks mapped on their own";
     EXPECT_FALSE(GlibcText::heapHeld(sReport.substr(0, sReport.find("</heap>\n<total"))).has_value())
         << "an arena cut off";
 }

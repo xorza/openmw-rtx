@@ -28,8 +28,11 @@ class MandatoryIdStage : public CSMDoc::Stage
     std::vector<ESM::RefId> mIds;
 
 public:
-    MandatoryIdStage(const CSMWorld::CollectionBase& idCollection, CSMWorld::UniversalId collectionId,
-        const std::vector<ESM::RefId>& ids);
+    MandatoryIdStage(
+        const CSMWorld::CollectionBase& idCollection,
+        CSMWorld::UniversalId collectionId,
+        const std::vector<ESM::RefId>& ids
+    );
 
     std::int32_t setup() override;
     ///< \return number of steps

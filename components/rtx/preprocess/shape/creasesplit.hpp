@@ -83,8 +83,13 @@ public:
     /// Cuts `normals` along the hard edges of `triangles` over `positions`, and of the faces
     /// `beside` them, into `split`, and rewrites the triangles of every corner that moved to an
     /// added vertex.
-    void split(std::span<const osg::Vec3f> positions, std::span<const osg::Vec3f> normals,
-        std::vector<std::uint32_t>& triangles, const Beside& beside, Split& split);
+    void split(
+        std::span<const osg::Vec3f> positions,
+        std::span<const osg::Vec3f> normals,
+        std::vector<std::uint32_t>& triangles,
+        const Beside& beside,
+        Split& split
+    );
 
 private:
     /// **Made by a `ShapePass` and by nothing else** — `ShapeFold` says why.
@@ -102,9 +107,14 @@ private:
     /// Cuts `fan` — one position's corners — into pieces and moves every one of the mesh's own
     /// corners in a cut group to its piece's normal and vertex. `positions` and `normals` hold
     /// the mesh's `ownVertices` and then those beside it.
-    void cutFan(std::span<const std::uint32_t> fan, std::span<const osg::Vec3f> positions,
-        std::span<const osg::Vec3f> normals, std::size_t ownVertices, std::vector<std::uint32_t>& triangles,
-        Split& split);
+    void cutFan(
+        std::span<const std::uint32_t> fan,
+        std::span<const osg::Vec3f> positions,
+        std::span<const osg::Vec3f> normals,
+        std::size_t ownVertices,
+        std::vector<std::uint32_t>& triangles,
+        Split& split
+    );
 
     /// The piece a corner of the fan belongs to, the root of its union, with the path halved.
     std::uint32_t pieceOf(std::uint32_t corner);

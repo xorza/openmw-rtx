@@ -146,8 +146,12 @@ private:
 
     /// Appends a reference of `model` to `models` and `refs`, the model lent once to the list
     /// however many of its references stand: what a cell's statics and its grass both keep.
-    void addReference(PreparedModel& model, const PreparedRef& ref, std::vector<PreparedModel*>& models,
-        std::vector<PreparedRef>& refs);
+    void addReference(
+        PreparedModel& model,
+        const PreparedRef& ref,
+        std::vector<PreparedModel*>& models,
+        std::vector<PreparedRef>& refs
+    );
 
     /// The image at `path` as the content answers it, or null where none reads there: a file that does not read
     /// keeps its layer and its path, for the texture table to stand in and refuse.

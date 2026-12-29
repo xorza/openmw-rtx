@@ -201,8 +201,11 @@ Response::Response(std::string_view text, std::string_view title, bool needMargi
     mText = text;
 }
 
-void Response::write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogue::KeywordSearch& keywordSearch,
-    std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks) const {
+void Response::write(
+    std::shared_ptr<BookTypesetter> typesetter,
+    const MWDialogue::KeywordSearch& keywordSearch,
+    std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks
+) const {
     using namespace MWDialogue;
 
     MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
@@ -272,8 +275,11 @@ Message::Message(std::string_view text) {
     mText = text;
 }
 
-void Message::write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogue::KeywordSearch&,
-    std::unordered_map<std::string, std::unique_ptr<Link>>&) const {
+void Message::write(
+    std::shared_ptr<BookTypesetter> typesetter,
+    const MWDialogue::KeywordSearch&,
+    std::unordered_map<std::string, std::unique_ptr<Link>>&
+) const {
     const MyGUI::Colour& textColour = MWBase::Environment::get().getWindowManager()->getTextColours().notify;
     BookTypesetter::Style* title = typesetter->createStyle({}, textColour, false);
     typesetter->sectionBreak(9);
@@ -459,7 +465,8 @@ void DialogueWindow::setPtr(const MWWorld::Ptr& actor) {
         mTopicsList->clear();
         for (auto& link : mLinks) {
             mDeleteLater.push_back(
-                std::move(link)); // Links are not deleted right away to prevent issues with event handlers
+                std::move(link)
+            ); // Links are not deleted right away to prevent issues with event handlers
         }
         mLinks.clear();
     }
@@ -637,8 +644,10 @@ void DialogueWindow::updateHistory(bool scrollbar) {
         mScrollBar->setVisible(true);
     }
 
-    std::shared_ptr<BookTypesetter> typesetter = BookTypesetter::create(mHistory->getWidth(),
-        std::numeric_limits<std::int32_t>::max(), MWBase::Environment::get().getWindowManager()->getFontSize());
+    std::shared_ptr<BookTypesetter> typesetter = BookTypesetter::create(
+        mHistory->getWidth(), std::numeric_limits<std::int32_t>::max(),
+        MWBase::Environment::get().getWindowManager()->getFontSize()
+    );
 
     for (const auto& text : mHistoryContents) {
         text->write(typesetter, mKeywordSearch, mTopicLinks);
@@ -660,7 +669,8 @@ void DialogueWindow::updateHistory(bool scrollbar) {
 
         typesetter->lineBreak();
         BookTypesetter::Style* questionStyle = typesetter->createHotStyle(
-            body, textColours.answer, textColours.answerOver, textColours.answerPressed, interactiveId);
+            body, textColours.answer, textColours.answerOver, textColours.answerPressed, interactiveId
+        );
         typesetter->write(questionStyle, choice.first);
         mChoiceStyles.push_back(questionStyle);
     }
@@ -674,7 +684,8 @@ void DialogueWindow::updateHistory(bool scrollbar) {
         const std::string& goodbye
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>().find("sGoodbye")->mValue.getString();
         BookTypesetter::Style* questionStyle = typesetter->createHotStyle(
-            body, textColours.answer, textColours.answerOver, textColours.answerPressed, interactiveId);
+            body, textColours.answer, textColours.answerOver, textColours.answerPressed, interactiveId
+        );
         typesetter->lineBreak();
         typesetter->write(questionStyle, goodbye);
     }
@@ -690,8 +701,12 @@ void DialogueWindow::updateHistory(bool scrollbar) {
         std::size_t range = std::max(book->getSize().second - viewHeight, static_cast<std::size_t>(2));
         mScrollBar->setScrollRange(range);
         mScrollBar->setScrollPosition(range - 1);
-        mScrollBar->setTrackSize(static_cast<std::int32_t>(static_cast<float>(viewHeight)
-            / static_cast<float>(book->getSize().second) * static_cast<float>(mScrollBar->getLineSize())));
+        mScrollBar->setTrackSize(
+            static_cast<std::int32_t>(
+                static_cast<float>(viewHeight) / static_cast<float>(book->getSize().second)
+                * static_cast<float>(mScrollBar->getLineSize())
+            )
+        );
         onScrollbarMoved(mScrollBar, range - 1);
     } else {
         // no scrollbar
@@ -766,10 +781,12 @@ void DialogueWindow::updateDisposition() {
         dispositionVisible = true;
         mDispositionBar->setProgressRange(100);
         mDispositionBar->setProgressPosition(
-            static_cast<std::size_t>(MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(mPtr)));
+            static_cast<std::size_t>(MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(mPtr))
+        );
         mDispositionText->setCaption(
             MyGUI::utility::toString(MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(mPtr))
-            + std::string("/100"));
+            + std::string("/100")
+        );
     }
 
     if (mDispositionBar->getVisible() != dispositionVisible) {

@@ -47,8 +47,11 @@ public:
      */
     MessageBundles(const std::vector<icu::Locale>& preferredLocales, icu::Locale& fallbackLocale);
     std::string formatMessage(std::string_view key, const std::map<std::string, icu::Formattable>& args) const;
-    std::string formatMessage(std::string_view key, const std::vector<icu::UnicodeString>& argNames,
-        const std::vector<icu::Formattable>& args) const;
+    std::string formatMessage(
+        std::string_view key,
+        const std::vector<icu::UnicodeString>& argNames,
+        const std::vector<icu::Formattable>& args
+    ) const;
     void setPreferredLocales(const std::vector<icu::Locale>& preferredLocales);
     const std::vector<icu::Locale>& getPreferredLocales() const { return mPreferredLocales; }
     void load(std::istream& input, const icu::Locale& lang);

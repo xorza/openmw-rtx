@@ -77,8 +77,13 @@ void updateAllElementCoords() {
     }
 }
 
-bool warnUnused(std::vector<std::string>& warnings, const sol::object& object, const std::string& tableName,
-    const std::vector<std::string_view>& usedKeys, bool generateWarningStrings) {
+bool warnUnused(
+    std::vector<std::string>& warnings,
+    const sol::object& object,
+    const std::string& tableName,
+    const std::vector<std::string_view>& usedKeys,
+    bool generateWarningStrings
+) {
     auto beginningSize = warnings.size();
     if (!object.is<sol::table>()) {
         return false;

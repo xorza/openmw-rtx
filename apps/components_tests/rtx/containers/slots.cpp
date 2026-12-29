@@ -92,7 +92,8 @@ TEST(RtxSlotRowsTest, aRowIsFreedByTheDropAfterWhichNothingHoldsIt) {
 
     rows.holdRow(first, HoldTier::Shown);
     Testing::expectAssertDies(
-        [&] { rows.dropRow(first, HoldTier::Kept); }, "a slot given back at a tier more often than it was held at it");
+        [&] { rows.dropRow(first, HoldTier::Kept); }, "a slot given back at a tier more often than it was held at it"
+    );
     Testing::expectAssertDies([&] { rows.holdRow(first, HoldTier::Unheld); }, "a hold that states no tier");
     Testing::expectAssertDies([&] { rows.freeRow(first); }, "a slot freed while something holds it");
 

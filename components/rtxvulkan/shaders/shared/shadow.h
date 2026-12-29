@@ -225,13 +225,19 @@ RTX_SHADER float shadowLocalWeight(uint away) {
 
 #ifdef RTX_HOST
 static_assert(SHADOW_WORKGROUP + 2 * SHADOW_REACH <= 32, "a row of the classification's square past a word");
-static_assert(SHADOW_REACH == SHADOW_WORKGROUP,
-    "the temporal pass reads the penumbra of the eight tiles around its own as the apron's");
+static_assert(
+    SHADOW_REACH == SHADOW_WORKGROUP,
+    "the temporal pass reads the penumbra of the eight tiles around its own as the apron's"
+);
 static_assert(SHADOW_REACH == 8, "shadowLocalWeight's literals are the kernel of this reach");
-static_assert(SHADOW_MASK_WIDTH == SHADOW_WORKGROUP && 2 * SHADOW_MASK_HEIGHT == SHADOW_WORKGROUP,
-    "the mask pass's workgroup is one tile of the classification, whose penumbra it writes");
-static_assert(SHADOW_REACH % SHADOW_MASK_WIDTH == 0 && SHADOW_WORKGROUP % SHADOW_MASK_WIDTH == 0,
-    "the classification's square not on whole tiles");
+static_assert(
+    SHADOW_MASK_WIDTH == SHADOW_WORKGROUP && 2 * SHADOW_MASK_HEIGHT == SHADOW_WORKGROUP,
+    "the mask pass's workgroup is one tile of the classification, whose penumbra it writes"
+);
+static_assert(
+    SHADOW_REACH % SHADOW_MASK_WIDTH == 0 && SHADOW_WORKGROUP % SHADOW_MASK_WIDTH == 0,
+    "the classification's square not on whole tiles"
+);
 #endif
 
 // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that

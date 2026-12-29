@@ -14,9 +14,11 @@ namespace Settings
 inline void standShippedSettings() {
     Manager::clear();
     SettingsFileParser parser;
-    parser.loadSettingsFile(std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
+    parser.loadSettingsFile(
+        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
             / Misc::StringUtils::stringToU8String("settings-default.cfg"),
-        Manager::mDefaultSettings);
+        Manager::mDefaultSettings
+    );
     StaticValues::initDefaults();
     Manager::mUserSettings = Manager::mDefaultSettings;
     StaticValues::init();

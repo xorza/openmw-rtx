@@ -97,8 +97,13 @@ public:
     std::int32_t countDeaths(const ESM::RefId& id) const override;
     ///< Return the number of deaths for actors with the given ID.
 
-    void getPersuasionDispositionChange(const MWWorld::Ptr& npc, PersuasionType type, bool& success,
-        std::int32_t& tempChange, std::int32_t& permChange) override;
+    void getPersuasionDispositionChange(
+        const MWWorld::Ptr& npc,
+        PersuasionType type,
+        bool& success,
+        std::int32_t& tempChange,
+        std::int32_t& permChange
+    ) override;
     ///< Perform a persuasion action on NPC
 
     /// Check if \a observer is potentially aware of \a ptr. Does not do a line of sight check!
@@ -106,7 +111,10 @@ public:
 
     /// Makes \a ptr fight \a target. Also shouts a combat taunt.
     void startCombat(
-        const MWWorld::Ptr& ptr, const MWWorld::Ptr& target, const std::set<MWWorld::Ptr>* targetAllies) override;
+        const MWWorld::Ptr& ptr,
+        const MWWorld::Ptr& target,
+        const std::set<MWWorld::Ptr>* targetAllies
+    ) override;
 
     void stopCombat(const MWWorld::Ptr& actor) override;
 
@@ -118,13 +126,23 @@ public:
      * @param lethalHit Is this a lethal hit?
      * @return was the crime seen?
      */
-    bool commitCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-        const ESM::RefId& factionId = ESM::RefId(), std::int32_t arg = 0, bool victimAware = false,
+    bool commitCrime(
+        const MWWorld::Ptr& player,
+        const MWWorld::Ptr& victim,
+        OffenseType type,
+        const ESM::RefId& factionId = ESM::RefId(),
+        std::int32_t arg = 0,
+        bool victimAware = false,
         bool lethalHit = false,
-        const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified) override;
+        const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified
+    ) override;
     /// @return false if the attack was considered a "friendly hit" and forgiven
-    bool actorAttacked(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker, bool lethalHit = false,
-        const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified) override;
+    bool actorAttacked(
+        const MWWorld::Ptr& target,
+        const MWWorld::Ptr& attacker,
+        bool lethalHit = false,
+        const MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified
+    ) override;
 
     /// Notify that actor was killed, add a murder bounty if applicable
     /// @note No-op for non-player attackers
@@ -132,8 +150,13 @@ public:
 
     /// Utility to check if taking this item is illegal and calling commitCrime if so
     /// @param container The container the item is in; may be empty for an item in the world
-    void itemTaken(const MWWorld::Ptr& ptr, const MWWorld::Ptr& item, const MWWorld::Ptr& container, std::int32_t count,
-        bool alarm = true) override;
+    void itemTaken(
+        const MWWorld::Ptr& ptr,
+        const MWWorld::Ptr& item,
+        const MWWorld::Ptr& container,
+        std::int32_t count,
+        bool alarm = true
+    ) override;
     /// Utility to check if unlocking this object is illegal and calling commitCrime if so
     void unlockAttempted(const MWWorld::Ptr& ptr, const MWWorld::Ptr& item) override;
     /// Attempt sleeping in a bed. If this is illegal, call commitCrime.
@@ -144,10 +167,22 @@ public:
 
     /// Attempt to play an animation group
     /// @return Success or error
-    bool playAnimationGroup(const MWWorld::Ptr& ptr, std::string_view groupName, std::int32_t mode,
-        std::uint32_t number, bool scripted = false) override;
-    bool playAnimationGroupLua(const MWWorld::Ptr& ptr, std::string_view groupName, std::uint32_t loops, float speed,
-        std::string_view startKey, std::string_view stopKey, bool forceLoop) override;
+    bool playAnimationGroup(
+        const MWWorld::Ptr& ptr,
+        std::string_view groupName,
+        std::int32_t mode,
+        std::uint32_t number,
+        bool scripted = false
+    ) override;
+    bool playAnimationGroupLua(
+        const MWWorld::Ptr& ptr,
+        std::string_view groupName,
+        std::uint32_t loops,
+        float speed,
+        std::string_view startKey,
+        std::string_view stopKey,
+        bool forceLoop
+    ) override;
     void enableLuaAnimations(const MWWorld::Ptr& ptr, bool enable) override;
     void skipAnimation(const MWWorld::Ptr& ptr) override;
     bool checkAnimationPlaying(const MWWorld::Ptr& ptr, std::string_view groupName) override;
@@ -234,7 +269,11 @@ public:
     void cleanupSummonedCreature(ESM::RefNum creature) override;
 
     void confiscateStolenItemToOwner(
-        const MWWorld::Ptr& player, const MWWorld::Ptr& item, const MWWorld::Ptr& victim, std::int32_t count) override;
+        const MWWorld::Ptr& player,
+        const MWWorld::Ptr& item,
+        const MWWorld::Ptr& victim,
+        std::int32_t count
+    ) override;
 
     bool isAttackPreparing(const MWWorld::Ptr& ptr) override;
     bool isRunning(const MWWorld::Ptr& ptr) override;
@@ -249,14 +288,35 @@ public:
 
 private:
     bool canCommitCrimeAgainst(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker);
-    bool isCrimeWitnessCandidate(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
-        std::set<MWWorld::Ptr>& playerFollowers);
-    bool canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, bool isMagicalAssault,
-        std::set<MWWorld::Ptr>& playerFollowers);
-    bool canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, bool isLethalHit,
-        std::set<MWWorld::Ptr>& playerFollowers);
+    bool isCrimeWitnessCandidate(
+        const MWWorld::Ptr& actor,
+        const MWWorld::Ptr& victim,
+        OffenseType type,
+        std::set<MWWorld::Ptr>& playerFollowers
+    );
+    bool canSeeCrime(
+        const MWWorld::Ptr& actor,
+        const MWWorld::Ptr& victim,
+        OffenseType type,
+        bool isMagicalAssault,
+        std::set<MWWorld::Ptr>& playerFollowers
+    );
+    bool canReportCrime(
+        const MWWorld::Ptr& actor,
+        const MWWorld::Ptr& victim,
+        OffenseType type,
+        bool isLethalHit,
+        std::set<MWWorld::Ptr>& playerFollowers
+    );
 
-    bool reportCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-        const ESM::RefId& factionId, std::int32_t arg = 0, bool lethalHit = false, bool isMagicalAssault = false);
+    bool reportCrime(
+        const MWWorld::Ptr& player,
+        const MWWorld::Ptr& victim,
+        OffenseType type,
+        const ESM::RefId& factionId,
+        std::int32_t arg = 0,
+        bool lethalHit = false,
+        bool isMagicalAssault = false
+    );
 };
 } // namespace MWMechanics

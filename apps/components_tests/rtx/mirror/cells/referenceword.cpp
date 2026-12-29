@@ -66,7 +66,8 @@ TEST(RtxReferenceWordTest, aGateThatDecidedAnswersOverAScriptAndNothingOverADele
         EXPECT_EQ(word.standsBy(ungated), !one.mDisabled) << "no gate, so the script's word";
     }
     Testing::expectAssertDies(
-        [&] { word.setGate(Terrain::sNoGate, Terrain::GateState::Open); }, "a gate told of that is none");
+        [&] { word.setGate(Terrain::sNoGate, Terrain::GateState::Open); }, "a gate told of that is none"
+    );
 }
 
 /// **The word is kept for the cells not yet held**: a reference a script disabled is heard disabled until it

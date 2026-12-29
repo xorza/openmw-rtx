@@ -36,29 +36,40 @@ Wizard::InstallationPage::InstallationPage(QWidget* parent, Config::GameSettings
 
     connect(mUnshield.get(), &UnshieldWorker::finished, mThread.get(), &QThread::quit);
 
-    connect(mUnshield.get(), &UnshieldWorker::finished, this, &InstallationPage::installationFinished,
-        Qt::QueuedConnection);
+    connect(
+        mUnshield.get(), &UnshieldWorker::finished, this, &InstallationPage::installationFinished, Qt::QueuedConnection
+    );
 
     connect(mUnshield.get(), &UnshieldWorker::error, this, &InstallationPage::installationError, Qt::QueuedConnection);
 
     connect(
-        mUnshield.get(), &UnshieldWorker::textChanged, installProgressLabel, &QLabel::setText, Qt::QueuedConnection);
+        mUnshield.get(), &UnshieldWorker::textChanged, installProgressLabel, &QLabel::setText, Qt::QueuedConnection
+    );
 
-    connect(mUnshield.get(), &UnshieldWorker::textChanged, logTextEdit, &QPlainTextEdit::appendPlainText,
-        Qt::QueuedConnection);
+    connect(
+        mUnshield.get(), &UnshieldWorker::textChanged, logTextEdit, &QPlainTextEdit::appendPlainText,
+        Qt::QueuedConnection
+    );
 
     connect(
         mUnshield.get(), &UnshieldWorker::textChanged, this,
-        [](const QString& text) { Log(Debug::Info) << qUtf8Printable(text); }, Qt::QueuedConnection);
+        [](const QString& text) { Log(Debug::Info) << qUtf8Printable(text); }, Qt::QueuedConnection
+    );
 
-    connect(mUnshield.get(), &UnshieldWorker::progressChanged, installProgressBar, &QProgressBar::setValue,
-        Qt::QueuedConnection);
+    connect(
+        mUnshield.get(), &UnshieldWorker::progressChanged, installProgressBar, &QProgressBar::setValue,
+        Qt::QueuedConnection
+    );
 
-    connect(mUnshield.get(), &UnshieldWorker::requestFileDialog, this, &InstallationPage::showFileDialog,
-        Qt::QueuedConnection);
+    connect(
+        mUnshield.get(), &UnshieldWorker::requestFileDialog, this, &InstallationPage::showFileDialog,
+        Qt::QueuedConnection
+    );
 
-    connect(mUnshield.get(), &UnshieldWorker::requestOldVersionDialog, this, &InstallationPage::showOldVersionDialog,
-        Qt::QueuedConnection);
+    connect(
+        mUnshield.get(), &UnshieldWorker::requestOldVersionDialog, this, &InstallationPage::showOldVersionDialog,
+        Qt::QueuedConnection
+    );
 }
 
 Wizard::InstallationPage::~InstallationPage() {
@@ -170,9 +181,12 @@ void Wizard::InstallationPage::showFileDialog(Wizard::Component component) {
     msgBox.setWindowTitle(tr("%1 Installation").arg(name));
     msgBox.setIcon(QMessageBox::Information);
     msgBox.setText(
-        QObject::tr("Select a valid %1 installation media.<br><b>Hint</b>: make sure that it contains at least one "
-                    "<b>.cab</b> file.")
-            .arg(name));
+        QObject::tr(
+            "Select a valid %1 installation media.<br><b>Hint</b>: make sure that it contains at least one "
+            "<b>.cab</b> file."
+        )
+            .arg(name)
+    );
     msgBox.exec();
 
     const QString path
@@ -181,7 +195,8 @@ void Wizard::InstallationPage::showFileDialog(Wizard::Component component) {
     if (path.isEmpty()) {
         logTextEdit->appendHtml(
             tr("<p><br/><span style=\"color:red;\">"
-               "<b>Error: The installation was aborted by the user</b></span></p>"));
+               "<b>Error: The installation was aborted by the user</b></span></p>")
+        );
 
         Log(Debug::Error) << "Error: The installation was aborted by the user";
         mWizard->mError = true;
@@ -201,15 +216,19 @@ void Wizard::InstallationPage::showOldVersionDialog() {
     msgBox.setWindowTitle(tr("Morrowind Installation"));
     msgBox.setIcon(QMessageBox::Information);
     msgBox.setText(
-        QObject::tr("<br><b>There may be a more recent version of Morrowind available.</b><br><br>"
-                    "Do you wish to continue anyway?<br>"));
+        QObject::tr(
+            "<br><b>There may be a more recent version of Morrowind available.</b><br><br>"
+            "Do you wish to continue anyway?<br>"
+        )
+    );
     msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
     msgBox.setDefaultButton(QMessageBox::No);
 
     if (msgBox.exec() == QMessageBox::No) {
         logTextEdit->appendHtml(
             tr("<p><br/><span style=\"color:red;\">"
-               "<b>Error: The installation was aborted by the user</b></span></p>"));
+               "<b>Error: The installation was aborted by the user</b></span></p>")
+        );
 
         Log(Debug::Error) << "Error: The installation was aborted by the user";
         mWizard->mError = true;
@@ -252,7 +271,8 @@ void Wizard::InstallationPage::installationError(const QString& text, const QStr
         tr("<html><head/><body><p><b>The Wizard has encountered an error</b></p>"
            "<p>The error reported was:</p><p>%1</p>"
            "<p>Press &quot;Show Details...&quot; for more information.</p></body></html>")
-            .arg(text.toHtmlEscaped()));
+            .arg(text.toHtmlEscaped())
+    );
 
     msgBox.setDetailedText(details);
     msgBox.exec();

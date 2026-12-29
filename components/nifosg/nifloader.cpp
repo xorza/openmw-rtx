@@ -157,7 +157,10 @@ void getAllNiNodes(const Nif::NiAVObject* node, std::vector<std::int32_t>& outIn
 // Collect all properties affecting the given drawable that should be handled on drawable basis rather than on the
 // node hierarchy above it.
 void collectDrawableProperties(
-    const Nif::NiAVObject* nifNode, const Nif::Parent* parent, std::vector<const Nif::NiProperty*>& out) {
+    const Nif::NiAVObject* nifNode,
+    const Nif::Parent* parent,
+    std::vector<const Nif::NiProperty*>& out
+) {
     if (parent != nullptr) {
         collectDrawableProperties(&parent->mNiNode, parent->mParent, out);
     }
@@ -446,9 +449,13 @@ public:
         return created;
     }
 
-    void applyNodeProperties(const Nif::NiAVObject* nifNode, osg::Node* applyTo,
-        SceneUtil::CompositeStateSetUpdater* composite, std::vector<std::uint32_t>& boundTextures,
-        std::int32_t animflags) {
+    void applyNodeProperties(
+        const Nif::NiAVObject* nifNode,
+        osg::Node* applyTo,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags
+    ) {
         bool hasStencilProperty = false;
 
         for (const auto& property : nifNode->mProperties) {
@@ -496,7 +503,10 @@ public:
     }
 
     static void setupController(
-        const Nif::NiTimeController* ctrl, SceneUtil::Controller* toSetup, std::int32_t animflags) {
+        const Nif::NiTimeController* ctrl,
+        SceneUtil::Controller* toSetup,
+        std::int32_t animflags
+    ) {
         bool autoPlay = animflags & Nif::NiNode::AnimFlag_AutoPlay;
         if (autoPlay && !ctrl->isManagerControlled()) {
             toSetup->setSource(std::make_shared<SceneUtil::FrameTimeSource>());
@@ -533,10 +543,12 @@ public:
         if (!niFltAnimationNode->mChildren.empty()) {
             if (niFltAnimationNode->swing()) {
                 sequenceNode->setDefaultTime(
-                    niFltAnimationNode->mDuration / static_cast<float>((niFltAnimationNode->mChildren.size() * 2)));
+                    niFltAnimationNode->mDuration / static_cast<float>((niFltAnimationNode->mChildren.size() * 2))
+                );
             } else {
                 sequenceNode->setDefaultTime(
-                    niFltAnimationNode->mDuration / static_cast<float>(niFltAnimationNode->mChildren.size()));
+                    niFltAnimationNode->mDuration / static_cast<float>(niFltAnimationNode->mChildren.size())
+                );
             }
         }
         return sequenceNode;
@@ -602,8 +614,10 @@ public:
         const std::uint32_t uvSet = 0;
         std::vector<std::uint32_t> boundTextures;
         boundTextures.resize(3); // Dummy vector for attachNiSourceTexture
-        attachNiSourceTexture("envMap", textureEffect->mTexture.getPtr(), textureEffect->wrapS(),
-            textureEffect->wrapT(), uvSet, stateset, boundTextures);
+        attachNiSourceTexture(
+            "envMap", textureEffect->mTexture.getPtr(), textureEffect->wrapS(), textureEffect->wrapT(), uvSet, stateset,
+            boundTextures
+        );
 
         stateset->addUniform(new osg::Uniform("envMapColor", osg::Vec4f(1, 1, 1, 1)));
         return true;
@@ -650,7 +664,11 @@ public:
     }
 
     osg::ref_ptr<osg::Node> handleNode(
-        const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode, HandleNodeArgs args) {
+        const Nif::NiAVObject* nifNode,
+        const Nif::Parent* parent,
+        osg::Group* parentNode,
+        HandleNodeArgs args
+    ) {
         if (args.mRootNode && Misc::StringUtils::ciEqual(nifNode->mName, "Bounding Box")) {
             return nullptr;
         }
@@ -838,7 +856,8 @@ public:
                 node->addCullCallback(cb);
             } else {
                 node->addUpdateCallback(
-                    cb); // have to remain as UpdateCallback so AssignControllerSourcesVisitor can find it.
+                    cb
+                ); // have to remain as UpdateCallback so AssignControllerSourcesVisitor can find it.
             }
         }
 
@@ -908,9 +927,13 @@ public:
         return node;
     }
 
-    static void handleMeshControllers(const Nif::NiAVObject* nifNode, osg::Node* node,
-        SceneUtil::CompositeStateSetUpdater* composite, const std::vector<std::uint32_t>& boundTextures,
-        std::int32_t animflags) {
+    static void handleMeshControllers(
+        const Nif::NiAVObject* nifNode,
+        osg::Node* node,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        const std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags
+    ) {
         for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext) {
             if (!ctrl->isActive()) {
                 continue;
@@ -936,7 +959,11 @@ public:
     }
 
     void handleNodeControllers(
-        const Nif::NiAVObject* nifNode, osg::Node* node, std::int32_t animflags, bool& isAnimated) const {
+        const Nif::NiAVObject* nifNode,
+        osg::Node* node,
+        std::int32_t animflags,
+        bool& isAnimated
+    ) const {
         for (Nif::NiTimeControllerPtr ctrl = nifNode->mController; !ctrl.empty(); ctrl = ctrl->mNext) {
             if (!ctrl->isActive()) {
                 continue;
@@ -1017,9 +1044,14 @@ public:
         }
     }
 
-    void handleMaterialControllers(const Nif::NiProperty* materialProperty,
-        SceneUtil::CompositeStateSetUpdater* composite, std::int32_t animflags, SceneUtil::Material* baseMaterial,
-        Nif::NiVertexColorProperty::LightMode lightmode, bool hasOblivionNormalMap) const {
+    void handleMaterialControllers(
+        const Nif::NiProperty* materialProperty,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        std::int32_t animflags,
+        SceneUtil::Material* baseMaterial,
+        Nif::NiVertexColorProperty::LightMode lightmode,
+        bool hasOblivionNormalMap
+    ) const {
         for (Nif::NiTimeControllerPtr ctrl = materialProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext) {
             if (!ctrl->isActive()) {
                 continue;
@@ -1095,15 +1127,21 @@ public:
         }
         const VFS::Manager& vfs = *mImageManager->getVFS();
         std::string path(
-            Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(base.mSourceTexture->mFile), vfs)
-                .value());
+            Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(base.mSourceTexture->mFile), vfs).value()
+        );
         Misc::StringUtils::replaceLast(path, ".", "_n.");
         return vfs.exists(VFS::Path::Normalized(path));
     }
 
-    static osg::ref_ptr<osg::Texture2D> attachTexture(const std::string& name, const osg::ref_ptr<osg::Image>& image,
-        bool wrapS, bool wrapT, std::uint32_t uvSet, osg::StateSet* stateset,
-        std::vector<std::uint32_t>& boundTextures) {
+    static osg::ref_ptr<osg::Texture2D> attachTexture(
+        const std::string& name,
+        const osg::ref_ptr<osg::Image>& image,
+        bool wrapS,
+        bool wrapT,
+        std::uint32_t uvSet,
+        osg::StateSet* stateset,
+        std::vector<std::uint32_t>& boundTextures
+    ) {
         osg::ref_ptr<osg::Texture2D> texture2d = new osg::Texture2D(image);
         if (image) {
             texture2d->setTextureSize(image->s(), image->t());
@@ -1121,15 +1159,27 @@ public:
         return texture2d;
     }
 
-    osg::ref_ptr<osg::Texture2D> attachExternalTexture(const std::string& name, VFS::Path::NormalizedView path,
-        bool wrapS, bool wrapT, std::uint32_t uvSet, osg::StateSet* stateset,
-        std::vector<std::uint32_t>& boundTextures) const {
+    osg::ref_ptr<osg::Texture2D> attachExternalTexture(
+        const std::string& name,
+        VFS::Path::NormalizedView path,
+        bool wrapS,
+        bool wrapT,
+        std::uint32_t uvSet,
+        osg::StateSet* stateset,
+        std::vector<std::uint32_t>& boundTextures
+    ) const {
         return attachTexture(name, getTextureImage(path), wrapS, wrapT, uvSet, stateset, boundTextures);
     }
 
-    osg::ref_ptr<osg::Texture2D> attachNiSourceTexture(const std::string& name, const Nif::NiSourceTexture* st,
-        bool wrapS, bool wrapT, std::uint32_t uvSet, osg::StateSet* stateset,
-        std::vector<std::uint32_t>& boundTextures) const {
+    osg::ref_ptr<osg::Texture2D> attachNiSourceTexture(
+        const std::string& name,
+        const Nif::NiSourceTexture* st,
+        bool wrapS,
+        bool wrapT,
+        std::uint32_t uvSet,
+        osg::StateSet* stateset,
+        std::vector<std::uint32_t>& boundTextures
+    ) const {
         return attachTexture(name, handleSourceTexture(st), wrapS, wrapT, uvSet, stateset, boundTextures);
     }
 
@@ -1139,8 +1189,12 @@ public:
         }
     }
 
-    void handleTextureControllers(const Nif::NiProperty* texProperty, SceneUtil::CompositeStateSetUpdater* composite,
-        osg::StateSet* stateset, std::int32_t animflags) const {
+    void handleTextureControllers(
+        const Nif::NiProperty* texProperty,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        osg::StateSet* stateset,
+        std::int32_t animflags
+    ) const {
         for (Nif::NiTimeControllerPtr ctrl = texProperty->mController; !ctrl.empty(); ctrl = ctrl->mNext) {
             if (!ctrl->isActive()) {
                 continue;
@@ -1185,9 +1239,13 @@ public:
         }
     }
 
-    void handleParticlePrograms(Nif::NiParticleModifierPtr modifier, Nif::NiParticleModifierPtr collider,
-        osg::Group* attachTo, osgParticle::ParticleSystem* partsys,
-        osgParticle::ParticleProcessor::ReferenceFrame rf) const {
+    void handleParticlePrograms(
+        Nif::NiParticleModifierPtr modifier,
+        Nif::NiParticleModifierPtr collider,
+        osg::Group* attachTo,
+        osgParticle::ParticleSystem* partsys,
+        osgParticle::ParticleProcessor::ReferenceFrame rf
+    ) const {
         auto* program = new osgParticle::ModularProgram;
         attachTo->addChild(program);
         program->setParticleSystem(partsys);
@@ -1242,7 +1300,10 @@ public:
     // Load the initial state of the particle system, i.e. the initial particles and their positions, velocity
     // and colors.
     static void handleParticleInitialState(
-        const Nif::NiAVObject* nifNode, ParticleSystem* partsys, const Nif::NiParticleSystemController* partctrl) {
+        const Nif::NiAVObject* nifNode,
+        ParticleSystem* partsys,
+        const Nif::NiParticleSystemController* partctrl
+    ) {
         auto particleNode = static_cast<const Nif::NiParticles*>(nifNode);
         if (particleNode->mData.empty()) {
             partsys->setQuota(static_cast<std::int32_t>(partctrl->mParticles.size()));
@@ -1312,16 +1373,19 @@ public:
         } else if (partctrl->mLifetime == 0 && partctrl->mLifetimeVariation == 0) {
             counter->setNumberOfParticlesPerSecondToCreate(0);
         } else {
-            counter->setNumberOfParticlesPerSecondToCreate(static_cast<float>(partctrl->mParticles.size())
-                / (partctrl->mLifetime + partctrl->mLifetimeVariation / 2));
+            counter->setNumberOfParticlesPerSecondToCreate(
+                static_cast<float>(partctrl->mParticles.size())
+                / (partctrl->mLifetime + partctrl->mLifetimeVariation / 2)
+            );
         }
 
         emitter->setCounter(counter);
 
-        auto* shooter = new ParticleShooter(partctrl->mSpeed - partctrl->mSpeedVariation * 0.5f,
-            partctrl->mSpeed + partctrl->mSpeedVariation * 0.5f, partctrl->mPlanarAngle,
-            partctrl->mPlanarAngleVariation, partctrl->mDeclination, partctrl->mDeclinationVariation,
-            partctrl->mLifetime, partctrl->mLifetimeVariation);
+        auto* shooter = new ParticleShooter(
+            partctrl->mSpeed - partctrl->mSpeedVariation * 0.5f, partctrl->mSpeed + partctrl->mSpeedVariation * 0.5f,
+            partctrl->mPlanarAngle, partctrl->mPlanarAngleVariation, partctrl->mDeclination,
+            partctrl->mDeclinationVariation, partctrl->mLifetime, partctrl->mLifetimeVariation
+        );
         emitter->setShooter(shooter);
         emitter->setFlags(partctrl->mFlags);
 
@@ -1344,9 +1408,10 @@ public:
             rootNode->accept(findEmitterNode);
             osg::Group* emitterNode = findEmitterNode.mFound;
             if (!emitterNode) {
-                Log(Debug::Warning)
-                    << "NIFFile Warning: Failed to find particle emitter emitter node (node record index "
-                    << recordIndex << "). File: " << nif.getFilename();
+                Log(
+                    Debug::Warning
+                ) << "NIFFile Warning: Failed to find particle emitter emitter node (node record index "
+                  << recordIndex << "). File: " << nif.getFilename();
                 continue;
             }
 
@@ -1378,8 +1443,13 @@ public:
         mLookAtQueue.clear();
     }
 
-    void handleParticleSystem(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
-        SceneUtil::CompositeStateSetUpdater* composite, std::int32_t animflags) {
+    void handleParticleSystem(
+        const Nif::NiAVObject* nifNode,
+        const Nif::Parent* parent,
+        osg::Group* parentNode,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        std::int32_t animflags
+    ) {
         osg::ref_ptr<ParticleSystem> partsys(new ParticleSystem);
         partsys->setSortMode(osgParticle::ParticleSystem::SORT_BACK_TO_FRONT);
 
@@ -1412,9 +1482,11 @@ public:
         handleParticleInitialState(nifNode, partsys, partctrl);
 
         partsys->getDefaultParticleTemplate().setSizeRange(
-            osgParticle::rangef(partctrl->mInitialSize, partctrl->mInitialSize));
+            osgParticle::rangef(partctrl->mInitialSize, partctrl->mInitialSize)
+        );
         partsys->getDefaultParticleTemplate().setColorRange(
-            osgParticle::rangev4(partctrl->mInitialColor, partctrl->mInitialColor));
+            osgParticle::rangev4(partctrl->mInitialColor, partctrl->mInitialColor)
+        );
         partsys->getDefaultParticleTemplate().setAlphaRange(osgParticle::rangef(1.f, 1.f));
 
         if (!partctrl->mEmitter.empty()) {
@@ -1469,16 +1541,24 @@ public:
         }
 
         if (Loader::getSoftEffectEnabled()) {
-            SceneUtil::setupSoftEffect(*partsys,
+            SceneUtil::setupSoftEffect(
+                *partsys,
                 {
                     .mSize = partsys->getDefaultParticleTemplate().getSizeRange().maximum,
-                });
+                }
+            );
         }
     }
 
-    void handleNiGeometryData(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Geometry* geometry,
-        osg::Node* parentNode, SceneUtil::CompositeStateSetUpdater* composite,
-        const std::vector<std::uint32_t>& boundTextures, std::int32_t animflags) {
+    void handleNiGeometryData(
+        const Nif::NiAVObject* nifNode,
+        const Nif::Parent* parent,
+        osg::Geometry* geometry,
+        osg::Node* parentNode,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        const std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags
+    ) {
         const auto* niGeometry = static_cast<const Nif::NiGeometry*>(nifNode);
         if (niGeometry->mData.empty()) {
             return;
@@ -1500,15 +1580,18 @@ public:
                 for (const Nif::NiSkinPartition::Partition& partition : partitions->mPartitions) {
                     const std::vector<std::uint16_t>& trueTriangles = partition.mTrueTriangles;
                     if (!trueTriangles.empty()) {
-                        geometry->addPrimitiveSet(new osg::DrawElementsUShort(osg::PrimitiveSet::TRIANGLES,
-                            static_cast<std::uint32_t>(trueTriangles.size()), trueTriangles.data()));
+                        geometry->addPrimitiveSet(new osg::DrawElementsUShort(
+                            osg::PrimitiveSet::TRIANGLES, static_cast<std::uint32_t>(trueTriangles.size()),
+                            trueTriangles.data()
+                        ));
                     }
                     for (const auto& strip : partition.mTrueStrips) {
                         if (strip.size() < 3) {
                             continue;
                         }
                         geometry->addPrimitiveSet(new osg::DrawElementsUShort(
-                            osg::PrimitiveSet::TRIANGLE_STRIP, static_cast<std::uint32_t>(strip.size()), strip.data()));
+                            osg::PrimitiveSet::TRIANGLE_STRIP, static_cast<std::uint32_t>(strip.size()), strip.data()
+                        ));
                     }
                 }
             }
@@ -1522,7 +1605,8 @@ public:
                     return;
                 }
                 geometry->addPrimitiveSet(new osg::DrawElementsUShort(
-                    osg::PrimitiveSet::TRIANGLES, static_cast<std::uint32_t>(triangles.size()), triangles.data()));
+                    osg::PrimitiveSet::TRIANGLES, static_cast<std::uint32_t>(triangles.size()), triangles.data()
+                ));
             } else if (niGeometry->mRecordType == Nif::RC_NiTriStrips) {
                 auto data = static_cast<const Nif::NiTriStripsData*>(niGeometryData);
                 bool hasGeometry = false;
@@ -1531,7 +1615,8 @@ public:
                         continue;
                     }
                     geometry->addPrimitiveSet(new osg::DrawElementsUShort(
-                        osg::PrimitiveSet::TRIANGLE_STRIP, static_cast<std::uint32_t>(strip.size()), strip.data()));
+                        osg::PrimitiveSet::TRIANGLE_STRIP, static_cast<std::uint32_t>(strip.size()), strip.data()
+                    ));
                     hasGeometry = true;
                 }
                 if (!hasGeometry) {
@@ -1544,7 +1629,8 @@ public:
                     return;
                 }
                 geometry->addPrimitiveSet(new osg::DrawElementsUShort(
-                    osg::PrimitiveSet::LINES, static_cast<std::uint32_t>(line.size()), line.data()));
+                    osg::PrimitiveSet::LINES, static_cast<std::uint32_t>(line.size()), line.data()
+                ));
             }
         }
 
@@ -1553,12 +1639,16 @@ public:
 
         geometry->setVertexArray(new osg::Vec3Array(static_cast<std::uint32_t>(vertices.size()), vertices.data()));
         if (!normals.empty()) {
-            geometry->setNormalArray(new osg::Vec3Array(static_cast<std::uint32_t>(normals.size()), normals.data()),
-                osg::Array::BIND_PER_VERTEX);
+            geometry->setNormalArray(
+                new osg::Vec3Array(static_cast<std::uint32_t>(normals.size()), normals.data()),
+                osg::Array::BIND_PER_VERTEX
+            );
         }
         if (!colors.empty()) {
-            geometry->setColorArray(new osg::Vec4Array(static_cast<std::uint32_t>(colors.size()), colors.data()),
-                osg::Array::BIND_PER_VERTEX);
+            geometry->setColorArray(
+                new osg::Vec4Array(static_cast<std::uint32_t>(colors.size()), colors.data()),
+                osg::Array::BIND_PER_VERTEX
+            );
         }
 
         const auto& uvlist = niGeometryData->mUVList;
@@ -1574,9 +1664,11 @@ public:
                 uvSet = 0;
             }
 
-            geometry->setTexCoordArray(static_cast<std::uint32_t>(textureStage),
+            geometry->setTexCoordArray(
+                static_cast<std::uint32_t>(textureStage),
                 new osg::Vec2Array(static_cast<std::uint32_t>(uvlist[uvSet].size()), uvlist[uvSet].data()),
-                osg::Array::BIND_PER_VERTEX);
+                osg::Array::BIND_PER_VERTEX
+            );
         }
 
         // SceneUtil::Material properties are handled here for two reasons:
@@ -1594,9 +1686,14 @@ public:
         applyDrawableProperties(parentNode, drawableProps, composite, !niGeometryData->mColors.empty(), animflags);
     }
 
-    void handleNiGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
-        SceneUtil::CompositeStateSetUpdater* composite, const std::vector<std::uint32_t>& boundTextures,
-        std::int32_t animflags) {
+    void handleNiGeometry(
+        const Nif::NiAVObject* nifNode,
+        const Nif::Parent* parent,
+        osg::Group* parentNode,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        const std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags
+    ) {
         assert(Nif::isTypeNiGeometry(nifNode->mRecordType));
 
         osg::ref_ptr<osg::Geometry> geom(new osg::Geometry);
@@ -1676,7 +1773,8 @@ public:
                 for (const auto& morph : morphs) {
                     morphGeom->addMorphTarget(
                         new osg::Vec3Array(static_cast<std::uint32_t>(morph.mVertices.size()), morph.mVertices.data()),
-                        0.f);
+                        0.f
+                    );
                 }
 
                 osg::ref_ptr<GeomMorpherController> morphctrl = new GeomMorpherController(nimorphctrl);
@@ -1692,9 +1790,14 @@ public:
         parentNode->addChild(drawable);
     }
 
-    void handleBSGeometry(const Nif::NiAVObject* nifNode, const Nif::Parent* parent, osg::Group* parentNode,
-        SceneUtil::CompositeStateSetUpdater* composite, const std::vector<std::uint32_t>& boundTextures,
-        std::int32_t animflags) {
+    void handleBSGeometry(
+        const Nif::NiAVObject* nifNode,
+        const Nif::Parent* parent,
+        osg::Group* parentNode,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        const std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags
+    ) {
         assert(Nif::isTypeBSGeometry(nifNode->mRecordType));
 
         const auto* bsTriShape = static_cast<const Nif::BSTriShape*>(nifNode);
@@ -1730,7 +1833,8 @@ public:
                 continue;
             }
             geometry->addPrimitiveSet(new osg::DrawElementsUShort(
-                osg::PrimitiveSet::TRIANGLES, static_cast<std::uint32_t>(triangles->size()), triangles->data()));
+                osg::PrimitiveSet::TRIANGLES, static_cast<std::uint32_t>(triangles->size()), triangles->data()
+            ));
         }
         if (geometry->getNumPrimitiveSets() == 0) {
             return;
@@ -1763,8 +1867,9 @@ public:
                 }
             }
             if (hasNormals) {
-                normals.emplace_back(normbyteToFloat(elem.mNormal[0]), normbyteToFloat(elem.mNormal[1]),
-                    normbyteToFloat(elem.mNormal[2]));
+                normals.emplace_back(
+                    normbyteToFloat(elem.mNormal[0]), normbyteToFloat(elem.mNormal[1]), normbyteToFloat(elem.mNormal[2])
+                );
             }
             if (hasColors) {
                 colors.emplace_back(elem.mVertColor[0], elem.mVertColor[1], elem.mVertColor[2], elem.mVertColor[3]);
@@ -1788,16 +1893,22 @@ public:
 
         geometry->setVertexArray(new osg::Vec3Array(static_cast<std::uint32_t>(vertices.size()), vertices.data()));
         if (!normals.empty()) {
-            geometry->setNormalArray(new osg::Vec3Array(static_cast<std::uint32_t>(normals.size()), normals.data()),
-                osg::Array::BIND_PER_VERTEX);
+            geometry->setNormalArray(
+                new osg::Vec3Array(static_cast<std::uint32_t>(normals.size()), normals.data()),
+                osg::Array::BIND_PER_VERTEX
+            );
         }
         if (!colors.empty()) {
-            geometry->setColorArray(new osg::Vec4ubArray(static_cast<std::uint32_t>(colors.size()), colors.data()),
-                osg::Array::BIND_PER_VERTEX);
+            geometry->setColorArray(
+                new osg::Vec4ubArray(static_cast<std::uint32_t>(colors.size()), colors.data()),
+                osg::Array::BIND_PER_VERTEX
+            );
         }
         if (!uvlist.empty()) {
-            geometry->setTexCoordArray(0, new osg::Vec2Array(static_cast<std::uint32_t>(uvlist.size()), uvlist.data()),
-                osg::Array::BIND_PER_VERTEX);
+            geometry->setTexCoordArray(
+                0, new osg::Vec2Array(static_cast<std::uint32_t>(uvlist.size()), uvlist.data()),
+                osg::Array::BIND_PER_VERTEX
+            );
         }
 
         if (!bsTriShape->mSkin.empty()
@@ -1855,8 +1966,9 @@ public:
                 && mBethVersion == Nif::NIFFile::BethVersion::BETHVER_FO4) {
                 const auto& bsSubTriShape = static_cast<const Nif::BSSubIndexTriShape&>(*nifNode);
                 const auto& records = bsSubTriShape.mSegmentation.mSubSegmentData.mDataRecords;
-                const bool isCap = std::any_of(records.begin(), records.end(),
-                    [](const auto& r) { return r.mUserSlotID >= 100 && r.mUserSlotID <= 102; });
+                const bool isCap = std::any_of(records.begin(), records.end(), [](const auto& r) {
+                    return r.mUserSlotID >= 100 && r.mUserSlotID <= 102;
+                });
 
                 if (isCap) { // TODO: Handle actual dismemberment.
                     drawable->setNodeMask(Loader::getHiddenNodeMask());
@@ -2037,8 +2149,10 @@ public:
         for (std::uint32_t i = 0; i < pixelData->mMipmaps.size(); ++i) {
             const Nif::NiPixelData::Mipmap& mip = pixelData->mMipmaps[i];
 
-            std::size_t mipSize = osg::Image::computeImageSizeInBytes(static_cast<std::int32_t>(mip.mWidth),
-                static_cast<std::int32_t>(mip.mHeight), 1, pixelformat, GL_UNSIGNED_BYTE, packing);
+            std::size_t mipSize = osg::Image::computeImageSizeInBytes(
+                static_cast<std::int32_t>(mip.mWidth), static_cast<std::int32_t>(mip.mHeight), 1, pixelformat,
+                GL_UNSIGNED_BYTE, packing
+            );
             if (mipSize + mip.mOffset > pixelData->mData.size()) {
                 Log(Debug::Info) << "Internal texture's mipmap data out of bounds, ignoring texture";
                 return nullptr;
@@ -2069,8 +2183,10 @@ public:
             case NiPixelFormat::Format::DXT5: {
                 auto* data = new std::uint8_t[pixels.size()];
                 memcpy(data, pixels.data(), pixels.size());
-                image->setImage(width, height, 1, static_cast<GLint>(pixelformat), pixelformat, GL_UNSIGNED_BYTE, data,
-                    osg::Image::USE_NEW_DELETE, packing);
+                image->setImage(
+                    width, height, 1, static_cast<GLint>(pixelformat), pixelformat, GL_UNSIGNED_BYTE, data,
+                    osg::Image::USE_NEW_DELETE, packing
+                );
                 break;
             }
             case NiPixelFormat::Format::Palette:
@@ -2093,8 +2209,10 @@ public:
                 for (std::uint32_t& offset : mipmapOffsets) {
                     offset *= static_cast<std::uint32_t>(numChannels);
                 }
-                image->setImage(width, height, 1, static_cast<GLint>(pixelformat), pixelformat, GL_UNSIGNED_BYTE, data,
-                    osg::Image::USE_NEW_DELETE, packing);
+                image->setImage(
+                    width, height, 1, static_cast<GLint>(pixelformat), pixelformat, GL_UNSIGNED_BYTE, data,
+                    osg::Image::USE_NEW_DELETE, packing
+                );
                 break;
             }
             default:
@@ -2124,9 +2242,14 @@ public:
         stateset->setAttributeAndModes(depth, osg::StateAttribute::ON);
     }
 
-    void handleTextureProperty(const Nif::NiTexturingProperty* texprop, const std::string& nodeName,
-        osg::StateSet* stateset, SceneUtil::CompositeStateSetUpdater* composite,
-        std::vector<std::uint32_t>& boundTextures, std::int32_t animflags) const {
+    void handleTextureProperty(
+        const Nif::NiTexturingProperty* texprop,
+        const std::string& nodeName,
+        osg::StateSet* stateset,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags
+    ) const {
         // overriding a parent NiTexturingProperty, so remove what was previously bound
         clearBoundTextures(stateset, boundTextures);
 
@@ -2176,11 +2299,14 @@ public:
                     }
 
                     if (!tex.mSourceTexture.empty()) {
-                        attachNiSourceTexture(textureName, tex.mSourceTexture.getPtr(), tex.wrapS(), tex.wrapT(),
-                            tex.mUVSet, stateset, boundTextures);
+                        attachNiSourceTexture(
+                            textureName, tex.mSourceTexture.getPtr(), tex.wrapS(), tex.wrapT(), tex.mUVSet, stateset,
+                            boundTextures
+                        );
                     } else {
                         attachTexture(
-                            textureName, nullptr, tex.wrapS(), tex.wrapT(), tex.mUVSet, stateset, boundTextures);
+                            textureName, nullptr, tex.wrapS(), tex.wrapT(), tex.mUVSet, stateset, boundTextures
+                        );
                     }
                 } else {
                     // Texture only comes from NiFlipController, so tex is ignored, set defaults
@@ -2188,8 +2314,10 @@ public:
                 }
 
                 if (i == Nif::NiTexturingProperty::BumpTexture) {
-                    osg::Matrix2 bumpMapMatrix(texprop->mBumpMapMatrix.x(), texprop->mBumpMapMatrix.y(),
-                        texprop->mBumpMapMatrix.z(), texprop->mBumpMapMatrix.w());
+                    osg::Matrix2 bumpMapMatrix(
+                        texprop->mBumpMapMatrix.x(), texprop->mBumpMapMatrix.y(), texprop->mBumpMapMatrix.z(),
+                        texprop->mBumpMapMatrix.w()
+                    );
                     stateset->addUniform(new osg::Uniform("bumpMapMatrix", bumpMapMatrix));
                     stateset->addUniform(new osg::Uniform("envMapLumaBias", texprop->mEnvMapLumaBias));
                 }
@@ -2199,7 +2327,9 @@ public:
     }
 
     static Bgsm::MaterialFilePtr getShaderMaterial(
-        VFS::Path::NormalizedView path, Resource::BgsmFileManager* materialManager) {
+        VFS::Path::NormalizedView path,
+        Resource::BgsmFileManager* materialManager
+    ) {
         if (!materialManager) {
             return nullptr;
         }
@@ -2219,7 +2349,10 @@ public:
     }
 
     void handleShaderMaterialNodeProperties(
-        const Bgsm::MaterialFile* material, osg::StateSet* stateset, std::vector<std::uint32_t>& boundTextures) const {
+        const Bgsm::MaterialFile* material,
+        osg::StateSet* stateset,
+        std::vector<std::uint32_t>& boundTextures
+    ) const {
         const std::uint32_t uvSet = 0;
         const bool wrapS = material->wrapS();
         const bool wrapT = material->wrapT();
@@ -2227,18 +2360,22 @@ public:
             const auto* bgsm = static_cast<const Bgsm::BGSMFile*>(material);
 
             if (!bgsm->mDiffuseMap.empty()) {
-                attachExternalTexture("diffuseMap", VFS::Path::toNormalized(bgsm->mDiffuseMap), wrapS, wrapT, uvSet,
-                    stateset, boundTextures);
+                attachExternalTexture(
+                    "diffuseMap", VFS::Path::toNormalized(bgsm->mDiffuseMap), wrapS, wrapT, uvSet, stateset,
+                    boundTextures
+                );
             }
 
             if (!bgsm->mNormalMap.empty()) {
-                attachExternalTexture("normalMap", VFS::Path::toNormalized(bgsm->mNormalMap), wrapS, wrapT, uvSet,
-                    stateset, boundTextures);
+                attachExternalTexture(
+                    "normalMap", VFS::Path::toNormalized(bgsm->mNormalMap), wrapS, wrapT, uvSet, stateset, boundTextures
+                );
             }
 
             if (bgsm->mGlowMapEnabled && !bgsm->mGlowMap.empty()) {
-                attachExternalTexture("emissiveMap", VFS::Path::toNormalized(bgsm->mGlowMap), wrapS, wrapT, uvSet,
-                    stateset, boundTextures);
+                attachExternalTexture(
+                    "emissiveMap", VFS::Path::toNormalized(bgsm->mGlowMap), wrapS, wrapT, uvSet, stateset, boundTextures
+                );
             }
 
             if (bgsm->mTree) {
@@ -2248,8 +2385,9 @@ public:
             const auto* bgem = static_cast<const Bgsm::BGEMFile*>(material);
 
             if (!bgem->mBaseMap.empty()) {
-                attachExternalTexture("diffuseMap", VFS::Path::toNormalized(bgem->mBaseMap), wrapS, wrapT, uvSet,
-                    stateset, boundTextures);
+                attachExternalTexture(
+                    "diffuseMap", VFS::Path::toNormalized(bgem->mBaseMap), wrapS, wrapT, uvSet, stateset, boundTextures
+                );
             }
 
             bool useFalloff = bgem->mFalloff;
@@ -2281,7 +2419,11 @@ public:
     }
 
     static void handleAlphaTesting(
-        bool enabled, osg::AlphaFunc::ComparisonFunction function, std::int32_t threshold, osg::Node& node) {
+        bool enabled,
+        osg::AlphaFunc::ComparisonFunction function,
+        std::int32_t threshold,
+        osg::Node& node
+    ) {
         if (enabled) {
             osg::ref_ptr<osg::AlphaFunc> alphaFunc(new osg::AlphaFunc(function, static_cast<float>(threshold) / 255.f));
             alphaFunc = shareAttribute(alphaFunc);
@@ -2292,12 +2434,19 @@ public:
         }
     }
 
-    void handleAlphaBlending(bool enabled, std::int32_t sourceMode, std::int32_t destMode, bool sort,
-        bool& hasSortAlpha, osg::Node& node) const {
+    void handleAlphaBlending(
+        bool enabled,
+        std::int32_t sourceMode,
+        std::int32_t destMode,
+        bool sort,
+        bool& hasSortAlpha,
+        osg::Node& node
+    ) const {
         if (enabled) {
             osg::ref_ptr<osg::StateSet> stateset = node.getOrCreateStateSet();
             osg::ref_ptr<osg::BlendFunc> blendFunc(
-                new osg::BlendFunc(getBlendMode(sourceMode), getBlendMode(destMode)));
+                new osg::BlendFunc(getBlendMode(sourceMode), getBlendMode(destMode))
+            );
             // on AMD hardware, alpha still seems to be stored with an RGBA framebuffer with OpenGL.
             // This might be mandated by the OpenGL 2.1 specification section 2.14.9, or might be a bug.
             // Either way, D3D8.1 doesn't do that, so adapt the destination factor.
@@ -2324,12 +2473,18 @@ public:
         }
     }
 
-    void handleShaderMaterialDrawableProperties(const Bgsm::MaterialFile* shaderMat,
-        const osg::ref_ptr<SceneUtil::Material>& mat, osg::Node& node, bool& hasSortAlpha) const {
+    void handleShaderMaterialDrawableProperties(
+        const Bgsm::MaterialFile* shaderMat,
+        const osg::ref_ptr<SceneUtil::Material>& mat,
+        osg::Node& node,
+        bool& hasSortAlpha
+    ) const {
         mat->setAlpha(shaderMat->mTransparency);
         handleAlphaTesting(shaderMat->mAlphaTest, osg::AlphaFunc::GREATER, shaderMat->mAlphaTestThreshold, node);
-        handleAlphaBlending(shaderMat->mAlphaBlend, static_cast<std::int32_t>(shaderMat->mSourceBlendMode),
-            static_cast<std::int32_t>(shaderMat->mDestinationBlendMode), true, hasSortAlpha, node);
+        handleAlphaBlending(
+            shaderMat->mAlphaBlend, static_cast<std::int32_t>(shaderMat->mSourceBlendMode),
+            static_cast<std::int32_t>(shaderMat->mDestinationBlendMode), true, hasSortAlpha, node
+        );
         handleDecal(shaderMat->mDecal, hasSortAlpha, node);
         if (shaderMat->mShaderType == Bgsm::ShaderType::Lighting) {
             auto bgsm = static_cast<const Bgsm::BGSMFile*>(shaderMat);
@@ -2340,13 +2495,20 @@ public:
             mat->setEmission(osg::Vec4f(bgem->mEmittanceColor, 1.f));
             if (bgem->mSoft && Loader::getSoftEffectEnabled()) {
                 SceneUtil::setupSoftEffect(
-                    node, { .mSize = bgem->mSoftDepth, .mFalloffDepth = bgem->mSoftDepth, .mFalloff = true });
+                    node, { .mSize = bgem->mSoftDepth, .mFalloffDepth = bgem->mSoftDepth, .mFalloff = true }
+                );
             }
         }
     }
 
-    void handleTextureSet(const Nif::BSShaderTextureSet* textureSet, bool wrapS, bool wrapT,
-        const std::string& nodeName, osg::StateSet* stateset, std::vector<std::uint32_t>& boundTextures) const {
+    void handleTextureSet(
+        const Nif::BSShaderTextureSet* textureSet,
+        bool wrapS,
+        bool wrapT,
+        const std::string& nodeName,
+        osg::StateSet* stateset,
+        std::vector<std::uint32_t>& boundTextures
+    ) const {
         const std::uint32_t uvSet = 0;
 
         for (std::size_t i = 0; i < textureSet->mTextures.size(); ++i) {
@@ -2355,16 +2517,22 @@ public:
             }
             switch (static_cast<Nif::BSShaderTextureSet::TextureType>(i)) {
                 case Nif::BSShaderTextureSet::TextureType::Base:
-                    attachExternalTexture("diffuseMap", VFS::Path::toNormalized(textureSet->mTextures[i]), wrapS, wrapT,
-                        uvSet, stateset, boundTextures);
+                    attachExternalTexture(
+                        "diffuseMap", VFS::Path::toNormalized(textureSet->mTextures[i]), wrapS, wrapT, uvSet, stateset,
+                        boundTextures
+                    );
                     break;
                 case Nif::BSShaderTextureSet::TextureType::Normal:
-                    attachExternalTexture("normalMap", VFS::Path::toNormalized(textureSet->mTextures[i]), wrapS, wrapT,
-                        uvSet, stateset, boundTextures);
+                    attachExternalTexture(
+                        "normalMap", VFS::Path::toNormalized(textureSet->mTextures[i]), wrapS, wrapT, uvSet, stateset,
+                        boundTextures
+                    );
                     break;
                 case Nif::BSShaderTextureSet::TextureType::Glow:
-                    attachExternalTexture("emissiveMap", VFS::Path::toNormalized(textureSet->mTextures[i]), wrapS,
-                        wrapT, uvSet, stateset, boundTextures);
+                    attachExternalTexture(
+                        "emissiveMap", VFS::Path::toNormalized(textureSet->mTextures[i]), wrapS, wrapT, uvSet, stateset,
+                        boundTextures
+                    );
                     break;
                 default: {
                     Log(Debug::Info) << "Unhandled texture stage " << i << " on shape \"" << nodeName << "\" in "
@@ -2426,9 +2594,14 @@ public:
         return "bs/default";
     }
 
-    void handleProperty(const Nif::NiProperty* property, osg::Node* node,
-        SceneUtil::CompositeStateSetUpdater* composite, std::vector<std::uint32_t>& boundTextures,
-        std::int32_t animflags, bool hasStencilProperty) {
+    void handleProperty(
+        const Nif::NiProperty* property,
+        osg::Node* node,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        std::vector<std::uint32_t>& boundTextures,
+        std::int32_t animflags,
+        bool hasStencilProperty
+    ) {
         switch (property->mRecordType) {
             case Nif::RC_NiStencilProperty: {
                 const auto* stencilprop = static_cast<const Nif::NiStencilProperty*>(property);
@@ -2459,8 +2632,10 @@ public:
                 if (stencilprop->mEnabled) {
                     mHasStencilProperty = true;
                     osg::ref_ptr<osg::Stencil> stencil = new osg::Stencil;
-                    stencil->setFunction(getStencilFunction(stencilprop->mTestFunction),
-                        static_cast<std::int32_t>(stencilprop->mStencilRef), stencilprop->mStencilMask);
+                    stencil->setFunction(
+                        getStencilFunction(stencilprop->mTestFunction),
+                        static_cast<std::int32_t>(stencilprop->mStencilRef), stencilprop->mStencilMask
+                    );
                     stencil->setStencilFailOperation(getStencilOperation(stencilprop->mFailAction));
                     stencil->setStencilPassAndDepthFailOperation(getStencilOperation(stencilprop->mZFailAction));
                     stencil->setStencilPassAndDepthPassOperation(getStencilOperation(stencilprop->mPassAction));
@@ -2473,8 +2648,10 @@ public:
             case Nif::RC_NiWireframeProperty: {
                 const auto* wireprop = static_cast<const Nif::NiWireframeProperty*>(property);
                 osg::ref_ptr<osg::PolygonMode> mode = new osg::PolygonMode;
-                mode->setMode(osg::PolygonMode::FRONT_AND_BACK,
-                    wireprop->mEnable ? osg::PolygonMode::LINE : osg::PolygonMode::FILL);
+                mode->setMode(
+                    osg::PolygonMode::FRONT_AND_BACK,
+                    wireprop->mEnable ? osg::PolygonMode::LINE : osg::PolygonMode::FILL
+                );
                 mode = shareAttribute(mode);
                 node->getOrCreateStateSet()->setAttributeAndModes(mode, osg::StateAttribute::ON);
                 break;
@@ -2514,8 +2691,10 @@ public:
                 osg::StateSet* stateset = node->getOrCreateStateSet();
                 clearBoundTextures(stateset, boundTextures);
                 if (!texprop->mTextureSet.empty()) {
-                    handleTextureSet(texprop->mTextureSet.getPtr(), texprop->wrapS(), texprop->wrapT(), node->getName(),
-                        stateset, boundTextures);
+                    handleTextureSet(
+                        texprop->mTextureSet.getPtr(), texprop->wrapS(), texprop->wrapT(), node->getName(), stateset,
+                        boundTextures
+                    );
                 }
                 handleTextureControllers(texprop, composite, stateset, animflags);
                 if (texprop->refraction()) {
@@ -2531,8 +2710,10 @@ public:
                 clearBoundTextures(stateset, boundTextures);
                 if (!texprop->mFilename.empty()) {
                     const std::uint32_t uvSet = 0;
-                    attachExternalTexture("diffuseMap", VFS::Path::toNormalized(texprop->mFilename), texprop->wrapS(),
-                        texprop->wrapT(), uvSet, stateset, boundTextures);
+                    attachExternalTexture(
+                        "diffuseMap", VFS::Path::toNormalized(texprop->mFilename), texprop->wrapS(), texprop->wrapT(),
+                        uvSet, stateset, boundTextures
+                    );
                 }
                 if (mBethVersion >= 27) {
                     useFalloff = true;
@@ -2554,8 +2735,10 @@ public:
                     break;
                 }
                 if (!texprop->mTextureSet.empty()) {
-                    handleTextureSet(texprop->mTextureSet.getPtr(), texprop->wrapS(), texprop->wrapT(), node->getName(),
-                        stateset, boundTextures);
+                    handleTextureSet(
+                        texprop->mTextureSet.getPtr(), texprop->wrapS(), texprop->wrapT(), node->getName(), stateset,
+                        boundTextures
+                    );
                 }
                 handleTextureControllers(texprop, composite, stateset, animflags);
                 if (texprop->doubleSided()) {
@@ -2584,8 +2767,10 @@ public:
                 if (!texprop->mSourceTexture.empty()) {
                     const std::uint32_t uvSet = 0;
                     auto texUnit = static_cast<std::uint32_t>(boundTextures.size());
-                    attachExternalTexture("diffuseMap", VFS::Path::toNormalized(texprop->mSourceTexture),
-                        texprop->wrapS(), texprop->wrapT(), uvSet, stateset, boundTextures);
+                    attachExternalTexture(
+                        "diffuseMap", VFS::Path::toNormalized(texprop->mSourceTexture), texprop->wrapS(),
+                        texprop->wrapT(), uvSet, stateset, boundTextures
+                    );
                     {
                         // This handles 20.2.0.7 UV settings like 4.0.0.2 UV settings (see NifOsg::UVController)
                         // TODO: verify
@@ -2640,7 +2825,9 @@ public:
     struct CompareStateAttribute
     {
         bool operator()(
-            const osg::ref_ptr<osg::StateAttribute>& left, const osg::ref_ptr<osg::StateAttribute>& right) const {
+            const osg::ref_ptr<osg::StateAttribute>& left,
+            const osg::ref_ptr<osg::StateAttribute>& right
+        ) const {
             return left->compare(*right) < 0;
         }
     };
@@ -2660,13 +2847,19 @@ public:
         return *found;
     }
 
-    void applyDrawableProperties(osg::Node* node, const std::vector<const Nif::NiProperty*>& properties,
-        SceneUtil::CompositeStateSetUpdater* composite, bool hasVertexColors, std::int32_t animflags) {
+    void applyDrawableProperties(
+        osg::Node* node,
+        const std::vector<const Nif::NiProperty*>& properties,
+        SceneUtil::CompositeStateSetUpdater* composite,
+        bool hasVertexColors,
+        std::int32_t animflags
+    ) {
         // Specular lighting is enabled by default, but there's a quirk...
         bool specEnabled = true;
         osg::ref_ptr<SceneUtil::Material> mat(new SceneUtil::Material);
         mat->setVertexColorMode(
-            hasVertexColors ? SceneUtil::VertexColorModes::AmbientAndDiffuse : SceneUtil::VertexColorModes::None);
+            hasVertexColors ? SceneUtil::VertexColorModes::AmbientAndDiffuse : SceneUtil::VertexColorModes::None
+        );
 
         // NIF material defaults don't match OpenGL defaults
         mat->setDiffuse(osg::Vec4f(1, 1, 1, 1));
@@ -2745,10 +2938,14 @@ public:
                 }
                 case Nif::RC_NiAlphaProperty: {
                     const auto* alphaprop = static_cast<const Nif::NiAlphaProperty*>(property);
-                    handleAlphaBlending(alphaprop->useAlphaBlending(), alphaprop->sourceBlendMode(),
-                        alphaprop->destinationBlendMode(), !alphaprop->noSorter(), hasSortAlpha, *node);
-                    handleAlphaTesting(alphaprop->useAlphaTesting(), getTestMode(alphaprop->alphaTestMode()),
-                        alphaprop->mThreshold, *node);
+                    handleAlphaBlending(
+                        alphaprop->useAlphaBlending(), alphaprop->sourceBlendMode(), alphaprop->destinationBlendMode(),
+                        !alphaprop->noSorter(), hasSortAlpha, *node
+                    );
+                    handleAlphaTesting(
+                        alphaprop->useAlphaTesting(), getTestMode(alphaprop->alphaTestMode()), alphaprop->mThreshold,
+                        *node
+                    );
                     break;
                 }
                 case Nif::RC_BSShaderPPLightingProperty: {
@@ -2788,12 +2985,14 @@ public:
                     }
                     handleDecal(shaderprop->decal(), hasSortAlpha, *node);
                     if (shaderprop->softEffect() && Loader::getSoftEffectEnabled()) {
-                        SceneUtil::setupSoftEffect(*node,
+                        SceneUtil::setupSoftEffect(
+                            *node,
                             {
                                 .mSize = shaderprop->mFalloffDepth,
                                 .mFalloffDepth = shaderprop->mFalloffDepth,
                                 .mFalloff = true,
-                            });
+                            }
+                        );
                     }
                     break;
                 }
@@ -2808,7 +3007,8 @@ public:
             // With a normal map, Oblivion only takes the emissive color, glossiness and alpha from the
             // material, and always multiplies the lighting with the vertex colors
             mat->setVertexColorMode(
-                hasVertexColors ? SceneUtil::VertexColorModes::AmbientAndDiffuse : SceneUtil::VertexColorModes::None);
+                hasVertexColors ? SceneUtil::VertexColorModes::AmbientAndDiffuse : SceneUtil::VertexColorModes::None
+            );
             lightmode = Nif::NiVertexColorProperty::LightMode::LightMode_EmiAmbDif;
             mat->setDiffuse(osg::Vec4f(1.f, 1.f, 1.f, mat->getDiffuse().a()));
             mat->setAmbient(osg::Vec4f(1.f, 1.f, 1.f, 1.f));
@@ -2912,7 +3112,10 @@ public:
 } // namespace
 
 osg::ref_ptr<osg::Node> Loader::load(
-    Nif::FileView file, Resource::ImageManager* imageManager, Resource::BgsmFileManager* materialManager) {
+    Nif::FileView file,
+    Resource::ImageManager* imageManager,
+    Resource::BgsmFileManager* materialManager
+) {
     LoaderImpl impl(file.getFilename(), file.getVersion(), file.getUserVersion(), file.getBethVersion());
     impl.mMaterialManager = materialManager;
     impl.mImageManager = imageManager;

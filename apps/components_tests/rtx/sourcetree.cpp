@@ -421,8 +421,10 @@ TEST_P(RtxLineRuleTest, holdsAndEveryAllowanceIsMet) {
                 } else if (rule.mAllowedNames.contains(*broken)) {
                     metNames.insert(*broken);
                 } else {
-                    found.push_back(genericName(file.lexically_relative(sRoot)) + ':' + std::to_string(at + 1) + ": "
-                        + std::string(codeOf(lines[at])));
+                    found.push_back(
+                        genericName(file.lexically_relative(sRoot)) + ':' + std::to_string(at + 1) + ": "
+                        + std::string(codeOf(lines[at]))
+                    );
                 }
             }
         }
@@ -438,8 +440,12 @@ TEST_P(RtxLineRuleTest, holdsAndEveryAllowanceIsMet) {
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(RtxSourceTree, RtxLineRuleTest, ::testing::ValuesIn(sLineRules),
-    [](const ::testing::TestParamInfo<LineRule>& info) { return std::string(info.param.mName); });
+INSTANTIATE_TEST_SUITE_P(
+    RtxSourceTree,
+    RtxLineRuleTest,
+    ::testing::ValuesIn(sLineRules),
+    [](const ::testing::TestParamInfo<LineRule>& info) { return std::string(info.param.mName); }
+);
 
 /// **Every header of the fork's includes itself once**, by `#pragma once` (`AGENTS.md`, Conventions). The
 /// headers GLSL reads as well are `.h`, which `portable.h` says why are guarded otherwise.
@@ -479,7 +485,8 @@ TEST_F(RtxSourceTreeTest, noProgramLinksTheVulkanLoader) {
             const std::string_view code = std::string_view(lines[at]).substr(0, lines[at].find('#'));
             if (code.find("Vulkan::Vulkan") != std::string_view::npos) {
                 found.push_back(
-                    genericName(file.lexically_relative(sRoot)) + ':' + std::to_string(at + 1) + ": " + lines[at]);
+                    genericName(file.lexically_relative(sRoot)) + ':' + std::to_string(at + 1) + ": " + lines[at]
+                );
             }
             namesTheApi = namesTheApi || code.find("openmw-rtx-vulkan-api") != std::string_view::npos;
         }
@@ -521,8 +528,9 @@ TEST_F(RtxSourceTreeTest, noComputeShaderTracesARay) {
 
         for (const std::filesystem::path& reached : sTree->reachedBy(file)) {
             const std::vector<std::string>& lines = sTree->linesOf(reached);
-            const bool queries = std::ranges::any_of(
-                lines, [](const std::string& line) { return line.find("rayQueryEXT") != std::string::npos; });
+            const bool queries = std::ranges::any_of(lines, [](const std::string& line) {
+                return line.find("rayQueryEXT") != std::string::npos;
+            });
             if (!queries) {
                 continue;
             }
@@ -641,10 +649,13 @@ std::vector<Library> readLibraries() {
         if (fields.size() < 2 || fields[1].empty()) {
             continue;
         }
-        libraries.push_back(Library{ .mTarget = fields[0],
-            .mFolder = fields[1],
-            .mDepends = std::vector<std::string>(
-                fields.begin() + std::min<std::ptrdiff_t>(3, std::ssize(fields)), fields.end()) });
+        libraries.push_back(
+            Library{ .mTarget = fields[0],
+                .mFolder = fields[1],
+                .mDepends = std::vector<std::string>(
+                    fields.begin() + std::min<std::ptrdiff_t>(3, std::ssize(fields)), fields.end()
+                ) }
+        );
     }
     return libraries;
 }
@@ -701,8 +712,12 @@ TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
                 }
                 used[from].insert(to->mTarget);
                 if (std::ranges::find(from->mDepends, to->mTarget) == from->mDepends.end()) {
-                    found.push_back(std::format("{}: <{}> is of {}, which {} does not depend on", relative,
-                        included->mPath, to->mTarget, from->mTarget));
+                    found.push_back(
+                        std::format(
+                            "{}: <{}> is of {}, which {} does not depend on", relative, included->mPath, to->mTarget,
+                            from->mTarget
+                        )
+                    );
                 }
             }
         }
@@ -743,14 +758,16 @@ TEST_F(RtxSourceTreeTest, anIncludeIsQuotedInItsOwnFolderAndSpelledFromTheRootOu
                 if (included->mQuoted) {
                     if (included->mPath.find('/') != std::string::npos
                         || !std::filesystem::exists(file.parent_path() / included->mPath)) {
-                        found.push_back(relative + ": \"" + included->mPath
-                            + "\" is not in its own folder — spell it from the root");
+                        found.push_back(
+                            relative + ": \"" + included->mPath + "\" is not in its own folder — spell it from the root"
+                        );
                     }
                 } else if (relative.starts_with("components/") && included->mPath.starts_with("apps/")) {
                     found.push_back(relative + ": <" + included->mPath + "> is the game's or a program's");
                 } else if (genericName(std::filesystem::path(included->mPath).parent_path()) == folder) {
-                    found.push_back(relative + ": <" + included->mPath
-                        + "> is in its own folder — quote it among the folder's own");
+                    found.push_back(
+                        relative + ": <" + included->mPath + "> is in its own folder — quote it among the folder's own"
+                    );
                 }
             }
         }
@@ -783,7 +800,8 @@ TEST_F(RtxSourceTreeTest, aSharedHeaderStandsWithTheCodeThatReadsIt) {
 
             if (included->mPath.starts_with("components/rtxvulkan/")) {
                 found.push_back(
-                    genericName(file.lexically_relative(sRoot)) + ": <" + included->mPath + "> is the backend's");
+                    genericName(file.lexically_relative(sRoot)) + ": <" + included->mPath + "> is the backend's"
+                );
             }
 
             const std::filesystem::path named = included->mQuoted
@@ -799,8 +817,10 @@ TEST_F(RtxSourceTreeTest, aSharedHeaderStandsWithTheCodeThatReadsIt) {
     for (const std::filesystem::path& file : sTree->filesUnder(shaders)) {
         const std::string name = Files::pathToUnicodeString(file.filename());
         if (file.extension() == ".h" && file.parent_path() == shaders && !read.contains(name)) {
-            found.push_back("components/rtx/shaders/" + name
-                + ": no file of the core reads it — it belongs in components/rtxvulkan/shaders/shared/");
+            found.push_back(
+                "components/rtx/shaders/" + name
+                + ": no file of the core reads it — it belongs in components/rtxvulkan/shaders/shared/"
+            );
         }
     }
 
@@ -909,8 +929,12 @@ TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
             }
             const std::string relative = genericName(file.lexically_relative(folder));
             if (!namedIn(folder / "CMakeLists.txt").contains(relative)) {
-                found.push_back(std::format("{} is named in no list of {}", relative,
-                    genericName((folder / "CMakeLists.txt").lexically_relative(sRoot))));
+                found.push_back(
+                    std::format(
+                        "{} is named in no list of {}", relative,
+                        genericName((folder / "CMakeLists.txt").lexically_relative(sRoot))
+                    )
+                );
             }
         }
     }
@@ -946,15 +970,18 @@ TEST_F(RtxSourceTreeTest, everyTestIsInTheBinaryItsNeedsDecide) {
         }
         if (!reachesDevice(file)) {
             found.push_back(
-                Files::pathToUnicodeString(file.filename()) + " opens no device: list it in components-tests");
+                Files::pathToUnicodeString(file.filename()) + " opens no device: list it in components-tests"
+            );
         }
 
         const std::vector<std::string>& lines = sTree->linesOf(file);
         for (std::size_t at = 0; at < lines.size(); ++at) {
             const std::string_view code = codeOf(lines[at]).substr(skipSpace(lines[at], 0));
             if (code.starts_with("TEST(") || code.starts_with("TEST_P(")) {
-                found.push_back(Files::pathToUnicodeString(file.filename()) + ':' + std::to_string(at + 1)
-                    + ": a test over no device fixture, which CI never runs here");
+                found.push_back(
+                    Files::pathToUnicodeString(file.filename()) + ':' + std::to_string(at + 1)
+                    + ": a test over no device fixture, which CI never runs here"
+                );
             }
         }
     }
@@ -964,8 +991,10 @@ TEST_F(RtxSourceTreeTest, everyTestIsInTheBinaryItsNeedsDecide) {
     for (const std::string_view list : { "components-tests", "openmw-test-support" }) {
         for (const std::filesystem::path& file : listedIn(*sTree, list)) {
             if (reachesDevice(file)) {
-                found.push_back(Files::pathToUnicodeString(file.filename())
-                    + " reaches the device's support: list it in rtx-gpu-tests");
+                found.push_back(
+                    Files::pathToUnicodeString(file.filename())
+                    + " reaches the device's support: list it in rtx-gpu-tests"
+                );
             }
         }
     }

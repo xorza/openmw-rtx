@@ -68,8 +68,13 @@ class InstanceMode : public EditMode
     void handleSelectDrag(const QPoint& pos);
     void dropInstance(CSVRender::Object* object, float dropHeight);
     float calculateDropHeight(CSVRender::Object* object, float objectHeight);
-    osg::Vec3 calculateSnapPositionRelativeToTarget(osg::Vec3 initalPosition, osg::Vec3 targetPosition,
-        osg::Vec3 targetRotation, osg::Vec3 translation, double snap) const;
+    osg::Vec3 calculateSnapPositionRelativeToTarget(
+        osg::Vec3 initalPosition,
+        osg::Vec3 targetPosition,
+        osg::Vec3 targetRotation,
+        osg::Vec3 translation,
+        double snap
+    ) const;
 
 public:
     InstanceMode(WorldspaceWidget* worldspaceWidget, osg::ref_ptr<osg::Group> parentNode, QWidget* parent = nullptr);

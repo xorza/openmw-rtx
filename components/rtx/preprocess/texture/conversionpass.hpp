@@ -90,9 +90,11 @@ public:
     static constexpr std::uint32_t sVersion = std::ranges::max(sVersions);
 
     static constexpr std::uint32_t versionOf(const Input& input) {
-        assert((input.mEncoding == TextureEncoding::ConvertedColour
-                   || input.mEncoding == TextureEncoding::ConvertedSpecular)
-            && "a file's own chain, which the chain pass makes");
+        assert(
+            (input.mEncoding == TextureEncoding::ConvertedColour
+                || input.mEncoding == TextureEncoding::ConvertedSpecular)
+            && "a file's own chain, which the chain pass makes"
+        );
         return sVersions[input.mEncoding == TextureEncoding::ConvertedColour ? 0 : 1];
     }
 

@@ -20,5 +20,8 @@ struct ViewBasis;
 /// rotation the file was authored with where there is no eye, or the parent's frame has no inverse, a scale of
 /// nought above it, as a visitor that is no cull's finds it.
 osg::Matrixd facingEye(
-    const NifOsg::AutoTransform& billboard, const osg::Matrixd& parentToWorld, const std::optional<ViewBasis>& eye);
+    const NifOsg::AutoTransform& billboard,
+    const osg::Matrixd& parentToWorld,
+    const std::optional<ViewBasis>& eye
+);
 } // namespace Rtx

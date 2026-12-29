@@ -41,8 +41,12 @@ private:
     CSMWorld::IdTable& getPathgridsTable() const;
 
 public:
-    explicit PathgridCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
-        CSMWorld::IdCompletionManager& completionManager);
+    explicit PathgridCreator(
+        CSMWorld::Data& worldData,
+        QUndoStack& undoStack,
+        const CSMWorld::UniversalId& id,
+        CSMWorld::IdCompletionManager& completionManager
+    );
 
     /// \brief Set cell ID input widget to ID of record to be cloned.
     /// \param originId Cell ID to be cloned.

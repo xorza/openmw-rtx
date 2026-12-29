@@ -76,7 +76,8 @@ protected:
         // On a skin of one bone, so the same wall can be moved two ways: by its instance
         // and by its pose. Its bind pose is at two hundred.
         mWall = Testing::addOneBoneBody(
-            mScene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices })
+            mScene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices }
+        )
                     .mMesh;
         mInstance = mScene.addInstance(MeshInstance{ .mMesh = mWall });
         Testing::poseByOneBone(mScene, mWall, Testing::wallAt(200.0f), osg::Matrixf::identity());
@@ -87,7 +88,8 @@ protected:
     /// instance rows and the top level.
     void moveTo(float away) {
         mScene.placements().move(
-            mInstance, WorldTransform(osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f)), Stander::Walk);
+            mInstance, WorldTransform(osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f)), Stander::Walk
+        );
         Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
     }
 
@@ -96,7 +98,8 @@ protected:
     void deformTo(float away) {
         mScene.clearPlacement();
         Testing::poseByOneBone(
-            mScene, mWall, Testing::wallAt(200.0f), osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f));
+            mScene, mWall, Testing::wallAt(200.0f), osg::Matrixf::translate(0.0f, away - 200.0f, 0.0f)
+        );
         Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
     }
 
@@ -145,7 +148,8 @@ TEST_F(RtxFramesTest, aCellArrivingWhileAFrameIsInFlightLeavesThatFrameItsOwnWor
     // away rather than by a hundred quads landing over it.
     for (std::int32_t at = 0; at < 100; ++at) {
         const MeshIndex arrived = Testing::addOneBoneBody(
-            mScene, MeshArrays{ .mPositions = Testing::wallAt(-1000.0f), .mIndices = Testing::sQuadIndices })
+            mScene, MeshArrays{ .mPositions = Testing::wallAt(-1000.0f), .mIndices = Testing::sQuadIndices }
+        )
                                       .mMesh;
         mScene.addInstance(MeshInstance{ .mMesh = arrived });
         Testing::poseByOneBone(mScene, arrived, Testing::wallAt(-1000.0f), osg::Matrixf::identity());
@@ -199,7 +203,8 @@ TEST_F(RtxFramesTest, aShownFrameIsNotReadAcrossTargetsLetGo) {
 
     mRenderer.reservePicture(32, 32);
     Testing::expectAssertDies(
-        [&] { mProbe.readShownRadiance(values); }, "the shown frame read back before any frame was drawn");
+        [&] { mProbe.readShownRadiance(values); }, "the shown frame read back before any frame was drawn"
+    );
 }
 
 /// A third frame waits for the first, whose slot it takes, and the first still reports.
@@ -402,7 +407,8 @@ TEST_F(RtxFramesTest, aPicturesCopyArrivesWithTheFrameThatCarriedIt) {
 /// something.
 TEST_F(RtxFramesTest, aRowAppendedWhileTheOtherCopyWasInFlightReachesIt) {
     const PlacementIndex arrived = mScene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, -1200.0f, 0.0f)), .mMesh = mWall });
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, -1200.0f, 0.0f)), .mMesh = mWall }
+    );
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
     mProbe.traceFrame(ahead(), FrameOptions{});
 
@@ -540,11 +546,14 @@ TEST_F(RtxFramesTest, aBodyThatArrivesHasNotMovedOnItsFirstFrame) {
         mScene.clearPlacement();
         mScene.clearArrivals();
         const MeshIndex arrived = Testing::addOneBoneBody(
-            mScene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices })
+            mScene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices }
+        )
                                       .mMesh;
         mScene.addInstance(MeshInstance{ .mMesh = arrived });
-        Testing::poseByOneBone(mScene, arrived, Testing::wallAt(200.0f),
-            osg::Matrixf::translate(0.0f, -10.0f * static_cast<float>(copy + 1), 0.0f));
+        Testing::poseByOneBone(
+            mScene, arrived, Testing::wallAt(200.0f),
+            osg::Matrixf::translate(0.0f, -10.0f * static_cast<float>(copy + 1), 0.0f)
+        );
         Testing::standerOf(mRenderer).extendScene(Rtx::SceneSlot::world(), mScene, {});
         Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
         mProbe.traceFrame(ahead(), FrameOptions{});
@@ -574,17 +583,23 @@ TEST_F(RtxFramesTest, aPoseTurnsABodysShadingNormalOnEveryCopy) {
     const std::array normals{ leaning, leaning, leaning, leaning };
 
     SceneDesc scene(identities);
-    const MeshIndex body = Testing::addOneBoneBody(scene,
-        MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mNormals = normals, .mIndices = Testing::sQuadIndices })
+    const MeshIndex body = Testing::addOneBoneBody(
+        scene,
+        MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mNormals = normals, .mIndices = Testing::sQuadIndices }
+    )
                                .mMesh;
     scene.addInstance(MeshInstance{ .mMesh = body });
 
     const osg::Vec3f back(-1.0f, -1.0f, 0.0f);
     const std::array backward{ back, back, back, back };
-    scene.addInstance(MeshInstance{
-        .mMesh = Testing::addMesh(scene,
-            MeshArrays{
-                .mPositions = Testing::wallAt(400.0f), .mNormals = backward, .mIndices = Testing::sQuadIndices }) });
+    scene.addInstance(
+        MeshInstance{
+            .mMesh = Testing::addMesh(
+                scene,
+                MeshArrays{
+                    .mPositions = Testing::wallAt(400.0f), .mNormals = backward, .mIndices = Testing::sQuadIndices }
+            ) }
+    );
 
     Testing::poseByOneBone(scene, body, Testing::wallAt(200.0f), osg::Matrixf::identity());
     Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
@@ -708,7 +723,8 @@ TEST_F(RtxFramesTest, aStructureBuiltInAHandOverIsPlacedByIt) {
     ASSERT_EQ(finishedHits(), 0u) << "the fixture's wall was hit behind the eye";
 
     const MeshIndex arrival = Testing::addMesh(
-        mScene, MeshArrays{ .mPositions = Testing::wallAt(100.0f), .mIndices = Testing::sQuadIndices });
+        mScene, MeshArrays{ .mPositions = Testing::wallAt(100.0f), .mIndices = Testing::sQuadIndices }
+    );
     mScene.addInstance(MeshInstance{ .mMesh = arrival });
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), mScene);
     mScene.clearArrivals();
@@ -795,7 +811,8 @@ TEST_F(RtxFramesTest, aRefittedStructureIsBuiltWholeAgainOnARota) {
     // A second body, arriving now and posed alone on the placement that brings it: its
     // arrival built it whole for that placement, so the placement builds nothing whole.
     const MeshIndex second = Testing::addOneBoneBody(
-        mScene, MeshArrays{ .mPositions = Testing::wallAt(300.0f), .mIndices = Testing::sQuadIndices })
+        mScene, MeshArrays{ .mPositions = Testing::wallAt(300.0f), .mIndices = Testing::sQuadIndices }
+    )
                                  .mMesh;
     mScene.addInstance(MeshInstance{ .mMesh = second });
     mScene.clearPlacement();
@@ -967,7 +984,8 @@ TEST_F(RtxFramesTest, aRequestIsTracedAsItsWorldDescribesItAndCarriesTheAirOn) {
         FrameRequest request{
             .mView = makeCameraFromView(
                 osg::Matrixf::lookAt(osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)), 60.0f,
-                sSize, sSize, sNearPlane, 100000.0f)
+                sSize, sSize, sNearPlane, 100000.0f
+            )
                 .value(),
             .mRayMask = Shaders::MASK_STATIC,
             .mLamps = false,

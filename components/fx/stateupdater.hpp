@@ -272,10 +272,40 @@ private:
         static constexpr std::string_view sName = "isInterior";
     };
 
-    using UniformData = Std140::UBO<ProjectionMatrix, InvProjectionMatrix, ViewMatrix, PrevViewMatrix, InvViewMatrix,
-        EyePos, EyeVec, FogColor, AmbientColor, SkyColor, SunColor, SunPos, SunVec, Resolution, RcpResolution, FogNear,
-        FogFar, Near, Far, Fov, GameHour, SunVis, WaterHeight, IsWaterEnabled, SimulationTime, DeltaSimulationTime,
-        FrameNumber, WindSpeed, WeatherTransition, WeatherID, NextWeatherID, IsUnderwater, IsInterior>;
+    using UniformData = Std140::UBO<
+        ProjectionMatrix,
+        InvProjectionMatrix,
+        ViewMatrix,
+        PrevViewMatrix,
+        InvViewMatrix,
+        EyePos,
+        EyeVec,
+        FogColor,
+        AmbientColor,
+        SkyColor,
+        SunColor,
+        SunPos,
+        SunVec,
+        Resolution,
+        RcpResolution,
+        FogNear,
+        FogFar,
+        Near,
+        Far,
+        Fov,
+        GameHour,
+        SunVis,
+        WaterHeight,
+        IsWaterEnabled,
+        SimulationTime,
+        DeltaSimulationTime,
+        FrameNumber,
+        WindSpeed,
+        WeatherTransition,
+        WeatherID,
+        NextWeatherID,
+        IsUnderwater,
+        IsInterior>;
 
     UniformData mData;
     bool mUseUBO;

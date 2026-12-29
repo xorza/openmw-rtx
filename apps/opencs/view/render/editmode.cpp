@@ -23,7 +23,12 @@ const CSVRender::WorldspaceWidget& CSVRender::EditMode::getWorldspaceWidget() co
 }
 
 CSVRender::EditMode::EditMode(
-    WorldspaceWidget* worldspaceWidget, const QIcon& icon, std::uint32_t mask, const QString& tooltip, QWidget* parent)
+    WorldspaceWidget* worldspaceWidget,
+    const QIcon& icon,
+    std::uint32_t mask,
+    const QString& tooltip,
+    QWidget* parent
+)
     : ModeButton(icon, tooltip, parent)
     , mWorldspaceWidget(worldspaceWidget)
     , mMask(mask) {}

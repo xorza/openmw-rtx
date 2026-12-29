@@ -61,8 +61,14 @@ struct Ref
 
 constexpr std::size_t deletedRefID = std::numeric_limits<std::size_t>::max();
 
-void readRefs(const ESM::Cell& cell, std::size_t cellIndex, std::vector<Ref>& refs, std::vector<ESM::RefId>& refIDs,
-    std::set<ESM::RefId>& keyIDs, ESM::ReadersCache& readers) {
+void readRefs(
+    const ESM::Cell& cell,
+    std::size_t cellIndex,
+    std::vector<Ref>& refs,
+    std::vector<ESM::RefId>& refIDs,
+    std::set<ESM::RefId>& keyIDs,
+    ESM::ReadersCache& readers
+) {
     // TODO: we have many similar copies of this code.
     for (std::size_t i = 0; i < cell.mContextList.size(); i++) {
         const auto index = static_cast<std::size_t>(cell.mContextList[i].index);
@@ -112,9 +118,13 @@ const ESM::RefId& getDefaultRace(const MWWorld::Store<ESM::Race>& races) {
     throw std::runtime_error("List of NPC races is empty!");
 }
 
-std::vector<ESM::NPC> getNPCsToReplace(const MWWorld::Store<ESM::Faction>& factions,
-    const MWWorld::Store<ESM::Class>& classes, const MWWorld::Store<ESM::Race>& races,
-    const MWWorld::Store<ESM::Script>& scripts, const std::unordered_map<ESM::RefId, ESM::NPC>& npcs) {
+std::vector<ESM::NPC> getNPCsToReplace(
+    const MWWorld::Store<ESM::Faction>& factions,
+    const MWWorld::Store<ESM::Class>& classes,
+    const MWWorld::Store<ESM::Race>& races,
+    const MWWorld::Store<ESM::Script>& scripts,
+    const std::unordered_map<ESM::RefId, ESM::NPC>& npcs
+) {
     // Cache first class from store - we will use it if current class is not found
     const ESM::RefId& defaultCls = getDefaultClass(classes);
     // Same for races
@@ -173,7 +183,9 @@ std::vector<ESM::NPC> getNPCsToReplace(const MWWorld::Store<ESM::Faction>& facti
 
 template <class RecordType>
 std::vector<RecordType> getSpellsToReplace(
-    const MWWorld::Store<RecordType>& spells, const MWWorld::Store<ESM::MagicEffect>& magicEffects) {
+    const MWWorld::Store<RecordType>& spells,
+    const MWWorld::Store<ESM::MagicEffect>& magicEffects
+) {
     std::vector<RecordType> spellsToReplace;
 
     for (RecordType spell : spells) {
@@ -282,9 +294,10 @@ struct ESMStoreImp
                         if (const ESM4::World* previous = store.search(ESM::RefId(value.mId))) {
                             // World overrides need to preserve previous large refs, so we merge lists
                             std::vector<ESM::FormId> merged;
-                            std::set_union(previous->mLargeReferences.begin(), previous->mLargeReferences.end(),
-                                value.mLargeReferences.begin(), value.mLargeReferences.end(),
-                                std::back_inserter(merged));
+                            std::set_union(
+                                previous->mLargeReferences.begin(), previous->mLargeReferences.end(),
+                                value.mLargeReferences.begin(), value.mLargeReferences.end(), std::back_inserter(merged)
+                            );
                             value.mLargeReferences = std::move(merged);
                         }
                     }
@@ -298,7 +311,8 @@ struct ESMStoreImp
 
     static bool readRecord(ESM4::Reader& reader, ESMStore& store) {
         return std::apply(
-            [&reader](auto&... x) { return (typedReadRecordESM4(reader, x) || ...); }, store.mStoreImp->mStores);
+            [&reader](auto&... x) { return (typedReadRecordESM4(reader, x) || ...); }, store.mStoreImp->mStores
+        );
     }
 };
 
@@ -600,8 +614,10 @@ std::span<const ESM::Cell* const> ESMStore::getRefCells(const ESM::RefId& id) co
 
 void ESMStore::validate() {
     auto& npcs = getWritable<ESM::NPC>();
-    std::vector<ESM::NPC> npcsToReplace = getNPCsToReplace(getWritable<ESM::Faction>(), getWritable<ESM::Class>(),
-        getWritable<ESM::Race>(), getWritable<ESM::Script>(), npcs.mStatic);
+    std::vector<ESM::NPC> npcsToReplace = getNPCsToReplace(
+        getWritable<ESM::Faction>(), getWritable<ESM::Class>(), getWritable<ESM::Race>(), getWritable<ESM::Script>(),
+        npcs.mStatic
+    );
 
     for (const ESM::NPC& npc : npcsToReplace) {
         npcs.eraseStatic(npc.mId);
@@ -638,8 +654,10 @@ void ESMStore::validateDynamic() {
     auto& npcs = getWritable<ESM::NPC>();
     auto& scripts = getWritable<ESM::Script>();
 
-    std::vector<ESM::NPC> npcsToReplace = getNPCsToReplace(getWritable<ESM::Faction>(), getWritable<ESM::Class>(),
-        getWritable<ESM::Race>(), getWritable<ESM::Script>(), npcs.mDynamic);
+    std::vector<ESM::NPC> npcsToReplace = getNPCsToReplace(
+        getWritable<ESM::Faction>(), getWritable<ESM::Class>(), getWritable<ESM::Race>(), getWritable<ESM::Script>(),
+        npcs.mDynamic
+    );
 
     for (const ESM::NPC& npc : npcsToReplace) {
         npcs.insert(npc);

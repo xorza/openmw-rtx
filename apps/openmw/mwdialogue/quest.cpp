@@ -58,8 +58,9 @@ void Quest::setFinished(bool finished) {
 bool Quest::addEntry(const JournalEntry& entry) {
     const ESM::Dialogue* dialogue = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(entry.mTopic);
 
-    auto info = std::find_if(
-        dialogue->mInfo.begin(), dialogue->mInfo.end(), [&](const auto& i) { return i.mId == entry.mInfoId; });
+    auto info = std::find_if(dialogue->mInfo.begin(), dialogue->mInfo.end(), [&](const auto& i) {
+        return i.mId == entry.mInfoId;
+    });
 
     if (info == dialogue->mInfo.end() || info->mData.mJournalIndex == -1) {
         throw std::runtime_error("unknown journal entry for topic " + mTopic.toDebugString());

@@ -35,8 +35,13 @@ public:
     ///        `INDEX_BLOCK` and divides by.
     /// @param stride bytes an element occupies.
     /// @param usage what the blocks are for.
-    BlockRun(DeviceMakers makers, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
-        std::string_view name);
+    BlockRun(
+        DeviceMakers makers,
+        std::uint32_t blockSize,
+        std::uint32_t stride,
+        VkBufferUsageFlags usage,
+        std::string_view name
+    );
 
     /// Bytes one whole block occupies, which is what every block is made at.
     VkDeviceSize getBlockBytes() const { return VkDeviceSize{ mBlockSize } * mStride; }

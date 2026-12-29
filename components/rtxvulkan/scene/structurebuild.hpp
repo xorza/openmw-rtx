@@ -16,7 +16,10 @@ struct MeshRange;
 /// there hands the driver four billion vertices. Opaque as built and overridden per instance,
 /// because opacity is the material's and a mesh does not carry one.
 VkAccelerationStructureGeometryKHR describeTriangles(
-    const MeshRange& mesh, VkDeviceAddress positions, VkDeviceAddress indices);
+    const MeshRange& mesh,
+    VkDeviceAddress positions,
+    VkDeviceAddress indices
+);
 
 /// Whether a bottom level is built once or refit as its mesh deforms, which its build flags say.
 enum class StructureMotion : std::uint8_t
@@ -29,7 +32,9 @@ enum class StructureMotion : std::uint8_t
 /// with, and its build recorded with once the structure and its scratch are named in it. A refit or a rebuild
 /// starts from it too, since an update is asked of the flags of the build that allowed one.
 VkAccelerationStructureBuildGeometryInfoKHR describeBottomLevelBuild(
-    const VkAccelerationStructureGeometryKHR& geometry, StructureMotion motion);
+    const VkAccelerationStructureGeometryKHR& geometry,
+    StructureMotion motion
+);
 
 /// What the driver says a structure takes, in bytes.
 struct StructureSizes
@@ -41,7 +46,10 @@ struct StructureSizes
 
 /// What `build`, of one geometry of `primitives`, takes on `device`.
 StructureSizes sizesOf(
-    const Device& device, const VkAccelerationStructureBuildGeometryInfoKHR& build, std::uint32_t primitives);
+    const Device& device,
+    const VkAccelerationStructureBuildGeometryInfoKHR& build,
+    std::uint32_t primitives
+);
 
 /// Everything between a build and whatever reads the structure it wrote.
 void barrierAfterBuild(VkCommandBuffer commands);

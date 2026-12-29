@@ -73,8 +73,13 @@ class Water;
 class GlWorld
 {
 public:
-    GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group& worldRoot,
-        SceneUtil::LightManager& sceneRoot, Resource::ResourceSystem& resources);
+    GlWorld(
+        osgViewer::Viewer& viewer,
+        RenderingManager& world,
+        osg::Group& worldRoot,
+        SceneUtil::LightManager& sceneRoot,
+        Resource::ResourceSystem& resources
+    );
     ~GlWorld();
 
     PostProcessor& getPostProcessor() const { return *mPostProcessor; }

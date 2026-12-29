@@ -32,7 +32,8 @@ inline std::uint32_t pngWordAt(const std::string& bytes, const std::size_t at) {
 
 inline std::uint32_t crcOf(const std::string_view bytes) {
     return static_cast<std::uint32_t>(
-        crc32(crc32(0L, nullptr, 0), reinterpret_cast<const Bytef*>(bytes.data()), static_cast<uInt>(bytes.size())));
+        crc32(crc32(0L, nullptr, 0), reinterpret_cast<const Bytef*>(bytes.data()), static_cast<uInt>(bytes.size()))
+    );
 }
 
 /// One chunk of a PNG: its type and its data.
@@ -100,9 +101,13 @@ inline std::string readPngRows(const std::filesystem::path& path, std::size_t by
 
     std::string rows(bytes, '\0');
     auto inflated = static_cast<uLongf>(bytes);
-    EXPECT_EQ(uncompress(reinterpret_cast<Bytef*>(rows.data()), &inflated,
-                  reinterpret_cast<const Bytef*>(deflated.data()), static_cast<uLong>(deflated.size())),
-        Z_OK);
+    EXPECT_EQ(
+        uncompress(
+            reinterpret_cast<Bytef*>(rows.data()), &inflated, reinterpret_cast<const Bytef*>(deflated.data()),
+            static_cast<uLong>(deflated.size())
+        ),
+        Z_OK
+    );
     EXPECT_EQ(inflated, bytes) << "the image data is another length";
     return rows;
 }

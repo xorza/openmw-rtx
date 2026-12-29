@@ -85,8 +85,12 @@ private:
 
 GuiInstance::GuiInstance(GuiSetup setup)
     : mImages(&mVfs, mBudget) {
-    mVfs.addArchive(std::make_unique<CountedArchive>(
-        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "data", std::move(setup.mOverrides), mVfsReads));
+    mVfs.addArchive(
+        std::make_unique<CountedArchive>(
+            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "data", std::move(setup.mOverrides),
+            mVfsReads
+        )
+    );
     mVfs.buildIndex();
 
     mRenderer.mExtents = Rtx::FrameExtents{ .mRenderWidth = setup.mWidth,
@@ -104,11 +108,13 @@ GuiInstance::GuiInstance(GuiSetup setup)
 
     MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &GuiInstance::onRetrieveTag);
 
-    mFonts = std::make_unique<Gui::InterfaceFonts>(setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
+    mFonts = std::make_unique<Gui::InterfaceFonts>(
+        setup.mEncoding, &mVfs, *mPlatform->getDataManagerPtr(),
         Gui::FontFit{ .mRaster = setup.mScale,
             .mView = MyGUI::RenderManager::getInstance().getViewSize(),
             .mFontSize = setup.mFontSize },
-        false);
+        false
+    );
 
     mPlatform->getRenderManagerPtr()->registerFactories();
     MyGUI::FactoryManager::getInstance().registerFactory<MyGUIPlatform::ScalingLayer>("Layer");

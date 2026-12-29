@@ -47,20 +47,24 @@ void addRecordStoreType(sol::state_view lua, const std::string& recordName) {
             }
             return self.at(static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index))));
         },
-        [](const StoreT& self, std::string_view id) -> const T* {
-            return self.search(ESM::RefId::deserializeText(id));
-        });
+        [](const StoreT& self, std::string_view id) -> const T* { return self.search(ESM::RefId::deserializeText(id)); }
+    );
     storeT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     storeT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
 }
 
 template <class T>
 void addRecordFunctionBinding(
-    sol::table& table, const Context& context, const std::string& recordName = std::string(T::getRecordType())) {
+    sol::table& table,
+    const Context& context,
+    const std::string& recordName = std::string(T::getRecordType())
+) {
     const MWWorld::Store<T>& store = MWBase::Environment::get().getESMStore()->get<T>();
 
-    table["record"] = sol::overload([](const Object& obj) -> const T* { return obj.ptr().get<T>()->mBase; },
-        [&store](std::string_view id) -> const T* { return store.search(ESM::RefId::deserializeText(id)); });
+    table["record"] = sol::overload(
+        [](const Object& obj) -> const T* { return obj.ptr().get<T>()->mBase; },
+        [&store](std::string_view id) -> const T* { return store.search(ESM::RefId::deserializeText(id)); }
+    );
 
     // Define a custom user type for the store.
     // Provide the interface of a read-only array.

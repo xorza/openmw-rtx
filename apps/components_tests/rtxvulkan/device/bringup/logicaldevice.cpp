@@ -35,15 +35,19 @@ TEST_F(RtxLogicalDeviceTest, aLossIsDescribedByTheReporterThatStands) {
     const std::string alone = "\nthe device was being made or taken apart";
     EXPECT_EQ(mLogical.describeLoss(), alone);
     EXPECT_EQ(mLogical.describeStall(), alone);
-    Testing::expectDies([&] { checkVk(mLogical, VK_ERROR_DEVICE_LOST, "vkTest"); },
-        "vkTest failed: VK_ERROR_DEVICE_LOST \\(-4\\)\nthe device was being made or taken apart");
+    Testing::expectDies(
+        [&] { checkVk(mLogical, VK_ERROR_DEVICE_LOST, "vkTest"); },
+        "vkTest failed: VK_ERROR_DEVICE_LOST \\(-4\\)\nthe device was being made or taken apart"
+    );
     {
         const Words words;
         const LogicalDevice::Reporting reporting(mLogical, words);
         EXPECT_EQ(mLogical.describeLoss(), "\nlost");
         EXPECT_EQ(mLogical.describeStall(), "\nstalled");
-        Testing::expectDies([&] { checkVkWait(mLogical, VK_TIMEOUT, "a test", 1'000'000); },
-            "a test did not complete within 1 ms; the device has stopped answering\nstalled");
+        Testing::expectDies(
+            [&] { checkVkWait(mLogical, VK_TIMEOUT, "a test", 1'000'000); },
+            "a test did not complete within 1 ms; the device has stopped answering\nstalled"
+        );
     }
     EXPECT_EQ(mLogical.describeLoss(), alone);
 }
@@ -64,7 +68,8 @@ TEST_F(RtxLogicalDeviceTest, twoReportersOfOneDeviceAreAContractBroken) {
     const Words words;
     const LogicalDevice::Reporting reporting(mLogical, words);
     Testing::expectAssertDies(
-        [&] { const LogicalDevice::Reporting second(mLogical, words); }, "two reporters of one device");
+        [&] { const LogicalDevice::Reporting second(mLogical, words); }, "two reporters of one device"
+    );
 }
 
 /// An entry point no driver has is a driver that advertises what it does not dispatch.

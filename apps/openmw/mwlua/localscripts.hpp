@@ -87,7 +87,12 @@ public:
         callEngineHandlers(mOnPlayAnimationHandlers, groupname, options);
     }
     void onAnimationEnded(
-        std::string_view groupname, std::string_view startKey, std::string_view stopKey, float time, float completion) {
+        std::string_view groupname,
+        std::string_view startKey,
+        std::string_view stopKey,
+        float time,
+        float completion
+    ) {
         callEngineHandlers(mOnAnimationEndedHandlers, groupname, startKey, stopKey, time, completion);
     }
     void onSkillUse(std::string_view skillId, std::int32_t useType, float scale) {
@@ -103,7 +108,10 @@ public:
     // Calls a lua interface on the player's scripts. This call is only meant for use in updating UI elements.
     template <typename T, typename... Args>
     static std::optional<T> callPlayerInterface(
-        std::string_view interfaceName, std::string_view identifier, const Args&... args) {
+        std::string_view interfaceName,
+        std::string_view identifier,
+        const Args&... args
+    ) {
         auto player = MWMechanics::getPlayer();
         auto scripts = player.getRefData().getLuaScripts();
         if (scripts) {

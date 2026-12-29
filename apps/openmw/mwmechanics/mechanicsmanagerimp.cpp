@@ -67,7 +67,12 @@ namespace
 {
 
 void getPersuasionRatings(
-    const MWMechanics::NpcStats& stats, float& rating1, float& rating2, float& rating3, bool player) {
+    const MWMechanics::NpcStats& stats,
+    float& rating1,
+    float& rating2,
+    float& rating3,
+    bool player
+) {
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
     float persTerm = stats.getAttribute(ESM::Attribute::Personality).getModified()
@@ -159,13 +164,15 @@ void MechanicsManager::buildPlayer() {
 
         for (const ESM::Attribute& attribute : esmStore.get<ESM::Attribute>()) {
             creatureStats.setAttribute(
-                attribute.mId, static_cast<float>(race->mData.getAttribute(attribute.mId, male)));
+                attribute.mId, static_cast<float>(race->mData.getAttribute(attribute.mId, male))
+            );
         }
 
         for (const ESM::Skill& skill : esmStore.get<ESM::Skill>()) {
             std::int32_t bonus = 0;
-            auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(),
-                [&](const auto& v) { return v.mSkill == skill.mId; });
+            auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(), [&](const auto& v) {
+                return v.mSkill == skill.mId;
+            });
             if (bonusIt != race->mData.mBonus.end()) {
                 bonus = bonusIt->mBonus;
             }
@@ -423,7 +430,11 @@ void MechanicsManager::setPlayerName(const std::string& name) {
 }
 
 void MechanicsManager::setPlayerRace(
-    const ESM::RefId& race, bool male, const ESM::RefId& head, const ESM::RefId& hair) {
+    const ESM::RefId& race,
+    bool male,
+    const ESM::RefId& head,
+    const ESM::RefId& hair
+) {
     MWBase::World* world = MWBase::Environment::get().getWorld();
 
     ESM::NPC player = *world->getPlayerPtr().get<ESM::NPC>()->mBase;
@@ -505,7 +516,8 @@ std::int32_t MechanicsManager::getDerivedDisposition(const MWWorld::Ptr& ptr, bo
         if (!playerStats.getExpelled(npcFaction)) {
             // faction reaction towards itself. yes, that exists
             reaction = static_cast<float>(
-                MWBase::Environment::get().getDialogueManager()->getFactionReaction(npcFaction, npcFaction));
+                MWBase::Environment::get().getDialogueManager()->getFactionReaction(npcFaction, npcFaction)
+            );
 
             rank = playerStats.getFactionRanks().find(npcFaction)->second;
         }
@@ -590,7 +602,12 @@ std::int32_t MechanicsManager::countDeaths(const ESM::RefId& id) const {
 }
 
 void MechanicsManager::getPersuasionDispositionChange(
-    const MWWorld::Ptr& npc, PersuasionType type, bool& success, std::int32_t& tempChange, std::int32_t& permChange) {
+    const MWWorld::Ptr& npc,
+    PersuasionType type,
+    bool& success,
+    std::int32_t& tempChange,
+    std::int32_t& permChange
+) {
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
     MWMechanics::NpcStats& npcStats = npc.getClass().getNpcStats(npc);
@@ -654,10 +671,14 @@ void MechanicsManager::getPersuasionDispositionChange(
 
             const std::int32_t flee = npcStats.getAiSetting(MWMechanics::AiSetting::Flee).getBase();
             const std::int32_t fight = npcStats.getAiSetting(MWMechanics::AiSetting::Fight).getBase();
-            npcStats.setAiSetting(MWMechanics::AiSetting::Flee,
-                std::clamp(flee + static_cast<std::int32_t>(std::max(iPerMinChange, s)), 0, 100));
-            npcStats.setAiSetting(MWMechanics::AiSetting::Fight,
-                std::clamp(fight + static_cast<std::int32_t>(std::min(-iPerMinChange, -s)), 0, 100));
+            npcStats.setAiSetting(
+                MWMechanics::AiSetting::Flee,
+                std::clamp(flee + static_cast<std::int32_t>(std::max(iPerMinChange, s)), 0, 100)
+            );
+            npcStats.setAiSetting(
+                MWMechanics::AiSetting::Fight,
+                std::clamp(fight + static_cast<std::int32_t>(std::min(-iPerMinChange, -s)), 0, 100)
+            );
         }
 
         float c = -std::abs(std::floor(r * fPerDieRollMult));
@@ -686,12 +707,18 @@ void MechanicsManager::getPersuasionDispositionChange(
             float s = c * fPerDieRollMult * fPerTempMult;
             const std::int32_t flee = npcStats.getAiSetting(AiSetting::Flee).getBase();
             const std::int32_t fight = npcStats.getAiSetting(AiSetting::Fight).getBase();
-            npcStats.setAiSetting(AiSetting::Flee,
+            npcStats.setAiSetting(
+                AiSetting::Flee,
                 std::clamp(
-                    flee + std::min(-static_cast<std::int32_t>(iPerMinChange), static_cast<std::int32_t>(-s)), 0, 100));
-            npcStats.setAiSetting(AiSetting::Fight,
+                    flee + std::min(-static_cast<std::int32_t>(iPerMinChange), static_cast<std::int32_t>(-s)), 0, 100
+                )
+            );
+            npcStats.setAiSetting(
+                AiSetting::Fight,
                 std::clamp(
-                    fight + std::max(static_cast<std::int32_t>(iPerMinChange), static_cast<std::int32_t>(s)), 0, 100));
+                    fight + std::max(static_cast<std::int32_t>(iPerMinChange), static_cast<std::int32_t>(s)), 0, 100
+                )
+            );
         }
         x = std::floor(-c * fPerDieRollMult);
 
@@ -734,15 +761,27 @@ void MechanicsManager::forceStateUpdate(const MWWorld::Ptr& ptr) {
 }
 
 bool MechanicsManager::playAnimationGroup(
-    const MWWorld::Ptr& ptr, std::string_view groupName, std::int32_t mode, std::uint32_t number, bool scripted) {
+    const MWWorld::Ptr& ptr,
+    std::string_view groupName,
+    std::int32_t mode,
+    std::uint32_t number,
+    bool scripted
+) {
     if (ptr.getClass().isActor()) {
         return mActors.playAnimationGroup(ptr, groupName, mode, number, scripted);
     } else {
         return mObjects.playAnimationGroup(ptr, groupName, mode, number, scripted);
     }
 }
-bool MechanicsManager::playAnimationGroupLua(const MWWorld::Ptr& ptr, std::string_view groupName, std::uint32_t loops,
-    float speed, std::string_view startKey, std::string_view stopKey, bool forceLoop) {
+bool MechanicsManager::playAnimationGroupLua(
+    const MWWorld::Ptr& ptr,
+    std::string_view groupName,
+    std::uint32_t loops,
+    float speed,
+    std::string_view startKey,
+    std::string_view stopKey,
+    bool forceLoop
+) {
     if (ptr.getClass().isActor()) {
         return mActors.playAnimationGroupLua(ptr, groupName, loops, speed, startKey, stopKey, forceLoop);
     } else {
@@ -978,7 +1017,11 @@ bool MechanicsManager::isItemStolenFrom(const ESM::RefId& itemid, const MWWorld:
 }
 
 void MechanicsManager::confiscateStolenItemToOwner(
-    const MWWorld::Ptr& player, const MWWorld::Ptr& item, const MWWorld::Ptr& victim, std::int32_t count) {
+    const MWWorld::Ptr& player,
+    const MWWorld::Ptr& item,
+    const MWWorld::Ptr& victim,
+    std::int32_t count
+) {
     if (player != getPlayer()) {
         return;
     }
@@ -1052,7 +1095,12 @@ void MechanicsManager::confiscateStolenItems(const MWWorld::Ptr& player, const M
 }
 
 void MechanicsManager::itemTaken(
-    const MWWorld::Ptr& ptr, const MWWorld::Ptr& item, const MWWorld::Ptr& container, std::int32_t count, bool alarm) {
+    const MWWorld::Ptr& ptr,
+    const MWWorld::Ptr& item,
+    const MWWorld::Ptr& container,
+    std::int32_t count,
+    bool alarm
+) {
     if (ptr != getPlayer()) {
         return;
     }
@@ -1103,9 +1151,16 @@ void MechanicsManager::itemTaken(
     }
 }
 
-bool MechanicsManager::commitCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-    const ESM::RefId& factionId, std::int32_t arg, bool victimAware, bool lethalHit,
-    const MWMechanics::DamageSourceType sourceType) {
+bool MechanicsManager::commitCrime(
+    const MWWorld::Ptr& player,
+    const MWWorld::Ptr& victim,
+    OffenseType type,
+    const ESM::RefId& factionId,
+    std::int32_t arg,
+    bool victimAware,
+    bool lethalHit,
+    const MWMechanics::DamageSourceType sourceType
+) {
     // NOTE: victim may be empty
 
     // Only player can commit crime
@@ -1119,7 +1174,8 @@ bool MechanicsManager::commitCrime(const MWWorld::Ptr& player, const MWWorld::Pt
     if (type == OT_Assault && !victim.isEmpty() && victim.getClass().getCreatureStats(victim).isDead()) {
         if (victim.getClass().isNpc() && victim.getClass().getNpcStats(victim).getCrimeId() == -1) {
             victim.getClass().getNpcStats(victim).setCrimeId(
-                MWBase::Environment::get().getWorld()->getPlayer().getNewCrimeId());
+                MWBase::Environment::get().getWorld()->getPlayer().getNewCrimeId()
+            );
         }
         return false;
     }
@@ -1191,14 +1247,19 @@ bool MechanicsManager::commitCrime(const MWWorld::Ptr& player, const MWWorld::Pt
     if (type == OT_Assault && !victim.isEmpty() && victim.getClass().isNpc()
         && victim.getClass().getNpcStats(victim).getCrimeId() == -1) {
         victim.getClass().getNpcStats(victim).setCrimeId(
-            MWBase::Environment::get().getWorld()->getPlayer().getNewCrimeId());
+            MWBase::Environment::get().getWorld()->getPlayer().getNewCrimeId()
+        );
     }
 
     return crimeSeen;
 }
 
 bool MechanicsManager::isCrimeWitnessCandidate(
-    const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type, std::set<MWWorld::Ptr>& playerFollowers) {
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& victim,
+    OffenseType type,
+    std::set<MWWorld::Ptr>& playerFollowers
+) {
     if (actor == getPlayer() || !actor.getClass().isNpc()) {
         return false;
     }
@@ -1222,8 +1283,13 @@ bool MechanicsManager::isCrimeWitnessCandidate(
     return true;
 }
 
-bool MechanicsManager::canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
-    bool isMagicalAssault, std::set<MWWorld::Ptr>& playerFollowers) {
+bool MechanicsManager::canSeeCrime(
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& victim,
+    OffenseType type,
+    bool isMagicalAssault,
+    std::set<MWWorld::Ptr>& playerFollowers
+) {
     if (!isCrimeWitnessCandidate(actor, victim, type, playerFollowers)) {
         return false;
     }
@@ -1236,8 +1302,13 @@ bool MechanicsManager::canSeeCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr
     return !actor.getClass().getCreatureStats(actor).isDeadAndDeathAnimationFinished();
 }
 
-bool MechanicsManager::canReportCrime(const MWWorld::Ptr& actor, const MWWorld::Ptr& victim, OffenseType type,
-    bool isLethalHit, std::set<MWWorld::Ptr>& playerFollowers) {
+bool MechanicsManager::canReportCrime(
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& victim,
+    OffenseType type,
+    bool isLethalHit,
+    std::set<MWWorld::Ptr>& playerFollowers
+) {
     if (!isCrimeWitnessCandidate(actor, victim, type, playerFollowers)) {
         return false;
     }
@@ -1251,8 +1322,15 @@ bool MechanicsManager::canReportCrime(const MWWorld::Ptr& actor, const MWWorld::
         && !actor.getClass().getCreatureStats(actor).getKnockedDown();
 }
 
-bool MechanicsManager::reportCrime(const MWWorld::Ptr& player, const MWWorld::Ptr& victim, OffenseType type,
-    const ESM::RefId& factionId, std::int32_t arg, bool lethalHit, bool isMagicalAssault) {
+bool MechanicsManager::reportCrime(
+    const MWWorld::Ptr& player,
+    const MWWorld::Ptr& victim,
+    OffenseType type,
+    const ESM::RefId& factionId,
+    std::int32_t arg,
+    bool lethalHit,
+    bool isMagicalAssault
+) {
     const MWWorld::Store<ESM::GameSetting>& store = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
     if (type == OT_Murder && !victim.isEmpty()) {
@@ -1443,7 +1521,8 @@ bool MechanicsManager::reportCrime(const MWWorld::Ptr& player, const MWWorld::Pt
                 // Apply aggression value to the base Fight rating, so that the actor can continue fighting
                 // after a Calm spell wears off
                 observerStats.setAiSetting(
-                    AiSetting::Fight, observerFightRating + static_cast<std::int32_t>(fightTerm));
+                    AiSetting::Fight, observerFightRating + static_cast<std::int32_t>(fightTerm)
+                );
 
                 setCrimeId = true;
 
@@ -1461,7 +1540,8 @@ bool MechanicsManager::reportCrime(const MWWorld::Ptr& player, const MWWorld::Pt
 
     if (reported) {
         player.getClass().getNpcStats(player).setBounty(
-            std::max(0, player.getClass().getNpcStats(player).getBounty() + bounty));
+            std::max(0, player.getClass().getNpcStats(player).getBounty() + bounty)
+        );
 
         // If committing a crime against a faction member, expell from the faction
         if (!victim.isEmpty() && victim.getClass().isNpc()) {
@@ -1498,8 +1578,12 @@ bool MechanicsManager::reportCrime(const MWWorld::Ptr& player, const MWWorld::Pt
     return reported;
 }
 
-bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::Ptr& attacker, bool lethalHit,
-    const MWMechanics::DamageSourceType sourceType) {
+bool MechanicsManager::actorAttacked(
+    const MWWorld::Ptr& target,
+    const MWWorld::Ptr& attacker,
+    bool lethalHit,
+    const MWMechanics::DamageSourceType sourceType
+) {
     const MWWorld::Ptr& player = getPlayer();
     if (target == player || !attacker.getClass().isActor()) {
         return false;
@@ -1511,7 +1595,8 @@ bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::
 
     if (canCommitCrimeAgainst(target, attacker)) {
         commitCrime(
-            attacker, target, MWBase::MechanicsManager::OT_Assault, ESM::RefId(), 0, false, lethalHit, sourceType);
+            attacker, target, MWBase::MechanicsManager::OT_Assault, ESM::RefId(), 0, false, lethalHit, sourceType
+        );
     }
 
     if (!attacker.isEmpty()
@@ -1544,7 +1629,8 @@ bool MechanicsManager::actorAttacked(const MWWorld::Ptr& target, const MWWorld::
                             && follower.getClass().getNpcStats(follower).getCrimeId() == -1
                             && target.getClass().getNpcStats(target).getCrimeId() != -1) {
                             follower.getClass().getNpcStats(follower).setCrimeId(
-                                target.getClass().getNpcStats(target).getCrimeId());
+                                target.getClass().getNpcStats(target).getCrimeId()
+                            );
                         }
                     }
                 }
@@ -1673,7 +1759,10 @@ bool MechanicsManager::awarenessCheck(const MWWorld::Ptr& ptr, const MWWorld::Pt
 }
 
 void MechanicsManager::startCombat(
-    const MWWorld::Ptr& ptr, const MWWorld::Ptr& target, const std::set<MWWorld::Ptr>* targetAllies) {
+    const MWWorld::Ptr& ptr,
+    const MWWorld::Ptr& target,
+    const std::set<MWWorld::Ptr>* targetAllies
+) {
     CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
 
     // Don't add duplicate packages nor add packages to dead actors.
@@ -1872,7 +1961,8 @@ void MechanicsManager::setWerewolf(const MWWorld::Ptr& actor, bool werewolf) {
     if (werewolf) {
         inv.unequipAll();
         inv.equip(
-            MWWorld::InventoryStore::Slot_Robe, inv.ContainerStore::add(ESM::RefId::stringRefId("werewolfrobe"), 1));
+            MWWorld::InventoryStore::Slot_Robe, inv.ContainerStore::add(ESM::RefId::stringRefId("werewolfrobe"), 1)
+        );
     } else {
         inv.unequipSlot(MWWorld::InventoryStore::Slot_Robe);
         inv.ContainerStore::remove(ESM::RefId::stringRefId("werewolfrobe"), 1);
@@ -1886,7 +1976,8 @@ void MechanicsManager::setWerewolf(const MWWorld::Ptr& actor, bool werewolf) {
 
         // Transforming removes all temporary effects
         actor.getClass().getCreatureStats(actor).getActiveSpells().purge(
-            [](const auto& params) { return params.hasFlag(ESM::ActiveSpells::Flag_Temporary); }, actor);
+            [](const auto& params) { return params.hasFlag(ESM::ActiveSpells::Flag_Temporary); }, actor
+        );
         mActors.updateActor(actor, 0.f);
 
         if (werewolf) {
@@ -1907,7 +1998,8 @@ void MechanicsManager::setWerewolf(const MWWorld::Ptr& actor, bool werewolf) {
         const MWWorld::Store<ESM::GameSetting>& gmst
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         getActorsInRange(
-            actor.getRefData().getPosition().asVec3(), gmst.find("fAlarmRadius")->mValue.getFloat(), neighbors);
+            actor.getRefData().getPosition().asVec3(), gmst.find("fAlarmRadius")->mValue.getFloat(), neighbors
+        );
 
         bool detected = false, reported = false;
         for (const MWWorld::Ptr& neighbor : neighbors) {
@@ -1934,7 +2026,8 @@ void MechanicsManager::setWerewolf(const MWWorld::Ptr& actor, bool werewolf) {
 
             if (reported) {
                 npcStats.setBounty(
-                    std::max(0, npcStats.getBounty() + gmst.find("iWereWolfBounty")->mValue.getInteger()));
+                    std::max(0, npcStats.getBounty() + gmst.find("iWereWolfBounty")->mValue.getInteger())
+                );
             }
         }
     }

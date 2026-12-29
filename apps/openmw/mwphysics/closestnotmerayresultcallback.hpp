@@ -13,8 +13,12 @@ class Projectile;
 class ClosestNotMeRayResultCallback : public btCollisionWorld::ClosestRayResultCallback
 {
 public:
-    explicit ClosestNotMeRayResultCallback(std::span<const btCollisionObject*> ignore,
-        std::span<const btCollisionObject*> targets, const btVector3& from, const btVector3& to)
+    explicit ClosestNotMeRayResultCallback(
+        std::span<const btCollisionObject*> ignore,
+        std::span<const btCollisionObject*> targets,
+        const btVector3& from,
+        const btVector3& to
+    )
         : btCollisionWorld::ClosestRayResultCallback(from, to)
         , mIgnoreList(ignore)
         , mTargets(targets) {}

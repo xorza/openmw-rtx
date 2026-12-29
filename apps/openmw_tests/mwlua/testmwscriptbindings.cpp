@@ -116,7 +116,8 @@ protected:
             "  for _, info in ipairs(dialogue.topic.records['result_topic'].infos) do\n"
             "    if info.id == id then return info end\n"
             "  end\n"
-            "end");
+            "end"
+        );
     }
 
     MWWorld::LiveCellRef<ESM::NPC> makeActor() {
@@ -163,7 +164,8 @@ TEST_F(MWLuaMWScriptBindingsTest, shouldPreserveExistingLocalsAcrossQueuedResult
     const sol::protected_function_result result = lua.safe_script(
         "local info = infoById('result_info')\n"
         "assert(mwscript.runResultScript(info, actor))\n"
-        "return mwscript.runResultScript(info, actor)");
+        "return mwscript.runResultScript(info, actor)"
+    );
     ASSERT_TRUE(result.valid());
     ASSERT_TRUE(result.get<bool>());
     EXPECT_EQ(actor.mData.getLocals().mShorts[0], 7);
@@ -244,7 +246,8 @@ TEST_F(MWLuaMWScriptBindingsTest, shouldReadMWScriptVariablesRegardlessOfNameCas
         "local variables = mwscript.getLocalScript(actor).variables\n"
         "variables.Runs = 7\n"
         "assert(variables.runs == 7)\n"
-        "return variables.Runs");
+        "return variables.Runs"
+    );
 
     ASSERT_TRUE(result.valid());
     EXPECT_EQ(result.get<double>(), 7);

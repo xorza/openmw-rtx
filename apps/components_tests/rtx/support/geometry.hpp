@@ -35,7 +35,11 @@ inline MeshIndex addMesh(SceneDesc& scene, const MeshArrays& arrays, const Folde
 }
 
 inline MeshIndex addMesh(
-    SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const DeformerIndex deformer) {
+    SceneDesc& scene,
+    const MeshArrays& arrays,
+    const FoldedShape shape,
+    const DeformerIndex deformer
+) {
     PackedStreams packed;
     return scene.addMesh(packed.of(packed.append(arrays, shape)), deformer);
 }
@@ -46,7 +50,11 @@ inline DeformedMesh addMesh(SceneDesc& scene, const MeshArrays& arrays, const Fo
 }
 
 inline DeformedMesh addMesh(
-    SceneDesc& scene, const MeshArrays& arrays, const FoldedShape shape, const MorphSpec& morph) {
+    SceneDesc& scene,
+    const MeshArrays& arrays,
+    const FoldedShape shape,
+    const MorphSpec& morph
+) {
     PackedStreams packed;
     return scene.addMesh(packed.of(packed.append(arrays, shape)), morph);
 }
@@ -162,8 +170,12 @@ inline MaterialIndex addGrey(SceneDesc& scene) {
 /// A quad of `corners` placed in `scene` by `transform`, in `material`, or in a grey of its own
 /// (`addGrey`) where it names none. `sNoRow` places it with no material at all. Returns the
 /// placement.
-inline PlacementIndex addQuad(SceneDesc& scene, std::span<const osg::Vec3f, 4> corners,
-    std::optional<MaterialIndex> material = std::nullopt, const osg::Matrixf& transform = osg::Matrixf::identity()) {
+inline PlacementIndex addQuad(
+    SceneDesc& scene,
+    std::span<const osg::Vec3f, 4> corners,
+    std::optional<MaterialIndex> material = std::nullopt,
+    const osg::Matrixf& transform = osg::Matrixf::identity()
+) {
     const MaterialIndex worn = material.has_value() ? *material : addGrey(scene);
     const MeshIndex mesh = addQuadMesh(scene, corners);
     return scene.addInstance(MeshInstance{ .mTransform = WorldTransform(transform), .mMesh = mesh, .mMaterial = worn });
@@ -194,7 +206,8 @@ inline Model addModel(SceneDesc& scene, const VFS::Path::NormalizedView texture,
 
     Model made;
     made.mMesh = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mTexCoords = uvs, .mIndices = indices });
+        scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mTexCoords = uvs, .mIndices = indices }
+    );
 
     made.mTexture = scene.textures().add(texture, image);
 
@@ -222,8 +235,13 @@ inline DeformedMesh addOneBoneBody(SceneDesc& scene, const MeshArrays& arrays) {
 
 /// Poses a mesh on a rig by `bones` under `transform` for the skin's own, laid as the scene
 /// takes them.
-inline void poseRig(SceneDesc& scene, MeshIndex mesh, std::span<const Shaders::GpuBone> bones,
-    const osg::BoundingBoxf& reach, const Shaders::GpuBone& transform = toGpuBone(osg::Matrixf::identity())) {
+inline void poseRig(
+    SceneDesc& scene,
+    MeshIndex mesh,
+    std::span<const Shaders::GpuBone> bones,
+    const osg::BoundingBoxf& reach,
+    const Shaders::GpuBone& transform = toGpuBone(osg::Matrixf::identity())
+) {
     std::vector<PoseWord> words;
     packRig(transform, bones, words);
     scene.pose(mesh, words, reach);
@@ -231,7 +249,11 @@ inline void poseRig(SceneDesc& scene, MeshIndex mesh, std::span<const Shaders::G
 
 /// Poses a mesh on a morph by `weights`, laid as the scene takes them.
 inline void poseMorph(
-    SceneDesc& scene, MeshIndex mesh, std::span<const float> weights, const osg::BoundingBoxf& reach) {
+    SceneDesc& scene,
+    MeshIndex mesh,
+    std::span<const float> weights,
+    const osg::BoundingBoxf& reach
+) {
     std::vector<PoseWord> words;
     packWeights(weights, words);
     scene.pose(mesh, words, reach);
@@ -250,7 +272,11 @@ inline osg::BoundingBoxf reachUnder(std::span<const osg::Vec3f> bind, const osg:
 /// Poses `mesh`, a mesh on a one-bone rig whose bind pose is `bind`, by `bone`, with the box `bind` reaches
 /// carried through the same transform.
 inline void poseByOneBone(
-    SceneDesc& scene, MeshIndex mesh, std::span<const osg::Vec3f> bind, const osg::Matrixf& bone) {
+    SceneDesc& scene,
+    MeshIndex mesh,
+    std::span<const osg::Vec3f> bind,
+    const osg::Matrixf& bone
+) {
     const std::array rows{ toGpuBone(bone) };
     poseRig(scene, mesh, rows, reachUnder(bind, bone));
 }

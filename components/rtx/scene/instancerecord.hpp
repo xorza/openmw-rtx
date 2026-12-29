@@ -147,5 +147,8 @@ void makeInstanceRecords(const SceneDesc& scene, RowVector<InstanceRecord, Place
 /// answer. `records` must be what `makeInstanceRecords` filled, grown here where the scene
 /// grew; `changed` is cleared and refilled.
 void updateInstanceRecords(
-    const SceneDesc& scene, RowVector<InstanceRecord, PlacementIndex>& records, std::vector<PlacementIndex>& changed);
+    const SceneDesc& scene,
+    RowVector<InstanceRecord, PlacementIndex>& records,
+    std::vector<PlacementIndex>& changed
+);
 } // namespace Rtx

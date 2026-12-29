@@ -52,6 +52,11 @@ struct StopFacts
 
 /// Asks each of `checks` of what the frame `context` describes was handed and drew, and notes each answer, held
 /// or not, in `record`. Apart from the writer, whose buffers no check reads.
-void askChecks(const MWRender::FrameContext& context, const MWRender::FrameReport& report,
-    std::span<const Check> checks, const StopFacts& facts, RunRecord& record);
+void askChecks(
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    std::span<const Check> checks,
+    const StopFacts& facts,
+    RunRecord& record
+);
 } // namespace RtxTool

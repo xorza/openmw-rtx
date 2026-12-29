@@ -15,8 +15,10 @@ std::string describeCompaction(const SceneStats& scene) {
         return {};
     }
 
-    return std::format(" ({:.1f} of them would compact to {:.1f})", mebibytes(scene.mCompactableNowBytes),
-        mebibytes(scene.mCompactableBytes));
+    return std::format(
+        " ({:.1f} of them would compact to {:.1f})", mebibytes(scene.mCompactableNowBytes),
+        mebibytes(scene.mCompactableBytes)
+    );
 }
 
 /// How many textures stand smaller than their files, and nothing where none does: a place
@@ -39,7 +41,8 @@ std::string describeMemory(const MemoryReport& report) {
         // largest, and read as video memory it is a card with more room than it has. The index
         // takes two places, which sixteen heaps need.
         out += std::format(
-            "  heap {:>2}  {}  {:8.1f} MiB   ", heap, use.mDeviceLocal ? "device" : "system", mebibytes(use.mSize));
+            "  heap {:>2}  {}  {:8.1f} MiB   ", heap, use.mDeviceLocal ? "device" : "system", mebibytes(use.mSize)
+        );
         out += std::format("reserved {:7.1f}   live {:7.1f}", mebibytes(use.mReserved), mebibytes(use.mLive));
 
         // Nought from a driver that would not say, which is not the same answer as a budget of
@@ -61,9 +64,11 @@ std::string describeMemory(const MemoryReport& report) {
 }
 
 std::string describeUses(const MemoryUses& uses) {
-    return std::format("frame {:.1f} of {:.1f} kept   essential {:.1f}, growth {:.1f}   content {:.1f}",
-        mebibytes(uses.mFrame), mebibytes(uses.mFrameReserve), mebibytes(uses.mEssential),
-        mebibytes(uses.mEssentialGrowth), mebibytes(uses.mContent));
+    return std::format(
+        "frame {:.1f} of {:.1f} kept   essential {:.1f}, growth {:.1f}   content {:.1f}", mebibytes(uses.mFrame),
+        mebibytes(uses.mFrameReserve), mebibytes(uses.mEssential), mebibytes(uses.mEssentialGrowth),
+        mebibytes(uses.mContent)
+    );
 }
 
 std::string describeSceneHeld(const SceneStats& scene) {
@@ -76,6 +81,7 @@ std::string describeSceneHeld(const SceneStats& scene) {
         mebibytes(scene.mGeometryBytes), mebibytes(scene.mWorkBytes), scene.mTextureCount,
         mebibytes(scene.mTextureBytes), describeReduced(scene), mebibytes(scene.mTextureBytesBySource.mFiles),
         mebibytes(scene.mTextureBytesBySource.mSpriteBakes), mebibytes(scene.mTextureBytesBySource.mGroundComposites),
-        mebibytes(scene.mTextureBytesBySource.mGroundGloss));
+        mebibytes(scene.mTextureBytesBySource.mGroundGloss)
+    );
 }
 } // namespace Rtx

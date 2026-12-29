@@ -133,11 +133,18 @@ void SlotTexture::fillWith(const osg::Image& image, std::uint8_t* into) const {
     } else if (const Rtx::TextureFormat blocked
         = format != Rtx::TextureFormat::Unnamed ? format : Rtx::readFormat(image, Rtx::TextureEncoding::Data);
         blocked != Rtx::TextureFormat::Unnamed
-        && Rtx::decodeBlocks(blocked,
-            std::as_bytes(std::span(image.data(),
-                Rtx::layoutOf(blocked).levelBytes(
-                    static_cast<std::uint32_t>(mWidth), static_cast<std::uint32_t>(mHeight)))),
-            static_cast<std::uint32_t>(mWidth), static_cast<std::uint32_t>(mHeight), std::span(into, bytes))) {
+        && Rtx::decodeBlocks(
+            blocked,
+            std::as_bytes(
+                std::span(
+                    image.data(),
+                    Rtx::layoutOf(blocked).levelBytes(
+                        static_cast<std::uint32_t>(mWidth), static_cast<std::uint32_t>(mHeight)
+                    )
+                )
+            ),
+            static_cast<std::uint32_t>(mWidth), static_cast<std::uint32_t>(mHeight), std::span(into, bytes)
+        )) {
         // **Blocks decoded as the core reads them**: `getColor` decodes the three DXT kinds a
         // block a texel, sixteen times over, and draws a BC4 or BC5 image as whatever its bytes
         // read as.

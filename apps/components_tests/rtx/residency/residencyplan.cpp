@@ -43,8 +43,12 @@ struct Rows
 {
     /// A texture of the levels `bytes` prices, nothing for a level the device holds no image of, wanted at its
     /// finest and floored at `floor`.
-    TextureIndex texture(const HoldTier tier, const std::initializer_list<std::uint64_t> bytes,
-        const std::uint8_t floor, const std::optional<std::uint8_t> standing = std::nullopt) {
+    TextureIndex texture(
+        const HoldTier tier,
+        const std::initializer_list<std::uint64_t> bytes,
+        const std::uint8_t floor,
+        const std::optional<std::uint8_t> standing = std::nullopt
+    ) {
         LevelClasses classes;
         classes.fill(sNoRow);
         std::size_t at = 0;
@@ -262,8 +266,10 @@ TEST(RtxResidencyPlanTest, whatFitsNowhereIsStarvedTheLeastProtectedFirst) {
     EXPECT_EQ(rows.plannedOf(one), std::nullopt);
     EXPECT_FALSE(rows.mStructures[mesh.at()].mPlanned);
 
-    EXPECT_EQ(rows.run(16 * sMiB),
-        (PlanResult{ .mPlannedBytes = 16 * sMiB, .mDemandedBytes = 16 * sMiB, .mStarvedTextures = 2 }));
+    EXPECT_EQ(
+        rows.run(16 * sMiB),
+        (PlanResult{ .mPlannedBytes = 16 * sMiB, .mDemandedBytes = 16 * sMiB, .mStarvedTextures = 2 })
+    );
     EXPECT_EQ(rows.plannedOf(one), std::nullopt);
     EXPECT_EQ(rows.plannedOf(two), std::nullopt);
     EXPECT_TRUE(rows.mStructures[mesh.at()].mPlanned);
@@ -363,8 +369,10 @@ TEST(RtxResidencyPlanTest, theCacheKeepsWhatADemandedTextureStandsFinerThanItsPl
         const TextureIndex texture = standsWhole(rows, HoldTier::Shown, 1);
         for (const Case& each : { Case{ 100, 0, 96 }, Case{ 99, 1, 80 }, Case{ 81, 2, 64 } }) {
             SCOPED_TRACE(each.mCapMiB);
-            EXPECT_EQ(rows.run(each.mCapMiB * sMiB),
-                (PlanResult{ .mPlannedBytes = each.mPlannedMiB * sMiB, .mDemandedBytes = sChunk }));
+            EXPECT_EQ(
+                rows.run(each.mCapMiB * sMiB),
+                (PlanResult{ .mPlannedBytes = each.mPlannedMiB * sMiB, .mDemandedBytes = sChunk })
+            );
             EXPECT_EQ(rows.plannedOf(texture), level(each.mLevel));
         }
     }
@@ -413,8 +421,10 @@ TEST(RtxResidencyPlanTest, theCacheKeepsWhatADemandedTextureStandsFinerThanItsPl
         rows.mTextures[bake.at()].mBakedFrom = source;
         for (const Case& each : { Case{ 136, 0, 128 }, Case{ 135, 1, 96 }, Case{ 99, 2, 64 } }) {
             SCOPED_TRACE(each.mCapMiB);
-            EXPECT_EQ(rows.run(each.mCapMiB * sMiB),
-                (PlanResult{ .mPlannedBytes = each.mPlannedMiB * sMiB, .mDemandedBytes = sChunk }));
+            EXPECT_EQ(
+                rows.run(each.mCapMiB * sMiB),
+                (PlanResult{ .mPlannedBytes = each.mPlannedMiB * sMiB, .mDemandedBytes = sChunk })
+            );
             EXPECT_EQ(rows.plannedOf(source), level(each.mLevel));
             EXPECT_EQ(rows.plannedOf(bake), level(each.mLevel));
         }

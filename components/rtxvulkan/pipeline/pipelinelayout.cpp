@@ -21,7 +21,8 @@ BindingTable withCensus(std::span<const VkDescriptorSetLayoutBinding> bindings, 
     if (counted) {
         assert(count < BindingTable::sMost && "a pass with no room left for the census");
         assert(
-            (bindings.empty() || bindings.back().binding < Shaders::BIND_CENSUS) && "a pass binding past the census");
+            (bindings.empty() || bindings.back().binding < Shaders::BIND_CENSUS) && "a pass binding past the census"
+        );
         all[count++] = VkDescriptorSetLayoutBinding{ .binding = Shaders::BIND_CENSUS,
             .descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
             .descriptorCount = 1,
@@ -32,12 +33,19 @@ BindingTable withCensus(std::span<const VkDescriptorSetLayoutBinding> bindings, 
 }
 } // namespace
 
-PipelineLayout::PipelineLayout(const Device& device, std::span<const VkDescriptorSetLayoutBinding> bindings,
-    const VkPushConstantRange& push, const SharedSetLayouts& shared)
+PipelineLayout::PipelineLayout(
+    const Device& device,
+    std::span<const VkDescriptorSetLayoutBinding> bindings,
+    const VkPushConstantRange& push,
+    const SharedSetLayouts& shared
+)
     : mOwn(bindings)
     , mCensus(device.getCensus())
-    , mSetLayout(makeSetLayout(device.getGraveyard(), withCensus(bindings, mCensus != nullptr).get(),
-          VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT))
+    , mSetLayout(makeSetLayout(
+          device.getGraveyard(),
+          withCensus(bindings, mCensus != nullptr).get(),
+          VK_DESCRIPTOR_SET_LAYOUT_CREATE_PUSH_DESCRIPTOR_BIT
+      ))
     , mPush(push) {
     assert(push.offset == 0 && "a push range that does not start at nought");
 
@@ -72,7 +80,8 @@ PipelineLayout::PipelineLayout(const Device& device, std::span<const VkDescripto
         .pPushConstantRanges = pushes ? &push : nullptr,
     };
     mHandle = Owned<VkPipelineLayout, vkDestroyPipelineLayout>::make(
-        device.getGraveyard(), vkCreatePipelineLayout, pipelineLayout, "vkCreatePipelineLayout");
+        device.getGraveyard(), vkCreatePipelineLayout, pipelineLayout, "vkCreatePipelineLayout"
+    );
 }
 
 SetTables PipelineLayout::getSetTables() const {

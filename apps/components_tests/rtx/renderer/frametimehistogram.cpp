@@ -48,9 +48,11 @@ TEST(RtxFrameTimeHistogramTest, aSessionIsSummarisedToATenthOfAMillisecond) {
     EXPECT_EQ(summary.mWorstAt, 50u) << "after the first 49";
     EXPECT_EQ(summary.mHitches, 2u);
     // `Upload` is a share of `Place` and no stretch of its own, so `walk` is the third.
-    EXPECT_EQ(describe(summary),
+    EXPECT_EQ(
+        describe(summary),
         "100 frames, median 16.7 ms, p99 40.1 ms, worst 300.0 ms at frame 50 (update 250.0 place 30.0 walk "
-        "15.0), 2 hitches");
+        "15.0), 2 hitches"
+    );
     EXPECT_EQ(leadingStretch(summary.mWorst), Timing::Update);
 
     // The leading stretch is one `describeStretches` names: a share is none, however large. `Upload` 29 of
@@ -72,9 +74,11 @@ TEST(RtxFrameTimeHistogramTest, aSessionIsSummarisedToATenthOfAMillisecond) {
     even.add(frameOf(16.66));
     even.add(frameOf(33.3));
     EXPECT_EQ(even.summarise().mHitches, 0u);
-    EXPECT_EQ(describe(even.summarise()),
+    EXPECT_EQ(
+        describe(even.summarise()),
         "3 frames, median 16.7 ms, p99 33.3 ms, worst 33.3 ms at frame 3 (finish 0.0 walk 0.0 place 0.0), 0 "
-        "hitches");
+        "hitches"
+    );
     EXPECT_EQ(leadingStretch(frameOf(33.3)), Timing::Finish) << "a tie stands in Timing's order";
 
     // A stretch tells of itself with a hitch or a p99 of its own. The nearest rank of 99 frames is

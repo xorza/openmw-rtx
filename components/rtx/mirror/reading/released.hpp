@@ -35,7 +35,8 @@ public:
     /// frame's. Nothing, and no allocation, where nothing was kept.
     std::vector<osg::ref_ptr<const osg::Referenced>> take() {
         std::vector<osg::ref_ptr<const osg::Referenced>> taken(
-            std::make_move_iterator(mHeld.begin()), std::make_move_iterator(mHeld.end()));
+            std::make_move_iterator(mHeld.begin()), std::make_move_iterator(mHeld.end())
+        );
         mHeld.clear();
         return taken;
     }
@@ -44,7 +45,8 @@ public:
     /// picture's sweep handed on with the world's.
     void keepAll(Released& from) {
         mHeld.insert(
-            mHeld.end(), std::make_move_iterator(from.mHeld.begin()), std::make_move_iterator(from.mHeld.end()));
+            mHeld.end(), std::make_move_iterator(from.mHeld.begin()), std::make_move_iterator(from.mHeld.end())
+        );
         from.mHeld.clear();
     }
 

@@ -50,8 +50,11 @@ public:
     ~TracedOverlay() override;
 
     void paintTile(const SceneUtil::ImageRegion& destination, std::shared_ptr<OffscreenView> tile) override;
-    void paintImage(const SceneUtil::ImageRegion& destination, osg::ref_ptr<osg::Image> image,
-        const SceneUtil::ImageRegion& source) override;
+    void paintImage(
+        const SceneUtil::ImageRegion& destination,
+        osg::ref_ptr<osg::Image> image,
+        const SceneUtil::ImageRegion& source
+    ) override;
     void replace(osg::ref_ptr<osg::Image> image) override;
     void clear() override;
     const osg::Image& getImage() const override { return *mImage; }

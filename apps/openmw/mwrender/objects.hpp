@@ -58,8 +58,11 @@ class Objects
 public:
     void operator=(const Objects&) = delete;
     Objects(const Objects&) = delete;
-    Objects(Resource::ResourceSystem* resourceSystem, const osg::ref_ptr<osg::Group>& rootNode,
-        SceneUtil::UnrefQueue& unrefQueue);
+    Objects(
+        Resource::ResourceSystem* resourceSystem,
+        const osg::ref_ptr<osg::Group>& rootNode,
+        SceneUtil::UnrefQueue& unrefQueue
+    );
     ~Objects();
 
     /// An identity for a node stood outside this class: the player's.

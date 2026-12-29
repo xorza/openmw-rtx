@@ -24,10 +24,12 @@ std::array<VkDeviceSize, Count> layOut(const std::array<ArenaNeed, Count>& needs
 TEST(RtxImageArenaTest, imagesInUseAtOnceStandSideBySideEachOnItsAlignment) {
     const ArenaSpan once{ .mFirst = 0, .mLast = 0 };
     VkDeviceSize covered = 0;
-    const auto offsets = layOut(std::array{ ArenaNeed{ .mSize = 100, .mAlignment = 64, .mSpan = once },
-                                    ArenaNeed{ .mSize = 300, .mAlignment = 256, .mSpan = once },
-                                    ArenaNeed{ .mSize = 50, .mAlignment = 16, .mSpan = once } },
-        covered);
+    const auto offsets = layOut(
+        std::array{ ArenaNeed{ .mSize = 100, .mAlignment = 64, .mSpan = once },
+            ArenaNeed{ .mSize = 300, .mAlignment = 256, .mSpan = once },
+            ArenaNeed{ .mSize = 50, .mAlignment = 16, .mSpan = once } },
+        covered
+    );
 
     EXPECT_EQ(offsets, (std::array<VkDeviceSize, 3>{ 320, 0, 432 }));
     EXPECT_EQ(covered, 482u);

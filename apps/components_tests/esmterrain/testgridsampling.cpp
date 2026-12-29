@@ -40,16 +40,24 @@ struct Collect
 {
     std::vector<Sample>& mSamples;
 
-    void operator()(std::size_t cellX, std::size_t cellY, std::size_t localX, std::size_t localY, std::size_t vertexX,
-        std::size_t vertexY) {
-        mSamples.push_back(Sample{
-            .mCellX = cellX,
-            .mCellY = cellY,
-            .mLocalX = localX,
-            .mLocalY = localY,
-            .mVertexX = vertexX,
-            .mVertexY = vertexY,
-        });
+    void operator()(
+        std::size_t cellX,
+        std::size_t cellY,
+        std::size_t localX,
+        std::size_t localY,
+        std::size_t vertexX,
+        std::size_t vertexY
+    ) {
+        mSamples.push_back(
+            Sample{
+                .mCellX = cellX,
+                .mCellY = cellY,
+                .mLocalX = localX,
+                .mLocalY = localY,
+                .mVertexX = vertexX,
+                .mVertexY = vertexY,
+            }
+        );
     }
 };
 

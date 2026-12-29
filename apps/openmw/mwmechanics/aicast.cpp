@@ -29,8 +29,12 @@ MWMechanics::AiCast::AiCast(const ESM::RefId& targetId, const ESM::RefId& spellI
     , mScripted(scriptedSpell)
     , mDistance(getInitialDistance(spellId)) {}
 
-bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::CharacterController& characterController,
-    MWMechanics::AiState& state, float duration) {
+bool MWMechanics::AiCast::execute(
+    const MWWorld::Ptr& actor,
+    MWMechanics::CharacterController& characterController,
+    MWMechanics::AiState& state,
+    float duration
+) {
     MWWorld::Ptr target;
     if (actor.getCellRef().getRefId() == mTargetId) {
         // If the target has the same ID as caster, consider that actor casts spell with Self range.
@@ -42,8 +46,10 @@ bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::Charac
         }
 
         if (!mScripted
-            && !pathTo(actor, target.getRefData().getPosition().asVec3(), duration,
-                characterController.getSupportedMovementDirections(), mDistance)) {
+            && !pathTo(
+                actor, target.getRefData().getPosition().asVec3(), duration,
+                characterController.getSupportedMovementDirections(), mDistance
+            )) {
             return false;
         }
     }

@@ -55,7 +55,9 @@ std::int32_t BaseIdCollection<Pathgrid>::load(ESM::ESMReader& reader, bool base)
 }
 
 const Record<ESM::LandTexture>* IdCollection<ESM::LandTexture>::searchRecord(
-    std::uint16_t index, std::int32_t plugin) const {
+    std::uint16_t index,
+    std::int32_t plugin
+) const {
     const auto it = mIndices.find({ plugin, index });
     if (it == mIndices.end()) {
         return nullptr;
@@ -68,7 +70,9 @@ const Record<ESM::LandTexture>* IdCollection<ESM::LandTexture>::searchRecord(
 }
 
 const VFS::Path::Normalized* IdCollection<ESM::LandTexture>::getLandTexture(
-    std::uint16_t index, std::int32_t plugin) const {
+    std::uint16_t index,
+    std::int32_t plugin
+) const {
     const Record<ESM::LandTexture>* record = searchRecord(index, plugin);
     if (record && !record->isDeleted()) {
         return &record->get().mTexture.getNormalized();
@@ -77,7 +81,11 @@ const VFS::Path::Normalized* IdCollection<ESM::LandTexture>::getLandTexture(
 }
 
 void IdCollection<ESM::LandTexture>::loadRecord(
-    ESM::LandTexture& record, ESM::ESMReader& reader, bool& isDeleted, bool base) {
+    ESM::LandTexture& record,
+    ESM::ESMReader& reader,
+    bool& isDeleted,
+    bool base
+) {
     record.load(reader, isDeleted);
     std::int32_t plugin = base ? reader.getIndex() : -1;
     mIndices.emplace(std::make_pair(plugin, record.mIndex), record.mId);
@@ -120,7 +128,10 @@ bool IdCollection<ESM::LandTexture>::touchRecord(const ESM::RefId& id) {
 }
 
 void IdCollection<ESM::LandTexture>::cloneRecord(
-    const ESM::RefId& origin, const ESM::RefId& destination, const UniversalId::Type type) {
+    const ESM::RefId& origin,
+    const ESM::RefId& destination,
+    const UniversalId::Type type
+) {
     std::int32_t row = cloneRecordImp(origin, destination, type);
     const_cast<ESM::LandTexture&>(getRecord(row).get()).mIndex = assignNewIndex(destination);
 }

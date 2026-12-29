@@ -140,8 +140,14 @@ public:
     /// face asks for no update and did not change on this walk: held from here on, through
     /// `holders`. `instances` is the walk's count so far, which the root's own count is taken
     /// from.
-    void end(const osg::Node& root, const Face& face, bool changeable, std::uint32_t walk, Holders holders,
-        std::uint32_t instances);
+    void end(
+        const osg::Node& root,
+        const Face& face,
+        bool changeable,
+        std::uint32_t walk,
+        Holders holders,
+        std::uint32_t instances
+    );
 
     /// Ends a recording a throw left open, so the next walk's root is not recorded inside it.
     void abandon() { mRecording = false; }

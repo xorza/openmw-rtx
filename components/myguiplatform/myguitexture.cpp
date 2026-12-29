@@ -49,7 +49,11 @@ OSGTexture::OSGTexture(osg::Texture2D* texture, osg::StateSet* injectState)
 OSGTexture::~OSGTexture() {}
 
 void OSGTexture::createManual(
-    std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format) {
+    std::int32_t width,
+    std::int32_t height,
+    MyGUI::TextureUsage usage,
+    MyGUI::PixelFormat format
+) {
     GLenum glfmt = GL_NONE;
     std::size_t numelems = 0;
     switch (format.getValue()) {
@@ -136,8 +140,10 @@ void* OSGTexture::lock(MyGUI::TextureUsage /*access*/) {
     }
 
     mLockedImage = new osg::Image();
-    mLockedImage->allocateImage(mTexture->getTextureWidth(), mTexture->getTextureHeight(), mTexture->getTextureDepth(),
-        mTexture->getSourceFormat(), mTexture->getSourceType());
+    mLockedImage->allocateImage(
+        mTexture->getTextureWidth(), mTexture->getTextureHeight(), mTexture->getTextureDepth(),
+        mTexture->getSourceFormat(), mTexture->getSourceType()
+    );
 
     return mLockedImage->data();
 }

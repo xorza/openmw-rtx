@@ -22,7 +22,11 @@ std::int32_t Extensions::searchKeyword(const std::string& keyword) const {
 }
 
 bool Extensions::isFunction(
-    std::int32_t keyword, ScriptReturn& returnType, ScriptArgs& argumentType, bool& explicitReference) const {
+    std::int32_t keyword,
+    ScriptReturn& returnType,
+    ScriptArgs& argumentType,
+    bool& explicitReference
+) const {
     auto iter = mFunctions.find(keyword);
     if (iter == mFunctions.end()) {
         return false;
@@ -51,8 +55,13 @@ bool Extensions::isInstruction(std::int32_t keyword, ScriptArgs& argumentType, b
     return true;
 }
 
-void Extensions::registerFunction(std::string_view keyword, ScriptReturn returnType, std::string_view argumentType,
-    std::int32_t code, std::int32_t codeExplicit) {
+void Extensions::registerFunction(
+    std::string_view keyword,
+    ScriptReturn returnType,
+    std::string_view argumentType,
+    std::int32_t code,
+    std::int32_t codeExplicit
+) {
     Function function;
 
     if (argumentType.find('/') == std::string_view::npos) {
@@ -78,7 +87,11 @@ void Extensions::registerFunction(std::string_view keyword, ScriptReturn returnT
 }
 
 void Extensions::registerInstruction(
-    std::string_view keyword, std::string_view argumentType, std::int32_t code, std::int32_t codeExplicit) {
+    std::string_view keyword,
+    std::string_view argumentType,
+    std::int32_t code,
+    std::int32_t codeExplicit
+) {
     Instruction instruction;
 
     if (argumentType.find('/') == std::string_view::npos) {
@@ -102,8 +115,13 @@ void Extensions::registerInstruction(
     mInstructions.emplace(keywordIndex, std::move(instruction));
 }
 
-void Extensions::generateFunctionCode(std::int32_t keyword, std::vector<Interpreter::Type_Code>& code,
-    Literals& literals, const std::string& id, std::int32_t optionalArguments) const {
+void Extensions::generateFunctionCode(
+    std::int32_t keyword,
+    std::vector<Interpreter::Type_Code>& code,
+    Literals& literals,
+    const std::string& id,
+    std::int32_t optionalArguments
+) const {
     assert(optionalArguments >= 0);
 
     auto iter = mFunctions.find(keyword);
@@ -131,16 +149,24 @@ void Extensions::generateFunctionCode(std::int32_t keyword, std::vector<Interpre
                 throw std::logic_error("number of optional arguments is too large for segment 3");
             }
 
-            code.push_back(Generator::segment3(id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
-                                                          : static_cast<std::uint32_t>(iter->second.mCodeExplicit),
-                static_cast<std::uint32_t>(optionalArguments)));
+            code.push_back(
+                Generator::segment3(
+                    id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
+                               : static_cast<std::uint32_t>(iter->second.mCodeExplicit),
+                    static_cast<std::uint32_t>(optionalArguments)
+                )
+            );
 
             break;
 
         case 5:
 
-            code.push_back(Generator::segment5(id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
-                                                          : static_cast<std::uint32_t>(iter->second.mCodeExplicit)));
+            code.push_back(
+                Generator::segment5(
+                    id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
+                               : static_cast<std::uint32_t>(iter->second.mCodeExplicit)
+                )
+            );
 
             break;
 
@@ -150,8 +176,13 @@ void Extensions::generateFunctionCode(std::int32_t keyword, std::vector<Interpre
     }
 }
 
-void Extensions::generateInstructionCode(std::int32_t keyword, std::vector<Interpreter::Type_Code>& code,
-    Literals& literals, const std::string& id, std::int32_t optionalArguments) const {
+void Extensions::generateInstructionCode(
+    std::int32_t keyword,
+    std::vector<Interpreter::Type_Code>& code,
+    Literals& literals,
+    const std::string& id,
+    std::int32_t optionalArguments
+) const {
     assert(optionalArguments >= 0);
 
     auto iter = mInstructions.find(keyword);
@@ -179,16 +210,24 @@ void Extensions::generateInstructionCode(std::int32_t keyword, std::vector<Inter
                 throw std::logic_error("number of optional arguments is too large for segment 3");
             }
 
-            code.push_back(Generator::segment3(id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
-                                                          : static_cast<std::uint32_t>(iter->second.mCodeExplicit),
-                static_cast<std::uint32_t>(optionalArguments)));
+            code.push_back(
+                Generator::segment3(
+                    id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
+                               : static_cast<std::uint32_t>(iter->second.mCodeExplicit),
+                    static_cast<std::uint32_t>(optionalArguments)
+                )
+            );
 
             break;
 
         case 5:
 
-            code.push_back(Generator::segment5(id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
-                                                          : static_cast<std::uint32_t>(iter->second.mCodeExplicit)));
+            code.push_back(
+                Generator::segment5(
+                    id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
+                               : static_cast<std::uint32_t>(iter->second.mCodeExplicit)
+                )
+            );
 
             break;
 

@@ -34,10 +34,19 @@ public:
     void removeNestedRows(std::int32_t row, std::int32_t column, std::int32_t subRow) override;
 
     QVariant getNestedData(
-        std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const override;
+        std::int32_t row,
+        std::int32_t column,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) const override;
 
-    void setNestedData(std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow,
-        std::int32_t subColumn) override;
+    void setNestedData(
+        std::int32_t row,
+        std::int32_t column,
+        const QVariant& data,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) override;
 
     NestedTableWrapperBase* nestedTable(std::int32_t row, std::int32_t column) const override;
 

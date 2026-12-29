@@ -89,8 +89,10 @@ void ImageButton::updateImage() {
         const auto width = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.width) * scale));
         const auto height = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.height) * scale));
         setImageTile(MyGUI::IntSize(width, height));
-        MyGUI::IntCoord scaledSize(static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.left) * scale)),
-            static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.top) * scale)), width, height);
+        MyGUI::IntCoord scaledSize(
+            static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.left) * scale)),
+            static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.top) * scale)), width, height
+        );
         setImageCoord(scaledSize);
     }
 

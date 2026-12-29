@@ -18,7 +18,9 @@
 #include <components/esm3/loadinfo.hpp>
 
 CSMTools::JournalCheckStage::JournalCheckStage(
-    const CSMWorld::IdCollection<ESM::Dialogue>& journals, const CSMWorld::InfoCollection& journalInfos)
+    const CSMWorld::IdCollection<ESM::Dialogue>& journals,
+    const CSMWorld::InfoCollection& journalInfos
+)
     : mJournals(journals)
     , mJournalInfos(journalInfos) {
     mIgnoreBaseRecords = false;
@@ -71,8 +73,10 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
             // Duplicate index
             if (!questIndices.insert(journalInfo.mData.mJournalIndex).second) {
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_JournalInfo, journalInfo.mId);
-                messages.add(id, "Duplicated quest index " + std::to_string(journalInfo.mData.mJournalIndex), "",
-                    CSMDoc::Message::Severity_Error);
+                messages.add(
+                    id, "Duplicated quest index " + std::to_string(journalInfo.mData.mJournalIndex), "",
+                    CSMDoc::Message::Severity_Error
+                );
             }
         }
     }

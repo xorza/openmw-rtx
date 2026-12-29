@@ -158,9 +158,42 @@ struct Vec4
     inline static constexpr std::string_view mRepresentation = "vec4";
 };
 
-using Token = std::variant<Float, Integer, Boolean, String, Literal, Equal, Open_bracket, Close_bracket,
-    Open_Parenthesis, Close_Parenthesis, Quote, SemiColon, Comma, VBar, Colon, Shared, Technique, Render_Target, Vertex,
-    Fragment, Compute, Sampler_1D, Sampler_2D, Sampler_3D, Uniform_Bool, Uniform_Float, Uniform_Int, Uniform_Vec2,
-    Uniform_Vec3, Uniform_Vec4, True, False, Vec2, Vec3, Vec4, Eof>;
+using Token = std::variant<
+    Float,
+    Integer,
+    Boolean,
+    String,
+    Literal,
+    Equal,
+    Open_bracket,
+    Close_bracket,
+    Open_Parenthesis,
+    Close_Parenthesis,
+    Quote,
+    SemiColon,
+    Comma,
+    VBar,
+    Colon,
+    Shared,
+    Technique,
+    Render_Target,
+    Vertex,
+    Fragment,
+    Compute,
+    Sampler_1D,
+    Sampler_2D,
+    Sampler_3D,
+    Uniform_Bool,
+    Uniform_Float,
+    Uniform_Int,
+    Uniform_Vec2,
+    Uniform_Vec3,
+    Uniform_Vec4,
+    True,
+    False,
+    Vec2,
+    Vec3,
+    Vec4,
+    Eof>;
 } // namespace Lexer
 } // namespace Fx

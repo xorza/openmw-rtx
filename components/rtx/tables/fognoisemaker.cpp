@@ -75,8 +75,10 @@ float noiseAt(const osg::Vec3f& at, std::int32_t period, std::uint32_t seed) {
     const auto z0 = static_cast<std::int32_t>(std::floor(at.z()));
 
     const auto smooth = [](float t) { return t * t * (3.0f - 2.0f * t); };
-    const osg::Vec3f f(smooth(at.x() - static_cast<float>(x0)), smooth(at.y() - static_cast<float>(y0)),
-        smooth(at.z() - static_cast<float>(z0)));
+    const osg::Vec3f f(
+        smooth(at.x() - static_cast<float>(x0)), smooth(at.y() - static_cast<float>(y0)),
+        smooth(at.z() - static_cast<float>(z0))
+    );
 
     return trilinear(f, [&](std::int32_t dx, std::int32_t dy, std::int32_t dz) {
         return valueAt(x0 + dx, y0 + dy, z0 + dz, period, seed);
@@ -93,7 +95,8 @@ float sampledAt(const std::vector<float>& field, std::int32_t size, const osg::V
     const auto z0 = static_cast<std::int32_t>(std::floor(grid.z()));
 
     const osg::Vec3f f(
-        grid.x() - static_cast<float>(x0), grid.y() - static_cast<float>(y0), grid.z() - static_cast<float>(z0));
+        grid.x() - static_cast<float>(x0), grid.y() - static_cast<float>(y0), grid.z() - static_cast<float>(z0)
+    );
 
     return trilinear(f, [&](std::int32_t dx, std::int32_t dy, std::int32_t dz) {
         const std::size_t index = (static_cast<std::size_t>(wrapped(z0 + dz, size)) * static_cast<std::size_t>(size)
@@ -120,9 +123,12 @@ void normalise(std::vector<float>& field, std::int32_t size) {
                 for (const float w : taps) {
                     for (const float v : taps) {
                         for (const float u : taps) {
-                            const double read = double{ sampledAt(field, size,
+                            const double read = double{ sampledAt(
+                                field, size,
                                 osg::Vec3f(
-                                    static_cast<float>(x) + u, static_cast<float>(y) + v, static_cast<float>(z) + w)) };
+                                    static_cast<float>(x) + u, static_cast<float>(y) + v, static_cast<float>(z) + w
+                                )
+                            ) };
                             total += read;
                             squares += read * read;
                             ++count;
@@ -147,7 +153,8 @@ std::vector<float> halved(const std::vector<float>& field, std::int32_t level) {
     const std::int32_t size = sizeAt(level);
     const std::int32_t half = sizeAt(level + 1);
     std::vector<float> out(
-        static_cast<std::size_t>(half) * static_cast<std::size_t>(half) * static_cast<std::size_t>(half), 0.0f);
+        static_cast<std::size_t>(half) * static_cast<std::size_t>(half) * static_cast<std::size_t>(half), 0.0f
+    );
 
     for (std::int32_t z = 0; z < half; ++z) {
         for (std::int32_t y = 0; y < half; ++y) {
@@ -185,15 +192,18 @@ std::vector<std::uint8_t> makeFogNoise() {
             for (std::int32_t y = 0; y < sSize; ++y) {
                 for (std::int32_t x = 0; x < sSize; ++x) {
                     // The texel's centre, which is where a sampler puts the texel's own value.
-                    const osg::Vec3f unit((static_cast<float>(x) + 0.5f) / static_cast<float>(sSize),
+                    const osg::Vec3f unit(
+                        (static_cast<float>(x) + 0.5f) / static_cast<float>(sSize),
                         (static_cast<float>(y) + 0.5f) / static_cast<float>(sSize),
-                        (static_cast<float>(z) + 0.5f) / static_cast<float>(sSize));
+                        (static_cast<float>(z) + 0.5f) / static_cast<float>(sSize)
+                    );
 
                     // Four texels a cell and one octave. A lattice finer than that aliases
                     // into the level it is drawn at, and the chain then averages a mistake rather
                     // than the field; a second octave is what `fogShape`'s scales are for.
-                    channels[channel][(static_cast<std::size_t>(z) * sSize + static_cast<std::size_t>(y)) * sSize
-                        + static_cast<std::size_t>(x)]
+                    channels[channel]
+                            [(static_cast<std::size_t>(z) * sSize + static_cast<std::size_t>(y)) * sSize
+                                + static_cast<std::size_t>(x)]
                         = noiseAt(unit * static_cast<float>(sCells), sCells, 0x9e3779b9u * (channel + 1u));
                 }
             }

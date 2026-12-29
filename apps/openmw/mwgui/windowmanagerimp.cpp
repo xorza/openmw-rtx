@@ -131,10 +131,18 @@ Settings::SettingValue<bool>* findHiddenSetting(GuiWindow window) {
 }
 } // namespace
 
-WindowManager::WindowManager(MWRender::Renderer& renderer, Resource::ResourceSystem* resourceSystem,
-    const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, const std::filesystem::path& logpath,
-    bool consoleOnlyScripts, Translation::Storage& translationDataStorage, ToUTF8::FromType encoding, bool exportFonts,
-    std::string versionDescription, Files::ConfigurationManager& cfgMgr)
+WindowManager::WindowManager(
+    MWRender::Renderer& renderer,
+    Resource::ResourceSystem* resourceSystem,
+    const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
+    const std::filesystem::path& logpath,
+    bool consoleOnlyScripts,
+    Translation::Storage& translationDataStorage,
+    ToUTF8::FromType encoding,
+    bool exportFonts,
+    std::string versionDescription,
+    Files::ConfigurationManager& cfgMgr
+)
     : mStore(nullptr)
     , mResourceSystem(resourceSystem)
     , mWorkQueue(workQueue)
@@ -199,7 +207,8 @@ WindowManager::WindowManager(MWRender::Renderer& renderer, Resource::ResourceSys
     MyGUI::LanguageManager::getInstance().eventRequestTag = MyGUI::newDelegate(this, &WindowManager::onRetrieveTag);
 
     mFonts = std::make_unique<Gui::InterfaceFonts>(
-        encoding, resourceSystem->getVFS(), *mGuiPlatform->getDataManagerPtr(), fontFitNow(), exportFonts);
+        encoding, resourceSystem->getVFS(), *mGuiPlatform->getDataManagerPtr(), fontFitNow(), exportFonts
+    );
 
     // Register own widgets with MyGUI
     MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Widgets::MWSkill>("Widget");
@@ -225,7 +234,8 @@ WindowManager::WindowManager(MWRender::Renderer& renderer, Resource::ResourceSys
     MyGUI::FactoryManager::getInstance().registerFactory<MWGui::Controllers::ControllerFollowMouse>("Controller");
 
     MyGUI::FactoryManager::getInstance().registerFactory<ResourceImageSetPointerFix>(
-        "Resource", "ResourceImageSetPointer");
+        "Resource", "ResourceImageSetPointer"
+    );
     MyGUI::FactoryManager::getInstance().registerFactory<AutoSizedResourceSkin>("Resource", "AutoSizedResourceSkin");
     MyGUI::ResourceManager::getInstance().load("core.xml");
 
@@ -255,7 +265,8 @@ WindowManager::WindowManager(MWRender::Renderer& renderer, Resource::ResourceSys
     MyGUI::PointerManager::getInstance().setVisible(false);
 
     mVideoBackground = MyGUI::Gui::getInstance().createWidgetReal<MyGUI::ImageBox>(
-        "ImageBox", 0, 0, 1, 1, MyGUI::Align::Default, "Video");
+        "ImageBox", 0, 0, 1, 1, MyGUI::Align::Default, "Video"
+    );
     mVideoBackground->setImageTexture("black");
     mVideoBackground->setVisible(false);
     mVideoBackground->setNeedMouseFocus(true);
@@ -338,7 +349,8 @@ void WindowManager::initUI() {
     mWindows.push_back(std::move(journal));
 
     mMessageBoxManager = std::make_unique<MessageBoxManager>(
-        mStore->get<ESM::GameSetting>().find("fMessageTimePerChar")->mValue.getFloat());
+        mStore->get<ESM::GameSetting>().find("fMessageTimePerChar")->mValue.getFloat()
+    );
 
     auto spellBuyingWindow = std::make_unique<SpellBuyingWindow>();
     mGuiModeStates[GM_SpellBuying] = GuiModeState(spellBuyingWindow.get());
@@ -621,11 +633,15 @@ void WindowManager::updateVisible() {
     if (mGuiModes.empty()) {
         mMap->setVisible(mMap->pinned() && !isConsoleMode() && !(mForceHidden & GW_Map) && (mAllowed & GW_Map));
         mStatsWindow->setVisible(
-            mStatsWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Stats) && (mAllowed & GW_Stats));
-        mInventoryWindow->setVisible(mInventoryWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Inventory)
-            && (mAllowed & GW_Inventory));
+            mStatsWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Stats) && (mAllowed & GW_Stats)
+        );
+        mInventoryWindow->setVisible(
+            mInventoryWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Inventory)
+            && (mAllowed & GW_Inventory)
+        );
         mSpellWindow->setVisible(
-            mSpellWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Magic) && (mAllowed & GW_Magic));
+            mSpellWindow->pinned() && !isConsoleMode() && !(mForceHidden & GW_Magic) && (mAllowed & GW_Magic)
+        );
 
         if (Settings::gui().mControllerMenus) {
             if (mControllerButtonsOverlay) {
@@ -717,7 +733,11 @@ void WindowManager::exitCurrentGuiMode() {
 }
 
 void WindowManager::interactiveMessageBox(
-    std::string_view message, const std::vector<std::string>& buttons, bool block, std::int32_t defaultFocus) {
+    std::string_view message,
+    const std::vector<std::string>& buttons,
+    bool block,
+    std::int32_t defaultFocus
+) {
     mMessageBoxManager->createInteractiveMessageBox(message, buttons, block, defaultFocus);
     updateVisible();
 
@@ -906,7 +926,8 @@ void WindowManager::setActiveControllerWindow(GuiMode mode, std::size_t activeIn
     reapplyActiveControllerWindow();
 
     MWBase::Environment::get().getInputManager()->setGamepadGuiCursorEnabled(
-        mGuiModeStates[mode].mWindows[activeIndex]->isGamepadCursorAllowed());
+        mGuiModeStates[mode].mWindows[activeIndex]->isGamepadCursorAllowed()
+    );
 
     WindowBase* activeWindow = mGuiModeStates[mode].mWindows[activeIndex];
     if (activeWindow->isVisible()) {
@@ -1228,8 +1249,10 @@ void WindowManager::processChangedSettings(const Settings::CategorySettingVector
     }
 
     if (changeRes) {
-        SDLUtil::setVideoMode(mRenderer.getWindow(), Settings::video().mWindowWidth, Settings::video().mWindowHeight,
-            Settings::video().mWindowMode, Settings::video().mWindowBorder);
+        SDLUtil::setVideoMode(
+            mRenderer.getWindow(), Settings::video().mWindowWidth, Settings::video().mWindowHeight,
+            Settings::video().mWindowMode, Settings::video().mWindowBorder
+        );
     }
 }
 
@@ -1258,7 +1281,8 @@ void WindowManager::windowDisplayChanged() {
 
 float WindowManager::scaleNow() const {
     return mRenderer.getPresentation().interfaceScale(
-        Settings::gui().mScalingFactor, SDLUtil::displayScale(mRenderer.getWindow()));
+        Settings::gui().mScalingFactor, SDLUtil::displayScale(mRenderer.getWindow())
+    );
 }
 
 void WindowManager::layOut() {
@@ -1360,10 +1384,18 @@ void WindowManager::layOutInterface() {
 
     for (const auto& [window, settings] : mTrackedWindows) {
         const WindowRectSettingValues& rect = settings.mIsMaximized ? settings.mMaximized : settings.mRegular;
-        window->setPosition(MyGUI::IntPoint(static_cast<std::int32_t>(rect.mX * static_cast<float>(x)),
-            static_cast<std::int32_t>(rect.mY * static_cast<float>(y))));
-        window->setSize(MyGUI::IntSize(static_cast<std::int32_t>(rect.mW * static_cast<float>(x)),
-            static_cast<std::int32_t>(rect.mH * static_cast<float>(y))));
+        window->setPosition(
+            MyGUI::IntPoint(
+                static_cast<std::int32_t>(rect.mX * static_cast<float>(x)),
+                static_cast<std::int32_t>(rect.mY * static_cast<float>(y))
+            )
+        );
+        window->setSize(
+            MyGUI::IntSize(
+                static_cast<std::int32_t>(rect.mW * static_cast<float>(x)),
+                static_cast<std::int32_t>(rect.mH * static_cast<float>(y))
+            )
+        );
 
         WindowBase::clampWindowCoordinates(window);
     }
@@ -1800,21 +1832,31 @@ void WindowManager::changePointer(const std::string& name) {
     onCursorChange(name);
 }
 
-void WindowManager::createLuaCursor(const std::string& name, const std::string& path, std::int32_t width,
-    std::int32_t height, std::int32_t hotspotX, std::int32_t hotspotY, double rotation) {
+void WindowManager::createLuaCursor(
+    const std::string& name,
+    const std::string& path,
+    std::int32_t width,
+    std::int32_t height,
+    std::int32_t hotspotX,
+    std::int32_t hotspotY,
+    double rotation
+) {
     const LuaCursor& cursor = mLuaCursors
-                                  .insert_or_assign(name,
+                                  .insert_or_assign(
+                                      name,
                                       LuaCursor{ .mPath = path,
                                           .mSize = MyGUI::IntSize(width, height),
                                           .mHotspot = MyGUI::IntPoint(hotspotX, hotspotY),
-                                          .mRotation = rotation })
+                                          .mRotation = rotation }
+                                  )
                                   .first->second;
 
     // A name registered again is its new image: the cursor made under it goes first, so an image that fails to
     // load leaves the fallback rather than the old image.
     mCursorManager->removeCursor(name);
-    if (!createScaledCursor(name, VFS::Path::Normalized(cursor.mPath), cursor.mRotation, cursor.mHotspot, cursor.mSize,
-            mCursorFit.mLua)) {
+    if (!createScaledCursor(
+            name, VFS::Path::Normalized(cursor.mPath), cursor.mRotation, cursor.mHotspot, cursor.mSize, mCursorFit.mLua
+        )) {
         Log(Debug::Warning) << "Failed to load Lua cursor texture: " << path;
     }
     mCursorManager->cursorChanged(getCurrentCursorName());
@@ -1926,10 +1968,18 @@ void WindowManager::trackWindow(Layout* layout, const WindowSettingValues& setti
     const WindowRectSettingValues& rect = settings.mIsMaximized ? settings.mMaximized : settings.mRegular;
 
     auto* window = layout->mMainWidget->castType<MyGUI::Window>();
-    window->setPosition(MyGUI::IntPoint(static_cast<std::int32_t>(rect.mX * static_cast<float>(viewSize.width)),
-        static_cast<std::int32_t>(rect.mY * static_cast<float>(viewSize.height))));
-    window->setSize(MyGUI::IntSize(static_cast<std::int32_t>(rect.mW * static_cast<float>(viewSize.width)),
-        static_cast<std::int32_t>(rect.mH * static_cast<float>(viewSize.height))));
+    window->setPosition(
+        MyGUI::IntPoint(
+            static_cast<std::int32_t>(rect.mX * static_cast<float>(viewSize.width)),
+            static_cast<std::int32_t>(rect.mY * static_cast<float>(viewSize.height))
+        )
+    );
+    window->setSize(
+        MyGUI::IntSize(
+            static_cast<std::int32_t>(rect.mW * static_cast<float>(viewSize.width)),
+            static_cast<std::int32_t>(rect.mH * static_cast<float>(viewSize.height))
+        )
+    );
 
     window->eventWindowChangeCoord += MyGUI::newDelegate(this, &WindowManager::onWindowChangeCoord);
     WindowBase::clampWindowCoordinates(window);
@@ -2091,7 +2141,8 @@ void WindowManager::playVideo(std::string_view name, bool allowSkipping, bool ov
 
     if (overrideSounds && mVideoWidget->hasAudioStream()) {
         MWBase::Environment::get().getSoundManager()->pauseSounds(
-            MWSound::VideoPlayback, ~MWSound::Type::Movie & MWSound::Type::Mask);
+            MWSound::VideoPlayback, ~MWSound::Type::Movie & MWSound::Type::Mask
+        );
     }
 
     while (mVideoWidget->update() && !MWBase::Environment::get().getStateManager()->hasQuitRequest()) {
@@ -2387,7 +2438,8 @@ void WindowManager::playSound(const ESM::RefId& soundId, float volume, float pit
     }
 
     MWBase::Environment::get().getSoundManager()->playSound(
-        soundId, volume, pitch, MWSound::Type::Sfx, MWSound::PlayMode::NoEnvNoScaling);
+        soundId, volume, pitch, MWSound::Type::Sfx, MWSound::PlayMode::NoEnvNoScaling
+    );
 }
 
 void WindowManager::updateSpellWindow() {
@@ -2426,18 +2478,27 @@ void WindowManager::createCursors() {
         }
 
         const VFS::Path::Normalized path(imgSetPointer->getImageSet()->getIndexInfo(0, 0).texture);
-        createScaledCursor(imgSetPointer->getResourceName(), path, imgSetPointer->getRotation(),
-            imgSetPointer->getHotSpot(), imgSetPointer->getSize(), mCursorFit.mInterface);
+        createScaledCursor(
+            imgSetPointer->getResourceName(), path, imgSetPointer->getRotation(), imgSetPointer->getHotSpot(),
+            imgSetPointer->getSize(), mCursorFit.mInterface
+        );
     }
 
     for (const auto& [name, cursor] : mLuaCursors) {
-        createScaledCursor(name, VFS::Path::Normalized(cursor.mPath), cursor.mRotation, cursor.mHotspot, cursor.mSize,
-            mCursorFit.mLua);
+        createScaledCursor(
+            name, VFS::Path::Normalized(cursor.mPath), cursor.mRotation, cursor.mHotspot, cursor.mSize, mCursorFit.mLua
+        );
     }
 }
 
-bool WindowManager::createScaledCursor(std::string_view name, const VFS::Path::Normalized& path, double rotation,
-    MyGUI::IntPoint hotspot, MyGUI::IntSize size, const float scale) {
+bool WindowManager::createScaledCursor(
+    std::string_view name,
+    const VFS::Path::Normalized& path,
+    double rotation,
+    MyGUI::IntPoint hotspot,
+    MyGUI::IntSize size,
+    const float scale
+) {
     osg::ref_ptr<osg::Image> image = mResourceSystem->getImageManager()->getImage(path);
     if (!image.valid()) {
         return false;
@@ -2446,8 +2507,10 @@ bool WindowManager::createScaledCursor(std::string_view name, const VFS::Path::N
     const auto pixels = [scale](std::int32_t units) {
         return static_cast<std::int32_t>(std::lround(static_cast<float>(units) * scale));
     };
-    mCursorManager->createCursor(name, rotation, image, pixels(hotspot.left), pixels(hotspot.top),
-        std::max(1, pixels(size.width)), std::max(1, pixels(size.height)), mCursorFit.mDisplay);
+    mCursorManager->createCursor(
+        name, rotation, image, pixels(hotspot.left), pixels(hotspot.top), std::max(1, pixels(size.width)),
+        std::max(1, pixels(size.height)), mCursorFit.mDisplay
+    );
     return true;
 }
 

@@ -35,7 +35,10 @@ void logNgx(const char* message, Ngx::LoggingLevel, Ngx::Feature) {
 
 /// The names of the extensions NGX listed, or none where it failed or listed none.
 std::vector<std::string> namesOf(
-    const Ngx::Result result, const std::uint32_t count, const VkExtensionProperties* properties) {
+    const Ngx::Result result,
+    const std::uint32_t count,
+    const VkExtensionProperties* properties
+) {
     if (Ngx::failed(result) || properties == nullptr) {
         return {};
     }
@@ -77,8 +80,9 @@ CoreExtensions coreExtensions(const Ngx::Api& ngx) {
 } // namespace
 
 Debug::Level ngxLevelOf(const std::string_view message) {
-    const bool told = std::ranges::any_of(sToldMarkers,
-        [message](const std::string_view marker) { return message.find(marker) != std::string_view::npos; });
+    const bool told = std::ranges::any_of(sToldMarkers, [message](const std::string_view marker) {
+        return message.find(marker) != std::string_view::npos;
+    });
     return told ? Debug::Info : Debug::Debug;
 }
 
@@ -149,7 +153,10 @@ std::vector<std::string> Application::requiredInstanceExtensions() const {
 }
 
 std::vector<std::string> Application::requiredDeviceExtensions(
-    const VkInstance instance, const VkPhysicalDevice physicalDevice, const DriverProfile& driver) const {
+    const VkInstance instance,
+    const VkPhysicalDevice physicalDevice,
+    const DriverProfile& driver
+) const {
     if (!driver.mNgx) {
         return {};
     }

@@ -74,9 +74,11 @@ namespace
 /// child's index as the ring's is, or the child each file opens on where the game drives
 /// no switch.
 Rtx::NightDayMode nightDayOf(const WorldState& world) {
-    static_assert(static_cast<std::uint32_t>(Rtx::NightDayMode::Default) == MWWorld::Default
+    static_assert(
+        static_cast<std::uint32_t>(Rtx::NightDayMode::Default) == MWWorld::Default
         && static_cast<std::uint32_t>(Rtx::NightDayMode::ExteriorNight) == MWWorld::ExteriorNight
-        && static_cast<std::uint32_t>(Rtx::NightDayMode::InteriorDay) == MWWorld::InteriorDay);
+        && static_cast<std::uint32_t>(Rtx::NightDayMode::InteriorDay) == MWWorld::InteriorDay
+    );
 
     if (!world.mNightDayMode.has_value()) {
         return Rtx::NightDayMode::Authored;
@@ -107,8 +109,12 @@ constexpr osg::Node::NodeMask worldTraversal(const std::uint32_t view) {
 }
 } // namespace
 
-WorldMirror::WorldMirror(const MirrorKnobs& knobs, ContentStore::Store* const store, Rtx::SceneIdentities& identities,
-    Rtx::WalkContext& walk)
+WorldMirror::WorldMirror(
+    const MirrorKnobs& knobs,
+    ContentStore::Store* const store,
+    Rtx::SceneIdentities& identities,
+    Rtx::WalkContext& walk
+)
     : mStore(store)
     , mWalk(walk)
     , mScene(identities, Rtx::sWorldRoom)
@@ -251,8 +257,10 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
 
     // Whatever the loader hides with has to be inside what this mask excludes. A loader nobody has told
     // yet hides with nothing and passes: this catches the engine moving the bit.
-    assert((NifOsg::Loader::getHiddenNodeMask() & ~static_cast<std::uint32_t>(Mask_UpdateVisitor)) == 0
-        && "the loader hides with a bit the walk's mask does not exclude");
+    assert(
+        (NifOsg::Loader::getHiddenNodeMask() & ~static_cast<std::uint32_t>(Mask_UpdateVisitor)) == 0
+        && "the loader hides with a bit the walk's mask does not exclude"
+    );
 
     // The world's clock and not this renderer's, or the controllers would run while the game
     // was paused.
@@ -324,8 +332,10 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
 
     // One walk over the whole graph, where every path is already distinct, and the one that stands the
     // references the game said jumped.
-    Rtx::SceneExtractor::WorldWalk walk(mExtractor, frame.mScene, Anchor::World,
-        Rtx::WalkTold{ .mFrame = frameNumber, .mEye = told.mEye, .mJumped = frame.mJumped });
+    Rtx::SceneExtractor::WorldWalk walk(
+        mExtractor, frame.mScene, Anchor::World,
+        Rtx::WalkTold{ .mFrame = frameNumber, .mEye = told.mEye, .mJumped = frame.mJumped }
+    );
 
     // Inside the same walk, not beside it: what the ring stands is part of the same frame as everything else, and
     // under the walk's own frame, so a frame walked twice adopts once.
@@ -352,15 +362,21 @@ void WorldMirror::addRipples(const std::span<const WaterRing> rings) {
 }
 
 Rtx::SceneUpload WorldMirror::hand(
-    Rtx::SceneHolder& scenes, Rtx::Residency& residency, Rtx::TextureFeed& feed, Rtx::FrameSpend& spend) {
-    return Rtx::handScene(scenes,
+    Rtx::SceneHolder& scenes,
+    Rtx::Residency& residency,
+    Rtx::TextureFeed& feed,
+    Rtx::FrameSpend& spend
+) {
+    return Rtx::handScene(
+        scenes,
         Rtx::SceneHanding{ .mSlot = Rtx::SceneSlot::world(),
             .mScene = mScene,
             .mResidency = residency,
             .mFeed = feed,
             .mComposites = &mComposites,
             .mSpend = &spend,
-            .mShares = mRing.isSettled() ? Rtx::Residency::Shares::whole() : Rtx::Residency::Shares{} });
+            .mShares = mRing.isSettled() ? Rtx::Residency::Shares::whole() : Rtx::Residency::Shares{} }
+    );
 }
 
 } // namespace MWRender

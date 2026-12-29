@@ -16,14 +16,27 @@ namespace Terrain
 {
 
 CellBorder::CellBorder(
-    Terrain::World* world, osg::Group* root, std::int32_t borderMask, Resource::SceneManager* sceneManager)
+    Terrain::World* world,
+    osg::Group* root,
+    std::int32_t borderMask,
+    Resource::SceneManager* sceneManager
+)
     : mWorld(world)
     , mSceneManager(sceneManager)
     , mRoot(root)
     , mBorderMask(borderMask) {}
 
-osg::ref_ptr<osg::Group> CellBorder::createBorderGeometry(float x, float y, float size, Terrain::Storage* terrain,
-    Resource::SceneManager* sceneManager, std::int32_t mask, ESM::RefId worldspace, float offset, osg::Vec4f color) {
+osg::ref_ptr<osg::Group> CellBorder::createBorderGeometry(
+    float x,
+    float y,
+    float size,
+    Terrain::Storage* terrain,
+    Resource::SceneManager* sceneManager,
+    std::int32_t mask,
+    ESM::RefId worldspace,
+    float offset,
+    osg::Vec4f color
+) {
     const std::int32_t cellSize = ESM::getCellSize(worldspace);
     const std::int32_t borderSegments = 40;
 
@@ -82,8 +95,10 @@ osg::ref_ptr<osg::Group> CellBorder::createBorderGeometry(float x, float y, floa
 }
 
 void CellBorder::createCellBorderGeometry(std::int32_t x, std::int32_t y) {
-    auto borderGroup = createBorderGeometry(static_cast<float>(x), static_cast<float>(y), 1.f, mWorld->getStorage(),
-        mSceneManager, mBorderMask, mWorld->getWorldspace());
+    auto borderGroup = createBorderGeometry(
+        static_cast<float>(x), static_cast<float>(y), 1.f, mWorld->getStorage(), mSceneManager, mBorderMask,
+        mWorld->getWorldspace()
+    );
     mRoot->addChild(borderGroup);
 
     mCellBorderNodes[std::make_pair(x, y)] = borderGroup;

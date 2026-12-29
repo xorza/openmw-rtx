@@ -41,7 +41,8 @@ TEST(PhysicsObjectTest, anObjectCollidesAtItsReferencesPlace) {
     auto shape = std::make_shared<Resource::BulletShape>();
     shape->mCollisionShape = Resource::CollisionShapePtr(new btBoxShape(btVector3(1.0, 1.0, 1.0)));
     Object object(
-        MWWorld::Ptr(&reference), Resource::makeInstance(shape), osg::Quat(), CollisionType_World, &scheduler);
+        MWWorld::Ptr(&reference), Resource::makeInstance(shape), osg::Quat(), CollisionType_World, &scheduler
+    );
     const btVector3 made = object.getCollisionObject()->getWorldTransform().getOrigin();
     EXPECT_EQ(made, btVector3(place.x(), place.y(), place.z()));
     EXPECT_EQ(object.getTransform().getOrigin(), made);

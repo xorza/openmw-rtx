@@ -69,8 +69,12 @@ void saveEvent(ESM::ESMWriter& esm, ESM::RefNum dest, const Event& event) {
 }
 } // namespace
 
-void LuaEvents::load(lua_State* lua, ESM::ESMReader& esm,
-    const std::map<std::int32_t, std::int32_t>& contentFileMapping, const LuaUtil::UserdataSerializer* serializer) {
+void LuaEvents::load(
+    lua_State* lua,
+    ESM::ESMReader& esm,
+    const std::map<std::int32_t, std::int32_t>& contentFileMapping,
+    const LuaUtil::UserdataSerializer* serializer
+) {
     clear();
     while (esm.isNextSub("LUAE")) {
         std::string name = esm.getHString();

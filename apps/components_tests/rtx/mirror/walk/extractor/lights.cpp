@@ -229,7 +229,8 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
     }
 
     const Plume flames = makePlume(
-        osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::translate(100.0, 0.0, 0.0), /*additive=*/true, map);
+        osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::translate(100.0, 0.0, 0.0), /*additive=*/true, map
+    );
     emit(*flames.mParticles, osg::Vec3f(0.0f, 0.0f, 5.0f), 3.0f, osg::Vec4f(1.0f, 0.5f, 0.25f, 0.5f));
     emit(*flames.mParticles, osg::Vec3f(0.0f, 0.0f, 9.0f), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
 
@@ -265,7 +266,8 @@ TEST_F(RtxSceneExtractorTest, anEffectsFlamesLightTheWorldAsItsLampUnlessTheGame
         const Plume whole
             = makePlume(osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::translate(100.0, 0.0, 0.0), true, half);
         whole.mRoot->getOrCreateStateSet()->setAttributeAndModes(
-            new osg::BlendFunc(osg::BlendFunc::ONE, osg::BlendFunc::ONE), osg::StateAttribute::ON);
+            new osg::BlendFunc(osg::BlendFunc::ONE, osg::BlendFunc::ONE), osg::StateAttribute::ON
+        );
         emit(*whole.mParticles, osg::Vec3f(0.0f, 0.0f, 5.0f), 3.0f, osg::Vec4f(1.0f, 0.5f, 0.25f, 0.5f));
         emit(*whole.mParticles, osg::Vec3f(0.0f, 0.0f, 9.0f), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
 
@@ -446,18 +448,24 @@ TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
         return made;
     };
     const auto painted = [](const float emission, const float multiplier) {
-        return new SceneUtil::Material(SceneUtil::MaterialConfig{
-            .mEmission = osg::Vec4f(emission, 0.0f, 0.0f, 1.0f), .mEmissiveMult = multiplier });
+        return new SceneUtil::Material(
+            SceneUtil::MaterialConfig{
+                .mEmission = osg::Vec4f(emission, 0.0f, 0.0f, 1.0f), .mEmissiveMult = multiplier }
+        );
     };
     // Its emission is its vertices' colours, whatever the material states beside them.
-    const auto byVertex = [&box](
-                              const osg::Vec3f& at, const osg::Vec3f& size, osg::Array* colours, const float stated) {
-        osg::ref_ptr<osg::Geometry> made = box(at, size,
-            new SceneUtil::Material(SceneUtil::MaterialConfig{ .mEmission = osg::Vec4f(stated, stated, stated, 1.0f),
-                .mVertexColorMode = SceneUtil::VertexColorModes::Emission }));
-        made->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
-        return made;
-    };
+    const auto byVertex
+        = [&box](const osg::Vec3f& at, const osg::Vec3f& size, osg::Array* colours, const float stated) {
+              osg::ref_ptr<osg::Geometry> made = box(
+                  at, size,
+                  new SceneUtil::Material(
+                      SceneUtil::MaterialConfig{ .mEmission = osg::Vec4f(stated, stated, stated, 1.0f),
+                          .mVertexColorMode = SceneUtil::VertexColorModes::Emission }
+                  )
+              );
+              made->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
+              return made;
+          };
     const auto oneLit = []<class Colours>(osg::ref_ptr<Colours> colours) {
         colours->back().z() = 1;
         return colours;

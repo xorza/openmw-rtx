@@ -37,7 +37,9 @@ NavMeshTilesCache::Value NavMeshTilesCache::get(const ContentStore::Key& key) {
 }
 
 NavMeshTilesCache::Value NavMeshTilesCache::set(
-    const ContentStore::Key& key, std::unique_ptr<PreparedNavMeshData>&& value) {
+    const ContentStore::Key& key,
+    std::unique_ptr<PreparedNavMeshData>&& value
+) {
     const auto itemSize = sizeof(Item) + (value == nullptr ? 0 : sizeof(PreparedNavMeshData) + getSize(*value));
 
     Value handed;

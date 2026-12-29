@@ -83,7 +83,11 @@ private:
 
     QAction* createMenuEntry(CSMWorld::UniversalId::Type type, QMenu* menu, const char* shortcutName);
     QAction* createMenuEntry(
-        const std::string& title, const std::string& iconName, QMenu* menu, const char* shortcutName);
+        const std::string& title,
+        const std::string& iconName,
+        QMenu* menu,
+        const char* shortcutName
+    );
 
     void setupFileMenu();
 

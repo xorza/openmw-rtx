@@ -15,7 +15,9 @@ bool ProjectileConvexCallback::needsCollision(btBroadphaseProxy* proxy) const {
 }
 
 btScalar ProjectileConvexCallback::addSingleResult(
-    btCollisionWorld::LocalConvexResult& result, bool normalInWorldSpace) {
+    btCollisionWorld::LocalConvexResult& result,
+    bool normalInWorldSpace
+) {
     const auto* hitObject = result.m_hitCollisionObject;
 
     btCollisionWorld::ClosestConvexResultCallback::addSingleResult(result, normalInWorldSpace);

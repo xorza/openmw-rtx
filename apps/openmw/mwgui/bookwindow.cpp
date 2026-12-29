@@ -60,8 +60,12 @@ BookWindow::BookWindow()
     if (mNextPageButton->getSize().width == 64) {
         // english button has a 7 pixel wide strip of garbage on its right edge
         mNextPageButton->setSize(64 - 7, mNextPageButton->getSize().height);
-        mNextPageButton->setImageCoord(MyGUI::IntCoord(0, 0, static_cast<std::int32_t>((64 - 7) * scale),
-            static_cast<std::int32_t>(static_cast<float>(mNextPageButton->getSize().height) * scale)));
+        mNextPageButton->setImageCoord(
+            MyGUI::IntCoord(
+                0, 0, static_cast<std::int32_t>((64 - 7) * scale),
+                static_cast<std::int32_t>(static_cast<float>(mNextPageButton->getSize().height) * scale)
+            )
+        );
     }
 
     mControllerButtons.mL1 = "#{Interface:Prev}";
@@ -176,13 +180,17 @@ void BookWindow::updatePages() {
     MyGUI::Widget* paper = nullptr;
 
     paper = mLeftPage->getChildAt(0);
-    paper->setCoord(paper->getPosition().left, -mPages[static_cast<std::size_t>(mCurrentPage) * 2].first,
-        paper->getWidth(), mPages[static_cast<std::size_t>(mCurrentPage) * 2].second);
+    paper->setCoord(
+        paper->getPosition().left, -mPages[static_cast<std::size_t>(mCurrentPage) * 2].first, paper->getWidth(),
+        mPages[static_cast<std::size_t>(mCurrentPage) * 2].second
+    );
 
     paper = mRightPage->getChildAt(0);
     if ((static_cast<std::size_t>(mCurrentPage + 1)) * 2 <= mPages.size()) {
-        paper->setCoord(paper->getPosition().left, -mPages[mCurrentPage * 2 + 1].first, paper->getWidth(),
-            mPages[mCurrentPage * 2 + 1].second);
+        paper->setCoord(
+            paper->getPosition().left, -mPages[mCurrentPage * 2 + 1].first, paper->getWidth(),
+            mPages[mCurrentPage * 2 + 1].second
+        );
         paper->setVisible(true);
     } else {
         paper->setVisible(false);

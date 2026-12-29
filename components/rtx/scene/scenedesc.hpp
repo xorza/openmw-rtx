@@ -183,7 +183,10 @@ public:
     /// the hold asks its finest level until it is given back, and is `Forced`, since what reads it is drawn
     /// whatever stands around it.
     ReadingHold takeReading(
-        VFS::Path::NormalizedView path, const osg::Image& image, TextureWrap wrap = TextureWrap::Repeat);
+        VFS::Path::NormalizedView path,
+        const osg::Image& image,
+        TextureWrap wrap = TextureWrap::Repeat
+    );
     ReadingHold holdReading(TextureIndex texture);
     void drop(ReadingHold&& hold);
 
@@ -203,9 +206,14 @@ public:
     /// The slot `image`, read from `path`, stands in under `wrap` and `encoding`, held for the
     /// caller: what a surface, a sprite, a sky layer and a moon turn their image into —
     /// `TextureTable::take`. Empty where the table refuses it.
-    TextureHold takeTexture(HoldTier tier, VFS::Path::NormalizedView path, const osg::Image& image,
-        TextureWrap wrap = TextureWrap::Repeat, TextureEncoding encoding = TextureEncoding::Colour,
-        const osg::Image* partner = nullptr);
+    TextureHold takeTexture(
+        HoldTier tier,
+        VFS::Path::NormalizedView path,
+        const osg::Image& image,
+        TextureWrap wrap = TextureWrap::Repeat,
+        TextureEncoding encoding = TextureEncoding::Colour,
+        const osg::Image* partner = nullptr
+    );
 
     /// Places `instance` in a slot and returns it, holding its mesh and its material until the
     /// placement is dropped, so a placement on a freed row cannot exist. The slot is the

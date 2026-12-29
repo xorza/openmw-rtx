@@ -30,7 +30,8 @@ TEST(RtxTableSourceTest, aFloatTableIsItsValuesToTheBit) {
         std::numeric_limits<float>::max(), 2.0f, 0.75f, 0.125f, 1.5f };
     writeTable(to, TableName{ .mHeader = "components/rtx/frame/floats.hpp", .mName = "sFloats" }, values);
 
-    EXPECT_EQ(textOf(to),
+    EXPECT_EQ(
+        textOf(to),
         "// Made by the build, by the maker `sFloats`'s header names. Never edited.\n"
         "\n"
         "#include <array>\n"
@@ -45,11 +46,15 @@ TEST(RtxTableSourceTest, aFloatTableIsItsValuesToTheBit) {
         "0x1.fffffep+127f, 0x1p+1f, 0x1.8p-1f, 0x1p-3f,\n"
         "        0x1.8p+0f,\n"
         "    } };\n"
-        "}\n");
-    EXPECT_EQ(std::distance(std::filesystem::directory_iterator(TestingOpenMW::currentTestDirPath()),
-                  std::filesystem::directory_iterator()),
-        1)
-        << "the temporary went with the rename";
+        "}\n"
+    );
+    EXPECT_EQ(
+        std::distance(
+            std::filesystem::directory_iterator(TestingOpenMW::currentTestDirPath()),
+            std::filesystem::directory_iterator()
+        ),
+        1
+    ) << "the temporary went with the rename";
 }
 
 /// A byte in decimal, and a table written again over one that stands replaces it whole.
@@ -60,23 +65,29 @@ TEST(RtxTableSourceTest, aByteTableIsItsValuesAndReplacesTheOneBefore) {
     writeTable(to, name, std::array<std::uint8_t, 3>{ 0, 7, 255 });
 
     const std::string text = textOf(to);
-    EXPECT_NE(text.find("    constinit const std::array<std::uint8_t, 3> sBytes{ {\n        0, 7, 255,\n    } };\n"),
-        std::string::npos)
-        << text;
+    EXPECT_NE(
+        text.find("    constinit const std::array<std::uint8_t, 3> sBytes{ {\n        0, 7, 255,\n    } };\n"),
+        std::string::npos
+    ) << text;
     EXPECT_EQ(text.find("4> sBytes"), std::string::npos) << text;
 }
 
 /// A word in decimal, up to the ten digits the largest takes.
 TEST(RtxTableSourceTest, aWordTableIsItsValuesToTheLargest) {
     const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "words.cpp";
-    writeTable(to, TableName{ .mHeader = "components/rtx/world/words.hpp", .mName = "sWords" },
-        std::array<std::uint32_t, 4>{ 0, 65536, 999999999, std::numeric_limits<std::uint32_t>::max() });
+    writeTable(
+        to, TableName{ .mHeader = "components/rtx/world/words.hpp", .mName = "sWords" },
+        std::array<std::uint32_t, 4>{ 0, 65536, 999999999, std::numeric_limits<std::uint32_t>::max() }
+    );
 
     const std::string text = textOf(to);
-    EXPECT_NE(text.find("    constinit const std::array<std::uint32_t, 4> sWords{ {\n"
-                        "        0, 65536, 999999999, 4294967295,\n    } };\n"),
-        std::string::npos)
-        << text;
+    EXPECT_NE(
+        text.find(
+            "    constinit const std::array<std::uint32_t, 4> sWords{ {\n"
+            "        0, 65536, 999999999, 4294967295,\n    } };\n"
+        ),
+        std::string::npos
+    ) << text;
 }
 
 /// A table that cannot be written is the filesystem's error, naming the file it could not
@@ -84,8 +95,10 @@ TEST(RtxTableSourceTest, aWordTableIsItsValuesToTheLargest) {
 TEST(RtxTableSourceTest, aTableThatCannotBeWrittenIsAnErrorNamingItsFile) {
     const std::filesystem::path to = TestingOpenMW::currentTestDirPath() / "missing" / "table.cpp";
     try {
-        writeTable(to, TableName{ .mHeader = "components/rtx/world/bytes.hpp", .mName = "sBytes" },
-            std::array<std::uint8_t, 1>{ 0 });
+        writeTable(
+            to, TableName{ .mHeader = "components/rtx/world/bytes.hpp", .mName = "sBytes" },
+            std::array<std::uint8_t, 1>{ 0 }
+        );
         ADD_FAILURE() << "a table written into a folder that is not there";
     } catch (const std::filesystem::filesystem_error& error) {
         EXPECT_EQ(error.path1(), to);

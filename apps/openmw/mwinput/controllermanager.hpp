@@ -16,8 +16,13 @@ class MouseManager;
 class ControllerManager : public SDLUtil::ControllerListener
 {
 public:
-    ControllerManager(BindingsManager* bindingsManager, MouseManager* mouseManager, SDL_Window* window,
-        const std::filesystem::path& userControllerBindingsFile, const std::filesystem::path& controllerBindingsFile);
+    ControllerManager(
+        BindingsManager* bindingsManager,
+        MouseManager* mouseManager,
+        SDL_Window* window,
+        const std::filesystem::path& userControllerBindingsFile,
+        const std::filesystem::path& controllerBindingsFile
+    );
 
     ~ControllerManager() override = default;
 

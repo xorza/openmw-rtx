@@ -38,8 +38,10 @@ void Header::load(ESMReader& esm) {
         mMaster.push_back(std::move(m));
     }
 
-    esm.getHNOT("GMDT", mGameData.mCurrentHealth, mGameData.mMaximumHealth, mGameData.mHour, mGameData.unknown1,
-        mGameData.mCurrentCell.mData, mGameData.unknown2, mGameData.mPlayerName.mData);
+    esm.getHNOT(
+        "GMDT", mGameData.mCurrentHealth, mGameData.mMaximumHealth, mGameData.mHour, mGameData.unknown1,
+        mGameData.mCurrentCell.mData, mGameData.unknown2, mGameData.mPlayerName.mData
+    );
     if (esm.isNextSub("SCRD")) {
         esm.getSubHeader();
         mSCRD.resize(esm.getSubSize());

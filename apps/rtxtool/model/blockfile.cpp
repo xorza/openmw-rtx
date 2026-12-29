@@ -145,15 +145,20 @@ BlockFile::BlockFile(std::istream& in, std::string source)
         // whichever reader read it, and a typo would be a quiet choice.
         Block& block = mBlocks.back();
         const std::string_view name = trimmed(text.substr(0, equals));
-        const auto set = std::find_if(
-            block.mFields.begin(), block.mFields.end(), [&](const BlockField& field) { return field.mName == name; });
+        const auto set = std::find_if(block.mFields.begin(), block.mFields.end(), [&](const BlockField& field) {
+            return field.mName == name;
+        });
         if (set != block.mFields.end()) {
-            refuse(number,
-                std::format("a second \"{}\" in [{}], which line {} already sets", name, block.mName, set->mLine));
+            refuse(
+                number,
+                std::format("a second \"{}\" in [{}], which line {} already sets", name, block.mName, set->mLine)
+            );
         }
 
-        block.mFields.push_back(BlockField{
-            .mName = std::string(name), .mValue = std::string(trimmed(text.substr(equals + 1))), .mLine = number });
+        block.mFields.push_back(
+            BlockField{
+                .mName = std::string(name), .mValue = std::string(trimmed(text.substr(equals + 1))), .mLine = number }
+        );
     }
 }
 
@@ -162,7 +167,8 @@ BlockFile BlockFile::load(const std::filesystem::path& path) {
     if (const Result<void, Platform::IoError> read = Platform::readWhole(path, text, Platform::sUnbounded);
         !read.isOk()) {
         throw std::runtime_error(
-            "cannot read " + Files::pathToUnicodeString(path) + ": " + read.error().mCode.message());
+            "cannot read " + Files::pathToUnicodeString(path) + ": " + read.error().mCode.message()
+        );
     }
     std::istringstream in(std::move(text));
 
@@ -182,8 +188,10 @@ void BlockFile::refuseUnknown(const BlockField& field, const std::string_view ki
 }
 
 void BlockFile::refuseRepeat(const Block& block, const Block& first, const std::string_view kind) const {
-    refuse(block.mLine,
-        std::format("a second {} called \"{}\", which line {} already defines", kind, block.mName, first.mLine));
+    refuse(
+        block.mLine,
+        std::format("a second {} called \"{}\", which line {} already defines", kind, block.mName, first.mLine)
+    );
 }
 
 float BlockFile::number(const BlockField& field) const {
@@ -280,9 +288,11 @@ Misc::WorldPosition BlockFile::point(const BlockField& field) const {
 Rtx::AirClock BlockFile::air(const BlockField& field) const {
     const std::optional<Rtx::AirClock> value = parseAir(field.mValue);
     if (!value.has_value()) {
-        refuseValue(field,
+        refuseValue(
+            field,
             "is not the sky's seconds from nought, the deck's scroll from nought up to but not including "
-            "four, and the drift's two coordinates, separated by commas");
+            "four, and the drift's two coordinates, separated by commas"
+        );
     }
 
     return *value;

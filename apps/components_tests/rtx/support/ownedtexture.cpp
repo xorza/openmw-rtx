@@ -3,7 +3,11 @@
 namespace Rtx::Testing
 {
 void OwnedTexture::openChain(
-    const std::uint32_t width, const std::uint32_t height, const TextureFormat format, const TextureEncoding encoding) {
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const TextureFormat format,
+    const TextureEncoding encoding
+) {
     mFormat = format;
     mEncoding = encoding;
     mName = {};
@@ -11,7 +15,10 @@ void OwnedTexture::openChain(
 }
 
 void OwnedTexture::openLike(
-    const std::span<const MipLevel> shape, const TextureFormat format, const TextureEncoding encoding) {
+    const std::span<const MipLevel> shape,
+    const TextureFormat format,
+    const TextureEncoding encoding
+) {
     mFormat = format;
     mEncoding = encoding;
     mName = {};
@@ -25,12 +32,18 @@ void OwnedTexture::reuse() {
 }
 
 std::span<std::byte, OwnedTexture::sStride> OwnedTexture::at(
-    const std::uint32_t level, const std::uint32_t x, const std::uint32_t y) {
+    const std::uint32_t level,
+    const std::uint32_t x,
+    const std::uint32_t y
+) {
     return std::span<std::byte, sStride>(mBytes.data() + mShape.offsetOf(level, x, y, sStride), sStride);
 }
 
 std::span<const std::byte, OwnedTexture::sStride> OwnedTexture::at(
-    const std::uint32_t level, const std::uint32_t x, const std::uint32_t y) const {
+    const std::uint32_t level,
+    const std::uint32_t x,
+    const std::uint32_t y
+) const {
     return std::span<const std::byte, sStride>(mBytes.data() + mShape.offsetOf(level, x, y, sStride), sStride);
 }
 

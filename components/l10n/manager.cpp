@@ -89,7 +89,9 @@ void Manager::updateContext(std::string_view name, MessageBundles& ctx) {
 }
 
 std::shared_ptr<const MessageBundles> Manager::getContext(
-    std::string_view contextName, const std::string& fallbackLocaleName) {
+    std::string_view contextName,
+    const std::string& fallbackLocaleName
+) {
     std::tuple<std::string_view, std::string_view> key(contextName, fallbackLocaleName);
     auto it = mCache.find(key);
     if (it != mCache.end()) {

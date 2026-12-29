@@ -34,8 +34,12 @@ inline Err<IoError> tooLarge() {
 /// Makes `path`, which must not be there yet, holding `parts` one after another, with the
 /// permissions of `replacing` where that file stands, and syncs it before it is closed where
 /// `synced`.
-Result<void, IoError> create(const std::filesystem::path& path, std::span<const std::span<const std::byte>> parts,
-    bool synced, const std::filesystem::path& replacing);
+Result<void, IoError> create(
+    const std::filesystem::path& path,
+    std::span<const std::span<const std::byte>> parts,
+    bool synced,
+    const std::filesystem::path& replacing
+);
 
 /// Renames `from` over `to`, replacing a file there, and makes the rename durable where `synced`:
 /// `IoFailure::NotDurable` where the rename landed and that could not be confirmed.

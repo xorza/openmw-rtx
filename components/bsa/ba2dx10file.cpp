@@ -610,8 +610,10 @@ Files::IStreamPtr BA2DX10File::getFile(const FileRecord& fileRecord) {
         if (c.mPackedSize != 0) {
             streamPtr->read(inputBuffer.data(), c.mPackedSize);
             auto destSize = static_cast<uLongf>(c.mSize);
-            std::int32_t ec = ::uncompress(reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData() + offset), &destSize,
-                reinterpret_cast<Bytef*>(inputBuffer.data()), static_cast<uLong>(c.mPackedSize));
+            std::int32_t ec = ::uncompress(
+                reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData() + offset), &destSize,
+                reinterpret_cast<Bytef*>(inputBuffer.data()), static_cast<uLong>(c.mPackedSize)
+            );
 
             if (ec != Z_OK) {
                 fail("zlib uncompress failed: " + std::string(::zError(ec)));

@@ -31,7 +31,10 @@ enum Stats
 };
 
 std::int32_t numEffectsToDispel(
-    const MWWorld::Ptr& actor, ESM::RefId effectFilter = ESM::RefId(), bool negative = true) {
+    const MWWorld::Ptr& actor,
+    ESM::RefId effectFilter = ESM::RefId(),
+    bool negative = true
+) {
     std::int32_t toCure = 0;
     const MWMechanics::ActiveSpells& activeSpells = actor.getClass().getCreatureStats(actor).getActiveSpells();
     for (const auto& activeSpell : activeSpells) {
@@ -389,7 +392,8 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
                     }
                     const ESM::RefId type = weapon.get<ESM::Weapon>()->mBase->mData.mType;
                     return !(MWMechanics::getWeaponType(type)->mFlags & ESM::WeaponType::TwoHanded);
-                });
+                }
+            );
             if (oneHanded == store.cend()) {
                 return 0.f;
             }
@@ -704,7 +708,11 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
 }
 
 float rateEffects(
-    const ESM::EffectList& list, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, bool useSpellMult) {
+    const ESM::EffectList& list,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& enemy,
+    bool useSpellMult
+) {
     // NOTE: enemy may be empty
 
     float rating = 0.f;

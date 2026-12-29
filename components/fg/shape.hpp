@@ -38,10 +38,17 @@ struct Egm;
 std::vector<float> addCoefficients(const std::vector<float>& race, const std::vector<float>& npc);
 
 // Returns the age of a face from its symmetric shape coefficients.
-float getAge(const Ctl& ctl, const std::vector<float>& symCoefficients,
-    const Ctl::RaceGroup race = Ctl::RaceGroup::RaceGroup_All);
+float getAge(
+    const Ctl& ctl,
+    const std::vector<float>& symCoefficients,
+    const Ctl::RaceGroup race = Ctl::RaceGroup::RaceGroup_All
+);
 
 // Applies morph modes of the EGM to the head mesh's base vertices.
-bool morphVertices(osg::Vec3Array& vertices, const Egm& egm, const std::vector<float>& symCoefficients,
-    const std::vector<float>& asymCoefficients);
+bool morphVertices(
+    osg::Vec3Array& vertices,
+    const Egm& egm,
+    const std::vector<float>& symCoefficients,
+    const std::vector<float>& asymCoefficients
+);
 } // namespace Fg

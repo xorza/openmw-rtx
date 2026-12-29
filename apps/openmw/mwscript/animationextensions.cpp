@@ -56,7 +56,8 @@ public:
         }
 
         MWBase::Environment::get().getMechanicsManager()->playAnimationGroup(
-            ptr, group, mode, std::numeric_limits<std::uint32_t>::max(), true);
+            ptr, group, mode, std::numeric_limits<std::uint32_t>::max(), true
+        );
     }
 };
 
@@ -93,7 +94,8 @@ public:
         }
 
         MWBase::Environment::get().getMechanicsManager()->playAnimationGroup(
-            ptr, group, mode, static_cast<std::uint32_t>(loops), true);
+            ptr, group, mode, static_cast<std::uint32_t>(loops), true
+        );
     }
 };
 } // namespace

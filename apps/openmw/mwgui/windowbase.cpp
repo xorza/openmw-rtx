@@ -208,8 +208,10 @@ float BookWindowBase::adjustButton(std::string_view name) {
     WindowBase::getWidget(button, name);
     MyGUI::IntSize requested = button->getRequestedSize();
     float scale = static_cast<float>(requested.height) / static_cast<float>(button->getSize().height);
-    MyGUI::IntSize newSize(static_cast<std::int32_t>(static_cast<float>(requested.width) / scale),
-        static_cast<std::int32_t>(static_cast<float>(requested.height) / scale));
+    MyGUI::IntSize newSize(
+        static_cast<std::int32_t>(static_cast<float>(requested.width) / scale),
+        static_cast<std::int32_t>(static_cast<float>(requested.height) / scale)
+    );
     button->setSize(newSize);
 
     if (button->getAlign().isRight()) {

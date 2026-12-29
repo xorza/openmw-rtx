@@ -118,8 +118,10 @@ RTX_SHADER float displayGamma(float encoded, float inverseGamma) {
 /// Every coefficient a power of two, so the transform and `rgbOfYcocg` are exact inverses up to
 /// a float's rounding of the sums.
 RTX_SHADER vec3 ycocgOf(vec3 rgb) {
-    return vec3(0.25f * rgb[0] + 0.5f * rgb[1] + 0.25f * rgb[2], 0.5f * rgb[0] - 0.5f * rgb[2],
-        0.5f * rgb[1] - 0.25f * rgb[0] - 0.25f * rgb[2]);
+    return vec3(
+        0.25f * rgb[0] + 0.5f * rgb[1] + 0.25f * rgb[2], 0.5f * rgb[0] - 0.5f * rgb[2],
+        0.5f * rgb[1] - 0.25f * rgb[0] - 0.25f * rgb[2]
+    );
 }
 
 /// The colour `ycocgOf` gave `ycocg` for.
@@ -187,9 +189,11 @@ const vec3 REC2020_GREEN = vec3(0.0690973f, 0.9195404f, 0.0113623f);
 const vec3 REC2020_BLUE = vec3(0.0163914f, 0.0880133f, 0.8955953f);
 
 RTX_SHADER vec3 rec2020Of(vec3 rgb) {
-    return vec3(REC2020_RED[0] * rgb[0] + REC2020_RED[1] * rgb[1] + REC2020_RED[2] * rgb[2],
+    return vec3(
+        REC2020_RED[0] * rgb[0] + REC2020_RED[1] * rgb[1] + REC2020_RED[2] * rgb[2],
         REC2020_GREEN[0] * rgb[0] + REC2020_GREEN[1] * rgb[1] + REC2020_GREEN[2] * rgb[2],
-        REC2020_BLUE[0] * rgb[0] + REC2020_BLUE[1] * rgb[1] + REC2020_BLUE[2] * rgb[2]);
+        REC2020_BLUE[0] * rgb[0] + REC2020_BLUE[1] * rgb[1] + REC2020_BLUE[2] * rgb[2]
+    );
 }
 
 #ifdef RTX_HOST
@@ -218,9 +222,10 @@ RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation) {
     const vec3 spread = colour * scale;
     const float spreadLuminance = luminance * scale;
 
-    return vec3(saturatedChannel(spread.x, spreadLuminance, saturation),
-        saturatedChannel(spread.y, spreadLuminance, saturation),
-        saturatedChannel(spread.z, spreadLuminance, saturation));
+    return vec3(
+        saturatedChannel(spread.x, spreadLuminance, saturation),
+        saturatedChannel(spread.y, spreadLuminance, saturation), saturatedChannel(spread.z, spreadLuminance, saturation)
+    );
 }
 
 /// The part of `toneMap` past `TONE_COMPRESSION_START`: the brightest channel brought under `headroom`, and
@@ -279,8 +284,10 @@ RTX_SHADER vec3 displayBlendShare(vec3 glow, float alpha) {
 }
 
 RTX_SHADER vec3 displayGamma(vec3 encoded, float inverseGamma) {
-    return vec3(displayGamma(encoded.x, inverseGamma), displayGamma(encoded.y, inverseGamma),
-        displayGamma(encoded.z, inverseGamma));
+    return vec3(
+        displayGamma(encoded.x, inverseGamma), displayGamma(encoded.y, inverseGamma),
+        displayGamma(encoded.z, inverseGamma)
+    );
 }
 
 #endif

@@ -158,7 +158,10 @@ public:
     // Callbacks for serializable timers should be registered in advance.
     // The script with the given path should already present in the container.
     void registerTimerCallback(
-        std::int32_t scriptId, std::string_view callbackName, sol::main_protected_function callback);
+        std::int32_t scriptId,
+        std::string_view callbackName,
+        sol::main_protected_function callback
+    );
 
     // Sets up a timer, that can be automatically saved and loaded.
     //   type - the type of timer: SIMULATION_TIME, GAME_TIME, or REAL_TIME.
@@ -166,8 +169,13 @@ public:
     //   scriptPath - script path in VFS is used as script id. The script with the given path should already present
     //   in the container. callbackName - callback (should be registered in advance) for this timer. callbackArg -
     //   parameter for the callback (should be serializable).
-    void setupSerializableTimer(TimerType type, double time, std::int32_t scriptId, std::string_view callbackName,
-        sol::main_object callbackArg);
+    void setupSerializableTimer(
+        TimerType type,
+        double time,
+        std::int32_t scriptId,
+        std::string_view callbackName,
+        sol::main_object callbackArg
+    );
 
     // Creates a timer. `callback` is an arbitrary Lua function. These timers are called "unsavable"
     // because they can not be stored in saves. I.e. loading a saved game will not fully restore the state.
@@ -286,8 +294,12 @@ private:
     void addMemoryUsage(std::int32_t scriptId, std::int64_t memoryDelta);
 
     // Add to container without calling onInit/onLoad.
-    bool addScript(LuaView& view, std::int32_t scriptId, std::optional<sol::function>& onInit,
-        std::optional<sol::function>& onLoad);
+    bool addScript(
+        LuaView& view,
+        std::int32_t scriptId,
+        std::optional<sol::function>& onInit,
+        std::optional<sol::function>& onLoad
+    );
 
     // Returns script by id (throws an exception if doesn't exist)
     Script& getScript(std::int32_t scriptId);

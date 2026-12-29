@@ -30,14 +30,18 @@ TEST(Esm3MagicEffectGetColorTest, shouldScaleBytesToUnitRangeWithOpaqueAlpha) {
 }
 
 TEST(Esm3MagicEffectGetColorTest, negativeLightShouldInvertColourAndKeepOpaqueAlpha) {
-    EXPECT_EQ(components(makeEffect(255, 51, 0, MagicEffect::NegativeLight).getColor()),
-        (std::array{ 0.0f, 1.0f - 0.2f, 1.0f, 1.0f }));
+    EXPECT_EQ(
+        components(makeEffect(255, 51, 0, MagicEffect::NegativeLight).getColor()),
+        (std::array{ 0.0f, 1.0f - 0.2f, 1.0f, 1.0f })
+    );
 }
 
 TEST(Esm3MagicEffectGetColorTest, otherFlagsShouldNotAffectColour) {
     const std::int32_t flags = MagicEffect::AllowSpellmaking | MagicEffect::AllowEnchanting | MagicEffect::Harmful;
-    EXPECT_EQ(components(makeEffect(10, 20, 30, flags).getColor()),
-        (std::array{ 10 / 255.0f, 20 / 255.0f, 30 / 255.0f, 1.0f }));
+    EXPECT_EQ(
+        components(makeEffect(10, 20, 30, flags).getColor()),
+        (std::array{ 10 / 255.0f, 20 / 255.0f, 30 / 255.0f, 1.0f })
+    );
 }
 } // namespace
 } // namespace ESM

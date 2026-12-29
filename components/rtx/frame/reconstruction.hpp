@@ -143,9 +143,11 @@ struct FilterSwitches
 };
 
 /// Every filter switch off: a picture's, which has no previous frame to hold a history to.
-inline const FilterSwitches sNoFilterSwitches{
-    .mAntilag = false, .mHistoryFix = false, .mDualMotion = false, .mAntiFirefly = false, .mLampMotion = false
-};
+inline const FilterSwitches sNoFilterSwitches{ .mAntilag = false,
+    .mHistoryFix = false,
+    .mDualMotion = false,
+    .mAntiFirefly = false,
+    .mLampMotion = false };
 
 /// What a frame asks of the reconstruction, before the upscaler has its say.
 struct ReconstructionRequest
@@ -255,8 +257,12 @@ struct Reconstruction
     /// @param input what the running upscaler takes, read only where `upscale` upscales.
     /// @param extents what the frame is traced at and shown at, read only under an upscaler
     ///        and only for its widths, since the pixels are square.
-    static Reconstruction resolve(const Upscale upscale, const UpscalerInput input, const ReconstructionRequest& asked,
-        const FrameExtents& extents) {
+    static Reconstruction resolve(
+        const Upscale upscale,
+        const UpscalerInput input,
+        const ReconstructionRequest& asked,
+        const FrameExtents& extents
+    ) {
         const bool upscaled = upscales(upscale);
         const bool renderer = rendererFilters(upscale, input);
         assert((asked.mDenoise || renderer) && "an unfiltered frame under an upscaler that filters the light");

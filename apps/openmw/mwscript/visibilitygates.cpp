@@ -132,7 +132,8 @@ public:
             mState = State::Id;
         } else if (mState == State::Member) {
             mFound.push_back(
-                MemberWrite{ .mId = ESM::RefId::stringRefId(mId), .mLocal = Misc::StringUtils::lowerCase(name) });
+                MemberWrite{ .mId = ESM::RefId::stringRefId(mId), .mLocal = Misc::StringUtils::lowerCase(name) }
+            );
             mState = State::Line;
         } else {
             mState = State::Line;
@@ -269,16 +270,20 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
 
                     if (toggled.mItself) {
                         script.mOwnGate = static_cast<std::uint32_t>(mGates.size());
-                        mGates.push_back(Gate{
-                            .mScript = index, .mName = {}, .mState = Terrain::GateState::Unknown, .mTold = false });
+                        mGates.push_back(
+                            Gate{ .mScript = index, .mName = {}, .mState = Terrain::GateState::Unknown, .mTold = false }
+                        );
                     }
                     script.mFirstNamed = static_cast<std::uint32_t>(mGates.size());
                     script.mNamedCount = static_cast<std::uint32_t>(toggled.mNames.size());
                     for (const ESM::RefId& name : toggled.mNames) {
                         mNamedBy.push_back(
-                            NamedBy{ .mName = name, .mGate = static_cast<std::uint32_t>(mGates.size()) });
-                        mGates.push_back(Gate{
-                            .mScript = index, .mName = name, .mState = Terrain::GateState::Unknown, .mTold = false });
+                            NamedBy{ .mName = name, .mGate = static_cast<std::uint32_t>(mGates.size()) }
+                        );
+                        mGates.push_back(
+                            Gate{
+                                .mScript = index, .mName = name, .mState = Terrain::GateState::Unknown, .mTold = false }
+                        );
                     }
                 }
             }
@@ -305,8 +310,9 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
         wear(record.mId, record.mScript);
     }
 
-    std::sort(mNamedBy.begin(), mNamedBy.end(),
-        [](const NamedBy& left, const NamedBy& right) { return left.mName < right.mName; });
+    std::sort(mNamedBy.begin(), mNamedBy.end(), [](const NamedBy& left, const NamedBy& right) {
+        return left.mName < right.mName;
+    });
 
     // **What another script or a dialogue result writes of a gate script's locals.** Lua writes
     // them too (`getLocalScript(obj).variables`), which no text in the content files shows.
@@ -351,8 +357,10 @@ void VisibilityGates::mark(const std::span<Terrain::PagedCellRef> cell) const {
             continue;
         }
 
-        const auto first = std::lower_bound(mNamedBy.begin(), mNamedBy.end(), ref.mRefId,
-            [](const NamedBy& named, const ESM::RefId& name) { return named.mName < name; });
+        const auto first = std::lower_bound(
+            mNamedBy.begin(), mNamedBy.end(), ref.mRefId,
+            [](const NamedBy& named, const ESM::RefId& name) { return named.mName < name; }
+        );
         if (first == mNamedBy.end() || first->mName != ref.mRefId) {
             continue;
         }
@@ -444,7 +452,10 @@ bool VisibilityGates::hourMoved(const Script& script, const double read, const d
 }
 
 void VisibilityGates::settle(
-    const std::uint32_t gate, const Terrain::GateState state, std::vector<GateChange>& changes) {
+    const std::uint32_t gate,
+    const Terrain::GateState state,
+    std::vector<GateChange>& changes
+) {
     Gate& settled = mGates[gate];
     if (settled.mTold && settled.mState == state) {
         return;
@@ -469,8 +480,9 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
         return script.mHourRead.has_value() && hourMoved(script, *script.mHourRead, hour);
     };
     if (!anyMoved) {
-        anyMoved = std::any_of(
-            mHourReaders.begin(), mHourReaders.end(), [&](std::uint32_t reader) { return hourDue(mScripts[reader]); });
+        anyMoved = std::any_of(mHourReaders.begin(), mHourReaders.end(), [&](std::uint32_t reader) {
+            return hourDue(mScripts[reader]);
+        });
     }
 
     // What nearly every frame is: nothing read moved, and every script has run.
@@ -482,8 +494,10 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
     bool ran = false;
     for (Script& script : mScripts) {
         const bool due = !script.mRun
-            || std::any_of(script.mWatches.begin(), script.mWatches.end(),
-                [&](std::uint32_t watch) { return mWatched[watch].mMoved; })
+            || std::any_of(
+                script.mWatches.begin(), script.mWatches.end(),
+                [&](std::uint32_t watch) { return mWatched[watch].mMoved; }
+            )
             || hourDue(script);
         if (!due) {
             continue;
@@ -495,7 +509,8 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
         const Terrain::GateState own = mRun.run(
             VisibilityScript{
                 .mProgram = &script.mProgram, .mLocals = &script.mLocals, .mWrittenOutside = script.mWrittenOutside },
-            reads, script.mInputs, mRunNamed);
+            reads, script.mInputs, mRunNamed
+        );
         if (script.mOwnGate != Terrain::sNoGate) {
             settle(script.mOwnGate, own, changes);
         }
@@ -504,8 +519,9 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
         // is the game's to answer.
         for (std::uint32_t gate = script.mFirstNamed; gate < script.mFirstNamed + script.mNamedCount; ++gate) {
             const ESM::RefId& name = mGates[gate].mName;
-            const auto left = std::find_if(
-                mRunNamed.begin(), mRunNamed.end(), [&](const VisibilityNamed& run) { return run.mName == name; });
+            const auto left = std::find_if(mRunNamed.begin(), mRunNamed.end(), [&](const VisibilityNamed& run) {
+                return run.mName == name;
+            });
             settle(gate, left != mRunNamed.end() ? left->mState : Terrain::GateState::Undecided, changes);
         }
     }
@@ -532,8 +548,9 @@ void VisibilityGates::rewatch() {
                 continue;
             }
 
-            const auto same = std::find_if(
-                mWatched.begin(), mWatched.end(), [&](const Watched& watched) { return watched.mInput.reads(input); });
+            const auto same = std::find_if(mWatched.begin(), mWatched.end(), [&](const Watched& watched) {
+                return watched.mInput.reads(input);
+            });
             if (same == mWatched.end()) {
                 script.mWatches.push_back(static_cast<std::uint32_t>(mWatched.size()));
                 mWatched.push_back(Watched{ .mInput = input, .mMoved = false });

@@ -26,10 +26,13 @@ TEST(RtxSceneOriginTest, theCornerNearestAPlaceIsWithinHalfATileOfItAlongBothAxe
     EXPECT_EQ(world.getTile(), osg::Vec2i(0, 0));
     EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(4095.5, -4096.0, 90000.0)), world) << "at any height";
 
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(4096.0, 100.0, 0.0)).getWorld(),
-        Misc::WorldPosition(8192.0, 0.0, 0.0));
-    EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(100.0, -4096.5, 0.0)).getWorld(),
-        Misc::WorldPosition(0.0, -8192.0, 0.0));
+    EXPECT_EQ(
+        SceneOrigin::nearest(Misc::WorldPosition(4096.0, 100.0, 0.0)).getWorld(), Misc::WorldPosition(8192.0, 0.0, 0.0)
+    );
+    EXPECT_EQ(
+        SceneOrigin::nearest(Misc::WorldPosition(100.0, -4096.5, 0.0)).getWorld(),
+        Misc::WorldPosition(0.0, -8192.0, 0.0)
+    );
     EXPECT_EQ(SceneOrigin::nearest(Misc::WorldPosition(4096.0, -4096.5, 0.0)).getTile(), osg::Vec2i(1, -1))
         << "each axis its own";
 
@@ -52,9 +55,11 @@ TEST(RtxSceneOriginTest, aPlaceWithNoNumberOrPastTheLastTileStillHasACorner) {
     EXPECT_EQ(last.getTile(), osg::Vec2i(1048576, -1048576));
     EXPECT_EQ(last.getWorld(), Misc::WorldPosition(8589934592.0, -8589934592.0, 0.0));
     EXPECT_EQ(
-        SceneOrigin::nearest(Misc::WorldPosition(8589934592.0 + 8192.0, 0.0, 0.0)).getTile(), osg::Vec2i(1048576, 0));
+        SceneOrigin::nearest(Misc::WorldPosition(8589934592.0 + 8192.0, 0.0, 0.0)).getTile(), osg::Vec2i(1048576, 0)
+    );
     EXPECT_EQ(
-        SceneOrigin::nearest(Misc::WorldPosition(8589934592.0 - 8192.0, 0.0, 0.0)).getTile(), osg::Vec2i(1048575, 0));
+        SceneOrigin::nearest(Misc::WorldPosition(8589934592.0 - 8192.0, 0.0, 0.0)).getTile(), osg::Vec2i(1048575, 0)
+    );
 }
 
 /// **A place about the origin keeps what a float in the world's own coordinates rounds away.**
@@ -78,7 +83,8 @@ TEST(RtxSceneOriginTest, aPlaceAboutTheOriginKeepsWhatAFloatInTheWorldRoundsAway
 /// standing at the place above.
 TEST(RtxSceneOriginTest, aTransformAboutTheOriginIsItsLinearPartBesideThePlaceLessTheOrigin) {
     const osg::Matrixd turned(
-        0.0, 2.0, 0.0, 0.0, -2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, -966934.37109375, 94475.6875, 8477.25, 1.0);
+        0.0, 2.0, 0.0, 0.0, -2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, -966934.37109375, 94475.6875, 8477.25, 1.0
+    );
     const WorldTransform world(turned);
     EXPECT_EQ(world.getTrans(), Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25));
     EXPECT_EQ(world.linear(0, 1), 2.0f);
@@ -89,8 +95,10 @@ TEST(RtxSceneOriginTest, aTransformAboutTheOriginIsItsLinearPartBesideThePlaceLe
     EXPECT_EQ(WorldTransform().toMatrix(), osg::Matrixd::identity());
 
     const SceneOrigin origin = SceneOrigin::nearest(world.getTrans());
-    const osg::Matrixf expected(0.0f, 2.0f, 0.0f, 0.0f, -2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -278.37109375f,
-        -3828.3125f, 8477.25f, 1.0f);
+    const osg::Matrixf expected(
+        0.0f, 2.0f, 0.0f, 0.0f, -2.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, -278.37109375f, -3828.3125f, 8477.25f,
+        1.0f
+    );
     EXPECT_EQ(origin.about(world), expected);
     EXPECT_EQ(origin.aboutWide(world), osg::Matrixd(expected));
 

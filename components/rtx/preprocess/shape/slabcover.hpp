@@ -29,8 +29,13 @@ public:
     /// standing edge on to `t`'s plane covers none of it. False where the remainder would split
     /// into more than `sPieces` pieces, so a cover that cuts the triangle that finely never lets
     /// it go.
-    bool covers(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t,
-        std::span<const std::uint32_t> candidates, float reach);
+    bool covers(
+        std::span<const osg::Vec3f> positions,
+        std::span<const std::uint32_t> indices,
+        std::uint32_t t,
+        std::span<const std::uint32_t> candidates,
+        float reach
+    );
 
     /// The most pieces the uncovered remainder is held in. A cover is a few walls across, which
     /// cut a triangle into a handful.

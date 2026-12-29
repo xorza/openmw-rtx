@@ -108,7 +108,10 @@ void deviceFailed(const std::string& message) {
 }
 
 std::string describeInFlight(
-    const std::uint64_t lastSubmitted, const std::uint64_t knownFinished, const MemoryReport& memory) {
+    const std::uint64_t lastSubmitted,
+    const std::uint64_t knownFinished,
+    const MemoryReport& memory
+) {
     const std::uint64_t pending = lastSubmitted > knownFinished ? lastSubmitted - knownFinished : 0;
     std::string lines = "\nsubmits in flight: " + std::to_string(pending);
     if (pending > 0) {

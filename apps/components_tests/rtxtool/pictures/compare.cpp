@@ -28,9 +28,12 @@ namespace
 /// A picture of one flat colour at an eight-bit `level`, so a test can then move exactly the
 /// pixels it means to.
 PngImage flat(std::uint32_t width, std::uint32_t height, std::uint8_t level) {
-    return PngImage(width, height,
+    return PngImage(
+        width, height,
         std::vector<std::uint16_t>(
-            std::size_t{ width } * height * 4, static_cast<std::uint16_t>(level * sSamplesPerLevel)));
+            std::size_t{ width } * height * 4, static_cast<std::uint16_t>(level * sSamplesPerLevel)
+        )
+    );
 }
 
 std::uint16_t& sampleAt(PngImage& image, std::uint32_t x, std::uint32_t y, std::size_t channel) {
@@ -52,8 +55,10 @@ TEST(RtxCompareTest, aRunIsNotComparedAgainstWhatItWrites) {
 
     const Result<void, std::string> itself = checkAgainst(root / "shot", root / "shot");
     ASSERT_FALSE(itself.isOk()) << "a run compared against the directory it writes";
-    EXPECT_EQ(itself.error(),
-        "--against=" + Files::pathToUnicodeString(root / "shot") + " is where this run writes; name another --out");
+    EXPECT_EQ(
+        itself.error(),
+        "--against=" + Files::pathToUnicodeString(root / "shot") + " is where this run writes; name another --out"
+    );
     EXPECT_FALSE(checkAgainst(root / "shot", root / "before" / ".." / "shot").isOk())
         << "one directory spelled two ways";
     EXPECT_TRUE(checkAgainst(root / "shot", root / "before").isOk());
@@ -340,7 +345,12 @@ TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) 
 /// A picture of `width` by `height` whose every pixel is `base`, but for the first `count`
 /// pixels, which are `base + raised` in every colour channel.
 PngImage raisedAt(
-    std::uint32_t width, std::uint32_t height, std::uint8_t base, std::size_t count, std::uint8_t raised) {
+    std::uint32_t width,
+    std::uint32_t height,
+    std::uint8_t base,
+    std::size_t count,
+    std::uint8_t raised
+) {
     PngImage image = flat(width, height, base);
     for (std::size_t pixel = 0; pixel < count; ++pixel) {
         for (std::size_t channel = 0; channel < 3; ++channel) {
@@ -351,8 +361,15 @@ PngImage raisedAt(
 }
 
 /// `base` levels everywhere and `base + raised` over the `width` by `height` block at `x`, `y`.
-PngImage raisedBlock(PngImage image, std::uint8_t base, std::uint32_t x, std::uint32_t y, std::uint32_t width,
-    std::uint32_t height, std::uint8_t raised) {
+PngImage raisedBlock(
+    PngImage image,
+    std::uint8_t base,
+    std::uint32_t x,
+    std::uint32_t y,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::uint8_t raised
+) {
     for (std::uint32_t row = y; row < y + height; ++row) {
         for (std::uint32_t column = x; column < x + width; ++column) {
             for (std::size_t channel = 0; channel < 3; ++channel) {
@@ -409,7 +426,8 @@ TEST(RtxCompareTest, aFrameIsAsCleanAsItsBarOnlyByTheMeanAndThe99thPercentileBot
     PictureShelf drawn;
     const auto draw = [&](const std::string& name, const std::string_view suffix, const PngImage& image) {
         drawn.keep(
-            root / (name + std::string(suffix) + ".png"), image.getWidth(), image.getHeight(), image.getSamples());
+            root / (name + std::string(suffix) + ".png"), image.getWidth(), image.getHeight(), image.getSamples()
+        );
     };
     const auto place = [&](const std::string& name, const PngImage& frame, const PngImage& bar) {
         draw(name, "", frame);
@@ -491,11 +509,13 @@ TEST(RtxCompareTest, aFrameIsAsCleanAsItsBarOnlyByTheMeanAndThe99thPercentileBot
     ASSERT_TRUE(writeNoiseRecord(record, sides).isOk());
     std::ostringstream read;
     read << std::ifstream(record).rdbuf();
-    EXPECT_EQ(read.str(),
+    EXPECT_EQ(
+        read.str(),
         "{\"sides\": [\n  [\n    {\"place\": \"a\\\"b\", \"mean\": 1.0000, \"p99\": 2.0000, "
         "\"barMean\": 1.5000, \"barP99\": 2.0000, \"bias\": 0.2500, \"barBias\": 0.1250, "
         "\"fireflies\": 0.5000, \"tileX\": 8, \"tileY\": 16, \"tileMean\": 2.5000, \"tileBarMean\": 1.2500, "
-        "\"clean\": true}\n  ],\n  [\n  ]\n]}\n");
+        "\"clean\": true}\n  ],\n  [\n  ]\n]}\n"
+    );
     EXPECT_EQ(jsonNumber(std::numeric_limits<double>::quiet_NaN(), 4), "null")
         << "a figure of no samples, which JSON has no number for";
     EXPECT_EQ(jsonNumber(std::numeric_limits<double>::infinity(), 4), "null");

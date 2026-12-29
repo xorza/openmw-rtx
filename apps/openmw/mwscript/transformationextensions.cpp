@@ -163,22 +163,28 @@ public:
         // UVW axis use the standard (ZYX) rotation order like TESCS/OpenMW-CS and the rest of the game.
         if (axis == "x") {
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, osg::Vec3f(angle, ay, az), MWBase::RotationFlag_inverseOrder);
+                ptr, osg::Vec3f(angle, ay, az), MWBase::RotationFlag_inverseOrder
+            );
         } else if (axis == "y") {
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, osg::Vec3f(ax, angle, az), MWBase::RotationFlag_inverseOrder);
+                ptr, osg::Vec3f(ax, angle, az), MWBase::RotationFlag_inverseOrder
+            );
         } else if (axis == "z") {
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, osg::Vec3f(ax, ay, angle), MWBase::RotationFlag_inverseOrder);
+                ptr, osg::Vec3f(ax, ay, angle), MWBase::RotationFlag_inverseOrder
+            );
         } else if (axis == "u") {
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, osg::Vec3f(angle, ay, az), MWBase::RotationFlag_none);
+                ptr, osg::Vec3f(angle, ay, az), MWBase::RotationFlag_none
+            );
         } else if (axis == "v") {
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, osg::Vec3f(ax, angle, az), MWBase::RotationFlag_none);
+                ptr, osg::Vec3f(ax, angle, az), MWBase::RotationFlag_none
+            );
         } else if (axis == "w") {
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, osg::Vec3f(ax, ay, angle), MWBase::RotationFlag_none);
+                ptr, osg::Vec3f(ax, ay, angle), MWBase::RotationFlag_none
+            );
         }
     }
 };
@@ -286,7 +292,8 @@ public:
                 float terrainHeight = -std::numeric_limits<float>::max();
                 if (ptr.getCell()->isExterior()) {
                     terrainHeight = MWBase::Environment::get().getWorld()->getTerrainHeightAt(
-                        osg::Vec3f(curPos), ptr.getCell()->getCell()->getWorldSpace());
+                        osg::Vec3f(curPos), ptr.getCell()->getCell()->getWorldSpace()
+                    );
                 }
 
                 pos = std::max(pos, terrainHeight);
@@ -362,7 +369,8 @@ public:
 
         if (store != nullptr && store->isExterior()) {
             store = &worldModel->getExterior(
-                ESM::positionToExteriorCellLocation(x, y, store->getCell()->getWorldSpace()));
+                ESM::positionToExteriorCellLocation(x, y, store->getCell()->getWorldSpace())
+            );
         }
 
         if (store == nullptr) {
@@ -576,7 +584,8 @@ public:
             ref.getPtr().mRef->mData.mPhysicsPostponed = !ref.getPtr().getClass().isActor();
 
             MWWorld::Ptr ptr = MWBase::Environment::get().getWorld()->safePlaceObject(
-                ref.getPtr(), actor, actor.getCell(), direction, distance);
+                ref.getPtr(), actor, actor.getCell(), direction, distance
+            );
             MWBase::Environment::get().getWorld()->scaleObject(ptr, actor.getCellRef().getScale());
         }
     }
@@ -660,9 +669,12 @@ public:
         MWBase::Environment::get().getWorld()->rotateObject(ptr, ptr.getCellRef().getPosition().asRotationVec3());
 
         dynamic_cast<MWScript::InterpreterContext&>(runtime.getContext())
-            .updatePtr(ptr,
+            .updatePtr(
+                ptr,
                 MWBase::Environment::get().getWorld()->moveObject(
-                    ptr, Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())));
+                    ptr, Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())
+                )
+            );
     }
 };
 
@@ -797,7 +809,8 @@ void installOpcodes(Interpreter::Interpreter& interpreter) {
     interpreter.installSegment5<OpMoveWorld<ExplicitRef>>(Compiler::Transformation::opcodeMoveWorldExplicit);
     interpreter.installSegment5<OpGetStartingAngle<ImplicitRef>>(Compiler::Transformation::opcodeGetStartingAngle);
     interpreter.installSegment5<OpGetStartingAngle<ExplicitRef>>(
-        Compiler::Transformation::opcodeGetStartingAngleExplicit);
+        Compiler::Transformation::opcodeGetStartingAngleExplicit
+    );
     interpreter.installSegment5<OpResetActors>(Compiler::Transformation::opcodeResetActors);
     interpreter.installSegment5<OpFixme>(Compiler::Transformation::opcodeFixme);
 }

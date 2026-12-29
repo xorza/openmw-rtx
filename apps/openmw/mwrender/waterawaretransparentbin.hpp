@@ -25,10 +25,15 @@ public:
     void drawImplementation(osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override;
 
 private:
-    void drawLeavesWithClippedStraddlers(const osgUtil::RenderBin::RenderLeafList& leaves,
-        const osgUtil::RenderBin::RenderLeafList& straddlingLeaves, osg::RenderInfo& renderInfo,
-        osgUtil::RenderLeaf*& previous, const osg::Plane& worldPlane, const osg::Matrixd& inverseView,
-        bool decrementStraddlingDynamicObjects);
+    void drawLeavesWithClippedStraddlers(
+        const osgUtil::RenderBin::RenderLeafList& leaves,
+        const osgUtil::RenderBin::RenderLeafList& straddlingLeaves,
+        osg::RenderInfo& renderInfo,
+        osgUtil::RenderLeaf*& previous,
+        const osg::Plane& worldPlane,
+        const osg::Matrixd& inverseView,
+        bool decrementStraddlingDynamicObjects
+    );
 
     bool isSceneCamera() const;
 

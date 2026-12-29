@@ -139,7 +139,10 @@ ShaderVisitor::ShaderRequirements::ShaderRequirements()
     , mNode(nullptr) {}
 
 ShaderVisitor::ShaderVisitor(
-    ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix)
+    ShaderManager& shaderManager,
+    Resource::ImageManager& imageManager,
+    std::string defaultShaderPrefix
+)
     : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
     , mAllowedToModifyStateSets(true)
     , mConvertAlphaTestToAlphaToCoverage(false)
@@ -272,8 +275,10 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
         }
 
         if (diffuseMap != nullptr) {
-            const AttachedMaps attached = attachAutoMaps(mAutoMaps, mImageManager, *diffuseMap, normalMap, specularMap,
-                bumpMap, texAttributes, writableStateSet, node);
+            const AttachedMaps attached = attachAutoMaps(
+                mAutoMaps, mImageManager, *diffuseMap, normalMap, specularMap, bumpMap, texAttributes, writableStateSet,
+                node
+            );
             if (attached.mNormalMap != nullptr) {
                 normalMap = attached.mNormalMap;
                 mRequirements.back().mTextures[attached.mNormalUnit] = "normalMap";
@@ -439,7 +444,8 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
         }
         // This prevents redundant glAlphaFunc calls while letting the shadows bin still see the test
         writableStateSet->setAttribute(
-            RemovedAlphaFunc::getInstance(reqs.mAlphaFunc), osg::StateAttribute::ON | osg::StateAttribute::PROTECTED);
+            RemovedAlphaFunc::getInstance(reqs.mAlphaFunc), osg::StateAttribute::ON | osg::StateAttribute::PROTECTED
+        );
         addedState->setAttribute(RemovedAlphaFunc::getInstance(reqs.mAlphaFunc));
 
         // Blending won't work with A2C as we use the alpha channel for coverage. gl_SampleCoverage from

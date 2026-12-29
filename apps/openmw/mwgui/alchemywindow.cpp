@@ -144,7 +144,8 @@ void AlchemyWindow::createPotions(std::int32_t count) {
                 winMgr->messageBox("#{sPotionSuccess}");
             } else {
                 winMgr->messageBox(
-                    "#{sPotionSuccess} " + mNameEdit->getCaption().asUTF8() + " (" + std::to_string(count) + ")");
+                    "#{sPotionSuccess} " + mNameEdit->getCaption().asUTF8() + " (" + std::to_string(count) + ")"
+                );
             }
             break;
         case MWMechanics::Alchemy::Result_NoEffects:
@@ -290,7 +291,8 @@ void AlchemyWindow::onOpen() {
 
 void AlchemyWindow::onIngredientSelected(MyGUI::Widget* sender) {
     auto i = static_cast<std::size_t>(
-        std::distance(mIngredients.begin(), std::find(mIngredients.begin(), mIngredients.end(), sender)));
+        std::distance(mIngredients.begin(), std::find(mIngredients.begin(), mIngredients.end(), sender))
+    );
     mAlchemy->removeIngredient(i);
     update();
 }
@@ -323,7 +325,8 @@ void AlchemyWindow::onItemCancel() {
 
 void AlchemyWindow::onApparatusSelected(MyGUI::Widget* sender) {
     auto i = static_cast<std::size_t>(
-        std::distance(mApparatus.begin(), std::find(mApparatus.begin(), mApparatus.end(), sender)));
+        std::distance(mApparatus.begin(), std::find(mApparatus.begin(), mApparatus.end(), sender))
+    );
     if (sender->getUserData<MWWorld::Ptr>()->isEmpty()) // if this apparatus slot is empty
     {
         std::string title;
@@ -451,7 +454,8 @@ void AlchemyWindow::update() {
 
     MyGUI::IntCoord coord(0, 0, mEffectsBox->getWidth(), 24);
     auto effectsWidget = mEffectsBox->createWidget<Widgets::MWEffectList>(
-        "MW_StatName", coord, MyGUI::Align::Left | MyGUI::Align::Top);
+        "MW_StatName", coord, MyGUI::Align::Left | MyGUI::Align::Top
+    );
 
     effectsWidget->setEffectList(list);
 
@@ -469,13 +473,21 @@ void AlchemyWindow::addRepeatController(MyGUI::Widget* widget) {
 }
 
 void AlchemyWindow::onIncreaseButtonPressed(
-    MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* sender,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     addRepeatController(sender);
     onIncreaseButtonTriggered();
 }
 
 void AlchemyWindow::onDecreaseButtonPressed(
-    MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* sender,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     addRepeatController(sender);
     onDecreaseButtonTriggered();
 }
@@ -489,7 +501,11 @@ void AlchemyWindow::onRepeatClick(MyGUI::Widget* widget, MyGUI::ControllerItem* 
 }
 
 void AlchemyWindow::onCountButtonReleased(
-    MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* sender,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     MyGUI::ControllerManager::getInstance().removeItem(sender);
 }
 

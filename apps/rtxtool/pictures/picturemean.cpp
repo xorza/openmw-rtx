@@ -29,7 +29,8 @@ void PictureMean::mean(std::vector<std::uint16_t>& samples) const {
     samples.resize(mSums.size());
     for (std::size_t at = 0; at < mSums.size(); ++at) {
         samples[at] = static_cast<std::uint16_t>(
-            (std::uint64_t{ mSums[at] } * 2 * sSamplesPerLevel + mCount) / (std::uint64_t{ 2 } * mCount));
+            (std::uint64_t{ mSums[at] } * 2 * sSamplesPerLevel + mCount) / (std::uint64_t{ 2 } * mCount)
+        );
     }
 }
 

@@ -57,12 +57,14 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
 
                 if (gmst.mValue.getFloat() < CSMWorld::DefaultGmsts::FloatLimits[i * 2]) {
                     messages.add(
-                        id, gmstIdString + " is less than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                        id, gmstIdString + " is less than the suggested range", "", CSMDoc::Message::Severity_Warning
+                    );
                 }
 
                 if (gmst.mValue.getFloat() > CSMWorld::DefaultGmsts::FloatLimits[i * 2 + 1]) {
                     messages.add(
-                        id, gmstIdString + " is more than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                        id, gmstIdString + " is more than the suggested range", "", CSMDoc::Message::Severity_Warning
+                    );
                 }
 
                 break; // for loop
@@ -81,12 +83,14 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
 
                 if (gmst.mValue.getInteger() < CSMWorld::DefaultGmsts::IntLimits[i * 2]) {
                     messages.add(
-                        id, gmstIdString + " is less than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                        id, gmstIdString + " is less than the suggested range", "", CSMDoc::Message::Severity_Warning
+                    );
                 }
 
                 if (gmst.mValue.getInteger() > CSMWorld::DefaultGmsts::IntLimits[i * 2 + 1]) {
                     messages.add(
-                        id, gmstIdString + " is more than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                        id, gmstIdString + " is more than the suggested range", "", CSMDoc::Message::Severity_Warning
+                    );
                 }
 
                 break; // for loop

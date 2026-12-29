@@ -44,7 +44,9 @@ namespace
 /// failures a player is told in words still throw. `RtxRenderer` says why.
 static_assert(noexcept(std::declval<RtxRenderer&>().createSceneRoot()));
 static_assert(noexcept(std::declval<RtxRenderer&>().listAssetsToPreload(
-    std::declval<std::vector<VFS::Path::Normalized>&>(), std::declval<std::vector<VFS::Path::Normalized>&>())));
+    std::declval<std::vector<VFS::Path::Normalized>&>(),
+    std::declval<std::vector<VFS::Path::Normalized>&>()
+)));
 static_assert(noexcept(std::declval<RtxRenderer&>().notePreloaded(std::declval<const osg::Node&>())));
 static_assert(noexcept(std::declval<RtxRenderer&>().addCell(nullptr)));
 static_assert(noexcept(std::declval<RtxRenderer&>().poseForIntersection(std::declval<osg::Drawable&>())));
@@ -71,17 +73,23 @@ static_assert(noexcept(std::declval<RtxRenderer&>().setLiveShaderReload(false)))
 static_assert(noexcept(std::declval<const RtxRenderer&>().getUpscalers()));
 static_assert(noexcept(std::declval<const RtxRenderer&>().offersHdr()));
 static_assert(noexcept(std::declval<RtxRenderer&>().createGuiPlatform(
-    1.0f, std::declval<VFS::Path::NormalizedView>(), std::declval<const std::filesystem::path&>())));
+    1.0f,
+    std::declval<VFS::Path::NormalizedView>(),
+    std::declval<const std::filesystem::path&>()
+)));
 static_assert(noexcept(std::declval<const RtxRenderer&>().support()));
 static_assert(noexcept(std::declval<RtxRenderer&>().getStartTick()));
 // Called where the cells change, inside the engine's update, whose catch would log a throw and repeat the
 // change over a renderer stopped mid-frame.
 static_assert(noexcept(std::declval<RtxRenderer&>().standWhole(
-    std::declval<const SceneFrame&>(), std::declval<const WorldChanged&>(), std::declval<Loading::Listener&>())));
+    std::declval<const SceneFrame&>(),
+    std::declval<const WorldChanged&>(),
+    std::declval<Loading::Listener&>()
+)));
 
 static_assert(!noexcept(std::declval<RtxRenderer&>().renderFrame(std::declval<const SceneFrame&>())));
-static_assert(!noexcept(std::declval<RtxRenderer&>().prepareContent(
-    std::declval<const MWWorld::ESMStore&>(), std::declval<Loading::Listener&>())));
+static_assert(!noexcept(std::declval<RtxRenderer&>()
+        .prepareContent(std::declval<const MWWorld::ESMStore&>(), std::declval<Loading::Listener&>())));
 static_assert(!std::is_nothrow_constructible_v<RtxRenderer, const RendererSpec&>);
 
 /// Counts the traversals that reached the node it hangs on.
@@ -170,11 +178,13 @@ TEST(RtxRendererTest, theCompanionMapsAreFoundWhateverTheRasterizersSwitchesSay)
     const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({});
     Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
     Resource::SceneManager& scene = *resources.getSceneManager();
-    scene.setAutoMaps(Shader::AutoMapRules{ .mNormalMaps = false,
-        .mNormalMapPattern = "_n",
-        .mNormalHeightMapPattern = "_nh",
-        .mSpecularMaps = false,
-        .mSpecularMapPattern = "_spec" });
+    scene.setAutoMaps(
+        Shader::AutoMapRules{ .mNormalMaps = false,
+            .mNormalMapPattern = "_n",
+            .mNormalHeightMapPattern = "_nh",
+            .mSpecularMaps = false,
+            .mSpecularMapPattern = "_spec" }
+    );
     RtxRenderer::setAutoMaps(scene);
     const Shader::AutoMapRules& maps = scene.getAutoMaps();
     EXPECT_TRUE(maps.mNormalMaps);

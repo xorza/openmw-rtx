@@ -21,13 +21,17 @@ class ESMStore;
 namespace MWRender
 {
 std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getESM4ActorModels(
-    const MWWorld::ESMStore& store);
+    const MWWorld::ESMStore& store
+);
 
 class ESM4NpcAnimation : public Animation
 {
 public:
     ESM4NpcAnimation(
-        const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem);
+        const MWWorld::Ptr& ptr,
+        osg::ref_ptr<osg::Group> parentNode,
+        Resource::ResourceSystem* resourceSystem
+    );
 
 private:
     void insertPart(VFS::Path::NormalizedView model);

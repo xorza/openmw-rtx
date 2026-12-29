@@ -15,8 +15,12 @@ Semaphore makeSemaphore(Graveyard& graveyard) {
     return Semaphore::make(graveyard, vkCreateSemaphore, create, "vkCreateSemaphore");
 }
 
-SetLayout makeSetLayout(Graveyard& graveyard, std::span<const VkDescriptorSetLayoutBinding> bindings,
-    VkDescriptorSetLayoutCreateFlags flags, const void* next) {
+SetLayout makeSetLayout(
+    Graveyard& graveyard,
+    std::span<const VkDescriptorSetLayoutBinding> bindings,
+    VkDescriptorSetLayoutCreateFlags flags,
+    const void* next
+) {
     const VkDescriptorSetLayoutCreateInfo describe{
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
         .pNext = next,
@@ -24,9 +28,12 @@ SetLayout makeSetLayout(Graveyard& graveyard, std::span<const VkDescriptorSetLay
         .bindingCount = static_cast<std::uint32_t>(bindings.size()),
         .pBindings = bindings.data(),
     };
-    return SetLayout(Owned<VkDescriptorSetLayout, vkDestroyDescriptorSetLayout>::make(
-                         graveyard, vkCreateDescriptorSetLayout, describe, "vkCreateDescriptorSetLayout"),
-        bindings);
+    return SetLayout(
+        Owned<VkDescriptorSetLayout, vkDestroyDescriptorSetLayout>::make(
+            graveyard, vkCreateDescriptorSetLayout, describe, "vkCreateDescriptorSetLayout"
+        ),
+        bindings
+    );
 }
 
 namespace
@@ -39,8 +46,12 @@ Sampler createSampler(Graveyard& graveyard, const VkSamplerCreateInfo& describe,
 
 /// Linear within a level, over the whole chain, and comparing nothing: what every sampler here
 /// shares, with the levels blended as `mipmaps` says and each axis addressed as its mode says.
-VkSamplerCreateInfo describeLinear(const VkSamplerMipmapMode mipmaps, const VkSamplerAddressMode u,
-    const VkSamplerAddressMode v, const VkSamplerAddressMode w) {
+VkSamplerCreateInfo describeLinear(
+    const VkSamplerMipmapMode mipmaps,
+    const VkSamplerAddressMode u,
+    const VkSamplerAddressMode v,
+    const VkSamplerAddressMode w
+) {
     return VkSamplerCreateInfo{
         .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .pNext = nullptr,
@@ -68,18 +79,24 @@ VkSamplerCreateInfo describeLinear(const VkSamplerMipmapMode mipmaps, const VkSa
 
 /// Addressed as the file said: `makeContentSampler`'s shape.
 VkSamplerCreateInfo describeContent(const TextureWrap wrap) {
-    return describeLinear(VK_SAMPLER_MIPMAP_MODE_LINEAR,
+    return describeLinear(
+        VK_SAMPLER_MIPMAP_MODE_LINEAR,
         clampsS(wrap) ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT,
         clampsT(wrap) ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT,
-        VK_SAMPLER_ADDRESS_MODE_REPEAT);
+        VK_SAMPLER_ADDRESS_MODE_REPEAT
+    );
 }
 } // namespace
 
 Sampler makeTargetSampler(Graveyard& graveyard, std::string_view name) {
-    return createSampler(graveyard,
-        describeLinear(VK_SAMPLER_MIPMAP_MODE_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
-            VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE),
-        name);
+    return createSampler(
+        graveyard,
+        describeLinear(
+            VK_SAMPLER_MIPMAP_MODE_NEAREST, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE,
+            VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE
+        ),
+        name
+    );
 }
 
 Sampler makeContentSampler(Graveyard& graveyard, std::string_view name, const TextureWrap wrap) {
@@ -87,7 +104,11 @@ Sampler makeContentSampler(Graveyard& graveyard, std::string_view name, const Te
 }
 
 Sampler makeFootprintSampler(
-    Graveyard& graveyard, std::string_view name, const TextureWrap wrap, const std::uint32_t anisotropy) {
+    Graveyard& graveyard,
+    std::string_view name,
+    const TextureWrap wrap,
+    const std::uint32_t anisotropy
+) {
     const float most
         = graveyard.getDevice().getPhysicalDevice().getProperties().mProperties2.properties.limits.maxSamplerAnisotropy;
 
@@ -99,9 +120,13 @@ Sampler makeFootprintSampler(
 }
 
 Sampler makeBorderSampler(Graveyard& graveyard, std::string_view name) {
-    return createSampler(graveyard,
-        describeLinear(VK_SAMPLER_MIPMAP_MODE_LINEAR, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
-            VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER),
-        name);
+    return createSampler(
+        graveyard,
+        describeLinear(
+            VK_SAMPLER_MIPMAP_MODE_LINEAR, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER,
+            VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER, VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_BORDER
+        ),
+        name
+    );
 }
 } // namespace Rtx

@@ -81,7 +81,10 @@ bool shouldLeadTarget(const osg::Vec3f& casterPos, const MWMechanics::MovingTarg
 // Like in Morrowind, the target is only led horizontally, but by its full speed,
 // so moving vertically (e.g. jumping) makes the lead longer.
 osg::Vec3f predictHitPosition(
-    const osg::Vec3f& launchPos, const MWMechanics::MovingTarget& target, float projectileSpeed) {
+    const osg::Vec3f& launchPos,
+    const MWMechanics::MovingTarget& target,
+    float projectileSpeed
+) {
     // Morrowind overestimates the speed of a target it leads by this factor
     constexpr float targetSpeedMultiplier = 1.25f;
 
@@ -102,8 +105,14 @@ osg::Vec3f predictHitPosition(
     return predicted;
 }
 
-ESM::EffectList getMagicBoltData(std::vector<ESM::RefId>& projectileIDs, std::set<ESM::RefId>& sounds, float& speed,
-    VFS::Path::NormalizedView& texture, std::string& sourceName, const ESM::RefId& id) {
+ESM::EffectList getMagicBoltData(
+    std::vector<ESM::RefId>& projectileIDs,
+    std::set<ESM::RefId>& sounds,
+    float& speed,
+    VFS::Path::NormalizedView& texture,
+    std::string& sourceName,
+    const ESM::RefId& id
+) {
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
     const ESM::EffectList* effects = nullptr;
     if (const ESM::Spell* spell = esmStore.get<ESM::Spell>().search(id)) // check if it's a spell
@@ -144,11 +153,13 @@ ESM::EffectList getMagicBoltData(std::vector<ESM::RefId>& projectileIDs, std::se
         if (!magicEffect->mBoltSound.empty()) {
             sounds.emplace(magicEffect->mBoltSound);
         } else {
-            sounds.emplace(MWBase::Environment::get()
+            sounds.emplace(
+                MWBase::Environment::get()
                     .getESMStore()
                     ->get<ESM::Skill>()
                     .find(magicEffect->mData.mSchool)
-                    ->mSchool->mBoltSound);
+                    ->mSchool->mBoltSound
+            );
         }
         projectileEffects.mList.push_back(effect);
     }
@@ -160,7 +171,8 @@ ESM::EffectList getMagicBoltData(std::vector<ESM::RefId>& projectileIDs, std::se
     // the particle texture is only used if there is only one projectile
     if (projectileEffects.mList.size() == 1) {
         const ESM::MagicEffect* magicEffect = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(
-            effects->mList.begin()->mData.mEffectID);
+            effects->mList.begin()->mData.mEffectID
+        );
         texture = magicEffect->mParticle.getNormalized();
     }
 
@@ -203,8 +215,10 @@ osg::Quat lookAt(const osg::Vec3f& pos) {
 
     const osg::Vec3f up = right ^ dir;
 
-    osg::Matrixf mat(right.x(), right.y(), right.z(), 0.f, dir.x(), dir.y(), dir.z(), 0.f, up.x(), up.y(), up.z(), 0.f,
-        0.f, 0.f, 0.f, 1.f);
+    osg::Matrixf mat(
+        right.x(), right.y(), right.z(), 0.f, dir.x(), dir.y(), dir.z(), 0.f, up.x(), up.y(), up.z(), 0.f, 0.f, 0.f,
+        0.f, 1.f
+    );
 
     osg::Quat orient;
     orient.set(mat);
@@ -215,8 +229,12 @@ osg::Quat lookAt(const osg::Vec3f& pos) {
 namespace MWWorld
 {
 
-ProjectileManager::ProjectileManager(osg::Group* parent, Resource::ResourceSystem* resourceSystem,
-    MWRender::RenderingManager* rendering, MWPhysics::PhysicsSystem* physics)
+ProjectileManager::ProjectileManager(
+    osg::Group* parent,
+    Resource::ResourceSystem* resourceSystem,
+    MWRender::RenderingManager* rendering,
+    MWPhysics::PhysicsSystem* physics
+)
     : mParent(parent)
     , mResourceSystem(resourceSystem)
     , mRendering(rendering)
@@ -230,7 +248,9 @@ class RotateCallback : public SceneUtil::NodeCallback<RotateCallback, osg::Posit
 {
 public:
     explicit RotateCallback(
-        const osg::Vec3f& axis = osg::Vec3f(0, -1, 0), float rotateSpeed = static_cast<float>(osg::PI * 2))
+        const osg::Vec3f& axis = osg::Vec3f(0, -1, 0),
+        float rotateSpeed = static_cast<float>(osg::PI * 2)
+    )
         : mAxis(axis)
         , mRotateSpeed(rotateSpeed) {}
 
@@ -249,9 +269,16 @@ private:
 };
 } // namespace
 
-void ProjectileManager::createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos,
-    const osg::Quat& orient, bool rotate, bool createLight, osg::Vec4 lightDiffuseColor,
-    VFS::Path::NormalizedView texture) {
+void ProjectileManager::createModel(
+    State& state,
+    VFS::Path::NormalizedView model,
+    const osg::Vec3f& pos,
+    const osg::Quat& orient,
+    bool rotate,
+    bool createLight,
+    osg::Vec4 lightDiffuseColor,
+    VFS::Path::NormalizedView texture
+) {
     state.mNode = new osg::PositionAttitudeTransform;
     state.mNode->setNodeMask(MWRender::Mask_Effect);
     state.mNode->setPosition(pos);
@@ -279,7 +306,8 @@ void ProjectileManager::createModel(State& state, VFS::Path::NormalizedView mode
             attachTo->accept(findVisitor);
             if (findVisitor.mFoundNode) {
                 mResourceSystem->getSceneManager()->getInstance(
-                    Misc::ResourceHelpers::correctMeshPath(weapon->mModel.getNormalized()), findVisitor.mFoundNode);
+                    Misc::ResourceHelpers::correctMeshPath(weapon->mModel.getNormalized()), findVisitor.mFoundNode
+                );
             }
         }
     }
@@ -318,9 +346,13 @@ void ProjectileManager::update(State& state, float duration) {
     state.mEffectAnimationTime->addTime(duration);
 }
 
-void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& caster,
-    const osg::Vec3f& fallbackDirection, ESM::RefNum item,
-    const std::optional<MWMechanics::MovingTarget>& movingTarget) {
+void ProjectileManager::launchMagicBolt(
+    const ESM::RefId& spellId,
+    const Ptr& caster,
+    const osg::Vec3f& fallbackDirection,
+    ESM::RefNum item,
+    const std::optional<MWMechanics::MovingTarget>& movingTarget
+) {
     osg::Vec3f pos = caster.getRefData().getPosition().asVec3();
     if (caster.getClass().isActor()) {
         // Note: we ignore the collision box offset, this is required to make some flying creatures work as
@@ -388,7 +420,8 @@ void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& ca
     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
     for (const auto& soundid : state.mSoundIds) {
         MWBase::Sound* sound = sndMgr->playSound3D(
-            Misc::Convert::toGlm(pos), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+            Misc::Convert::toGlm(pos), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop
+        );
         if (sound) {
             state.mSounds.push_back(sound);
         }
@@ -398,15 +431,24 @@ void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& ca
     // shape
     if (state.mIdMagic.size() > 1) {
         model = Misc::ResourceHelpers::correctMeshPath(
-            esmStore.get<ESM::Weapon>().find(state.mIdMagic[1])->mModel.getNormalized());
+            esmStore.get<ESM::Weapon>().find(state.mIdMagic[1])->mModel.getNormalized()
+        );
     }
     state.mProjectileId = mPhysics->addProjectile(caster, pos, model, true);
     state.mToDelete = false;
     mMagicBolts.push_back(std::move(state));
 }
 
-void ProjectileManager::launchProjectile(const Ptr& actor, const ConstPtr& projectile, const osg::Vec3f& pos,
-    const osg::Quat& orient, const Ptr& bow, float speed, float attackStrength, float attackWindUp) {
+void ProjectileManager::launchProjectile(
+    const Ptr& actor,
+    const ConstPtr& projectile,
+    const osg::Vec3f& pos,
+    const osg::Quat& orient,
+    const Ptr& bow,
+    float speed,
+    float attackStrength,
+    float attackWindUp
+) {
     ProjectileState state;
     state.mCaster = actor.getCellRef().getRefNum();
     state.mBowId = bow.getCellRef().getRefId();
@@ -596,8 +638,10 @@ void ProjectileManager::processHits() {
             mRendering->emitWaterRipple(Misc::WorldPosition(hitPosition));
         }
 
-        MWMechanics::projectileHit(caster, target, bow, projectileRef.getPtr(), hitPosition,
-            projectileState.mAttackStrength, projectileState.mAttackWindUp);
+        MWMechanics::projectileHit(
+            caster, target, bow, projectileRef.getPtr(), hitPosition, projectileState.mAttackStrength,
+            projectileState.mAttackWindUp
+        );
         projectileState.mToDelete = true;
     }
 
@@ -640,7 +684,8 @@ void ProjectileManager::processHits() {
             hitNormal.normalize();
         }
         MWBase::Environment::get().getLuaManager()->magicProjectileHit(
-            magicBoltState.mSpellId, caster, magicBoltState.mItem, target, hitPos, hitNormal);
+            magicBoltState.mSpellId, caster, magicBoltState.mItem, target, hitPos, hitNormal
+        );
 
         magicBoltState.mToDelete = true;
     }
@@ -658,10 +703,12 @@ void ProjectileManager::processHits() {
     }
     mProjectiles.erase(
         std::remove_if(mProjectiles.begin(), mProjectiles.end(), [](const State& state) { return state.mToDelete; }),
-        mProjectiles.end());
+        mProjectiles.end()
+    );
     mMagicBolts.erase(
         std::remove_if(mMagicBolts.begin(), mMagicBolts.end(), [](const State& state) { return state.mToDelete; }),
-        mMagicBolts.end());
+        mMagicBolts.end()
+    );
 }
 
 void ProjectileManager::cleanupProjectile(ProjectileManager::ProjectileState& state) {
@@ -757,7 +804,8 @@ bool ProjectileManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         }
 
         createModel(
-            state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), false, false, osg::Vec4(0, 0, 0, 0));
+            state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), false, false, osg::Vec4(0, 0, 0, 0)
+        );
 
         mProjectiles.push_back(std::move(state));
         return true;
@@ -776,7 +824,8 @@ bool ProjectileManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
 
         try {
             state.mEffects = getMagicBoltData(
-                state.mIdMagic, state.mSoundIds, state.mSpeed, texture, state.mSourceName, state.mSpellId);
+                state.mIdMagic, state.mSoundIds, state.mSpeed, texture, state.mSourceName, state.mSpellId
+            );
         } catch (const std::exception& e) {
             Log(Debug::Warning) << "Failed to recreate magic projectile for " << esm.mId << " and spell "
                                 << state.mSpellId << " while reading projectile record: " << e.what();
@@ -800,14 +849,16 @@ bool ProjectileManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         }
 
         osg::Vec4 lightDiffuseColor = getMagicBoltLightDiffuseColor(state.mEffects);
-        createModel(state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), true, true, lightDiffuseColor,
-            texture);
+        createModel(
+            state, model, osg::Vec3f(esm.mPosition), osg::Quat(esm.mOrientation), true, true, lightDiffuseColor, texture
+        );
         state.mProjectileId = mPhysics->addProjectile(state.getCaster(), osg::Vec3f(esm.mPosition), model, true);
 
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
         for (const auto& soundid : state.mSoundIds) {
             MWBase::Sound* sound = sndMgr->playSound3D(
-                glm::vec3(esm.mPosition), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                glm::vec3(esm.mPosition), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop
+            );
             if (sound) {
                 state.mSounds.push_back(sound);
             }

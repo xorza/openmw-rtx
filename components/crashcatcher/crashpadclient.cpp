@@ -179,9 +179,10 @@ Result<Installed, std::string_view> install(const Settings& settings) {
     // 4 MiB; on Linux it keeps what the registers point at.
     info->set_gather_indirectly_referenced_memory(crashpad::TriState::kEnabled, 4 << 20);
 
-    const bool started = kept.mClient.StartHandler(base::FilePath(self->native()),
-        base::FilePath(settings.mReportFolder.native()), base::FilePath(), std::string(), std::string(),
-        { { "product", settings.mApplication } }, monitor.write(), false, false);
+    const bool started = kept.mClient.StartHandler(
+        base::FilePath(self->native()), base::FilePath(settings.mReportFolder.native()), base::FilePath(),
+        std::string(), std::string(), { { "product", settings.mApplication } }, monitor.write(), false, false
+    );
 
     // Read where it failed as well: on Windows a monitor that refuses ends before it hands its
     // handler over, so `StartHandler` fails, and only the page says why.
@@ -254,7 +255,8 @@ void setHangLimit(std::chrono::seconds limit) {
     Catcher& kept = catcher();
     const std::scoped_lock lock(kept.mHangMutex);
     kept.mHangLimit.set(
-        static_cast<std::uint32_t>(std::clamp<std::chrono::seconds::rep>(limit.count(), 0, 0xFFFFFFFF)));
+        static_cast<std::uint32_t>(std::clamp<std::chrono::seconds::rep>(limit.count(), 0, 0xFFFFFFFF))
+    );
     showHangLimit(kept);
 }
 

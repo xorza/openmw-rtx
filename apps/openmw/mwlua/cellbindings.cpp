@@ -105,8 +105,9 @@ void initCellBindings(const std::string& prefix, const Context& context) {
         return c.mStore->getCell()->isExterior() || (c.mStore->getCell()->isQuasiExterior()) != 0;
     });
     cellT["isExterior"] = sol::readonly_property([](const CellT& c) { return c.mStore->isExterior(); });
-    cellT["hasBeenLoaded"] = sol::readonly_property(
-        [](const CellT& c) -> bool { return c.mStore->getState() == MWWorld::CellStore::State::State_Loaded; });
+    cellT["hasBeenLoaded"] = sol::readonly_property([](const CellT& c) -> bool {
+        return c.mStore->getState() == MWWorld::CellStore::State::State_Loaded;
+    });
 
     // deprecated, use cell:hasTag("QuasiExterior") instead
     cellT["isQuasiExterior"]
@@ -302,7 +303,8 @@ void initCellBindings(const std::string& prefix, const Context& context) {
             }
             if (!ok) {
                 throw std::runtime_error(
-                    std::string("Incorrect type argument in cell:getAll: " + LuaUtil::toString(*type)));
+                    std::string("Incorrect type argument in cell:getAll: " + LuaUtil::toString(*type))
+                );
             }
             return GObjectList{ std::move(res) };
         };

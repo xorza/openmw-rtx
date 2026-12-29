@@ -40,7 +40,8 @@ FrameTimeHistogram::Summary FrameTimeHistogram::summarise() const {
     const double worstMs = mWorst.at(Timing::Frame);
     const auto rank = [&](const double quantile) {
         const auto place = std::max<std::uint64_t>(
-            static_cast<std::uint64_t>(std::ceil(quantile * static_cast<double>(mFrames))), 1);
+            static_cast<std::uint64_t>(std::ceil(quantile * static_cast<double>(mFrames))), 1
+        );
         std::uint64_t counted = 0;
         for (std::size_t bin = 0; bin < sBins; ++bin) {
             counted += mBins[bin];
@@ -74,9 +75,11 @@ std::string describe(const FrameTimeHistogram::Summary& summary) {
     if (summary.mFrames == 0) {
         return "no frames";
     }
-    return std::format("{} {}, median {:.1f} ms, p99 {:.1f} ms, worst {:.1f} ms at frame {} ({}), {} {}",
-        summary.mFrames, summary.mFrames == 1 ? "frame" : "frames", summary.mMedianMs, summary.mP99Ms,
-        summary.mWorst.at(Timing::Frame), summary.mWorstAt, describeStretches(summary.mWorst), summary.mHitches,
-        summary.mHitches == 1 ? "hitch" : "hitches");
+    return std::format(
+        "{} {}, median {:.1f} ms, p99 {:.1f} ms, worst {:.1f} ms at frame {} ({}), {} {}", summary.mFrames,
+        summary.mFrames == 1 ? "frame" : "frames", summary.mMedianMs, summary.mP99Ms, summary.mWorst.at(Timing::Frame),
+        summary.mWorstAt, describeStretches(summary.mWorst), summary.mHitches,
+        summary.mHitches == 1 ? "hitch" : "hitches"
+    );
 }
 } // namespace Rtx

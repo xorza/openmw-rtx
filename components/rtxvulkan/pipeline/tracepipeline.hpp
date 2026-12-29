@@ -39,13 +39,19 @@ struct TracePipelineSpec
 ///
 /// @param code where the stage's file was read, which holds `spec`'s module.
 Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
-    const Device& device, const ShaderCode& code, const TracePipelineSpec& spec);
+    const Device& device,
+    const ShaderCode& code,
+    const TracePipelineSpec& spec
+);
 
 /// The layout of a launch's pipeline pushed a `Constants`: `bindings` its own set, `shared` every other it
 /// reads.
 template <class Constants>
-PipelineLayout traceLayout(const Device& device, const std::span<const VkDescriptorSetLayoutBinding> bindings,
-    const SharedSetLayouts& shared = {}) {
+PipelineLayout traceLayout(
+    const Device& device,
+    const std::span<const VkDescriptorSetLayoutBinding> bindings,
+    const SharedSetLayouts& shared = {}
+) {
     return layoutAt<Constants>(device, VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR, bindings, shared);
 }
 
@@ -92,7 +98,10 @@ public:
     ///        set of modules.
     TracePipeline(const Device& device, const ShaderCode& code, const TracePipelineSpec& spec)
         : TypedPipeline<Constants>(
-              spec.mLayout, makeTracePipeline(device, code, spec), VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR)
+              spec.mLayout,
+              makeTracePipeline(device, code, spec),
+              VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR
+          )
         , mTable(device, this->getHandle(), spec.mName) {}
 
     void traceRays(VkCommandBuffer commands, std::uint32_t width, std::uint32_t height, std::uint32_t depth = 1) const {

@@ -23,17 +23,35 @@ public:
     ObjectPaging(Resource::SceneManager* sceneManager, ESM::RefId worldspace);
     ~ObjectPaging() override = default;
 
-    osg::ref_ptr<osg::Node> getChunk(float size, const osg::Vec2f& center, std::uint8_t lod, std::uint32_t lodFlags,
-        bool activeGrid, const osg::Vec3f& viewPoint, bool compile) override;
+    osg::ref_ptr<osg::Node> getChunk(
+        float size,
+        const osg::Vec2f& center,
+        std::uint8_t lod,
+        std::uint32_t lodFlags,
+        bool activeGrid,
+        const osg::Vec3f& viewPoint,
+        bool compile
+    ) override;
 
-    osg::ref_ptr<osg::Node> createChunk(float size, const osg::Vec2f& center, bool activeGrid,
-        const osg::Vec3f& viewPoint, bool compile, std::uint8_t lod);
+    osg::ref_ptr<osg::Node> createChunk(
+        float size,
+        const osg::Vec2f& center,
+        bool activeGrid,
+        const osg::Vec3f& viewPoint,
+        bool compile,
+        std::uint8_t lod
+    );
 
     std::uint32_t getNodeMask() override;
 
     /// @return true if view needs rebuild
     bool enableObject(
-        std::int32_t type, ESM::RefNum refnum, const osg::Vec3f& pos, const osg::Vec2i& cell, bool enabled);
+        std::int32_t type,
+        ESM::RefNum refnum,
+        const osg::Vec3f& pos,
+        const osg::Vec2i& cell,
+        bool enabled
+    );
 
     /// @return true if view needs rebuild
     bool blacklistObject(std::int32_t type, ESM::RefNum refnum, const osg::Vec3f& pos, const osg::Vec2i& cell);

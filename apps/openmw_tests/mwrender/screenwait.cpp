@@ -72,8 +72,9 @@ TEST(RtxScreenWaitTest, everyReportAsksForADrawAndAQuitLeavesTheWait) {
     EXPECT_EQ(screen.mRanges, (std::vector<std::size_t>{ 5 }));
     EXPECT_EQ(screen.mIncreases, (std::vector<std::size_t>{ 1, 0, 3, 1 }));
     EXPECT_EQ(screen.mSets, 0u);
-    EXPECT_EQ(job.mPatience,
-        (std::vector<milliseconds>{ milliseconds(0), milliseconds(8), milliseconds(8), milliseconds(8) }));
+    EXPECT_EQ(
+        job.mPatience, (std::vector<milliseconds>{ milliseconds(0), milliseconds(8), milliseconds(8), milliseconds(8) })
+    );
     EXPECT_EQ(quitAsks, 3u) << "asked once a report that left the job running";
 
     // **A quit asked leaves the wait with the job running**, after the draw that read it and before another

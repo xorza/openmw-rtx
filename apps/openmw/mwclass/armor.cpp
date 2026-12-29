@@ -35,7 +35,10 @@ Armor::Armor()
     : MWWorld::RegisteredClass<Armor>(ESM::Armor::sRecordId) {}
 
 void Armor::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -104,9 +107,11 @@ ESM::RefId Armor::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInt
     if (useLuaInterfaceIfAvailable) {
         // In this interface call, both objects are effectively const, so stripping Const from the ConstPtr is fine.
         MWWorld::Ptr mutablePtr(
-            const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef), const_cast<MWWorld::CellStore*>(ptr.mCell));
+            const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef), const_cast<MWWorld::CellStore*>(ptr.mCell)
+        );
         auto res = MWLua::LocalScripts::callPlayerInterface<std::string>(
-            "Combat", "getArmorSkill", MWLua::LObject(mutablePtr));
+            "Combat", "getArmorSkill", MWLua::LObject(mutablePtr)
+        );
         if (res) {
             return ESM::RefId::deserializeText(res.value());
         }
@@ -246,7 +251,8 @@ MWGui::ToolTipInfo Armor::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int3
 
     text += "\n#{sArmorRating}: "
         + MWGui::ToolTips::toString(
-            static_cast<std::int32_t>(getSkillAdjustedArmorRating(ptr, MWMechanics::getPlayer(), true)));
+            static_cast<std::int32_t>(getSkillAdjustedArmorRating(ptr, MWMechanics::getPlayer(), true))
+        );
 
     std::int32_t remainingHealth = getItemHealth(ptr);
     text += "\n#{sCondition}: " + MWGui::ToolTips::toString(remainingHealth) + "/"
@@ -282,7 +288,11 @@ ESM::RefId Armor::getEnchantment(const MWWorld::ConstPtr& ptr) const {
 }
 
 const ESM::RefId& Armor::applyEnchantment(
-    const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge, const std::string& newName) const {
+    const MWWorld::ConstPtr& ptr,
+    const ESM::RefId& enchId,
+    std::int32_t enchCharge,
+    const std::string& newName
+) const {
     const MWWorld::LiveCellRef<ESM::Armor>* ref = ptr.get<ESM::Armor>();
 
     ESM::Armor newItem = *ref->mBase;
@@ -295,13 +305,18 @@ const ESM::RefId& Armor::applyEnchantment(
 }
 
 float Armor::getSkillAdjustedArmorRating(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& actor, bool useLuaInterfaceIfAvailable) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& actor,
+    bool useLuaInterfaceIfAvailable
+) const {
     if (useLuaInterfaceIfAvailable && actor == MWMechanics::getPlayer()) {
         // In this interface call, both objects are effectively const, so stripping Const from the ConstPtr is fine.
         MWWorld::Ptr mutablePtr(
-            const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef), const_cast<MWWorld::CellStore*>(ptr.mCell));
+            const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef), const_cast<MWWorld::CellStore*>(ptr.mCell)
+        );
         auto res = MWLua::LocalScripts::callPlayerInterface<float>(
-            "Combat", "getSkillAdjustedArmorRating", MWLua::LObject(mutablePtr), MWLua::LObject(actor));
+            "Combat", "getSkillAdjustedArmorRating", MWLua::LObject(mutablePtr), MWLua::LObject(actor)
+        );
         if (res) {
             return res.value();
         }
@@ -328,7 +343,9 @@ float Armor::getSkillAdjustedArmorRating(
 }
 
 std::pair<std::int32_t, std::string_view> Armor::canBeEquipped(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& npc
+) const {
     const MWWorld::InventoryStore& invStore = npc.getClass().getInventoryStore(npc);
 
     if (getItemHealth(ptr) == 0) {

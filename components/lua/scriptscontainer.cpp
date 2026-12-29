@@ -34,7 +34,11 @@ static constexpr std::string_view HANDLER_INTERFACE_OVERRIDE = "onInterfaceOverr
 std::int64_t ScriptsContainer::sInstanceCount = 0;
 
 ScriptsContainer::ScriptsContainer(
-    LuaUtil::LuaState* lua, std::string_view namePrefix, ScriptTracker* tracker, bool load)
+    LuaUtil::LuaState* lua,
+    std::string_view namePrefix,
+    ScriptTracker* tracker,
+    bool load
+)
     : mNamePrefix(namePrefix)
     , mLua(*lua)
     , mThis(std::make_shared<ScriptsContainer*>(this))
@@ -87,7 +91,11 @@ void ScriptsContainer::addAutoStartedScripts() {
 }
 
 bool ScriptsContainer::addScript(
-    LuaView& view, std::int32_t scriptId, std::optional<sol::function>& onInit, std::optional<sol::function>& onLoad) {
+    LuaView& view,
+    std::int32_t scriptId,
+    std::optional<sol::function>& onInit,
+    std::optional<sol::function>& onLoad
+) {
     assert(scriptId >= 0 && std::cmp_less(scriptId, mLua.getConfiguration().size()));
     if (hasScript(scriptId)) {
         return false; // already present
@@ -207,7 +215,8 @@ bool ScriptsContainer::hasScript(std::int32_t scriptId) const {
                 return variant.mScripts.count(scriptId) != 0;
             }
         },
-        mData);
+        mData
+    );
 }
 
 void ScriptsContainer::removeScript(std::int32_t scriptId) {
@@ -318,7 +327,8 @@ void ScriptsContainer::insertHandler(std::vector<Handler>& list, std::int32_t sc
 void ScriptsContainer::removeHandler(std::vector<Handler>& list, std::int32_t scriptId) {
     list.erase(
         std::remove_if(list.begin(), list.end(), [scriptId](const Handler& h) { return h.mScriptId == scriptId; }),
-        list.end());
+        list.end()
+    );
 }
 
 void ScriptsContainer::receiveEvent(std::string_view eventName, std::string_view eventData) {
@@ -358,7 +368,11 @@ void ScriptsContainer::registerEngineHandlers(std::initializer_list<EngineHandle
 }
 
 void ScriptsContainer::callOnInit(
-    LuaView& view, std::int32_t scriptId, const sol::function& onInit, std::string_view data) {
+    LuaView& view,
+    std::int32_t scriptId,
+    const sol::function& onInit,
+    std::string_view data
+) {
     try {
         LuaUtil::call({ this, scriptId }, onInit, deserialize(view.sol(), data, mSerializer));
     } catch (std::exception& e) {
@@ -619,7 +633,8 @@ void ScriptsContainer::removeAllScripts() {
                 variant.mPublicInterfaces.clear();
             }
         },
-        mData);
+        mData
+    );
 }
 
 ScriptsContainer::Script& ScriptsContainer::getScript(std::int32_t scriptId) {
@@ -632,7 +647,10 @@ ScriptsContainer::Script& ScriptsContainer::getScript(std::int32_t scriptId) {
 }
 
 void ScriptsContainer::registerTimerCallback(
-    std::int32_t scriptId, std::string_view callbackName, sol::main_protected_function callback) {
+    std::int32_t scriptId,
+    std::string_view callbackName,
+    sol::main_protected_function callback
+) {
     getScript(scriptId).mRegisteredCallbacks.emplace(std::string(callbackName), std::move(callback));
 }
 
@@ -642,7 +660,12 @@ void ScriptsContainer::insertTimer(std::vector<Timer>& timerQueue, Timer&& t) {
 }
 
 void ScriptsContainer::setupSerializableTimer(
-    TimerType type, double time, std::int32_t scriptId, std::string_view callbackName, sol::main_object callbackArg) {
+    TimerType type,
+    double time,
+    std::int32_t scriptId,
+    std::string_view callbackName,
+    sol::main_object callbackArg
+) {
     Timer t;
     t.mCallback = std::string(callbackName);
     t.mScriptId = scriptId;
@@ -660,7 +683,11 @@ void ScriptsContainer::setupSerializableTimer(
 }
 
 void ScriptsContainer::setupUnsavableTimer(
-    TimerType type, double time, std::int32_t scriptId, sol::main_protected_function callback) {
+    TimerType type,
+    double time,
+    std::int32_t scriptId,
+    sol::main_protected_function callback
+) {
     Timer t;
     t.mScriptId = scriptId;
     t.mSerializable = false;
@@ -763,7 +790,8 @@ void ScriptsContainer::addMemoryUsage(std::int32_t scriptId, std::int64_t memory
             auto [rIt, _] = mRemovedScriptsMemoryUsage.emplace(scriptId, 0);
             return &rIt->second;
         },
-        mData);
+        mData
+    );
     *usage += memoryDelta;
 
     if (mLua.getSettings().mLogMemoryUsage) {

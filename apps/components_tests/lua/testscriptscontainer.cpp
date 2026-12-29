@@ -187,21 +187,23 @@ return {
 
 struct LuaScriptsContainerTest : Test
 {
-    std::unique_ptr<VFS::Manager> mVFS = createTestVFS({
-        { invalidPath, &invalidScript },
-        { incorrectPath, &incorrectScript },
-        { emptyPath, &emptyScript },
-        { test1Path, &testScript },
-        { test2Path, &testScript },
-        { stopEventPath, &stopEventScript },
-        { loadSave1Path, &loadSaveScript },
-        { loadSave2Path, &loadSaveScript },
-        { testInterfacePath, &interfaceScript },
-        { overrideInterfacePath, &overrideInterfaceScript },
-        { useInterfacePath, &useInterfaceScript },
-        { unloadPath, &unloadScript },
-        { customDataPath, &customDataScript },
-    });
+    std::unique_ptr<VFS::Manager> mVFS = createTestVFS(
+        {
+            { invalidPath, &invalidScript },
+            { incorrectPath, &incorrectScript },
+            { emptyPath, &emptyScript },
+            { test1Path, &testScript },
+            { test2Path, &testScript },
+            { stopEventPath, &stopEventScript },
+            { loadSave1Path, &loadSaveScript },
+            { loadSave2Path, &loadSaveScript },
+            { testInterfacePath, &interfaceScript },
+            { overrideInterfacePath, &overrideInterfaceScript },
+            { useInterfacePath, &useInterfaceScript },
+            { unloadPath, &unloadScript },
+            { customDataPath, &customDataScript },
+        }
+    );
 
     LuaUtil::ScriptsConfiguration mCfg;
     LuaUtil::LuaState mLua{ mVFS.get(), &mCfg };
@@ -265,9 +267,11 @@ TEST_F(LuaScriptsContainerTest, CallHandler) {
     EXPECT_TRUE(scripts.addCustomScript(getId(stopEventPath)));
     EXPECT_TRUE(scripts.addCustomScript(getId(test2Path)));
     scripts.update(1.5f);
-    EXPECT_EQ(internal::GetCapturedStdout(),
+    EXPECT_EQ(
+        internal::GetCapturedStdout(),
         "Test[test1.lua]:\t update 1.5\n"
-        "Test[test2.lua]:\t update 1.5\n");
+        "Test[test2.lua]:\t update 1.5\n"
+    );
 }
 
 TEST_F(LuaScriptsContainerTest, CallEvent) {
@@ -289,31 +293,39 @@ TEST_F(LuaScriptsContainerTest, CallEvent) {
     {
         testing::internal::CaptureStdout();
         scripts.receiveEvent("Event1", x1);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test2.lua]:\t event1 1.5\n"
             "Test[stopevent.lua]:\t event1 1.5\n"
-            "Test[test1.lua]:\t event1 1.5\n");
+            "Test[test1.lua]:\t event1 1.5\n"
+        );
     }
     {
         testing::internal::CaptureStdout();
         scripts.receiveEvent("Event2", x1);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test2.lua]:\t event2 1.5\n"
-            "Test[test1.lua]:\t event2 1.5\n");
+            "Test[test1.lua]:\t event2 1.5\n"
+        );
     }
     {
         testing::internal::CaptureStdout();
         scripts.receiveEvent("Event1", x0);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test2.lua]:\t event1 0.5\n"
-            "Test[stopevent.lua]:\t event1 0.5\n");
+            "Test[stopevent.lua]:\t event1 0.5\n"
+        );
     }
     {
         testing::internal::CaptureStdout();
         scripts.receiveEvent("Event2", x0);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test2.lua]:\t event2 0.5\n"
-            "Test[test1.lua]:\t event2 0.5\n");
+            "Test[test1.lua]:\t event2 0.5\n"
+        );
     }
 }
 
@@ -331,11 +343,13 @@ TEST_F(LuaScriptsContainerTest, RemoveScript) {
         testing::internal::CaptureStdout();
         scripts.update(1.5f);
         scripts.receiveEvent("Event1", x);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test1.lua]:\t update 1.5\n"
             "Test[test2.lua]:\t update 1.5\n"
             "Test[test2.lua]:\t event1 0.5\n"
-            "Test[stopevent.lua]:\t event1 0.5\n");
+            "Test[stopevent.lua]:\t event1 0.5\n"
+        );
     }
     {
         testing::internal::CaptureStdout();
@@ -345,20 +359,24 @@ TEST_F(LuaScriptsContainerTest, RemoveScript) {
         EXPECT_FALSE(scripts.hasScript(stopEventScriptId));
         scripts.update(1.5f);
         scripts.receiveEvent("Event1", x);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test1.lua]:\t update 1.5\n"
             "Test[test2.lua]:\t update 1.5\n"
             "Test[test2.lua]:\t event1 0.5\n"
-            "Test[test1.lua]:\t event1 0.5\n");
+            "Test[test1.lua]:\t event1 0.5\n"
+        );
     }
     {
         testing::internal::CaptureStdout();
         scripts.removeScript(getId(test1Path));
         scripts.update(1.5f);
         scripts.receiveEvent("Event1", x);
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test2.lua]:\t update 1.5\n"
-            "Test[test2.lua]:\t event1 0.5\n");
+            "Test[test2.lua]:\t event1 0.5\n"
+        );
     }
 }
 
@@ -368,11 +386,13 @@ TEST_F(LuaScriptsContainerTest, AutoStart) {
     testing::internal::CaptureStdout();
     scripts.addAutoStartedScripts();
     scripts.update(1.5f);
-    EXPECT_EQ(internal::GetCapturedStdout(),
+    EXPECT_EQ(
+        internal::GetCapturedStdout(),
         "Test[overrideinterface.lua]:\toverride\n"
         "Test[overrideinterface.lua]:\tinit\n"
         "Test[overrideinterface.lua]:\tNEW FN\t4.5\n"
-        "Test[testinterface.lua]:\tFN\t4.5\n");
+        "Test[testinterface.lua]:\tFN\t4.5\n"
+    );
 }
 
 TEST_F(LuaScriptsContainerTest, Interface) {
@@ -394,12 +414,14 @@ TEST_F(LuaScriptsContainerTest, Interface) {
     scripts.update(1.5f);
     scripts.removeScript(overrideIfaceId);
     scripts.update(1.5f);
-    EXPECT_EQ(internal::GetCapturedStdout(),
+    EXPECT_EQ(
+        internal::GetCapturedStdout(),
         "Test[overrideinterface.lua]:\toverride\n"
         "Test[overrideinterface.lua]:\tinit\n"
         "Test[overrideinterface.lua]:\tNEW FN\t4.5\n"
         "Test[testinterface.lua]:\tFN\t4.5\n"
-        "Test[testinterface.lua]:\tFN\t3.5\n");
+        "Test[testinterface.lua]:\tFN\t3.5\n"
+    );
 }
 
 TEST_F(LuaScriptsContainerTest, LoadSave) {
@@ -424,24 +446,28 @@ TEST_F(LuaScriptsContainerTest, LoadSave) {
         testing::internal::CaptureStdout();
         scripts2.load(data);
         scripts2.receiveEvent("Print", "");
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[test1.lua]:\tload\n"
             "Test[loadsave2.lua]:\t0.5\t3.5\n"
             "Test[loadsave1.lua]:\t2.5\t1.5\n"
-            "Test[test1.lua]:\tprint\n");
+            "Test[test1.lua]:\tprint\n"
+        );
         EXPECT_FALSE(scripts2.hasScript(getId(testInterfacePath)));
     }
     {
         testing::internal::CaptureStdout();
         scripts3.load(data);
         scripts3.receiveEvent("Print", "");
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Ignoring Test[loadsave1.lua]; this script is not allowed here\n"
             "Test[test1.lua]:\tload\n"
             "Test[overrideinterface.lua]:\toverride\n"
             "Test[overrideinterface.lua]:\tinit\n"
             "Test[loadsave2.lua]:\t0.5\t3.5\n"
-            "Test[test1.lua]:\tprint\n");
+            "Test[test1.lua]:\tprint\n"
+        );
         EXPECT_TRUE(scripts3.hasScript(getId(testInterfacePath)));
     }
 }
@@ -471,15 +497,19 @@ TEST_F(LuaScriptsContainerTest, Timers) {
     scripts.processTimers(1, 2, 0.5);
 
     scripts.setupSerializableTimer(
-        TimerType::SIMULATION_TIME, 10, test1Id, "B", sol::make_object(mLua.unsafeState(), 3));
+        TimerType::SIMULATION_TIME, 10, test1Id, "B", sol::make_object(mLua.unsafeState(), 3)
+    );
     scripts.setupSerializableTimer(TimerType::GAME_TIME, 10, test2Id, "B", sol::make_object(mLua.unsafeState(), 4));
     scripts.setupSerializableTimer(
-        TimerType::SIMULATION_TIME, 5, test1Id, "A", sol::make_object(mLua.unsafeState(), 1));
+        TimerType::SIMULATION_TIME, 5, test1Id, "A", sol::make_object(mLua.unsafeState(), 1)
+    );
     scripts.setupSerializableTimer(TimerType::GAME_TIME, 5, test2Id, "A", sol::make_object(mLua.unsafeState(), 2));
     scripts.setupSerializableTimer(
-        TimerType::SIMULATION_TIME, 15, test1Id, "A", sol::make_object(mLua.unsafeState(), 10));
+        TimerType::SIMULATION_TIME, 15, test1Id, "A", sol::make_object(mLua.unsafeState(), 10)
+    );
     scripts.setupSerializableTimer(
-        TimerType::SIMULATION_TIME, 15, test1Id, "B", sol::make_object(mLua.unsafeState(), 20));
+        TimerType::SIMULATION_TIME, 15, test1Id, "B", sol::make_object(mLua.unsafeState(), 20)
+    );
 
     scripts.setupUnsavableTimer(TimerType::SIMULATION_TIME, 10, test2Id, fn2);
     scripts.setupUnsavableTimer(TimerType::GAME_TIME, 10, test1Id, fn2);
@@ -622,9 +652,11 @@ TEST_F(LuaScriptsContainerTest, Unload) {
         }
         EXPECT_EQ(tracker.size(), 0);
         scripts1.receiveEvent("Set", LuaUtil::serialize(lua.sol().create_table_with("x", 10, "y", 20, "z", 30)));
-        EXPECT_EQ(internal::GetCapturedStdout(),
+        EXPECT_EQ(
+            internal::GetCapturedStdout(),
             "Test[unload.lua]:\tsaving\t3\t2\t1\n"
-            "Test[unload.lua]:\tloaded\t3\t2\t0\n");
+            "Test[unload.lua]:\tloaded\t3\t2\t0\n"
+        );
     });
     EXPECT_EQ(tracker.size(), 1);
     ESM::LuaScripts data;

@@ -20,12 +20,16 @@ namespace
 /// The first byte of the texel at (x, y), of an image the test gave pixels.
 std::uint8_t& texelAt(osg::Image& image, std::int32_t x, std::int32_t y) {
     return *Crash::notNull(
-        image.data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)), "a test image with no pixels");
+        image.data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)), "a test image with no pixels"
+    );
 }
 
 /// A grey picture `width` by `height`, with `value(x, y)` in every channel of every pixel.
 osg::ref_ptr<osg::Image> makeGrey(
-    std::int32_t width, std::int32_t height, const std::function<std::int32_t(std::int32_t, std::int32_t)>& value) {
+    std::int32_t width,
+    std::int32_t height,
+    const std::function<std::int32_t(std::int32_t, std::int32_t)>& value
+) {
     osg::ref_ptr<osg::Image> image = Rtx::Testing::makeImage("", width, height);
 
     for (std::int32_t y = 0; y < height; ++y) {

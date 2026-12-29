@@ -40,7 +40,10 @@ bool laysLevels(const ContentStore::Opened& opened, const std::optional<MadeLayo
 
 template <ContentPass Pass>
 std::optional<ChainAdmission::Ticket> ContentPreprocessor::admits(
-    const Pass& /*pass*/, const typename Pass::Input& input, ChainAdmission* const admission) {
+    const Pass& /*pass*/,
+    const typename Pass::Input& input,
+    ChainAdmission* const admission
+) {
     if constexpr (requires { Pass::scratchOf(input); }) {
         if (admission != nullptr) {
             return admission->admit(Pass::scratchOf(input), input.mImage);
@@ -51,7 +54,12 @@ std::optional<ChainAdmission::Ticket> ContentPreprocessor::admits(
 
 template <ContentPass Pass, class Found, class Make>
 Making ContentPreprocessor::runCached(
-    Pass& pass, const typename Pass::Input& input, ChainAdmission* const admission, Found&& found, Make&& make) {
+    Pass& pass,
+    const typename Pass::Input& input,
+    ChainAdmission* const admission,
+    Found&& found,
+    Make&& make
+) {
     PassStats& stats = mStats.at(Pass::sPass);
     ++stats.mAsked;
 
@@ -95,7 +103,8 @@ void ContentPreprocessor::run(Pass& pass, const typename Pass::Input& input, typ
                 mCache.keep<Pass>(*key, input, output);
             }
             return true;
-        });
+        }
+    );
     assert(made == Making::Made && "a fact or a shape that was not made");
 }
 
@@ -114,12 +123,18 @@ Making ContentPreprocessor::runStored(Pass& pass, const typename Pass::Input& in
                 mCache.keep<Pass>(*key, input, std::move(mMade));
             }
             return true;
-        });
+        }
+    );
 }
 
 template <ContentPass Pass>
-bool ContentPreprocessor::readPooled(const ContentStore::Key& key, const typename Pass::Input& input,
-    const std::uint8_t first, PoolCredit& credit, PooledChain& made) {
+bool ContentPreprocessor::readPooled(
+    const ContentStore::Key& key,
+    const typename Pass::Input& input,
+    const std::uint8_t first,
+    PoolCredit& credit,
+    PooledChain& made
+) {
     std::optional<ContentStore::Opened> opened = mCache.open<Pass>(key, input);
     if (!opened.has_value()) {
         return false;
@@ -171,11 +186,18 @@ bool ContentPreprocessor::readPooled(const ContentStore::Key& key, const typenam
 }
 
 static_assert(
-    BufferPool::sClassMost >= ContentStore::Store::sPayloadMost, "a stored payload the pool has no class to read into");
+    BufferPool::sClassMost >= ContentStore::Store::sPayloadMost,
+    "a stored payload the pool has no class to read into"
+);
 
 template <ContentPass Pass>
 Making ContentPreprocessor::runPooled(
-    Pass& pass, const typename Pass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made) {
+    Pass& pass,
+    const typename Pass::Input& input,
+    const std::uint8_t first,
+    PoolCredit& credit,
+    PooledChain& made
+) {
     return runCached(
         pass, input, mAdmission,
         [&](const ContentStore::Key& key) {
@@ -210,7 +232,8 @@ Making ContentPreprocessor::runPooled(
                 mCache.keep<Pass>(*key, input, std::move(mMade));
             }
             return true;
-        });
+        }
+    );
 }
 
 void ContentPreprocessor::shape(const ShapePass::Input& input, ShapePass::Output& output) {
@@ -243,28 +266,44 @@ ContentStore::Key ContentPreprocessor::keyOf(const osg::Image& texels) {
 Making ContentPreprocessor::prepareChain(const ChainPass::Input& input, ChainAdmission* const alone) {
     // A chain takes milliseconds to seconds of a thread, all of it inside the file's decode and the
     // encoders, so a crash there names the file and how it is read.
-    const Crash::NoteScope noted("making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
-        sTextureEncodings.name(input.mEncoding));
+    const Crash::NoteScope noted(
+        "making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
+        sTextureEncodings.name(input.mEncoding)
+    );
     return runStored(mChain, input, alone);
 }
 
 Making ContentPreprocessor::prepareConversion(const ConversionPass::Input& input, ChainAdmission* const alone) {
-    const Crash::NoteScope noted("converting \"{}\" with \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
-        SceneUtil::EmbeddedImage::nameOf(input.mPartner), sTextureEncodings.name(input.mEncoding));
+    const Crash::NoteScope noted(
+        "converting \"{}\" with \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
+        SceneUtil::EmbeddedImage::nameOf(input.mPartner), sTextureEncodings.name(input.mEncoding)
+    );
     return runStored(mConversion, input, alone);
 }
 
 Making ContentPreprocessor::chain(
-    const ChainPass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made) {
-    const Crash::NoteScope noted("making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
-        sTextureEncodings.name(input.mEncoding));
+    const ChainPass::Input& input,
+    const std::uint8_t first,
+    PoolCredit& credit,
+    PooledChain& made
+) {
+    const Crash::NoteScope noted(
+        "making the chain of \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
+        sTextureEncodings.name(input.mEncoding)
+    );
     return runPooled(mChain, input, first, credit, made);
 }
 
 Making ContentPreprocessor::convert(
-    const ConversionPass::Input& input, const std::uint8_t first, PoolCredit& credit, PooledChain& made) {
-    const Crash::NoteScope noted("converting \"{}\" with \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
-        SceneUtil::EmbeddedImage::nameOf(input.mPartner), sTextureEncodings.name(input.mEncoding));
+    const ConversionPass::Input& input,
+    const std::uint8_t first,
+    PoolCredit& credit,
+    PooledChain& made
+) {
+    const Crash::NoteScope noted(
+        "converting \"{}\" with \"{}\" as {}", SceneUtil::EmbeddedImage::nameOf(input.mImage),
+        SceneUtil::EmbeddedImage::nameOf(input.mPartner), sTextureEncodings.name(input.mEncoding)
+    );
     return runPooled(mConversion, input, first, credit, made);
 }
 

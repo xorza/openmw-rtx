@@ -31,9 +31,15 @@ public:
 
     static const ShadowManager& instance();
 
-    explicit ShadowManager(const osg::ref_ptr<osg::Group>& sceneRoot, const osg::ref_ptr<osg::Group>& rootNode,
-        std::uint32_t outdoorShadowCastingMask, std::uint32_t indoorShadowCastingMask, std::uint32_t worldMask,
-        const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager);
+    explicit ShadowManager(
+        const osg::ref_ptr<osg::Group>& sceneRoot,
+        const osg::ref_ptr<osg::Group>& rootNode,
+        std::uint32_t outdoorShadowCastingMask,
+        std::uint32_t indoorShadowCastingMask,
+        std::uint32_t worldMask,
+        const Settings::ShadowsCategory& settings,
+        Shader::ShaderManager& shaderManager
+    );
     ~ShadowManager();
     ShadowManager(const ShadowManager&) = delete;
     ShadowManager& operator=(const ShadowManager&) = delete;

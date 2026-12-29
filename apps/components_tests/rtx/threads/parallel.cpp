@@ -26,7 +26,8 @@ TEST(RtxParallelTest, everyIndexRunsOnceAndTheRunWaitsForAllOfThem) {
     std::vector<std::atomic<std::int32_t>> ran(count);
 
     runInParallel(
-        "parallel", count, Hands::Every, std::stop_token{}, [] { return 0; }, [&](std::size_t at) { ++ran[at]; });
+        "parallel", count, Hands::Every, std::stop_token{}, [] { return 0; }, [&](std::size_t at) { ++ran[at]; }
+    );
 
     for (std::size_t at = 0; at < count; ++at) {
         EXPECT_EQ(ran[at].load(), 1) << "index " << at;
@@ -50,7 +51,8 @@ TEST(RtxParallelTest, theFirstThrowComesBackAndTheRestOfTheBatchStillRuns) {
                 }
 
                 ++ran;
-            });
+            }
+        );
     };
 
     EXPECT_THROW(run(), std::runtime_error);
@@ -107,7 +109,8 @@ TEST(RtxParallelTest, aRunOfNothingStartsNothing) {
 
     runInParallel(
         "parallel", 0, Hands::Every, std::stop_token{}, [&] { return ++equipped; },
-        [](std::size_t) { FAIL() << "a body ran for no index"; });
+        [](std::size_t) { FAIL() << "a body ran for no index"; }
+    );
 
     EXPECT_EQ(equipped.load(), 0u);
 }
@@ -126,7 +129,8 @@ TEST(RtxParallelTest, aStopEndsTheBatchEarly) {
             [&](std::size_t) {
                 ++ran;
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
-            });
+            }
+        );
         returned = true;
     });
     for (const Testing::WaitBound bound(Testing::sHandOverPatience); ran == 0;) {
@@ -159,7 +163,8 @@ TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
             for (const Testing::WaitBound bound(Testing::sHandOverPatience); byCaller == 0 && !bound.passed();) {
                 std::this_thread::yield();
             }
-        });
+        }
+    );
 
     EXPECT_GT(byCaller.load(), 0u);
 
@@ -175,7 +180,8 @@ TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
                 hands.insert(std::this_thread::get_id());
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        });
+        }
+    );
 
     EXPECT_EQ(hands.count(caller), 1u);
     EXPECT_LE(hands.size(), std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2));
@@ -201,7 +207,8 @@ TEST(RtxParallelTest, aThrowFromAHandsEquipmentComesBack) {
                 }
                 return 0;
             },
-            [&](std::size_t) { ++ran; });
+            [&](std::size_t) { ++ran; }
+        );
     };
 
     EXPECT_THROW(run(), std::runtime_error);

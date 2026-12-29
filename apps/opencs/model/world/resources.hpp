@@ -24,8 +24,12 @@ class Resources
 
 public:
     /// \param type Type of resources in this table.
-    Resources(const VFS::Manager* vfs, std::string baseDirectory, UniversalId::Type type,
-        const char* const* extensions = nullptr);
+    Resources(
+        const VFS::Manager* vfs,
+        std::string baseDirectory,
+        UniversalId::Type type,
+        const char* const* extensions = nullptr
+    );
 
     void recreate(const VFS::Manager* vfs, const char* const* extensions = nullptr);
 

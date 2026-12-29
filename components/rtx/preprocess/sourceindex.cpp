@@ -138,14 +138,21 @@ SourceIndex::SourceIndex(const std::filesystem::path& path) {
 }
 
 std::optional<SourceRecord> SourceIndex::find(
-    const std::string_view path, const std::uint64_t stamp, const std::uint32_t day) {
+    const std::string_view path,
+    const std::uint64_t stamp,
+    const std::uint32_t day
+) {
     const std::scoped_lock lock(mMutex);
     const SourceRecord* const found = mRecords.name(path, stamp, day);
     return found != nullptr ? std::optional(*found) : std::nullopt;
 }
 
 void SourceIndex::file(
-    const std::string_view path, const std::uint64_t stamp, const SourceRecord& record, const std::uint32_t day) {
+    const std::string_view path,
+    const std::uint64_t stamp,
+    const SourceRecord& record,
+    const std::uint32_t day
+) {
     assert(VFS::Path::isNormalized(path) && "a record of a path the game would not spell");
     const std::scoped_lock lock(mMutex);
     mRecords.file(path, stamp, record, day);
@@ -172,7 +179,8 @@ Misc::ByteBuffer SourceIndex::serialise() {
             [](Misc::ByteBuffer& into, const std::string_view path) {
                 ContentBytes::putRun(into, std::span<const char>(path));
             },
-            putRecord);
+            putRecord
+        );
         mRecords.markWritten();
         mLaidBytes = bytes.size() + sizeof(ContentStore::Key);
     }

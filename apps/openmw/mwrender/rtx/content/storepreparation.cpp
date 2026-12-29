@@ -46,16 +46,18 @@ StorePreparation::StorePreparation(const Setup& setup, Rtx::PreparationContent c
     // With the world's own mask and with no state set above them: the scene's root is the
     // rendering manager's, which stands after the loading screen, and what stands above a
     // part keys its material, not a pass.
-    , mRun(Rtx::PreparationSetup{ .mContent = mContent,
-               .mStamps = mStamps,
-               .mStore = setup.mStore,
-               .mMask = sWorldTraversal,
-               .mAutoMaps = setup.mResources.getSceneManager()->getAutoMaps(),
-               .mHands = setup.mHands,
-               .mBudget = preparationBudget(setup.mResources.getMemoryArbiter()),
-               .mMemory = &setup.mResources.getMemoryArbiter(),
-               .mDay = setup.mDay },
-          std::move(content)) {}
+    , mRun(
+          Rtx::PreparationSetup{ .mContent = mContent,
+              .mStamps = mStamps,
+              .mStore = setup.mStore,
+              .mMask = sWorldTraversal,
+              .mAutoMaps = setup.mResources.getSceneManager()->getAutoMaps(),
+              .mHands = setup.mHands,
+              .mBudget = preparationBudget(setup.mResources.getMemoryArbiter()),
+              .mMemory = &setup.mResources.getMemoryArbiter(),
+              .mDay = setup.mDay },
+          std::move(content)
+      ) {}
 
 Rtx::JobProgress StorePreparation::await(const std::chrono::milliseconds patience) {
     return mRun.awaitProgress(patience);
@@ -73,13 +75,17 @@ Rtx::ContentStats StorePreparation::finish() {
         "Prepared {} of {} models, ground layers and textures in {:.2f} s, {:.1f} s of CPU on {} threads; the rest "
         "stood as the last preparation found them",
         mRun.getWalked(), mRun.awaitProgress(std::chrono::milliseconds::zero()).mCount, Seconds(times.mWall).count(),
-        Seconds(times.mThreadsCpu).count(), times.mThreads);
+        Seconds(times.mThreadsCpu).count(), times.mThreads
+    );
     if (times.mBudget.has_value()) {
-        Log(Debug::Info) << std::format("  its jobs held at most {:.0f} MiB of a budget of {:.0f} MiB",
-            Rtx::mebibytes(times.mHeldMost), Rtx::mebibytes(*times.mBudget));
+        Log(Debug::Info) << std::format(
+            "  its jobs held at most {:.0f} MiB of a budget of {:.0f} MiB", Rtx::mebibytes(times.mHeldMost),
+            Rtx::mebibytes(*times.mBudget)
+        );
     } else {
         Log(Debug::Info) << std::format(
-            "  its jobs held at most {:.0f} MiB, with no budget the system states", Rtx::mebibytes(times.mHeldMost));
+            "  its jobs held at most {:.0f} MiB, with no budget the system states", Rtx::mebibytes(times.mHeldMost)
+        );
     }
     for (const auto& [pass, name] : Rtx::sContentPasses.mNames) {
         const Rtx::PassStats& counted = stats.at(pass);
@@ -87,12 +93,15 @@ Rtx::ContentStats StorePreparation::finish() {
             Log(Debug::Info) << std::format(
                 "  {:<12} {:>7} asked, {:>7} found, {:>10.1f} ms keying, {:>10.1f} ms reading found, "
                 "{:>10.1f} ms running",
-                name, counted.mAsked, counted.mHits, counted.mKeyMs, counted.mFoundMs, counted.mRunMs);
+                name, counted.mAsked, counted.mHits, counted.mKeyMs, counted.mFoundMs, counted.mRunMs
+            );
         }
     }
     if (stats.mFileKeys.mAsked > 0) {
-        Log(Debug::Info) << std::format("  {:<12} {:>7} keyed by their texels, {:.1f} MiB read", "files",
-            stats.mFileKeys.mAsked, Rtx::mebibytes(stats.mFileKeys.mKeyBytes));
+        Log(Debug::Info) << std::format(
+            "  {:<12} {:>7} keyed by their texels, {:.1f} MiB read", "files", stats.mFileKeys.mAsked,
+            Rtx::mebibytes(stats.mFileKeys.mKeyBytes)
+        );
     }
     return stats;
 }

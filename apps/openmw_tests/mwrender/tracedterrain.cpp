@@ -52,7 +52,8 @@ constexpr std::uint32_t sTerrainMask = 1u << 8;
 /// `sTerrainMask`, or nothing.
 std::optional<osg::Vec3d> groundUnder(osg::Group& root, const double x, const double y) {
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = new osgUtil::LineSegmentIntersector(
-        osgUtil::LineSegmentIntersector::MODEL, osg::Vec3d(x, y, 10000.0), osg::Vec3d(x, y, -10000.0));
+        osgUtil::LineSegmentIntersector::MODEL, osg::Vec3d(x, y, 10000.0), osg::Vec3d(x, y, -10000.0)
+    );
     osgUtil::IntersectionVisitor visitor(intersector);
     visitor.setTraversalMask(sTerrainMask);
     root.accept(visitor);
@@ -76,13 +77,18 @@ struct Stood final : StandingGround
     Rtx::HeldCell mHeld;
 
     /// Holds, at `cell`, one placement of `drawable` standing at `transform`, of the reference `refnum`.
-    void place(const osg::Vec2i& cell, const osg::Drawable& drawable, const Rtx::WorldTransform& transform,
-        const ESM::RefNum refnum) {
+    void place(
+        const osg::Vec2i& cell,
+        const osg::Drawable& drawable,
+        const Rtx::WorldTransform& transform,
+        const ESM::RefNum refnum
+    ) {
         mPlacedCell = cell;
         mModel.mParts.assign(1, Rtx::PreparedPart{});
         mModel.mParts[0].mDrawable = &drawable;
         mHeld.mReferences.assign(
-            1, Rtx::HeldReference{ .mState = { .mRefNum = refnum }, .mModel = &mModel, .mFirst = 0, .mCount = 1 });
+            1, Rtx::HeldReference{ .mState = { .mRefNum = refnum }, .mModel = &mModel, .mFirst = 0, .mCount = 1 }
+        );
         Rtx::Placement placed;
         placed.mStood.mTransform = transform;
         placed.mStood.mSlot = Rtx::PlacementIndex(0);
@@ -121,8 +127,9 @@ std::vector<Met> metAlong(osg::Group& root, const osg::Vec3d& from, const osg::V
     for (const osgUtil::LineSegmentIntersector::Intersection& hit : intersector->getIntersections()) {
         Met one{ .mWhere = hit.getWorldIntersectPoint(), .mRefNum = std::nullopt };
         for (osg::Node* node : hit.nodePath) {
-            SceneUtil::forEachUserData<RefnumMarker>(
-                *node, [&](const RefnumMarker& marker) { one.mRefNum = marker.mRefnum; });
+            SceneUtil::forEachUserData<RefnumMarker>(*node, [&](const RefnumMarker& marker) {
+                one.mRefNum = marker.mRefnum;
+            });
         }
         met.push_back(one);
     }
@@ -132,7 +139,11 @@ std::vector<Met> metAlong(osg::Group& root, const osg::Vec3d& from, const osg::V
 /// Where a segment from `from` to `to` meets what stands under `root` with `sTerrainMask`,
 /// nearest first: every meeting, or the nearest alone.
 std::vector<osg::Vec3d> hitsAlong(
-    osg::Group& root, const osg::Vec3d& from, const osg::Vec3d& to, osgUtil::Intersector::IntersectionLimit limit) {
+    osg::Group& root,
+    const osg::Vec3d& from,
+    const osg::Vec3d& to,
+    osgUtil::Intersector::IntersectionLimit limit
+) {
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector
         = new osgUtil::LineSegmentIntersector(osgUtil::LineSegmentIntersector::MODEL, from, to);
     intersector->setIntersectionLimit(limit);
@@ -167,7 +178,8 @@ struct Making
 
     TracedTerrain make() {
         return TracedTerrain(
-            *mSceneRoot, *mWorldRoot, mLand, mScenes, mStood, sTerrainMask, ESM::Cell::sDefaultWorldspaceId);
+            *mSceneRoot, *mWorldRoot, mLand, mScenes, mStood, sTerrainMask, ESM::Cell::sDefaultWorldspaceId
+        );
     }
 };
 
@@ -354,8 +366,10 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheGroundTheRingStands) {
 
     // And a segment beside the land the storage has crosses none of the cells it passes,
     // whatever its length: two hundred and forty thousand of them here.
-    EXPECT_TRUE(hitsAlong(*making.mSceneRoot, osg::Vec3d(-1.0e9, -1.0e9, 700.0), osg::Vec3d(-1.0e9, 1.0e9, 700.0),
-        osgUtil::Intersector::NO_LIMIT)
+    EXPECT_TRUE(hitsAlong(
+        *making.mSceneRoot, osg::Vec3d(-1.0e9, -1.0e9, 700.0), osg::Vec3d(-1.0e9, 1.0e9, 700.0),
+        osgUtil::Intersector::NO_LIMIT
+    )
             .empty());
 }
 
@@ -381,10 +395,13 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheStaticsTheRingStands) {
     quad->setVertexArray(corners);
     quad->addPrimitiveSet(new osg::DrawArrays(GL_QUADS, 0, 4));
 
-    making.mStood.place(osg::Vec2i(4, 0), *quad,
+    making.mStood.place(
+        osg::Vec2i(4, 0), *quad,
         Rtx::WorldTransform(
-            osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)),
-        ESM::RefNum{ 42, 0 });
+            osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)
+        ),
+        ESM::RefNum{ 42, 0 }
+    );
 
     // Off the diagonal the quad's two triangles share, which a cast down it meets twice.
     const osg::Vec3d from(4.5 * cell + 30.0, 0.5 * cell + 10.0, 10000.0);
@@ -455,10 +472,13 @@ TEST(RtxTracedTerrainTest, aDeformingPartTheRingStandsIsMetByItsSource) {
     const osg::Vec3d to(4.5 * cell + 30.0, 0.5 * cell + 10.0, -10000.0);
     for (const osg::Drawable* deforming :
         { static_cast<const osg::Drawable*>(morphed.get()), static_cast<const osg::Drawable*>(skinned.get()) }) {
-        making.mStood.place(osg::Vec2i(4, 0), *deforming,
+        making.mStood.place(
+            osg::Vec2i(4, 0), *deforming,
             Rtx::WorldTransform(
-                osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)),
-            ESM::RefNum{});
+                osg::Matrixf::translate(static_cast<float>(4.5 * cell), static_cast<float>(0.5 * cell), 300.0f)
+            ),
+            ESM::RefNum{}
+        );
 
         osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector
             = new osgUtil::LineSegmentIntersector(osgUtil::LineSegmentIntersector::MODEL, from, to);

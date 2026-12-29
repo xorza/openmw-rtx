@@ -131,8 +131,11 @@ private:
     /// `Recording::submit`'s: submits `commands` behind whatever was deferred and does not
     /// wait. Ends `commands`. The deferred batches' command buffers retire under the value this
     /// signals, and `collect` gives them back once a wait has passed it.
-    std::uint64_t submit(VkCommandBuffer commands, std::span<const VkSemaphoreSubmitInfo> waits,
-        std::span<const VkSemaphoreSubmitInfo> signals);
+    std::uint64_t submit(
+        VkCommandBuffer commands,
+        std::span<const VkSemaphoreSubmitInfo> waits,
+        std::span<const VkSemaphoreSubmitInfo> signals
+    );
 
     /// `Recording::end`'s: ends a recording nobody will submit, so its owner can begin it again.
     void end(VkCommandBuffer commands);
@@ -178,8 +181,11 @@ private:
     /// when it is handed over.
     ///
     /// The deferred batches are retired under the value returned, here and nowhere else.
-    std::uint64_t submitWithDeferred(VkCommandBuffer commands, std::span<const VkSemaphoreSubmitInfo> waits,
-        std::span<const VkSemaphoreSubmitInfo> signals);
+    std::uint64_t submitWithDeferred(
+        VkCommandBuffer commands,
+        std::span<const VkSemaphoreSubmitInfo> waits,
+        std::span<const VkSemaphoreSubmitInfo> signals
+    );
 
     /// Logs the submit of `value` until the queue passes it, `LogicalDevice::watchesSubmits`: how long it
     /// ran, and every doubling of a quarter second it is still running. An observer: it waits for
@@ -284,7 +290,9 @@ public:
     ///        that took a timeline value without carrying the deferred batches would let the
     ///        graveyard free what they name before they run.
     std::uint64_t submit(
-        std::span<const VkSemaphoreSubmitInfo> waits = {}, std::span<const VkSemaphoreSubmitInfo> signals = {}) &&;
+        std::span<const VkSemaphoreSubmitInfo> waits = {},
+        std::span<const VkSemaphoreSubmitInfo> signals = {}
+    ) &&;
 
     /// Ends it unsubmitted — a placement that placed nothing — so its owner can begin it again.
     void end() &&;

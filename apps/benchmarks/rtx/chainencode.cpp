@@ -290,8 +290,10 @@ private:
             const auto by = static_cast<std::uint32_t>(block / across) * 4;
             for (std::uint32_t y = by; y < std::min(by + 4, laid.mHeight); ++y) {
                 for (std::uint32_t x = bx; x < std::min(bx + 4, laid.mWidth); ++x) {
-                    std::memcpy(into.data() + (std::size_t{ y } * laid.mWidth + x) * 4,
-                        &sixteen[std::size_t{ y - by } * 4 + (x - bx)], 4);
+                    std::memcpy(
+                        into.data() + (std::size_t{ y } * laid.mWidth + x) * 4,
+                        &sixteen[std::size_t{ y - by } * 4 + (x - bx)], 4
+                    );
                 }
             }
         }
@@ -341,8 +343,10 @@ struct Corpus
     }
 
     std::string describe() const {
-        return std::format("{} files, {:.2f} Mtexel, made {:016x}{:016x}", mChains.size(),
-            static_cast<double>(mTexels) / 1.0e6, mMade.getWords()[0], mMade.getWords()[1]);
+        return std::format(
+            "{} files, {:.2f} Mtexel, made {:016x}{:016x}", mChains.size(), static_cast<double>(mTexels) / 1.0e6,
+            mMade.getWords()[0], mMade.getWords()[1]
+        );
     }
 
     /// Writes the corpus beside a benchmark's time, and what its encoding lost: the root of the mean
@@ -361,7 +365,8 @@ struct Corpus
 std::vector<std::filesystem::path> listTextures(const std::filesystem::path& folder) {
     std::vector<std::filesystem::path> paths;
     for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(
-             folder, std::filesystem::directory_options::skip_permission_denied)) {
+             folder, std::filesystem::directory_options::skip_permission_denied
+         )) {
         if (entry.is_regular_file()
             && Misc::StringUtils::lowerCase(Files::pathToUnicodeString(entry.path().extension())) == ".dds") {
             paths.push_back(entry.path());
@@ -458,7 +463,11 @@ struct Palette
 /// light painted in over a few texels a cycle, and grain; its chain boxed to four texels a side and
 /// every level in BC1, as a loader hands a `.dds` over.
 osg::ref_ptr<const osg::Image> makePicture(
-    std::uint32_t width, std::uint32_t height, const Palette& palette, std::uint32_t seed) {
+    std::uint32_t width,
+    std::uint32_t height,
+    const Palette& palette,
+    std::uint32_t seed
+) {
     std::vector<std::uint8_t> texels(std::size_t{ width } * height * 4);
     for (std::uint32_t y = 0; y < height; ++y) {
         for (std::uint32_t x = 0; x < width; ++x) {
@@ -487,9 +496,10 @@ osg::ref_ptr<const osg::Image> makePicture(
             for (std::uint32_t bx = 0; bx < across / 4; ++bx) {
                 std::array<std::uint8_t, 64> block{};
                 for (std::uint32_t y = 0; y < 4; ++y) {
-                    std::memcpy(block.data() + std::size_t{ y } * 16,
-                        texels.data() + (std::size_t{ by * 4 + y } * across + static_cast<std::size_t>(bx) * 4) * 4,
-                        16);
+                    std::memcpy(
+                        block.data() + std::size_t{ y } * 16,
+                        texels.data() + (std::size_t{ by * 4 + y } * across + static_cast<std::size_t>(bx) * 4) * 4, 16
+                    );
                 }
                 std::array<std::uint8_t, 8> encoded{};
                 rgbcx::encode_bc1(rgbcx::MIN_LEVEL, encoded.data(), block.data(), false, false);
@@ -520,9 +530,10 @@ osg::ref_ptr<const osg::Image> makePicture(
     osg::ref_ptr<osg::Image> image = new osg::Image;
     auto* const data = new std::uint8_t[file.size()];
     std::memcpy(data, file.data(), file.size());
-    image->setImage(static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1,
-        GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, GL_UNSIGNED_BYTE, data,
-        osg::Image::USE_NEW_DELETE);
+    image->setImage(
+        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, GL_COMPRESSED_RGBA_S3TC_DXT1_EXT,
+        GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE
+    );
     image->setMipmapLevels(offsets);
     return image;
 }
@@ -543,8 +554,10 @@ osg::ref_ptr<const osg::Image> makeLoose(std::uint32_t side, const TexelAt& texe
     }
 
     osg::ref_ptr<osg::Image> image = new osg::Image;
-    image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1, GL_RGBA8, GL_RGBA,
-        GL_UNSIGNED_BYTE, data, osg::Image::USE_NEW_DELETE);
+    image->setImage(
+        static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1, GL_RGBA8, GL_RGBA, GL_UNSIGNED_BYTE, data,
+        osg::Image::USE_NEW_DELETE
+    );
     return image;
 }
 
@@ -701,7 +714,8 @@ int main(std::int32_t argc, char** argv) {
             static_cast<void>(std::fputs(
                 "no file under OPENMW_RTX_BENCH_TEXTURES makes a data map's chain in BC1, a colour's in BC7 or a "
                 "normal map's in BC7\n",
-                stderr));
+                stderr
+            ));
             return 1;
         }
         benchmark::Shutdown();

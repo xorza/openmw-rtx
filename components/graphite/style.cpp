@@ -128,7 +128,8 @@ void paint(QPainter& painter, const QRectF& rect, qreal radius, const Chrome& ch
     const qreal inset = chrome.mEdgeWidth;
     QPainterPath ring = outline;
     ring.addRoundedRect(
-        rect.adjusted(inset, inset, -inset, -inset), std::max(radius - inset, 0.0), std::max(radius - inset, 0.0));
+        rect.adjusted(inset, inset, -inset, -inset), std::max(radius - inset, 0.0), std::max(radius - inset, 0.0)
+    );
     ring.setFillRule(Qt::OddEvenFill);
     painter.fillPath(ring, QColor::fromRgba(chrome.mEdge));
 }
@@ -224,8 +225,14 @@ enum class Pointing
 };
 
 /// palantir's chevron: three points, the middle one the tip, a fine stroke, centred in `box`.
-void chevron(QPainter& painter, const QRectF& box, Pointing pointing, QRgb ink, qreal width = sChevronWidth,
-    qreal height = sChevronHeight) {
+void chevron(
+    QPainter& painter,
+    const QRectF& box,
+    Pointing pointing,
+    QRgb ink,
+    qreal width = sChevronWidth,
+    qreal height = sChevronHeight
+) {
     const QPointF centre = box.center();
     const bool across = pointing == Pointing::Up || pointing == Pointing::Down;
     const qreal halfWide = (across ? width : height) / 2.0;
@@ -302,8 +309,10 @@ QRect spinBoxRect(const QStyleOptionComplex& option, QStyle::SubControl part) {
         case QStyle::SC_SpinBoxFrame:
             return rect;
         case QStyle::SC_SpinBoxEditField:
-            laidOut = QRect(rect.left() + sFieldInset - sEditMargin, rect.top() + 1,
-                rect.width() - column - (sFieldInset - sEditMargin), rect.height() - 2);
+            laidOut = QRect(
+                rect.left() + sFieldInset - sEditMargin, rect.top() + 1,
+                rect.width() - column - (sFieldInset - sEditMargin), rect.height() - 2
+            );
             break;
         case QStyle::SC_SpinBoxUp:
             if (!arrows) {
@@ -345,7 +354,11 @@ Style::Style()
     : QProxyStyle(QStyleFactory::create(QStringLiteral("Fusion"))) {}
 
 void Style::drawPrimitive(
-    PrimitiveElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const {
+    PrimitiveElement element,
+    const QStyleOption* option,
+    QPainter* painter,
+    const QWidget* widget
+) const {
     switch (element) {
         case PE_PanelButtonCommand: {
             const auto* button = qstyleoption_cast<const QStyleOptionButton*>(option);
@@ -354,8 +367,10 @@ void Style::drawPrimitive(
             return;
         }
         case PE_PanelButtonTool:
-            paint(*painter, option->rect, sControlRadius,
-                has(*option, State_AutoRaise) ? subtleChrome(*option) : buttonChrome(*option, false));
+            paint(
+                *painter, option->rect, sControlRadius,
+                has(*option, State_AutoRaise) ? subtleChrome(*option) : buttonChrome(*option, false)
+            );
             // A checked rising button, the launcher's page in use, carries the accent's pill at its foot,
             // as a tab in use its cap.
             if (has(*option, State_AutoRaise) && has(*option, State_On) && has(*option, State_Enabled)) {
@@ -419,9 +434,11 @@ void Style::drawPrimitive(
         case PE_IndicatorHeaderArrow: {
             const auto* header = qstyleoption_cast<const QStyleOptionHeader*>(option);
             if (header != nullptr && header->sortIndicator != QStyleOptionHeader::None) {
-                chevron(*painter, option->rect,
+                chevron(
+                    *painter, option->rect,
                     header->sortIndicator == QStyleOptionHeader::SortUp ? Pointing::Up : Pointing::Down,
-                    glyphInk(*option));
+                    glyphInk(*option)
+                );
             }
             return;
         }
@@ -481,7 +498,11 @@ void Style::drawPrimitive(
 }
 
 void Style::drawControl(
-    ControlElement element, const QStyleOption* option, QPainter* painter, const QWidget* widget) const {
+    ControlElement element,
+    const QStyleOption* option,
+    QPainter* painter,
+    const QWidget* widget
+) const {
     switch (element) {
         case CE_TabBarTabShape: {
             const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option);
@@ -504,7 +525,8 @@ void Style::drawControl(
             }
             if (selected) {
                 painter->fillRect(
-                    QRectF(rect.left(), rect.bottom() - sLine, rect.width(), sLine), QColor::fromRgba(sDark.mAccent));
+                    QRectF(rect.left(), rect.bottom() - sLine, rect.width(), sLine), QColor::fromRgba(sDark.mAccent)
+                );
             }
             return;
         }
@@ -572,15 +594,18 @@ void Style::drawControl(
                 const QRect rect = option->rect;
                 painter->fillRect(
                     QRect(rect.left() + sMenuRowInset, rect.center().y(), rect.width() - 2 * sMenuRowInset, 1),
-                    QColor::fromRgba(borderSoft(sDark)));
+                    QColor::fromRgba(borderSoft(sDark))
+                );
                 return;
             }
             if (!has(*option, State_Selected)) {
                 break;
             }
             if (has(*option, State_Enabled) && item->menuItemType != QStyleOptionMenuItem::Separator) {
-                paint(*painter, QRectF(option->rect).adjusted(sMenuRowInset, 0, -sMenuRowInset, 0), sControlRadius,
-                    { sDark.mElementMid, sDark.mElementMid });
+                paint(
+                    *painter, QRectF(option->rect).adjusted(sMenuRowInset, 0, -sMenuRowInset, 0), sControlRadius,
+                    { sDark.mElementMid, sDark.mElementMid }
+                );
             }
             QStyleOptionMenuItem resting = *item;
             resting.state &= ~State_Selected;
@@ -594,10 +619,11 @@ void Style::drawControl(
                 break;
             }
             const QRect rect = option->rect;
-            painter->fillRect(frame->frameShape == QFrame::HLine
-                    ? QRect(rect.left(), rect.center().y(), rect.width(), 1)
-                    : QRect(rect.center().x(), rect.top(), 1, rect.height()),
-                QColor::fromRgba(borderSoft(sDark)));
+            painter->fillRect(
+                frame->frameShape == QFrame::HLine ? QRect(rect.left(), rect.center().y(), rect.width(), 1)
+                                                   : QRect(rect.center().x(), rect.top(), 1, rect.height()),
+                QColor::fromRgba(borderSoft(sDark))
+            );
             return;
         }
         case CE_HeaderSection: {
@@ -624,7 +650,11 @@ void Style::drawControl(
 }
 
 void Style::drawComplexControl(
-    ComplexControl control, const QStyleOptionComplex* option, QPainter* painter, const QWidget* widget) const {
+    ComplexControl control,
+    const QStyleOptionComplex* option,
+    QPainter* painter,
+    const QWidget* widget
+) const {
     switch (control) {
         case CC_ComboBox: {
             const auto* combo = qstyleoption_cast<const QStyleOptionComboBox*>(option);
@@ -633,8 +663,10 @@ void Style::drawComplexControl(
             }
             // An editable combo box is a field; one that only picks is a button, as palantir's combo
             // box wears its button's look.
-            paint(*painter, option->rect, sControlRadius,
-                combo->editable ? fieldChrome(*option) : buttonChrome(*option, false));
+            paint(
+                *painter, option->rect, sControlRadius,
+                combo->editable ? fieldChrome(*option) : buttonChrome(*option, false)
+            );
             const QRect arrow = subControlRect(CC_ComboBox, option, SC_ComboBoxArrow, widget);
             chevron(*painter, arrow, Pointing::Down, glyphInk(*option));
             return;
@@ -689,8 +721,8 @@ void Style::drawComplexControl(
                 const QRect down = subControlRect(CC_SpinBox, option, SC_SpinBoxDown, widget);
                 const QColor rule = QColor::fromRgba(borderSoft(sDark));
                 painter->fillRect(
-                    QRect(up.left(), up.top() + sMenuPadding, 1, down.bottom() - up.top() - 2 * sMenuPadding + 1),
-                    rule);
+                    QRect(up.left(), up.top() + sMenuPadding, 1, down.bottom() - up.top() - 2 * sMenuPadding + 1), rule
+                );
                 painter->fillRect(QRect(up.left() + sMenuPadding, down.top(), up.width() - 2 * sMenuPadding, 1), rule);
             }
             for (const auto& [part, pointing, step] :
@@ -703,8 +735,10 @@ void Style::drawComplexControl(
                 const bool steps = has(*option, State_Enabled) && spin->stepEnabled.testFlag(step);
                 const bool active = steps && spin->activeSubControls.testFlag(part);
                 if (active && (has(*option, State_Sunken) || has(*option, State_MouseOver))) {
-                    paint(*painter, QRectF(rect).adjusted(2, 2, -2, -2), sControlRadius - 1,
-                        { sDark.mElementStrong, sDark.mElementStrong });
+                    paint(
+                        *painter, QRectF(rect).adjusted(2, 2, -2, -2), sControlRadius - 1,
+                        { sDark.mElementStrong, sDark.mElementStrong }
+                    );
                 }
                 chevron(*painter, rect, pointing, steps ? sDark.mText : sDark.mTextDisabled);
             }
@@ -757,14 +791,19 @@ std::int32_t Style::pixelMetric(PixelMetric metric, const QStyleOption* option, 
 }
 
 QRect Style::subControlRect(
-    ComplexControl control, const QStyleOptionComplex* option, SubControl subControl, const QWidget* widget) const {
+    ComplexControl control,
+    const QStyleOptionComplex* option,
+    SubControl subControl,
+    const QWidget* widget
+) const {
     if (control == CC_SpinBox) {
         return spinBoxRect(*option, subControl);
     }
     if (control == CC_ComboBox && subControl == SC_ComboBoxArrow) {
         const QRect& rect = option->rect;
         return visualRect(
-            option->direction, rect, QRect(rect.right() + 1 - sArrowColumn, rect.top(), sArrowColumn, rect.height()));
+            option->direction, rect, QRect(rect.right() + 1 - sArrowColumn, rect.top(), sArrowColumn, rect.height())
+        );
     }
     if (control == CC_ComboBox && subControl == SC_ComboBoxEditField) {
         // From the field's inset to the chevron's column, the text placed where a line edit's is.
@@ -791,7 +830,8 @@ QRect Style::subControlRect(
         thumbLength = std::clamp(thumbLength, std::min(sScrollThumbLeast, length), length);
     }
     const std::int32_t thumbStart = sliderPositionFromValue(
-        bar->minimum, bar->maximum, bar->sliderPosition, length - thumbLength, bar->upsideDown);
+        bar->minimum, bar->maximum, bar->sliderPosition, length - thumbLength, bar->upsideDown
+    );
 
     const auto across = [&](std::int32_t start, std::int32_t extent) {
         return horizontal ? QRect(rect.left() + start, rect.top() + sScrollGap, extent, sScrollThickness)
@@ -854,7 +894,11 @@ QRect Style::subElementRect(SubElement element, const QStyleOption* option, cons
 }
 
 QSize Style::sizeFromContents(
-    ContentsType type, const QStyleOption* option, const QSize& contents, const QWidget* widget) const {
+    ContentsType type,
+    const QStyleOption* option,
+    const QSize& contents,
+    const QWidget* widget
+) const {
     QSize size = QProxyStyle::sizeFromContents(type, option, contents, widget);
     switch (type) {
         // One row's height for a button and the fields beside it: the text, the row padding
@@ -887,8 +931,9 @@ QSize Style::sizeFromContents(
         }
         // A push button pads its text `sButtonPadding` either side, never narrower than Fusion's.
         case CT_PushButton:
-            size.setWidth(std::max(
-                size.width(), contents.width() + 2 * sButtonPadding + 2 * static_cast<std::int32_t>(sHairline)));
+            size.setWidth(
+                std::max(size.width(), contents.width() + 2 * sButtonPadding + 2 * static_cast<std::int32_t>(sHairline))
+            );
             size.setHeight(std::max(size.height(), rowHeight(*option)));
             return size;
         case CT_LineEdit:
@@ -916,7 +961,11 @@ QSize Style::sizeFromContents(
 }
 
 std::int32_t Style::styleHint(
-    StyleHint hint, const QStyleOption* option, const QWidget* widget, QStyleHintReturn* returnData) const {
+    StyleHint hint,
+    const QStyleOption* option,
+    const QWidget* widget,
+    QStyleHintReturn* returnData
+) const {
     switch (hint) {
         // Disabled text is the disabled ink, never dithered or etched.
         case SH_DitherDisabledText:

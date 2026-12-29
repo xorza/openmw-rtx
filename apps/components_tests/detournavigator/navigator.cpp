@@ -55,7 +55,10 @@ struct DetourNavigatorNavigatorTest : Test
     Settings mSettings = makeSettings();
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     std::unique_ptr<Navigator> mNavigator = std::make_unique<NavigatorImpl>(
-        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget);
+        mSettings,
+        std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"),
+        mBudget
+    );
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
     const AgentBounds mAgentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
@@ -96,13 +99,18 @@ std::pair<T, T> getMinMaxHeight(const std::array<T, size>& values) {
 }
 
 template <std::size_t size>
-std::unique_ptr<btHeightfieldTerrainShape> makeSquareHeightfieldTerrainShape(const std::array<btScalar, size>& values,
-    btScalar heightScale = 1, std::int32_t upAxis = 2, PHY_ScalarType heightDataType = PHY_FLOAT,
-    bool flipQuadEdges = false) {
+std::unique_ptr<btHeightfieldTerrainShape> makeSquareHeightfieldTerrainShape(
+    const std::array<btScalar, size>& values,
+    btScalar heightScale = 1,
+    std::int32_t upAxis = 2,
+    PHY_ScalarType heightDataType = PHY_FLOAT,
+    bool flipQuadEdges = false
+) {
     const auto width = static_cast<std::int32_t>(std::sqrt(size));
     const auto [minHeight, maxHeight] = getMinMaxHeight(values);
     return std::make_unique<btHeightfieldTerrainShape>(
-        width, width, values.data(), heightScale, minHeight, maxHeight, upAxis, heightDataType, flipQuadEdges);
+        width, width, values.data(), heightScale, minHeight, maxHeight, upAxis, heightDataType, flipQuadEdges
+    );
 }
 
 template <std::size_t size>
@@ -142,23 +150,29 @@ btVector3 getHeightfieldShift(const osg::Vec2i& cellPosition, std::int32_t cellS
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_for_empty_should_return_empty) {
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::NavMeshNotFound);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::NavMeshNotFound
+    );
     EXPECT_EQ(mPath, std::deque<osg::Vec3f>());
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_for_existing_agent_with_no_navmesh_should_throw_exception) {
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::StartPolygonNotFound);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::StartPolygonNotFound
+    );
 }
 
 TEST_F(DetourNavigatorNavigatorTest, add_agent_should_count_each_agent) {
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->removeAgent(mAgentBounds);
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::StartPolygonNotFound);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::StartPolygonNotFound
+    );
 }
 
 TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
@@ -172,8 +186,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
     updateGuard.reset();
     mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -193,8 +209,10 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
     updateGuard.reset();
     mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mStart, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mStart, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath, ElementsAre(Vec3fEq(56.66666412353515625, 460, 1.99998295307159423828125))) << mPath;
 }
@@ -202,22 +220,26 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
 TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
     mSettings.mWaitUntilMinDistanceToPlayer = 0;
     mNavigator = std::make_unique<NavigatorImpl>(
-        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget);
+        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget
+    );
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
     compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100)));
+        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
+    );
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -227,16 +249,20 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
 
     {
         auto updateGuard = mNavigator->makeUpdateGuard();
-        mNavigator->addObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform,
-            ObjectPlacement::Placed, updateGuard.get());
+        mNavigator->addObject(
+            ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed,
+            updateGuard.get()
+        );
         mNavigator->update(mPlayerPosition, updateGuard.get());
     }
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -261,12 +287,16 @@ TEST_F(DetourNavigatorNavigatorTest, a_mesh_holds_what_was_added_moved) {
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addObject(
-        ObjectId(&box.shape()), ObjectShapes(box.instance()), at(0.5f), ObjectPlacement::Moved, nullptr);
-    mNavigator->addObject(ObjectId(&door.shape()),
-        DoorShapes(door.instance(), osg::Vec3f(tile * 2.5f, 0, 0), osg::Vec3f(tile * 2.5f, tile, 0)), at(2.5f),
-        ObjectPlacement::Moved, nullptr);
+        ObjectId(&box.shape()), ObjectShapes(box.instance()), at(0.5f), ObjectPlacement::Moved, nullptr
+    );
     mNavigator->addObject(
-        ObjectId(&standing.shape()), ObjectShapes(standing.instance()), at(4.5f), ObjectPlacement::Placed, nullptr);
+        ObjectId(&door.shape()),
+        DoorShapes(door.instance(), osg::Vec3f(tile * 2.5f, 0, 0), osg::Vec3f(tile * 2.5f, tile, 0)), at(2.5f),
+        ObjectPlacement::Moved, nullptr
+    );
+    mNavigator->addObject(
+        ObjectId(&standing.shape()), ObjectShapes(standing.instance()), at(4.5f), ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -287,17 +317,21 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
     compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100)));
+        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
+    );
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
     mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr);
+        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -320,8 +354,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -337,8 +373,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -364,15 +402,21 @@ TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(ObjectId(&heightfield1.shape()), ObjectShapes(heightfield1.instance()), transform,
-        ObjectPlacement::Placed, nullptr);
-    mNavigator->addObject(ObjectId(&heightfield2.shape()), ObjectShapes(heightfield2.instance()), transform,
-        ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(&heightfield1.shape()), ObjectShapes(heightfield1.instance()), transform, ObjectPlacement::Placed,
+        nullptr
+    );
+    mNavigator->addObject(
+        ObjectId(&heightfield2.shape()), ObjectShapes(heightfield2.instance()), transform, ObjectPlacement::Placed,
+        nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -431,13 +475,16 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
     auto instance = std::make_shared<const Resource::BulletShapeInstance>(bulletShape);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), mTransform,
-        ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), mTransform, ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -470,8 +517,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than
     mEnd.x() = 256;
     mEnd.z() = 300;
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -503,7 +552,8 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim | Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -511,8 +561,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
         << mPath;
 }
 
-TEST_F(DetourNavigatorNavigatorTest,
-    path_should_be_over_water_when_ground_cross_water_with_max_int_cells_size_and_swim_and_walk_flags) {
+TEST_F(
+    DetourNavigatorNavigatorTest,
+    path_should_be_over_water_when_ground_cross_water_with_max_int_cells_size_and_swim_and_walk_flags
+) {
     std::array<float, 7 * 7> heightfieldData{ {
         0, 0, 0, 0, 0, 0, 0, // row 0
         0, -100, -100, -100, -100, -100, 0, // row 1
@@ -536,12 +588,15 @@ TEST_F(DetourNavigatorNavigatorTest,
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim | Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+        Status::Success
+    );
 
-    EXPECT_THAT(mPath,
+    EXPECT_THAT(
+        mPath,
         ElementsAre(
-            Vec3fEq(256, 460, -129.4098663330078125), Vec3fEq(256, 56.66664886474609375, -30.0000133514404296875)))
-        << mPath;
+            Vec3fEq(256, 460, -129.4098663330078125), Vec3fEq(256, 56.66664886474609375, -30.0000133514404296875)
+        )
+    ) << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cross_water_with_only_walk_flag) {
@@ -566,8 +621,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
     mStart.x() = 256;
     mEnd.x() = 256;
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -582,8 +639,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_p
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform,
-        ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform, ObjectPlacement::Placed,
+        nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -591,13 +650,17 @@ TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_p
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    mNavigator->addObject(ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform,
-        ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform, ObjectPlacement::Placed,
+        nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -623,8 +686,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_heightfield_remove_and_update_then_f
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -652,8 +717,9 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
 
     Misc::Rng::init(42);
 
-    const auto result = findRandomPointAroundCircle(
-        *mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, []() { return Misc::Rng::rollClosedProbability(); });
+    const auto result = findRandomPointAroundCircle(*mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, []() {
+        return Misc::Rng::rollClosedProbability();
+    });
 
     ASSERT_TRUE(result.has_value());
 
@@ -667,15 +733,17 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
 TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     mSettings.mAsyncNavMeshUpdaterThreads = 2;
     mNavigator = std::make_unique<NavigatorImpl>(
-        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget);
+        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget
+    );
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
     const btVector3 shift = getHeightfieldShift(mCellPosition, cellSize, surface.mMinHeight, surface.mMaxHeight);
 
     std::vector<CollisionShapeInstance<btBoxShape>> boxes;
-    std::generate_n(std::back_inserter(boxes), 100,
-        [] { return CollisionShapeInstance<btBoxShape>(std::make_unique<btBoxShape>(btVector3(20, 20, 100))); });
+    std::generate_n(std::back_inserter(boxes), 100, [] {
+        return CollisionShapeInstance<btBoxShape>(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
+    });
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
 
@@ -684,9 +752,11 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     for (std::size_t i = 0; i < boxes.size(); ++i) {
         const btScalar diameter = static_cast<btScalar>(i) * 10;
         const btTransform transform(
-            btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter));
-        mNavigator->addObject(ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform,
-            ObjectPlacement::Placed, nullptr);
+            btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter)
+        );
+        mNavigator->addObject(
+            ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform, ObjectPlacement::Placed, nullptr
+        );
     }
 
     std::this_thread::sleep_for(std::chrono::microseconds(1));
@@ -694,7 +764,8 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     for (std::size_t i = 0; i < boxes.size(); ++i) {
         const btScalar diameter = static_cast<btScalar>(i) * 10 + 1;
         const btTransform transform(
-            btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter));
+            btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter)
+        );
         mNavigator->updateObject(ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform, nullptr);
     }
 
@@ -703,8 +774,10 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -732,8 +805,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_raycast_should_return_position)
         << (result ? *result : osg::Vec3f());
 }
 
-TEST_F(DetourNavigatorNavigatorTest,
-    update_for_oscillating_object_that_does_not_change_navmesh_should_not_trigger_navmesh_update) {
+TEST_F(
+    DetourNavigatorNavigatorTest,
+    update_for_oscillating_object_that_does_not_change_navmesh_should_not_trigger_navmesh_update
+) {
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
@@ -743,12 +818,16 @@ TEST_F(DetourNavigatorNavigatorTest,
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->addObject(ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()),
-        btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition), ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()),
+        btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition), ObjectPlacement::Placed, nullptr
+    );
     // add this box to make navmesh bound box independent from oscillatingBoxShape rotations
-    mNavigator->addObject(ObjectId(&borderBox.shape()), ObjectShapes(borderBox.instance()),
+    mNavigator->addObject(
+        ObjectId(&borderBox.shape()), ObjectShapes(borderBox.instance()),
         btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition + btVector3(0, 0, 200)),
-        ObjectPlacement::Placed, nullptr);
+        ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -760,9 +839,11 @@ TEST_F(DetourNavigatorNavigatorTest,
 
     for (std::int32_t n = 0; n < 10; ++n) {
         const btTransform transform(
-            btQuaternion(btVector3(0, 0, 1), n * 2 * osg::PI / 10), oscillatingBoxShapePosition);
+            btQuaternion(btVector3(0, 0, 1), n * 2 * osg::PI / 10), oscillatingBoxShapePosition
+        );
         mNavigator->updateObject(
-            ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()), transform, nullptr);
+            ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()), transform, nullptr
+        );
         mNavigator->update(mPlayerPosition, nullptr);
         mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
     }
@@ -780,8 +861,10 @@ TEST_F(DetourNavigatorNavigatorTest, should_provide_path_over_flat_heightfield) 
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -795,17 +878,21 @@ TEST_F(DetourNavigatorNavigatorTest, for_not_reachable_destination_find_path_sho
 
     CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
     compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), new btBoxShape(btVector3(200, 200, 1000)));
+        btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), new btBoxShape(btVector3(200, 200, 1000))
+    );
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
     mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr);
+        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::PartialPath);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::PartialPath
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -819,19 +906,23 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
 
     CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
     compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), new btBoxShape(btVector3(100, 100, 1000)));
+        btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), new btBoxShape(btVector3(100, 100, 1000))
+    );
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
     mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr);
+        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
     const float endTolerance = 1000.0f;
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, endTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, endTolerance, {}, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -878,8 +969,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_for_very_big_object_should_be_limite
 
     mNavigator->updateBounds(mWorldspace, cellGridBounds, playerPosition, nullptr);
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(),
-        ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(), ObjectPlacement::Placed,
+        nullptr
+    );
 
     bool updated = false;
     std::condition_variable updateFinished;
@@ -926,8 +1019,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_should_be_limited_by_cell_grid_bound
 
     mNavigator->updateBounds(mWorldspace, cellGridBounds, playerPosition, nullptr);
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(),
-        ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(
+        ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(), ObjectPlacement::Placed,
+        nullptr
+    );
 
     bool updated = false;
     std::condition_variable updateFinished;
@@ -982,8 +1077,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_m
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut), Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1013,8 +1109,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_c
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut), Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1048,8 +1145,10 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_with_checkpoin
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, checkpoints, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, checkpoints, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1085,8 +1184,10 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_skip_unreachable_checkpoin
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, checkpoints, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, checkpoints, mOut),
+        Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1127,7 +1228,10 @@ const std::array notSupportedAgentBounds = {
 };
 
 INSTANTIATE_TEST_SUITE_P(
-    NotSupportedAgentBounds, DetourNavigatorNavigatorNotSupportedAgentBoundsTest, ValuesIn(notSupportedAgentBounds));
+    NotSupportedAgentBounds,
+    DetourNavigatorNavigatorNotSupportedAgentBoundsTest,
+    ValuesIn(notSupportedAgentBounds)
+);
 
 TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_return_nav_mesh_position) {
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
@@ -1142,8 +1246,10 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
 
     const osg::Vec3f position(250, 250, 0);
     const osg::Vec3f searchAreaHalfExtents(1000, 1000, 1000);
-    EXPECT_THAT(findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_walk),
-        Optional(Vec3fEq(250, 250, -62.5186)));
+    EXPECT_THAT(
+        findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_walk),
+        Optional(Vec3fEq(250, 250, -62.5186))
+    );
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_return_nullopt_when_too_far) {
@@ -1159,8 +1265,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
 
     const osg::Vec3f position(250, 250, 250);
     const osg::Vec3f searchAreaHalfExtents(100, 100, 100);
-    EXPECT_EQ(findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_walk),
-        std::nullopt);
+    EXPECT_EQ(
+        findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_walk), std::nullopt
+    );
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_return_nullopt_when_flags_do_not_match) {
@@ -1176,20 +1283,23 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
 
     const osg::Vec3f position(250, 250, 0);
     const osg::Vec3f searchAreaHalfExtents(1000, 1000, 1000);
-    EXPECT_EQ(findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_swim),
-        std::nullopt);
+    EXPECT_EQ(
+        findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_swim), std::nullopt
+    );
 }
 
 TEST_F(DetourNavigatorNavigatorTest, should_not_post_jobs_for_tiles_outside_processing_range) {
     CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
     compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100)));
+        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
+    );
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, ObjectPlacement::Placed, nullptr);
+        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -1199,13 +1309,15 @@ TEST_F(DetourNavigatorNavigatorTest, should_not_post_jobs_for_tiles_outside_proc
 TEST_F(DetourNavigatorNavigatorTest, should_add_jobs_for_tiles_when_they_get_in_range) {
     CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
     compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100)));
+        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
+    );
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, ObjectPlacement::Placed, nullptr);
+        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, ObjectPlacement::Placed, nullptr
+    );
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
@@ -1239,8 +1351,9 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
     const osg::Vec3f start{ 52, 460, 1001 };
     const osg::Vec3f end{ 460, 52, 1001 };
 
-    EXPECT_EQ(findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
-        Status::Success);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut), Status::Success
+    );
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1355,7 +1468,8 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
     NavigatorImpl navigator(
-        settings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), budget);
+        settings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), budget
+    );
     const AgentBounds agentBounds{ CollisionShapeType::Aabb, { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
@@ -1438,8 +1552,10 @@ struct AddObject
     CollisionShapeInstance<btBoxShape> mBox{ std::make_unique<btBoxShape>(btVector3(mSize, mSize, 1)) };
 
     void operator()(Navigator& navigator) const {
-        navigator.addObject(ObjectId(&mBox.shape()), ObjectShapes(mBox.instance()), btTransform::getIdentity(),
-            ObjectPlacement::Placed, nullptr);
+        navigator.addObject(
+            ObjectId(&mBox.shape()), ObjectShapes(mBox.instance()), btTransform::getIdentity(), ObjectPlacement::Placed,
+            nullptr
+        );
     }
 };
 

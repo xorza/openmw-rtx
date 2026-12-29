@@ -526,7 +526,11 @@ private:
 
     /// The shape a live row stands as; where it stands as nothing, the row failed and why, as a refusal says it.
     std::optional<std::string> describeShape(
-        Scene& scene, const TextureTable& table, TextureIndex row, const ResidencyDevice& device);
+        Scene& scene,
+        const TextureTable& table,
+        TextureIndex row,
+        const ResidencyDevice& device
+    );
 
     /// A bake's or a composite's description, kept for this hand-over's operation.
     std::size_t describeBake(const SceneDesc& described, const Scene& scene, TextureIndex row);

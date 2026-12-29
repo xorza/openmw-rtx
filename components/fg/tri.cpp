@@ -93,7 +93,8 @@ Tri readTri(Files::IStreamPtr&& stream) {
             tri.skipChecked(numVertices * 2 * sizeof(float));
         } else {
             tri.skipChecked(
-                numTextureCoordinates * 2 * sizeof(float) + (numTriangles * 3 + numQuads * 4) * sizeof(std::int32_t));
+                numTextureCoordinates * 2 * sizeof(float) + (numTriangles * 3 + numQuads * 4) * sizeof(std::int32_t)
+            );
         }
     }
 

@@ -515,7 +515,10 @@ std::optional<std::string> refusalOf(const Rtx::RenderProfile& profile, Rtx::Ups
 /// each stop whose length is samples a shown pixel (`Schedule::mHeld`) settled into frames at the extents the
 /// renderer made. One call and not two, so stops that arrive late, a tour's, are refused as stated ones are.
 Result<std::vector<Stop>, std::string> settleStops(
-    std::vector<Stop> stops, const Rtx::RenderProfile& profile, const TracedUnder& under);
+    std::vector<Stop> stops,
+    const Rtx::RenderProfile& profile,
+    const TracedUnder& under
+);
 
 /// The hour and the weather a place stands under where neither the view nor the command line
 /// names one: what a picture of a place is taken at. Not the hour a budget is written against

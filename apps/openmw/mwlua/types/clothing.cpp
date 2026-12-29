@@ -48,7 +48,8 @@ ESM::Clothing tableToClothing(const sol::table& rec) {
     }
     if (rec["enchantCapacity"] != sol::nil) {
         clothing.mData.mEnchant = static_cast<std::uint16_t>(
-            static_cast<std::int16_t>(std::round(rec["enchantCapacity"].get<float>() * 10)));
+            static_cast<std::int16_t>(std::round(rec["enchantCapacity"].get<float>() * 10))
+        );
     }
     if (rec["weight"] != sol::nil) {
         clothing.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
@@ -73,19 +74,23 @@ void addClothingBindings(sol::table clothing, const Context& context) {
     clothing["createRecordDraft"] = tableToClothing;
 
     sol::state_view lua = context.sol();
-    clothing["TYPE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        {
-            { "Amulet", ESM::Clothing::Amulet },
-            { "Belt", ESM::Clothing::Belt },
-            { "LGlove", ESM::Clothing::LGlove },
-            { "Pants", ESM::Clothing::Pants },
-            { "RGlove", ESM::Clothing::RGlove },
-            { "Ring", ESM::Clothing::Ring },
-            { "Robe", ESM::Clothing::Robe },
-            { "Shirt", ESM::Clothing::Shirt },
-            { "Shoes", ESM::Clothing::Shoes },
-            { "Skirt", ESM::Clothing::Skirt },
-        }));
+    clothing["TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            {
+                { "Amulet", ESM::Clothing::Amulet },
+                { "Belt", ESM::Clothing::Belt },
+                { "LGlove", ESM::Clothing::LGlove },
+                { "Pants", ESM::Clothing::Pants },
+                { "RGlove", ESM::Clothing::RGlove },
+                { "Ring", ESM::Clothing::Ring },
+                { "Robe", ESM::Clothing::Robe },
+                { "Shirt", ESM::Clothing::Shirt },
+                { "Shoes", ESM::Clothing::Shoes },
+                { "Skirt", ESM::Clothing::Skirt },
+            }
+        )
+    );
 
     auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
@@ -106,7 +111,8 @@ void addClothingBindings(sol::table clothing, const Context& context) {
     record["weight"] = sol::readonly_property([](const ESM::Clothing& rec) -> float { return rec.mData.mWeight; });
     record["value"] = sol::readonly_property([](const ESM::Clothing& rec) -> std::int32_t { return rec.mData.mValue; });
     record["type"] = sol::readonly_property([](const ESM::Clothing& rec) -> std::int32_t { return rec.mData.mType; });
-    record["enchantCapacity"] = sol::readonly_property(
-        [](const ESM::Clothing& rec) -> float { return static_cast<float>(rec.mData.mEnchant) * 0.1f; });
+    record["enchantCapacity"] = sol::readonly_property([](const ESM::Clothing& rec) -> float {
+        return static_cast<float>(rec.mData.mEnchant) * 0.1f;
+    });
 }
 } // namespace MWLua

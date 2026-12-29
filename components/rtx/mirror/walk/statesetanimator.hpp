@@ -115,10 +115,12 @@ private:
         /// Whether the chains are as they were: never where either shape was cut short.
         bool matches(const ChainShape& shape) const {
             return mWhole && shape.mWhole && mCount == shape.mCount && mUpdates == shape.mUpdates
-                && std::equal(mCallbacks.begin(), mCallbacks.begin() + mCount, shape.mCallbacks.begin(),
+                && std::equal(
+                    mCallbacks.begin(), mCallbacks.begin() + mCount, shape.mCallbacks.begin(),
                     [](const osg::ref_ptr<const osg::Callback>& held, const osg::Callback* probed) {
                         return held.get() == probed;
-                    });
+                    }
+                );
         }
 
         /// Holds `shape`'s callbacks, and none past them.

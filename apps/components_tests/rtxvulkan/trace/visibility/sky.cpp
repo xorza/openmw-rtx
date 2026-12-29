@@ -124,7 +124,8 @@ TEST_F(RtxVisibilityTest, bothMoonsLightAndTheTwoSlotsAreOneCodePath) {
     addQuad(scene, sheetAt(4000.0f, 0.0f));
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
 
     // Nothing else lights the floor, so what arrives is the moon's alone.
     camera.mSkyHorizon = osg::Vec3f();
@@ -190,7 +191,8 @@ TEST_F(RtxVisibilityTest, aMoonHidesWhatStandsBehindIt) {
 
     // Forty-five degrees up along `+y`, which keeps the camera off its own pole.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
+    );
 
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
@@ -256,7 +258,8 @@ TEST_F(RtxVisibilityTest, aSkyPatchAddsItsSheetAndNothingWhereTheSheetStandsIn) 
     addQuad(scene, sheetAt(4000.0f, -2000.0f));
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun.mIrradiance = osg::Vec3f();
@@ -309,7 +312,8 @@ TEST_F(RtxVisibilityTest, theDeckCastsNoShadow) {
     const std::array<TextureData, 1> sheet{ describeTexel(solid) };
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
 
     // Nothing else lights the floor, so what arrives is the sun's alone.
     camera.mSkyHorizon = osg::Vec3f();
@@ -358,7 +362,8 @@ TEST_F(RtxVisibilityTest, theDeckTakesItsShapeFromWhatTheSheetPaints) {
 
     // Forty-five degrees up, which puts every ray on the deck and none of them on its pole.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 1000.0f), 60.0f, size, size, 100000.0f
+    );
 
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
@@ -551,7 +556,8 @@ TEST_F(RtxVisibilityTest, theDisplayPassDrawsTheFieldOnlyOverSky) {
     std::array<TextureData, 1> sheet{ describeTexel(white) };
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
 
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
@@ -660,11 +666,13 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
         if (armsDegrees > 0.0f) {
             scene.addInstance(
                 MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, -1500.0f, osg::Vec2f(-4000.0f, 0.0f))),
-                    .mClass = InstanceClass::FirstPerson });
+                    .mClass = InstanceClass::FirstPerson }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -738,7 +746,8 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
     const osg::Vec3f lift(0.2f, 0.2f, 0.2f);
 
     Shaders::VisibilityConstants dark = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     dark.mSkyHorizon = osg::Vec3f();
     dark.mSkyZenith = osg::Vec3f();
     dark.mSun.mIrradiance = osg::Vec3f();
@@ -746,9 +755,13 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
 
     const auto floor = [&identities](bool paned) {
         SceneDesc scene(identities);
-        addQuad(scene, sheetAt(4000.0f, 0.0f),
-            scene.addMaterial(Material{
-                .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mAmbientColour = osg::Vec3f(0.25f, 0.25f, 0.25f) }));
+        addQuad(
+            scene, sheetAt(4000.0f, 0.0f),
+            scene.addMaterial(
+                Material{
+                    .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mAmbientColour = osg::Vec3f(0.25f, 0.25f, 0.25f) }
+            )
+        );
         if (paned) {
             addPane(scene, sheetAt(40.0f, 150.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f));
         }
@@ -920,7 +933,8 @@ TEST_F(RtxVisibilityTest, theWorldsEdgeLeavesTheSkyExactlyWhereItWas) {
 
     const auto sky = [&](float edge, std::vector<float>& values) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -50000.0f, 0.0f), osg::Vec3f(0.0f, -60000.0f, 0.0f), 90.0f, size, size, 200000.0f);
+            osg::Vec3f(0.0f, -50000.0f, 0.0f), osg::Vec3f(0.0f, -60000.0f, 0.0f), 90.0f, size, size, 200000.0f
+        );
 
         camera.mSkyHorizon = osg::Vec3f(0.10f, 0.20f, 0.40f);
         camera.mSkyZenith = osg::Vec3f(0.40f, 0.50f, 0.90f);

@@ -18,14 +18,24 @@ namespace RtxTool
 /// `description`, where it is not empty, travels inside the file as its `Description`, UTF-8
 /// in an `iTXt` chunk: what an image viewer's properties and `exiftool` show, so a picture
 /// carries what it is of wherever it is copied.
-Result<void, std::string> writePng(const std::filesystem::path& path, std::uint32_t width, std::uint32_t height,
-    std::span<const std::uint8_t> pixels, std::string_view description = {});
+Result<void, std::string> writePng(
+    const std::filesystem::path& path,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::span<const std::uint8_t> pixels,
+    std::string_view description = {}
+);
 
 /// Writes tightly packed RGBA at sixteen bits a channel, top row first, as a sixteen-bit PNG, and otherwise as
 /// the eight-bit `writePng`: what a mean of pictures is written as, since rounding it to a byte moves a measure
 /// of noise by up to half a level a pixel.
-Result<void, std::string> writePng(const std::filesystem::path& path, std::uint32_t width, std::uint32_t height,
-    std::span<const std::uint16_t> samples, std::string_view description = {});
+Result<void, std::string> writePng(
+    const std::filesystem::path& path,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::span<const std::uint16_t> samples,
+    std::string_view description = {}
+);
 
 /// A picture read back, of either depth: tightly packed RGBA, top row first, every channel on
 /// the sixteen-bit scale. **An eight-bit level `v` reads as `257 v`**, which maps nought to 255

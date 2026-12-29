@@ -55,7 +55,8 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
                     antialiasing /= 2;
                     Settings::video().mAntialiasing.set(static_cast<std::int32_t>(antialiasing));
                     checkSDLError(
-                        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, static_cast<std::int32_t>(antialiasing)));
+                        SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, static_cast<std::int32_t>(antialiasing))
+                    );
                     continue;
                 } else {
                     std::stringstream error;

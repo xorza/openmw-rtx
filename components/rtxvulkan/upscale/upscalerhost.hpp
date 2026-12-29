@@ -36,7 +36,10 @@ public:
 
     /// The extensions its runtime needs of `device`, each enabled where the device offers it.
     std::vector<std::string> deviceExtensions(
-        VkInstance instance, VkPhysicalDevice device, const DriverProfile& driver) const;
+        VkInstance instance,
+        VkPhysicalDevice device,
+        const DriverProfile& driver
+    ) const;
 
     /// Whether DLSS runs on a device of `driver`, whatever the run chose (`DlssUpscaler::availabilityOn`).
     DlssAvailability dlssOn(const DriverProfile& driver) const;

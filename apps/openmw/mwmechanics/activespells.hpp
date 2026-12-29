@@ -48,7 +48,10 @@ public:
         ActiveSpellParams(const ESM::Spell* spell, const MWWorld::Ptr& actor, bool ignoreResistances = false);
 
         ActiveSpellParams(
-            const MWWorld::ConstPtr& item, const ESM::Enchantment* enchantment, const MWWorld::Ptr& actor);
+            const MWWorld::ConstPtr& item,
+            const ESM::Enchantment* enchantment,
+            const MWWorld::Ptr& actor
+        );
 
         ActiveSpellParams(const ActiveSpellParams& params, const MWWorld::Ptr& actor);
 
@@ -58,7 +61,11 @@ public:
 
     public:
         ActiveSpellParams(
-            const MWWorld::Ptr& caster, const ESM::RefId& id, std::string_view sourceName, ESM::RefNum item);
+            const MWWorld::Ptr& caster,
+            const ESM::RefId& id,
+            std::string_view sourceName,
+            ESM::RefNum item
+        );
 
         ESM::RefId getActiveSpellId() const { return mActiveSpellId; }
         void setActiveSpellId(ESM::RefId id) { mActiveSpellId = id; }
@@ -126,11 +133,18 @@ private:
 
     void addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams& spell, UpdateContext& context);
 
-    bool applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellParams>::iterator* currentSpell = nullptr,
-        std::vector<ActiveEffect>::iterator* currentEffect = nullptr);
+    bool applyPurges(
+        const MWWorld::Ptr& ptr,
+        std::list<ActiveSpellParams>::iterator* currentSpell = nullptr,
+        std::vector<ActiveEffect>::iterator* currentEffect = nullptr
+    );
 
     bool updateActiveSpell(
-        const MWWorld::Ptr& ptr, float duration, Collection::iterator& spellIt, UpdateContext& context);
+        const MWWorld::Ptr& ptr,
+        float duration,
+        Collection::iterator& spellIt,
+        UpdateContext& context
+    );
 
     bool initParams(const MWWorld::Ptr& ptr, const ActiveSpellParams& params, UpdateContext& context);
 

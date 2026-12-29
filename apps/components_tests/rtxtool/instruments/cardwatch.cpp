@@ -49,8 +49,10 @@ TEST(RtxCardTallyTest, theOthersAreCountedByProcessAndOrderedMostFirst) {
     EXPECT_EQ(share.mHolders[2].mName, "zed-editor");
     EXPECT_EQ(share.mHolders[2].mSamples, 1u);
 
-    EXPECT_EQ(describeCard(share),
-        "card ran another process's work in 4 of 7 samples over 2.5 s: kwin_wayland 2, brave 1, zed-editor 1");
+    EXPECT_EQ(
+        describeCard(share),
+        "card ran another process's work in 4 of 7 samples over 2.5 s: kwin_wayland 2, brave 1, zed-editor 1"
+    );
 
     // A process is named by its first sample, so one that is gone by the report — which
     // the driver then calls by number — is still the name it had.
@@ -105,9 +107,13 @@ TEST(RtxNvmlTest, aProcessIsNamedByItsExecutable) {
 
     // A browser's GPU process titles itself with its whole command line, whose last
     // slash is inside an argument and whose first option is where the path ends.
-    EXPECT_EQ(Nvml::executableOf("/opt/brave-bin/brave --type=gpu-process "
-                                 "--render-node-override=/dev/dri/renderD128 --crashpad-handler-pid=1"),
-        "brave");
+    EXPECT_EQ(
+        Nvml::executableOf(
+            "/opt/brave-bin/brave --type=gpu-process "
+            "--render-node-override=/dev/dri/renderD128 --crashpad-handler-pid=1"
+        ),
+        "brave"
+    );
     EXPECT_EQ(Nvml::executableOf(""), "");
 }
 

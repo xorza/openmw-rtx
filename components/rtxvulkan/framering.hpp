@@ -141,8 +141,14 @@ public:
     /// Records the fold of `images` into the frame's digest, and notes `facts` for the report —
     /// `FrameResult::mDigest`, whose words are read once the frame is waited for. `sampleFrame` is the
     /// frame's sample number, which says how its fields lie.
-    void readDigest(FrameRecord& frame, VkCommandBuffer commands, const DigestImages& images, std::uint32_t sampleFrame,
-        const FrameDigest& facts, GpuTimer* timer);
+    void readDigest(
+        FrameRecord& frame,
+        VkCommandBuffer commands,
+        const DigestImages& images,
+        std::uint32_t sampleFrame,
+        const FrameDigest& facts,
+        GpuTimer* timer
+    );
 
     /// Whether the device counts, and so keeps the first frame that stored a value not finite
     /// (`NotFiniteKeep`), which `keepNotFinite` records the turn of.

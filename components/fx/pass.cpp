@@ -322,7 +322,8 @@ void Pass::prepareStateSet(osg::StateSet* stateSet, const std::string& name) con
 
     if (mUBO) {
         program->addBindUniformBlock(
-            "_data", static_cast<std::int32_t>(Resource::SceneManager::UBOBinding::PostProcessor));
+            "_data", static_cast<std::int32_t>(Resource::SceneManager::UBOBinding::PostProcessor)
+        );
     }
 
     program->setName(name);
@@ -360,7 +361,8 @@ void Pass::compile(Technique& technique, std::string_view preamble) {
     if (mType == Type::Pixel) {
         if (!mVertex) {
             mVertex = new osg::Shader(
-                osg::Shader::VERTEX, Stereo::getMultiview() ? s_DefaultVertexMultiview : s_DefaultVertex);
+                osg::Shader::VERTEX, Stereo::getMultiview() ? s_DefaultVertexMultiview : s_DefaultVertex
+            );
         }
 
         mVertex->setShaderSource(getPassHeader(technique, preamble).append(mVertex->getShaderSource()));

@@ -12,8 +12,12 @@ namespace Files::Wine
 {
 namespace Impl
 {
-inline std::filesystem::path searchRegistryPath(std::ifstream& stream, const std::filesystem::path& dosdevicesPath,
-    std::string_view subKey, std::string_view valueName) {
+inline std::filesystem::path searchRegistryPath(
+    std::ifstream& stream,
+    const std::filesystem::path& dosdevicesPath,
+    std::string_view subKey,
+    std::string_view valueName
+) {
     stream.seekg(0);
 
     bool isRegEntry = false;
@@ -82,7 +86,8 @@ inline std::vector<std::filesystem::path> getInstallPaths(const std::filesystem:
     const std::filesystem::path dosdevicesPath = homePath / ".wine/dosdevices";
     {
         std::filesystem::path path = Impl::searchRegistryPath(
-            registryFile, dosdevicesPath, "Bethesda Softworks\\\\Morrowind]", "\"Installed Path\"=\"");
+            registryFile, dosdevicesPath, "Bethesda Softworks\\\\Morrowind]", "\"Installed Path\"=\""
+        );
         if (!path.empty()) {
             paths.emplace_back(std::move(path));
         }

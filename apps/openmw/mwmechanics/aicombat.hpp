@@ -60,12 +60,21 @@ struct AiCombatStorage : AiTemporaryBase
 
     AiCombatStorage();
 
-    void startCombatMove(bool isDistantCombat, float distToTarget, float rangeAttack, const MWWorld::Ptr& actor,
-        const MWWorld::Ptr& target);
+    void startCombatMove(
+        bool isDistantCombat,
+        float distToTarget,
+        float rangeAttack,
+        const MWWorld::Ptr& actor,
+        const MWWorld::Ptr& target
+    );
     void updateCombatMove(float duration);
     void stopCombatMove();
-    void startAttackIfReady(const MWWorld::Ptr& actor, CharacterController& characterController,
-        const ESM::Weapon* weapon, bool distantCombat);
+    void startAttackIfReady(
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        const ESM::Weapon* weapon,
+        bool distantCombat
+    );
     void updateAttack(const MWWorld::Ptr& actor, CharacterController& characterController);
     void stopAttack();
 
@@ -87,7 +96,11 @@ public:
     void init();
 
     bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) override;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) override;
 
     static constexpr AiPackageTypeId getTypeId() { return AiPackageTypeId::Combat; }
 
@@ -106,18 +119,31 @@ public:
 
 private:
     /// Returns true if combat should end
-    bool attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiCombatStorage& storage,
-        CharacterController& characterController);
+    bool attack(
+        const MWWorld::Ptr& actor,
+        const MWWorld::Ptr& target,
+        AiCombatStorage& storage,
+        CharacterController& characterController
+    );
 
     void updateLOS(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, float duration, AiCombatStorage& storage);
 
-    void updateFleeing(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, float duration,
-        MWWorld::MovementDirectionFlags supportedMovementDirections, AiCombatStorage& storage);
+    void updateFleeing(
+        const MWWorld::Ptr& actor,
+        const MWWorld::Ptr& target,
+        float duration,
+        MWWorld::MovementDirectionFlags supportedMovementDirections,
+        AiCombatStorage& storage
+    );
 
     /// Transfer desired movement (from AiCombatStorage) to Actor
     void updateActorsMovement(const MWWorld::Ptr& actor, float duration, AiCombatStorage& storage);
-    void rotateActorOnAxis(const MWWorld::Ptr& actor, std::int32_t axis, MWMechanics::Movement& actorMovementSettings,
-        AiCombatStorage& storage);
+    void rotateActorOnAxis(
+        const MWWorld::Ptr& actor,
+        std::int32_t axis,
+        MWMechanics::Movement& actorMovementSettings,
+        AiCombatStorage& storage
+    );
 };
 
 } // namespace MWMechanics

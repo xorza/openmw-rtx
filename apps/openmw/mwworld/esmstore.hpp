@@ -132,33 +132,100 @@ class ESMStore
 {
     friend struct ESMStoreImp; // This allows StoreImp to extend esmstore without beeing included everywhere
 public:
-    using StoreTuple = std::tuple<Store<ESM::Activator>, Store<ESM::Potion>, Store<ESM::Apparatus>, Store<ESM::Armor>,
-        Store<ESM::BodyPart>, Store<ESM::Book>, Store<ESM::BirthSign>, Store<ESM::Class>, Store<ESM::Clothing>,
-        Store<ESM::Container>, Store<ESM::Creature>, Store<ESM::Dialogue>, Store<ESM::Door>, Store<ESM::Enchantment>,
-        Store<ESM::Faction>, Store<ESM::Global>, Store<ESM::Ingredient>, Store<ESM::CreatureLevList>,
-        Store<ESM::ItemLevList>, Store<ESM::Light>, Store<ESM::Lockpick>, Store<ESM::Miscellaneous>, Store<ESM::NPC>,
-        Store<ESM::Probe>, Store<ESM::Race>, Store<ESM::Region>, Store<ESM::Repair>, Store<ESM::SoundGenerator>,
-        Store<ESM::Sound>, Store<ESM::Spell>, Store<ESM::StartScript>, Store<ESM::Static>, Store<ESM::Weapon>,
-        Store<ESM::WeaponType>, Store<ESM::GameSetting>, Store<ESM::Script>,
+    using StoreTuple = std::tuple<
+        Store<ESM::Activator>,
+        Store<ESM::Potion>,
+        Store<ESM::Apparatus>,
+        Store<ESM::Armor>,
+        Store<ESM::BodyPart>,
+        Store<ESM::Book>,
+        Store<ESM::BirthSign>,
+        Store<ESM::Class>,
+        Store<ESM::Clothing>,
+        Store<ESM::Container>,
+        Store<ESM::Creature>,
+        Store<ESM::Dialogue>,
+        Store<ESM::Door>,
+        Store<ESM::Enchantment>,
+        Store<ESM::Faction>,
+        Store<ESM::Global>,
+        Store<ESM::Ingredient>,
+        Store<ESM::CreatureLevList>,
+        Store<ESM::ItemLevList>,
+        Store<ESM::Light>,
+        Store<ESM::Lockpick>,
+        Store<ESM::Miscellaneous>,
+        Store<ESM::NPC>,
+        Store<ESM::Probe>,
+        Store<ESM::Race>,
+        Store<ESM::Region>,
+        Store<ESM::Repair>,
+        Store<ESM::SoundGenerator>,
+        Store<ESM::Sound>,
+        Store<ESM::Spell>,
+        Store<ESM::StartScript>,
+        Store<ESM::Static>,
+        Store<ESM::Weapon>,
+        Store<ESM::WeaponType>,
+        Store<ESM::GameSetting>,
+        Store<ESM::Script>,
 
         // Lists that need special rules
-        Store<ESM::Cell>, Store<ESM::Land>, Store<ESM::LandTexture>, Store<ESM::Pathgrid>,
+        Store<ESM::Cell>,
+        Store<ESM::Land>,
+        Store<ESM::LandTexture>,
+        Store<ESM::Pathgrid>,
 
-        Store<ESM::MagicEffect>, Store<ESM::Skill>,
+        Store<ESM::MagicEffect>,
+        Store<ESM::Skill>,
 
         // Special entry which is hardcoded and not loaded from an ESM
         Store<ESM::Attribute>,
 
-        Store<ESM4::AcousticSpace>, Store<ESM4::Activator>, Store<ESM4::ActorCharacter>, Store<ESM4::ActorCreature>,
-        Store<ESM4::Ammunition>, Store<ESM4::Armor>, Store<ESM4::ArmorAddon>, Store<ESM4::Book>, Store<ESM4::Cell>,
-        Store<ESM4::Clothing>, Store<ESM4::Container>, Store<ESM4::Creature>, Store<ESM4::Door>, Store<ESM4::Eyes>,
-        Store<ESM4::Furniture>, Store<ESM4::Flora>, Store<ESM4::Hair>, Store<ESM4::HeadPart>, Store<ESM4::Ingredient>,
-        Store<ESM4::ItemMod>, Store<ESM4::Land>, Store<ESM4::LandTexture>, Store<ESM4::LevelledCreature>,
-        Store<ESM4::LevelledItem>, Store<ESM4::LevelledNpc>, Store<ESM4::Light>, Store<ESM4::MiscItem>,
-        Store<ESM4::MovableStatic>, Store<ESM4::Npc>, Store<ESM4::Outfit>, Store<ESM4::Potion>, Store<ESM4::Race>,
-        Store<ESM4::Reference>, Store<ESM4::Region>, Store<ESM4::Sound>, Store<ESM4::SoundOutputModel>,
-        Store<ESM4::SoundReference>, Store<ESM4::Static>, Store<ESM4::StaticCollection>, Store<ESM4::Terminal>,
-        Store<ESM4::TextureSet>, Store<ESM4::Tree>, Store<ESM4::Weapon>, Store<ESM4::World>>;
+        Store<ESM4::AcousticSpace>,
+        Store<ESM4::Activator>,
+        Store<ESM4::ActorCharacter>,
+        Store<ESM4::ActorCreature>,
+        Store<ESM4::Ammunition>,
+        Store<ESM4::Armor>,
+        Store<ESM4::ArmorAddon>,
+        Store<ESM4::Book>,
+        Store<ESM4::Cell>,
+        Store<ESM4::Clothing>,
+        Store<ESM4::Container>,
+        Store<ESM4::Creature>,
+        Store<ESM4::Door>,
+        Store<ESM4::Eyes>,
+        Store<ESM4::Furniture>,
+        Store<ESM4::Flora>,
+        Store<ESM4::Hair>,
+        Store<ESM4::HeadPart>,
+        Store<ESM4::Ingredient>,
+        Store<ESM4::ItemMod>,
+        Store<ESM4::Land>,
+        Store<ESM4::LandTexture>,
+        Store<ESM4::LevelledCreature>,
+        Store<ESM4::LevelledItem>,
+        Store<ESM4::LevelledNpc>,
+        Store<ESM4::Light>,
+        Store<ESM4::MiscItem>,
+        Store<ESM4::MovableStatic>,
+        Store<ESM4::Npc>,
+        Store<ESM4::Outfit>,
+        Store<ESM4::Potion>,
+        Store<ESM4::Race>,
+        Store<ESM4::Reference>,
+        Store<ESM4::Region>,
+        Store<ESM4::Sound>,
+        Store<ESM4::SoundOutputModel>,
+        Store<ESM4::SoundReference>,
+        Store<ESM4::Static>,
+        Store<ESM4::StaticCollection>,
+        Store<ESM4::Terminal>,
+        Store<ESM4::TextureSet>,
+        Store<ESM4::Tree>,
+        Store<ESM4::Weapon>,
+        Store<ESM4::World>>;
 
 private:
     template <typename T>
@@ -194,7 +261,8 @@ private:
 
     void setIdType(const ESM::RefId& id, ESM::RecNameInts type);
 
-    using LuaContent = std::variant<ESM::LuaScriptsCfg, // data from an omwaddon
+    using LuaContent = std::variant<
+        ESM::LuaScriptsCfg, // data from an omwaddon
         std::filesystem::path>; // path to an omwscripts file
     std::vector<LuaContent> mLuaContent;
 

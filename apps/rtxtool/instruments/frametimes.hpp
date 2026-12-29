@@ -148,8 +148,11 @@ public:
     ///        any, as the zones' names are.
     /// @param counters what they read, `counterNames.size()` a span in the order of `spans`
     ///        (`Rtx::GpuZones::counters`).
-    void add(std::span<const Rtx::GpuSpan> spans, std::span<const std::string_view> counterNames = {},
-        std::span<const double> counters = {});
+    void add(
+        std::span<const Rtx::GpuSpan> spans,
+        std::span<const std::string_view> counterNames = {},
+        std::span<const double> counters = {}
+    );
 
     /// What the device called each counter the zones read, or nothing where they read none.
     std::span<const std::string> counterNames() const { return mCounterNames; }

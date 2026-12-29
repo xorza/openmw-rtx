@@ -47,7 +47,10 @@ public:
     /// inconclusive, and a false negative must not silently cost an RTX card its upscaler; feature creation is the
     /// real answer (`DlssUpscaler`). Empty where NGX cannot answer, and in a build without the backend.
     std::vector<std::string> requiredDeviceExtensions(
-        VkInstance instance, VkPhysicalDevice physicalDevice, const DriverProfile& driver) const;
+        VkInstance instance,
+        VkPhysicalDevice physicalDevice,
+        const DriverProfile& driver
+    ) const;
 
 private:
     Ngx::FeatureDiscoveryInfo discovery() const;

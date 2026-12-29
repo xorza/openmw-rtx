@@ -13,7 +13,8 @@ inline auto makeTuple(const BSAFile::Hash& value) {
 
 inline auto makeTuple(const BSAFile::FileStruct& value) {
     return std::make_tuple(
-        value.mFileSize, value.mOffset, makeTuple(value.mHash), value.mNameOffset, value.mNameSize, value.name());
+        value.mFileSize, value.mOffset, makeTuple(value.mHash), value.mNameOffset, value.mNameSize, value.name()
+    );
 }
 
 inline std::ostream& operator<<(std::ostream& stream, const BSAFile::Hash& value) {

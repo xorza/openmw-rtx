@@ -49,8 +49,15 @@ public:
     /// @param slots how many frames may be tracing this scene at once.
     /// @param room the instance, mesh and material rows every copy is made with room for, the
     ///        instance rows as the top level's are (`SceneAcceleration`).
-    SceneBuffers(const Device& device, Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> everyMesh,
-        RowSpan<const InstanceRecord, PlacementIndex> records, std::uint32_t slots, const SceneRoom& room);
+    SceneBuffers(
+        const Device& device,
+        Batch& batch,
+        const SceneDesc& scene,
+        std::span<const MeshIndex> everyMesh,
+        RowSpan<const InstanceRecord, PlacementIndex> records,
+        std::uint32_t slots,
+        const SceneRoom& room
+    );
 
     /// Takes in the attributes of the meshes the scene says arrived, and the layer and mask
     /// runs that arrived with them. The blocks are appended to rather than replaced, and a
@@ -70,8 +77,13 @@ public:
     ///
     /// @param changed the slots `updateInstanceRecords` wrote, which is the one list the rows
     ///        are driven by.
-    void place(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-        std::span<const PlacementIndex> changed, FrameSlot slot, Uploads& uploads);
+    void place(
+        const SceneDesc& scene,
+        RowSpan<const InstanceRecord, PlacementIndex> records,
+        std::span<const PlacementIndex> changed,
+        FrameSlot slot,
+        Uploads& uploads
+    );
 
     /// Waits until nothing on the queue reads `slot`'s copy of any table `place` writes, ahead
     /// of the placement that writes it. Each copy carries its own stamp, so this waits for the

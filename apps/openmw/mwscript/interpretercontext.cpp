@@ -82,7 +82,10 @@ MissingImplicitRefError::MissingImplicitRefError()
     : std::runtime_error("no implicit reference") {}
 
 std::int32_t InterpreterContext::findLocalVariableIndex(
-    const ESM::RefId& scriptId, std::string_view name, char type) const {
+    const ESM::RefId& scriptId,
+    std::string_view name,
+    char type
+) const {
     std::int32_t index = MWBase::Environment::get().getScriptManager()->getLocals(scriptId).searchIndex(type, name);
 
     if (index != -1) {

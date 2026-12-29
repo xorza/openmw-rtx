@@ -26,14 +26,19 @@ class Device;
 /// layout declares and the module does not read is no disagreement: a stage reads the part of
 /// a set it needs, and a variant that counts nothing binds no census.
 std::optional<std::string> bindingDisagreement(
-    std::span<const ModuleBinding> module, const SetTables& sets, VkShaderStageFlagBits stage);
+    std::span<const ModuleBinding> module,
+    const SetTables& sets,
+    VkShaderStageFlagBits stage
+);
 
 /// The first specialization constant a module declares that `words` — the stage's, a word per
 /// `constant_id` (`Specialization`) — do not specialize as its type asks, in words: one past
 /// the words, which would take its GLSL default in silence, or a `bool` handed a word other
 /// than nought or one. The census's word is the stage's own and is never handed here.
 std::optional<std::string> specializationDisagreement(
-    std::span<const ModuleSpecConstant> module, std::span<const std::uint32_t> words);
+    std::span<const ModuleSpecConstant> module,
+    std::span<const std::uint32_t> words
+);
 
 /// How a module's push block, ending at `end` where it has one, disagrees with the range the
 /// layout declares, `range`, in words: a range declared for stages that leave out `stage`, the
@@ -41,13 +46,18 @@ std::optional<std::string> specializationDisagreement(
 /// rounding of a block that ends in a 64-bit address to a multiple of eight (`hosttypes.h`).
 /// Nothing where they agree, and nothing for a module that reads no push.
 std::optional<std::string> pushDisagreement(
-    std::optional<std::uint32_t> end, const VkPushConstantRange& declared, VkShaderStageFlagBits stage);
+    std::optional<std::uint32_t> end,
+    const VkPushConstantRange& declared,
+    VkShaderStageFlagBits stage
+);
 
 /// The first input of a vertex module that `attributes` — the pipeline's description of a
 /// vertex — do not feed, in words: one at a location no attribute names, or one whose
 /// attribute's format has fewer components than it reads. Nothing where every input is fed.
 std::optional<std::string> inputDisagreement(
-    std::span<const ModuleInput> inputs, std::span<const VkVertexInputAttributeDescription> attributes);
+    std::span<const ModuleInput> inputs,
+    std::span<const VkVertexInputAttributeDescription> attributes
+);
 
 /// SPIR-V from the device's shaders, each module's interface read once however many stages name it,
 /// and its words handed to each stage inline: `maintenance5` takes a stage's code in its `pNext`, so no
@@ -78,8 +88,13 @@ public:
     /// (`pushDisagreement`), each for `stage`. A disagreement ends the process as a crash
     /// naming the module and what disagrees, where the device would read a resource as another,
     /// a constant would take its default, or a push would be read past what was written.
-    const void* stage(std::string_view module, VkShaderStageFlagBits stage, const SetTables& sets,
-        const VkPushConstantRange& push, std::span<const std::uint32_t> words) const;
+    const void* stage(
+        std::string_view module,
+        VkShaderStageFlagBits stage,
+        const SetTables& sets,
+        const VkPushConstantRange& push,
+        std::span<const std::uint32_t> words
+    ) const;
 
     /// Holds the inputs of `module`, a vertex stage `stage` already read, to `attributes`
     /// (`inputDisagreement`), and ends the process as a crash naming the module where one is

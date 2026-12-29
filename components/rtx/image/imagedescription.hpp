@@ -55,28 +55,47 @@ std::size_t laidBytes(const osg::Image& image, TextureFormat format);
 /// adding nothing, where `checkUploadable` answers one, or where the format's layout and OpenSceneGraph's count the
 /// image's bytes differently.
 Result<TextureData, std::string> describeImage(
-    const osg::Image& image, TextureEncoding encoding, std::vector<MipLevel>& levels, std::vector<std::byte>& texels);
+    const osg::Image& image,
+    TextureEncoding encoding,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+);
 
 /// `describeImage` of an image whose format the caller has read already, as `encoding`
 /// (`readFormat`).
-Result<TextureData, std::string> describeImage(const osg::Image& image, TextureFormat format, TextureEncoding encoding,
-    std::vector<MipLevel>& levels, std::vector<std::byte>& texels);
+Result<TextureData, std::string> describeImage(
+    const osg::Image& image,
+    TextureFormat format,
+    TextureEncoding encoding,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+);
 
 /// `describeImage` into storage the caller sized, which nothing here allocates: `levels` one for each level the
 /// image keeps (`levelCountOf`), and `laid` as long as `laidBytes` says, nothing where the image is spanned where
 /// it lies.
-Result<TextureData, std::string> describeImage(const osg::Image& image, TextureFormat format, TextureEncoding encoding,
-    std::span<MipLevel> levels, std::span<std::byte> laid);
+Result<TextureData, std::string> describeImage(
+    const osg::Image& image,
+    TextureFormat format,
+    TextureEncoding encoding,
+    std::span<MipLevel> levels,
+    std::span<std::byte> laid
+);
 
 /// `describeImage` of the finest level alone, as a colour, for a reader of nothing else: the
 /// coarser levels are neither held against OpenSceneGraph's count nor laid, and a volume's first
 /// slice of it is spanned where it lies.
 Result<TextureData, std::string> describeFinestLevel(
-    const osg::Image& image, std::vector<MipLevel>& levels, std::vector<std::byte>& texels);
+    const osg::Image& image,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+);
 
 /// The image at `path` as a model holds it (`Resource::ImageManager::getModelImage`), its header where the host
 /// keeps no texels, or why nothing reads there — an error and not an exception, because a live scene graph names
 /// textures that were never files and a renderer that fell over on one would fall over on a cell. Never null.
 Result<osg::ref_ptr<const osg::Image>, std::string> openImage(
-    Resource::ImageManager& images, VFS::Path::NormalizedView path);
+    Resource::ImageManager& images,
+    VFS::Path::NormalizedView path
+);
 } // namespace Rtx

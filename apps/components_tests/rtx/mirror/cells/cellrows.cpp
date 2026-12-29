@@ -57,7 +57,8 @@ TEST(RtxCellRowsTest, aRowNeverMovesAndIsWalkedInTheCellsOrder) {
     far.mList.assign(100, 7);
     EXPECT_EQ(rows.size(), 4u);
     EXPECT_EQ(
-        cellsOf(rows), (std::vector<std::pair<std::int32_t, std::int32_t>>{ { 0, 0 }, { 0, 1 }, { 1, 5 }, { 2, 0 } }));
+        cellsOf(rows), (std::vector<std::pair<std::int32_t, std::int32_t>>{ { 0, 0 }, { 0, 1 }, { 1, 5 }, { 2, 0 } })
+    );
     EXPECT_EQ(rows.find(osg::Vec2i(0, 1)), &near);
     EXPECT_EQ(rows.find(osg::Vec2i(2, 0)), &far);
     EXPECT_EQ(rows.find(osg::Vec2i(1, 0)), nullptr);
@@ -65,13 +66,15 @@ TEST(RtxCellRowsTest, aRowNeverMovesAndIsWalkedInTheCellsOrder) {
     EXPECT_FALSE(rows.contains(osg::Vec2i(5, 1)));
 
     std::vector<std::pair<std::int32_t, std::int32_t>> gone;
-    const std::size_t count = rows.letGoUnless([](const Row& row) { return row.mCell.y() != 0; },
+    const std::size_t count = rows.letGoUnless(
+        [](const Row& row) { return row.mCell.y() != 0; },
         [&](Row& row) {
             gone.emplace_back(row.mCell.x(), row.mCell.y());
             EXPECT_EQ(row.mReused, 0u) << "emptied before it was let go of";
             EXPECT_EQ(rows.size(), 2u) << "the kept closed up before any is let go of";
             EXPECT_FALSE(rows.contains(row.mCell));
-        });
+        }
+    );
     EXPECT_EQ(count, 2u);
     EXPECT_EQ(gone, (std::vector<std::pair<std::int32_t, std::int32_t>>{ { 0, 0 }, { 2, 0 } }));
     EXPECT_EQ(first.mReused, 1u);
@@ -92,12 +95,14 @@ TEST(RtxCellRowsTest, aRowNeverMovesAndIsWalkedInTheCellsOrder) {
     EXPECT_EQ(cellsOf(rows), (std::vector<std::pair<std::int32_t, std::int32_t>>{ { -3, 9 }, { 0, 1 }, { 1, 5 } }));
 
     // **A cell let go of and one held allocate nothing once the rows are made.**
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        rows.letGoUnless([](const Row& row) { return row.mCell.x() != 1; }, [](Row&) {});
-        holdAt(rows, osg::Vec2i(4, 4));
-        holdAt(rows, osg::Vec2i(-9, 0));
-    }),
-        0u);
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            rows.letGoUnless([](const Row& row) { return row.mCell.x() != 1; }, [](Row&) {});
+            holdAt(rows, osg::Vec2i(4, 4));
+            holdAt(rows, osg::Vec2i(-9, 0));
+        }),
+        0u
+    );
     EXPECT_EQ(rows.size(), 4u);
 }
 } // namespace

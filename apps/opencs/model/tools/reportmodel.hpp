@@ -46,7 +46,10 @@ public:
     QVariant data(const QModelIndex& index, std::int32_t role = Qt::DisplayRole) const override;
 
     QVariant headerData(
-        std::int32_t section, Qt::Orientation orientation, std::int32_t role = Qt::DisplayRole) const override;
+        std::int32_t section,
+        Qt::Orientation orientation,
+        std::int32_t role = Qt::DisplayRole
+    ) const override;
 
     bool removeRows(std::int32_t row, std::int32_t count, const QModelIndex& parent = QModelIndex()) override;
 

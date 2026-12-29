@@ -21,8 +21,11 @@ class SettingsPage : public QWidget, private Ui::SettingsPage
     Q_OBJECT
 
 public:
-    explicit SettingsPage(const Files::ConfigurationManager& configurationManager, Config::GameSettings& gameSettings,
-        QWidget* parent = nullptr);
+    explicit SettingsPage(
+        const Files::ConfigurationManager& configurationManager,
+        Config::GameSettings& gameSettings,
+        QWidget* parent = nullptr
+    );
 
     bool loadSettings();
     void saveSettings();

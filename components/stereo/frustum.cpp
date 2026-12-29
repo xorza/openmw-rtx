@@ -18,7 +18,11 @@ struct MultiviewFrustumCallback final : public Stereo::InitialFrustumCallback
         , mSfm(sfm) {}
 
     void setInitialFrustum(
-        osg::CullStack& cullStack, osg::BoundingBoxd& bb, bool& nearCulling, bool& farCulling) const override {
+        osg::CullStack& cullStack,
+        osg::BoundingBoxd& bb,
+        bool& nearCulling,
+        bool& farCulling
+    ) const override {
         auto cm = cullStack.getCullingMode();
         nearCulling = !!(cm & osg::CullSettings::NEAR_PLANE_CULLING);
         farCulling = !!(cm & osg::CullSettings::FAR_PLANE_CULLING);
@@ -33,8 +37,11 @@ struct ShadowFrustumCallback final : public SceneUtil::MWShadowTechnique::Custom
     explicit ShadowFrustumCallback(StereoFrustumManager* parent)
         : mParent(parent) {}
 
-    void operator()(osgUtil::CullVisitor& cv, osg::BoundingBoxd& customClipSpace,
-        osgUtil::CullVisitor*& sharedFrustumHint) override {
+    void operator()(
+        osgUtil::CullVisitor& cv,
+        osg::BoundingBoxd& customClipSpace,
+        osgUtil::CullVisitor*& sharedFrustumHint
+    ) override {
         mParent->customFrustumCallback(cv, customClipSpace, sharedFrustumHint);
     }
 
@@ -97,7 +104,10 @@ void StereoFrustumManager::setShadowTechnique(SceneUtil::MWShadowTechnique* shad
 }
 
 void StereoFrustumManager::customFrustumCallback(
-    osgUtil::CullVisitor& cv, osg::BoundingBoxd& customClipSpace, osgUtil::CullVisitor*& sharedFrustumHint) {
+    osgUtil::CullVisitor& cv,
+    osg::BoundingBoxd& customClipSpace,
+    osgUtil::CullVisitor*& sharedFrustumHint
+) {
     auto it = mSharedFrustums.find(&cv);
     if (it != mSharedFrustums.end()) {
         sharedFrustumHint = it->second;

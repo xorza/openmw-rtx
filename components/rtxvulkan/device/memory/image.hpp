@@ -69,8 +69,13 @@ public:
 
     /// An image bound at `offset` into `memory`, which it does not own and which outlives it: one
     /// an arena places (`ImageArena`), in memory other images share.
-    Image(Graveyard& graveyard, const ImageDescription& description, const DeviceMemory& memory, VkDeviceSize offset,
-        std::string_view name);
+    Image(
+        Graveyard& graveyard,
+        const ImageDescription& description,
+        const DeviceMemory& memory,
+        VkDeviceSize offset,
+        std::string_view name
+    );
 
     /// What an image `description` describes takes of the device's memory, without making one:
     /// the size the allocator holds for it once it is made.
@@ -143,7 +148,11 @@ public:
 
     /// Clears every level to `colour`, met as `from` and left as `to`. Needs `TRANSFER_DST`.
     void clear(
-        VkCommandBuffer commands, const ImageUse& from, const VkClearColorValue& colour, const ImageUse& to) const;
+        VkCommandBuffer commands,
+        const ImageUse& from,
+        const VkClearColorValue& colour,
+        const ImageUse& to
+    ) const;
 
     /// Clears every level to `colour` in `VK_IMAGE_LAYOUT_GENERAL`, which a storage image stands
     /// in, and records no barrier: the caller orders the clear against what comes before and
@@ -152,8 +161,13 @@ public:
 
     /// Copies `extent` texels from this image's corner into `into`'s, this one in `layout` and
     /// `into` in `intoLayout`, which is the caller's to arrange either side.
-    void copyTo(VkCommandBuffer commands, VkImageLayout layout, const Image& into, VkImageLayout intoLayout,
-        VkExtent2D extent) const;
+    void copyTo(
+        VkCommandBuffer commands,
+        VkImageLayout layout,
+        const Image& into,
+        VkImageLayout intoLayout,
+        VkExtent2D extent
+    ) const;
 
     /// How many bytes a read of `level` copies, one texel's bytes per pixel, tightly packed, row by row.
     VkDeviceSize getReadBytes(std::uint32_t level = 0) const;
@@ -203,7 +217,11 @@ private:
     /// The image barrier between two uses over a run of levels: every level where `addTransition`
     /// moves the layout.
     VkImageMemoryBarrier2 describeLevels(
-        std::uint32_t base, std::uint32_t count, const ImageUse& from, const ImageUse& to) const;
+        std::uint32_t base,
+        std::uint32_t count,
+        const ImageUse& from,
+        const ImageUse& to
+    ) const;
 };
 
 /// An image handed from the pass that wrote it to the pass that reads it next, with the use the

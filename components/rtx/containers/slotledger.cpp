@@ -53,7 +53,10 @@ SlotLedger::SlotLedger(const SlotLayout& layout)
 }
 
 std::uint64_t SlotLedger::strideFor(
-    const SlotLayout& layout, const std::uint64_t bytes, const std::uint64_t alignment) {
+    const SlotLayout& layout,
+    const std::uint64_t bytes,
+    const std::uint64_t alignment
+) {
     assert(std::has_single_bit(alignment) && "an alignment of no power of two");
     // **Eight steps an octave**: past the ladder's first octave a size rounds up to a multiple of an eighth of its
     // power of two, `2^k·(8+i)/8`, at most 11% over and about 6% on average. Below it, a unit each.
@@ -193,8 +196,9 @@ void SlotLedger::blockReleased(const BlockIndex block) {
     Block& released = mBlocks[block];
     assert(released.mState == BlockState::Held && "a block released that is not held");
     assert(released.mWhole.isNone() && "a block released with a slab in it");
-    assert(std::ranges::all_of(released.mPieces, [](const SlabIndex piece) { return piece.isNone(); })
-        && "a chunk released with a slab in it");
+    assert(std::ranges::all_of(released.mPieces, [](const SlabIndex piece) {
+        return piece.isNone();
+    }) && "a chunk released with a slab in it");
     if (released.mUse == BlockUse::Large) {
         std::erase(mClasses[released.mLargeClass].mArrived, block);
     } else {
@@ -271,8 +275,10 @@ SlotLedger::RunCounts SlotLedger::freeRunsOf(const ArenaIndex arena, const FreeA
     RunCounts counts{};
     for (std::uint32_t at = 0; at < mBlocks.size(); ++at) {
         if (isChunkOf(mBlocks[BlockIndex(at)], arena)) {
-            forEachFreeRun(Run{ .mBlock = BlockIndex(at), .mPiece = 0, .mPieces = piecesPerChunk() }, as,
-                [&](const Run& free) { ++counts[orderOf(free.mPieces)]; });
+            forEachFreeRun(
+                Run{ .mBlock = BlockIndex(at), .mPiece = 0, .mPieces = piecesPerChunk() }, as,
+                [&](const Run& free) { ++counts[orderOf(free.mPieces)]; }
+            );
         }
     }
     return counts;
@@ -289,12 +295,14 @@ std::optional<SlotLedger::Run> SlotLedger::findFreeRun(const ArenaIndex arena, c
         if (!isChunkOf(block, arena)) {
             continue;
         }
-        const auto used = static_cast<std::uint32_t>(
-            std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return !piece.isNone(); }));
+        const auto used = static_cast<std::uint32_t>(std::ranges::count_if(block.mPieces, [](const SlabIndex piece) {
+            return !piece.isNone();
+        }));
         if (piecesPerChunk() - used < pieces) {
             continue;
         }
-        forEachFreeRun(Run{ .mBlock = BlockIndex(at), .mPiece = 0, .mPieces = piecesPerChunk() }, FreeAs::Now,
+        forEachFreeRun(
+            Run{ .mBlock = BlockIndex(at), .mPiece = 0, .mPieces = piecesPerChunk() }, FreeAs::Now,
             [&](const Run& within) {
                 if (within.mPieces < pieces) {
                     return;
@@ -306,7 +314,8 @@ std::optional<SlotLedger::Run> SlotLedger::findFreeRun(const ArenaIndex arena, c
                 best = Run{ .mBlock = within.mBlock, .mPiece = within.mPiece, .mPieces = pieces };
                 bestWithin = within.mPieces;
                 bestUsed = used;
-            });
+            }
+        );
     }
     return best;
 }
@@ -381,8 +390,10 @@ void SlotLedger::closeSlab(const SlabIndex row) {
         // A run a drain empties is anyone's once no slab stands in it.
         std::erase_if(mEmptying, [&](const Run& run) {
             return run.mBlock == slab.mBlock
-                && std::ranges::all_of(std::span(block.mPieces).subspan(run.mPiece, run.mPieces),
-                    [](const SlabIndex piece) { return piece.isNone(); });
+                && std::ranges::all_of(
+                    std::span(block.mPieces).subspan(run.mPiece, run.mPieces),
+                    [](const SlabIndex piece) { return piece.isNone(); }
+                );
         });
     }
     if (slab.mState == SlabState::Draining) {
@@ -637,7 +648,8 @@ bool SlotLedger::packingFrees(const ArenaIndex arena, const std::uint32_t pieces
     }
     for (const ClassIndex of : mDrainClasses) {
         packed += static_cast<std::uint32_t>(
-            ceilDiv(std::exchange(mDrainNeed[of.at()], 0), mClasses[of].mSlotsPerSlab) * mClasses[of].mSlabPieces);
+            ceilDiv(std::exchange(mDrainNeed[of.at()], 0), mClasses[of].mSlotsPerSlab) * mClasses[of].mSlabPieces
+        );
     }
     return oneMoves && packed + pieces <= held;
 }
@@ -835,7 +847,8 @@ SlotCounts SlotLedger::recount() const {
             counts.mBytesHeld += block.mBytes;
             if (block.mUse == BlockUse::Chunk) {
                 counts.mPiecesFree += static_cast<std::uint32_t>(
-                    std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); }));
+                    std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); })
+                );
             }
         }
     }

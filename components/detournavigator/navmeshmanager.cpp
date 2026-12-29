@@ -55,7 +55,10 @@ osg::Vec2f getMinCellGridPosition(const osg::Vec2i& center, std::int32_t offset,
 }
 
 TilesPositionsRange makeCellGridRange(
-    const RecastSettings& settings, ESM::RefId worldspace, const CellGridBounds& bounds) {
+    const RecastSettings& settings,
+    ESM::RefId worldspace,
+    const CellGridBounds& bounds
+) {
     const auto floatCellSize = static_cast<float>(ESM::getCellSize(worldspace));
     const osg::Vec2f min = getMinCellGridPosition(bounds.mCenter, -bounds.mHalfSize, floatCellSize);
     const osg::Vec2f max = getMinCellGridPosition(bounds.mCenter, bounds.mHalfSize + 1, floatCellSize);
@@ -65,8 +68,13 @@ TilesPositionsRange makeCellGridRange(
     };
 }
 
-TilesPositionsRange makeRange(const Settings& settings, ESM::RefId worldspace,
-    const std::optional<CellGridBounds>& bounds, std::int32_t radius, const TilePosition& center) {
+TilesPositionsRange makeRange(
+    const Settings& settings,
+    ESM::RefId worldspace,
+    const std::optional<CellGridBounds>& bounds,
+    std::int32_t radius,
+    const TilePosition& center
+) {
     TilesPositionsRange result = makeRange(center, radius);
     if (bounds.has_value()) {
         result = getIntersection(result, makeCellGridRange(settings.mRecast, worldspace, *bounds));
@@ -80,15 +88,22 @@ TilePosition toNavMeshTilePosition(const RecastSettings& settings, const osg::Ve
 } // namespace
 
 NavMeshManager::NavMeshManager(
-    const Settings& settings, std::unique_ptr<NavMeshTileStore>&& store, Resource::CacheBudget& budget)
+    const Settings& settings,
+    std::unique_ptr<NavMeshTileStore>&& store,
+    Resource::CacheBudget& budget
+)
     : mSettings(settings)
     , mMaxRadius(getMaxRadius(settings.mMaxTilesNumber))
     , mRecastMeshManager(settings.mRecast)
     , mOffMeshConnectionsManager(settings.mRecast)
     , mAsyncNavMeshUpdater(settings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(store), budget) {}
 
-void NavMeshManager::updateBounds(ESM::RefId worldspace, const std::optional<CellGridBounds>& cellGridBounds,
-    const osg::Vec3f& playerPosition, const UpdateGuard* guard) {
+void NavMeshManager::updateBounds(
+    ESM::RefId worldspace,
+    const std::optional<CellGridBounds>& cellGridBounds,
+    const osg::Vec3f& playerPosition,
+    const UpdateGuard* guard
+) {
     if (worldspace != mWorldspace) {
         mRecastMeshManager.setWorldspace(worldspace, guard);
         for (auto& [agent, cache] : mCache) {
@@ -103,13 +118,23 @@ void NavMeshManager::updateBounds(ESM::RefId worldspace, const std::optional<Cel
     mCellGridBounds = cellGridBounds;
 }
 
-bool NavMeshManager::addObject(const ObjectId id, const CollisionShape& shape, const btTransform& transform,
-    const AreaType areaType, const ObjectPlacement placement, const UpdateGuard* guard) {
+bool NavMeshManager::addObject(
+    const ObjectId id,
+    const CollisionShape& shape,
+    const btTransform& transform,
+    const AreaType areaType,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
     return mRecastMeshManager.addObject(id, shape, transform, areaType, placement, guard);
 }
 
 bool NavMeshManager::updateObject(
-    const ObjectId id, const btTransform& transform, const AreaType areaType, const UpdateGuard* guard) {
+    const ObjectId id,
+    const btTransform& transform,
+    const AreaType areaType,
+    const UpdateGuard* guard
+) {
     return mRecastMeshManager.updateObject(id, transform, areaType, guard);
 }
 
@@ -124,7 +149,11 @@ void NavMeshManager::removeObject(const ObjectId id, const UpdateGuard* guard) {
 }
 
 void NavMeshManager::addWater(
-    const osg::Vec2i& cellPosition, std::int32_t cellSize, float level, const UpdateGuard* guard) {
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    float level,
+    const UpdateGuard* guard
+) {
     mRecastMeshManager.addWater(cellPosition, cellSize, level, guard);
 }
 
@@ -133,7 +162,11 @@ void NavMeshManager::removeWater(const osg::Vec2i& cellPosition, const UpdateGua
 }
 
 void NavMeshManager::addHeightfield(
-    const osg::Vec2i& cellPosition, std::int32_t cellSize, const HeightfieldShape& shape, const UpdateGuard* guard) {
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    const HeightfieldShape& shape,
+    const UpdateGuard* guard
+) {
     mRecastMeshManager.addHeightfield(cellPosition, cellSize, shape, guard);
 }
 
@@ -165,7 +198,11 @@ bool NavMeshManager::reset(const AgentBounds& agentBounds) {
 }
 
 void NavMeshManager::addOffMeshConnection(
-    const ObjectId id, const osg::Vec3f& start, const osg::Vec3f& end, const AreaType areaType) {
+    const ObjectId id,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const AreaType areaType
+) {
     mOffMeshConnectionsManager.add(id, OffMeshConnection{ start, end, areaType });
 
     const auto startTilePosition = getTilePosition(mSettings.mRecast, start);
@@ -201,9 +238,13 @@ void NavMeshManager::update(const osg::Vec3f& playerPosition, const UpdateGuard*
     }
 }
 
-void NavMeshManager::update(const AgentBounds& agentBounds, const TilePosition& playerTile,
-    const TilesPositionsRange& range, const SharedNavMeshCacheItem& cached,
-    const std::map<osg::Vec2i, ChangeType>& changedTiles) {
+void NavMeshManager::update(
+    const AgentBounds& agentBounds,
+    const TilePosition& playerTile,
+    const TilesPositionsRange& range,
+    const SharedNavMeshCacheItem& cached,
+    const std::map<osg::Vec2i, ChangeType>& changedTiles
+) {
     std::map<osg::Vec2i, ChangeType> tilesToPost;
     const std::int32_t maxTiles = mSettings.mMaxTilesNumber;
     for (const auto& [k, v] : changedTiles) {

@@ -40,7 +40,10 @@ osg::Vec2f splitSeconds(const double seconds) {
 }
 
 std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
-    const osg::Vec2d& carried, const double skySeconds, const SceneOrigin& origin) {
+    const osg::Vec2d& carried,
+    const double skySeconds,
+    const SceneOrigin& origin
+) {
     const Misc::WorldPosition from = origin.getWorld();
 
     // The shader's own turns, and its tiles stepped as `fogShape` steps them.
@@ -64,8 +67,10 @@ std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
         const double s = turns[scale].y();
         const osg::Vec2d upwind = osg::Vec2d(from.x(), from.y()) - carried;
         const osg::Vec3d churn(churns[scale]);
-        const osg::Vec3d moved(c * upwind.x() - s * upwind.y() + churn.x() * skySeconds,
-            s * upwind.x() + c * upwind.y() + churn.y() * skySeconds, churn.z() * skySeconds);
+        const osg::Vec3d moved(
+            c * upwind.x() - s * upwind.y() + churn.x() * skySeconds,
+            s * upwind.x() + c * upwind.y() + churn.y() * skySeconds, churn.z() * skySeconds
+        );
 
         const auto wide = double{ tile };
         offsets[scale]
@@ -75,8 +80,13 @@ std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
     return offsets;
 }
 
-WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift,
-    const SceneOrigin& origin, Shaders::VisibilityConstants& constants) {
+WorldOptions describeWorld(
+    const WorldReading& reading,
+    const SkyContent& sky,
+    FogDrift& drift,
+    const SceneOrigin& origin,
+    Shaders::VisibilityConstants& constants
+) {
     const Misc::WorldPosition from = origin.getWorld();
 
     const Daylight& day = reading.mDaylight;
@@ -145,8 +155,10 @@ WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, F
     if (reading.mOutdoors) {
         constants.mClouds = describeClouds(reading.mClouds, deckLight(light.mSunAloft, budget.mMean, moons), sky);
         constants.mClouds.mGlow = day.mCloudGlow * gain;
-        constants.mClouds.mAnchor = osg::Vec2f(partOfTile(from.x() * double{ constants.mClouds.mPerTile.x() }),
-            partOfTile(from.y() * double{ constants.mClouds.mPerTile.y() }));
+        constants.mClouds.mAnchor = osg::Vec2f(
+            partOfTile(from.x() * double{ constants.mClouds.mPerTile.x() }),
+            partOfTile(from.y() * double{ constants.mClouds.mPerTile.y() })
+        );
 
         describePatches(reading.mStarRoll, sky, constants.mSkyPatches);
 
@@ -179,10 +191,13 @@ WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, F
 
     // Whole cells as an integer, which a tile's worth of them is exactly, and the rest as its part of one.
     const osg::Vec2d ringCells(
-        from.x() / double{ Shaders::RAIN_RING_CELL }, from.y() / double{ Shaders::RAIN_RING_CELL });
+        from.x() / double{ Shaders::RAIN_RING_CELL }, from.y() / double{ Shaders::RAIN_RING_CELL }
+    );
     const osg::Vec2d wholeCells(std::floor(ringCells.x()), std::floor(ringCells.y()));
-    constants.mRainRingCells = Shaders::uvec2(std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.x())),
-        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.y())));
+    constants.mRainRingCells = Shaders::uvec2(
+        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.x())),
+        std::bit_cast<std::uint32_t>(static_cast<std::int32_t>(wholeCells.y()))
+    );
     constants.mRainRingPart = osg::Vec2f(partOfTile(ringCells.x()), partOfTile(ringCells.y()));
     constants.mShelterHeight = reading.mShelterHeight;
     constants.mNightEye = reading.mNightEye;

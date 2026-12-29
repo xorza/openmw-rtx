@@ -147,10 +147,12 @@ TEST_F(RtxFrameRingTest, aBurialOutlivesEverySubmitMadeBeforeItAndEndsInOrder) {
 
     // An image is its view and its handle, and its memory.
     {
-        const Image dropped(MemoryUse::Essential, getDevice().getMakers(),
+        const Image dropped(
+            MemoryUse::Essential, getDevice().getMakers(),
             ImageDescription{
                 .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = VK_IMAGE_USAGE_SAMPLED_BIT },
-            "test");
+            "test"
+        );
     }
     EXPECT_EQ(graveyard.getHeldCount(), 2u);
     EXPECT_EQ(memory.getBuriedCount(), 1u);
@@ -270,7 +272,8 @@ TEST_F(RtxFrameRingTest, anExceptionInsideARecordedFrameReachesTheCallerAndLeave
                 // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
                 throw Thrown{};
             },
-            Thrown);
+            Thrown
+        );
         EXPECT_TRUE(ring.isOpen());
 
         getPool().submitAndWait([](VkCommandBuffer) {});

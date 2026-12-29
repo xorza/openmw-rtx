@@ -71,8 +71,10 @@ public:
                 lm->enableClustered(Settings::shaders().mClusteredLighting);
             }
 
-            lm->processChangedSettings(Settings::shaders().mLightRadiusMultiplier,
-                Settings::shaders().mMaximumLightDistance, Settings::shaders().mLightFadeStart);
+            lm->processChangedSettings(
+                Settings::shaders().mLightRadiusMultiplier, Settings::shaders().mMaximumLightDistance,
+                Settings::shaders().mLightFadeStart
+            );
 
             return;
         }
@@ -110,8 +112,13 @@ std::uint32_t getOutdoorShadowCastingMask() {
 
 namespace MWRender
 {
-GlWorld::GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group& worldRoot,
-    SceneUtil::LightManager& sceneRoot, Resource::ResourceSystem& resources)
+GlWorld::GlWorld(
+    osgViewer::Viewer& viewer,
+    RenderingManager& world,
+    osg::Group& worldRoot,
+    SceneUtil::LightManager& sceneRoot,
+    Resource::ResourceSystem& resources
+)
     : mViewer(viewer)
     , mResources(resources)
     , mWorldRoot(&worldRoot)
@@ -120,9 +127,10 @@ GlWorld::GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group&
     const bool skyBlending = Settings::fog().mSkyBlending;
     bool reverseZ = SceneUtil::AutoDepth::isReversed();
 
-    mShadowManager = std::make_unique<SceneUtil::ShadowManager>(&sceneRoot, &worldRoot, getOutdoorShadowCastingMask(),
-        getIndoorShadowCastingMask(), Mask_Terrain | Mask_Object | Mask_Static, Settings::shadows(),
-        scene.getShaderManager());
+    mShadowManager = std::make_unique<SceneUtil::ShadowManager>(
+        &sceneRoot, &worldRoot, getOutdoorShadowCastingMask(), getIndoorShadowCastingMask(),
+        Mask_Terrain | Mask_Object | Mask_Static, Settings::shadows(), scene.getShaderManager()
+    );
 
     Shader::ShaderManager::DefineMap globalDefines = Shader::getDefaultDefines();
     mAppliedShadowDefines = mShadowManager->getShadowDefines(Settings::shadows());
@@ -171,9 +179,10 @@ GlWorld::GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group&
     mSharedUniformStateUpdater = new SceneUtil::SharedUniformStateUpdater(Settings::fog().mSkyBlendingStart);
     worldRoot.addUpdateCallback(mSharedUniformStateUpdater);
 
-    mPerViewUniformStateUpdater = new SceneUtil::PerViewUniformStateUpdater(&scene,
-        scene.getShaderManager().reserveGlobalTextureUnits(Shader::ShaderManager::Slot::OpaqueDepthTexture),
-        scene.getShaderManager().reserveGlobalTextureUnits(Shader::ShaderManager::Slot::OpaqueColorTexture));
+    mPerViewUniformStateUpdater = new SceneUtil::PerViewUniformStateUpdater(
+        &scene, scene.getShaderManager().reserveGlobalTextureUnits(Shader::ShaderManager::Slot::OpaqueDepthTexture),
+        scene.getShaderManager().reserveGlobalTextureUnits(Shader::ShaderManager::Slot::OpaqueColorTexture)
+    );
     worldRoot.addCullCallback(mPerViewUniformStateUpdater);
 
     // The dome, and the occluder that keeps the rain out from under roofs: upstream's sky manager
@@ -193,15 +202,20 @@ GlWorld::GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group&
     // have it and why nothing above this line decides whether to build it.
     mPostProcessor = new PostProcessor(world, &viewer, &worldRoot, resources.getVFS(), sceneRoot, *mSky);
 
-    scene.setOpaqueDepthTex(mPostProcessor->getTexture(PostProcessor::Tex_OpaqueDepth, 0),
-        mPostProcessor->getTexture(PostProcessor::Tex_OpaqueDepth, 1));
-    scene.setOpaqueColorTex(mPostProcessor->getTexture(PostProcessor::Tex_OpaqueColor, 0),
-        mPostProcessor->getTexture(PostProcessor::Tex_OpaqueColor, 1));
+    scene.setOpaqueDepthTex(
+        mPostProcessor->getTexture(PostProcessor::Tex_OpaqueDepth, 0),
+        mPostProcessor->getTexture(PostProcessor::Tex_OpaqueDepth, 1)
+    );
+    scene.setOpaqueColorTex(
+        mPostProcessor->getTexture(PostProcessor::Tex_OpaqueColor, 0),
+        mPostProcessor->getTexture(PostProcessor::Tex_OpaqueColor, 1)
+    );
     scene.setSupportsNormalsRT(mPostProcessor->getSupportsNormalsRT());
 
     // water goes after terrain for correct waterculling order
     mWater = std::make_unique<Water>(
-        sceneRoot.getParent(0), &sceneRoot, &resources, viewer.getIncrementalCompileOperation());
+        sceneRoot.getParent(0), &sceneRoot, &resources, viewer.getIncrementalCompileOperation()
+    );
     mPostProcessor->setupTransparentBin(mWater.get());
 
     sceneRoot.setSunlight(world.getSunLight());
@@ -238,7 +252,9 @@ void GlWorld::clearRipples() {
 }
 
 void GlWorld::listAssetsToPreload(
-    std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
+    std::vector<VFS::Path::Normalized>& models,
+    std::vector<VFS::Path::Normalized>& textures
+) {
     mSky->listAssetsToPreload(models, textures);
     mWater->listAssetsToPreload(textures);
 }
@@ -285,7 +301,8 @@ void GlWorld::applyRootState(osg::Group& worldRoot, SceneUtil::LightManager& sce
     SceneUtil::initTexMatForStateSet(*mPostProcessor->getOrCreateStateSet());
 
     worldRoot.getOrCreateStateSet()->setMode(
-        GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE);
+        GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE
+    );
 
     SceneUtil::setCameraClearDepth(&camera);
 
@@ -305,7 +322,8 @@ void GlWorld::describe(const SceneFrame& frame) {
     // simulation takes a strike.
     for (const WaterRing& ring : frame.mRings) {
         mWater->emitRipple(
-            osg::Vec3f(static_cast<float>(ring.mAt.x()), static_cast<float>(ring.mAt.y()), world.mWater.mHeight));
+            osg::Vec3f(static_cast<float>(ring.mAt.x()), static_cast<float>(ring.mAt.y()), world.mWater.mHeight)
+        );
     }
 
     Fx::StateUpdater& state = *mPostProcessor->getStateUpdater();
@@ -361,7 +379,8 @@ void GlWorld::describe(const SceneFrame& frame) {
     // The chain's own size, which is the window's, or the eye's under stereo: what upstream's
     // `PostProcessor::resize` told the game to hand back here
     mSharedUniformStateUpdater->setScreenRes(
-        static_cast<float>(mPostProcessor->renderWidth()), static_cast<float>(mPostProcessor->renderHeight()));
+        static_cast<float>(mPostProcessor->renderWidth()), static_cast<float>(mPostProcessor->renderHeight())
+    );
 
     if (Stereo::getStereo()) {
         Stereo::Manager::instance().setMasterProjectionMatrix(eye.mProjectionMatrix);

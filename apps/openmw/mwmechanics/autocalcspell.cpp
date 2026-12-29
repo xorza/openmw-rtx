@@ -28,8 +28,11 @@ struct SchoolCaps
 };
 } // namespace
 
-std::vector<const ESM::Spell*> autoCalcNpcSpells(const std::map<ESM::RefId, SkillValue>& actorSkills,
-    const std::map<ESM::RefId, AttributeValue>& actorAttributes, const ESM::Race* race) {
+std::vector<const ESM::Spell*> autoCalcNpcSpells(
+    const std::map<ESM::RefId, SkillValue>& actorSkills,
+    const std::map<ESM::RefId, AttributeValue>& actorAttributes,
+    const ESM::Race* race
+) {
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
     static const float fNPCbaseMagickaMult = gmst.find("fNPCbaseMagickaMult")->mValue.getFloat();
     float baseMagicka = fNPCbaseMagickaMult * actorAttributes.at(ESM::Attribute::Intelligence).getBase();
@@ -135,8 +138,11 @@ std::vector<const ESM::Spell*> autoCalcNpcSpells(const std::map<ESM::RefId, Skil
     return selectedSpells;
 }
 
-std::vector<ESM::RefId> autoCalcPlayerSpells(const std::map<ESM::RefId, SkillValue>& actorSkills,
-    const std::map<ESM::RefId, AttributeValue>& actorAttributes, const ESM::Race* race) {
+std::vector<ESM::RefId> autoCalcPlayerSpells(
+    const std::map<ESM::RefId, SkillValue>& actorSkills,
+    const std::map<ESM::RefId, AttributeValue>& actorAttributes,
+    const ESM::Race* race
+) {
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
 
     static const float fPCbaseMagickaMult
@@ -204,7 +210,8 @@ std::vector<ESM::RefId> autoCalcPlayerSpells(const std::map<ESM::RefId, SkillVal
                 minCost = MWMechanics::calcSpellCost(*weakestSpell);
             }
             static const auto iAutoPCSpellMax = static_cast<std::uint32_t>(
-                esmStore.get<ESM::GameSetting>().find("iAutoPCSpellMax")->mValue.getInteger());
+                esmStore.get<ESM::GameSetting>().find("iAutoPCSpellMax")->mValue.getInteger()
+            );
             if (selectedSpells.size() == iAutoPCSpellMax) {
                 reachedLimit = true;
             }
@@ -214,8 +221,11 @@ std::vector<ESM::RefId> autoCalcPlayerSpells(const std::map<ESM::RefId, SkillVal
     return selectedSpells;
 }
 
-bool attrSkillCheck(const ESM::Spell* spell, const std::map<ESM::RefId, SkillValue>& actorSkills,
-    const std::map<ESM::RefId, AttributeValue>& actorAttributes) {
+bool attrSkillCheck(
+    const ESM::Spell* spell,
+    const std::map<ESM::RefId, SkillValue>& actorSkills,
+    const std::map<ESM::RefId, AttributeValue>& actorAttributes
+) {
     for (const auto& spellEffect : spell->mEffects.mList) {
         const ESM::MagicEffect* magicEffect
             = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(spellEffect.mData.mEffectID);
@@ -243,8 +253,12 @@ bool attrSkillCheck(const ESM::Spell* spell, const std::map<ESM::RefId, SkillVal
     return true;
 }
 
-void calcWeakestSchool(const ESM::Spell* spell, const std::map<ESM::RefId, SkillValue>& actorSkills,
-    ESM::RefId& effectiveSchool, float& skillTerm) {
+void calcWeakestSchool(
+    const ESM::Spell* spell,
+    const std::map<ESM::RefId, SkillValue>& actorSkills,
+    ESM::RefId& effectiveSchool,
+    float& skillTerm
+) {
     // Morrowind for some reason uses a formula slightly different from magicka cost calculation
     float minChance = std::numeric_limits<float>::max();
     for (const ESM::IndexedENAMstruct& effect : spell->mEffects.mList) {
@@ -295,8 +309,12 @@ void calcWeakestSchool(const ESM::Spell* spell, const std::map<ESM::RefId, Skill
     }
 }
 
-float calcAutoCastChance(const ESM::Spell* spell, const std::map<ESM::RefId, SkillValue>& actorSkills,
-    const std::map<ESM::RefId, AttributeValue>& actorAttributes, ESM::RefId effectiveSchool) {
+float calcAutoCastChance(
+    const ESM::Spell* spell,
+    const std::map<ESM::RefId, SkillValue>& actorSkills,
+    const std::map<ESM::RefId, AttributeValue>& actorAttributes,
+    ESM::RefId effectiveSchool
+) {
     if (spell->mData.mType != ESM::Spell::ST_Spell) {
         return 100.f;
     }

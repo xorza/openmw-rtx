@@ -34,7 +34,10 @@ namespace
 /// Where the stop called `name` writes the picture `suffix` names, which is where the judge
 /// finds it on the shelf.
 std::filesystem::path noisePicture(
-    const std::filesystem::path& folder, const std::string_view name, const std::string_view suffix) {
+    const std::filesystem::path& folder,
+    const std::string_view name,
+    const std::string_view suffix
+) {
     return folder / std::format("{}{}.png", name, suffix);
 }
 } // namespace
@@ -43,8 +46,9 @@ Result<NoiseFrame, std::string> noiseFrameFor(const std::uint32_t cut, const boo
     const auto barAfter
         = [](const std::uint32_t frames) { return HeldFrames{ .mAfter = frames, .mMost = sNoiseBarFrames }; };
     if (cut > 0 && flies) {
-        return Err{ std::string(
-            "--cut takes the frame standing after a cut, and --strafe and --walk fly it in: name one") };
+        return Err{
+            std::string("--cut takes the frame standing after a cut, and --strafe and --walk fly it in: name one")
+        };
     }
 
     if (flies) {
@@ -56,8 +60,13 @@ Result<NoiseFrame, std::string> noiseFrameFor(const std::uint32_t cut, const boo
     return NoiseFrame{ .mWarmup = std::nullopt, .mBar = barAfter(sHistoryFrames + 2) };
 }
 
-ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wrote,
-    const std::span<const NoiseSide> places, const std::uint32_t barFrames, std::vector<NoiseFigures>& measured) {
+ExitStatus judgeNoise(
+    const PictureShelf& drawn,
+    const std::filesystem::path& wrote,
+    const std::span<const NoiseSide> places,
+    const std::uint32_t barFrames,
+    std::vector<NoiseFigures>& measured
+) {
     // A run that measured nothing has not shown that anything is as clean as its bar.
     if (places.empty()) {
         Debug::getRawStdout() << "  no place was measured\n";
@@ -76,8 +85,10 @@ ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wr
         std::ranges::transform(files, pictures.begin(), [&](const auto& file) { return drawn.find(file); });
         const auto unwritten = std::ranges::find(pictures, nullptr);
         if (unwritten != pictures.end()) {
-            Debug::getRawStdout() << std::format("  {:<28} {} was not written\n", place,
-                Files::pathToUnicodeString(files[static_cast<std::size_t>(unwritten - pictures.begin())]));
+            Debug::getRawStdout() << std::format(
+                "  {:<28} {} was not written\n", place,
+                Files::pathToUnicodeString(files[static_cast<std::size_t>(unwritten - pictures.begin())])
+            );
             ++missing;
             continue;
         }
@@ -100,13 +111,15 @@ ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wr
             continue;
         }
 
-        const NoiseFigures& figures = measured.emplace_back(NoiseFigures{ .mPlace = place,
-            .mNoise = frame,
-            .mBarNoise = bar,
-            .mBias = *frameBias,
-            .mBarBias = *barBias,
-            .mFireflies = *fireflies,
-            .mWorstTile = *tile });
+        const NoiseFigures& figures = measured.emplace_back(
+            NoiseFigures{ .mPlace = place,
+                .mNoise = frame,
+                .mBarNoise = bar,
+                .mBias = *frameBias,
+                .mBarBias = *barBias,
+                .mFireflies = *fireflies,
+                .mWorstTile = *tile }
+        );
         if (!figures.clean()) {
             ++noisier;
         }
@@ -117,7 +130,8 @@ ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wr
             "frame mean {:.2f}, averaged {:.2f}\n",
             place, frame.mMean, frame.mP99, barFrames, bar.mMean, bar.mP99, figures.clean() ? "as clean" : "noisier",
             figures.mBias, barFrames, figures.mBarBias, figures.mFireflies, tile->mX, tile->mY, tile->mNoise,
-            tile->mBarNoise);
+            tile->mBarNoise
+        );
     }
 
     if (noisier == 0 && missing == 0) {
@@ -127,21 +141,27 @@ ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wr
 
     Debug::getRawStdout() << std::format(
         "  {} of {} frames noisier than {} frames averaged, {} could not be measured\n", noisier, places.size(),
-        barFrames, missing);
+        barFrames, missing
+    );
     return missing > 0 ? ExitStatus::Failed : ExitStatus::Differed;
 }
 
 std::vector<NoiseSide> sidesStood(
-    const std::span<const NoiseSide> sides, const std::span<const std::string> passedOver) {
+    const std::span<const NoiseSide> sides,
+    const std::span<const std::string> passedOver
+) {
     std::vector<NoiseSide> stood;
     stood.reserve(sides.size());
-    std::ranges::copy_if(sides, std::back_inserter(stood),
-        [&](const NoiseSide& side) { return std::ranges::find(passedOver, side.mFrame) == passedOver.end(); });
+    std::ranges::copy_if(sides, std::back_inserter(stood), [&](const NoiseSide& side) {
+        return std::ranges::find(passedOver, side.mFrame) == passedOver.end();
+    });
     return stood;
 }
 
 Result<void, std::string> writeNoiseRecord(
-    const std::filesystem::path& path, const std::span<const std::vector<NoiseFigures>> sides) {
+    const std::filesystem::path& path,
+    const std::span<const std::vector<NoiseFigures>> sides
+) {
     std::ostringstream file;
     file << "{\"sides\": [";
     for (std::size_t side = 0; side < sides.size(); ++side) {
@@ -149,14 +169,16 @@ Result<void, std::string> writeNoiseRecord(
         for (std::size_t at = 0; at < sides[side].size(); ++at) {
             const NoiseFigures& place = sides[side][at];
             file << (at == 0 ? "\n    " : ",\n    ")
-                 << std::format(R"({{"place": {}, "mean": {}, "p99": {}, "barMean": {}, )"
-                                R"("barP99": {}, "bias": {}, "barBias": {}, "fireflies": {}, )"
-                                R"("tileX": {}, "tileY": {}, "tileMean": {}, "tileBarMean": {}, "clean": {}}})",
+                 << std::format(
+                        R"({{"place": {}, "mean": {}, "p99": {}, "barMean": {}, )"
+                        R"("barP99": {}, "bias": {}, "barBias": {}, "fireflies": {}, )"
+                        R"("tileX": {}, "tileY": {}, "tileMean": {}, "tileBarMean": {}, "clean": {}}})",
                         jsonString(place.mPlace), jsonNumber(place.mNoise.mMean, 4), jsonNumber(place.mNoise.mP99, 4),
                         jsonNumber(place.mBarNoise.mMean, 4), jsonNumber(place.mBarNoise.mP99, 4),
                         jsonNumber(place.mBias, 4), jsonNumber(place.mBarBias, 4), jsonNumber(place.mFireflies, 4),
                         place.mWorstTile.mX, place.mWorstTile.mY, jsonNumber(place.mWorstTile.mNoise, 4),
-                        jsonNumber(place.mWorstTile.mBarNoise, 4), place.clean());
+                        jsonNumber(place.mWorstTile.mBarNoise, 4), place.clean()
+                    );
         }
         file << "\n  ]";
     }
@@ -243,8 +265,9 @@ NoisePlan planNoise(const NoiseAsk& ask) {
         }
 
         if (!place.mPlace.mStand.mEye.has_value()) {
-            throw LineRefused(std::format(
-                "--strafe and --walk need a place that names an eye, and {} names none", place.mPlace.mName));
+            throw LineRefused(
+                std::format("--strafe and --walk need a place that names an eye, and {} names none", place.mPlace.mName)
+            );
         }
 
         // An eye that started past the point it faces would fly in facing backwards.
@@ -268,8 +291,10 @@ NoisePlan planNoise(const NoiseAsk& ask) {
     // (`docs/architecture.md`, the denoiser), which two runs differ by too. The places:
     // the reference, the bar, the bar's limit's draws, the frame, the frame's mean's draws.
     constexpr std::size_t stopsASide = 3 + 2 * sNoiseMeanDraws;
-    static_assert(stopsASide * std::uint64_t{ sNoiseSampleStride } <= ~std::uint32_t{ 0 },
-        "the sample offsets of one place past what a frame number holds");
+    static_assert(
+        stopsASide * std::uint64_t{ sNoiseSampleStride } <= ~std::uint32_t{ 0 },
+        "the sample offsets of one place past what a frame number holds"
+    );
     const auto offsetAt = [](const std::size_t at, const std::uint32_t later) {
         return static_cast<std::uint32_t>(at * sNoiseSampleStride) + later;
     };
@@ -300,8 +325,10 @@ NoisePlan planNoise(const NoiseAsk& ask) {
     const auto drawSide = [&](const Stop& place, const Rtx::ReconstructionRequest& side, const bool reference,
                               const bool bar, std::vector<Stop>& into) {
         if (reference) {
-            Stop truth = picture(place, sNoiseReferenceSuffix, sNoiseReferenceFrames, true, referenceOf(side),
-                std::nullopt, Rtx::Upscale::Off);
+            Stop truth = picture(
+                place, sNoiseReferenceSuffix, sNoiseReferenceFrames, true, referenceOf(side), std::nullopt,
+                Rtx::Upscale::Off
+            );
             truth.mActions.mCapture->mDepth = Actions::Capture::Depth::Deep;
             truth.mSchedule.mSampleOffset = offsetAt(0, 0);
             into.push_back(std::move(truth));
@@ -332,10 +359,12 @@ NoisePlan planNoise(const NoiseAsk& ask) {
     plan.mSides.reserve(ask.mPlaces.size());
     plan.mVersusSides.reserve(versus.has_value() ? ask.mPlaces.size() : 0);
     for (const Stop& place : ask.mPlaces) {
-        plan.mSides.push_back(NoiseSide{ .mPlace = place.mPlace.mName,
-            .mFrame = place.mPlace.mName,
-            .mBar = place.mPlace.mName,
-            .mReference = place.mPlace.mName });
+        plan.mSides.push_back(
+            NoiseSide{ .mPlace = place.mPlace.mName,
+                .mFrame = place.mPlace.mName,
+                .mBar = place.mPlace.mName,
+                .mReference = place.mPlace.mName }
+        );
         drawSide(place, played, true, true, plan.mStops);
         if (!versus.has_value()) {
             continue;
@@ -344,10 +373,12 @@ NoisePlan planNoise(const NoiseAsk& ask) {
         // After the first side's reference, whose exposure every picture after it holds.
         Stop other = place;
         other.mPlace.mName += sNoiseVersusSuffix;
-        plan.mVersusSides.push_back(NoiseSide{ .mPlace = place.mPlace.mName,
-            .mFrame = other.mPlace.mName,
-            .mBar = ownBar ? other.mPlace.mName : place.mPlace.mName,
-            .mReference = ownReference ? other.mPlace.mName : place.mPlace.mName });
+        plan.mVersusSides.push_back(
+            NoiseSide{ .mPlace = place.mPlace.mName,
+                .mFrame = other.mPlace.mName,
+                .mBar = ownBar ? other.mPlace.mName : place.mPlace.mName,
+                .mReference = ownReference ? other.mPlace.mName : place.mPlace.mName }
+        );
         drawSide(other, *versus, ownReference, ownBar, plan.mStops);
     }
 

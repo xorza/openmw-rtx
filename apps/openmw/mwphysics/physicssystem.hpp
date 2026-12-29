@@ -143,8 +143,11 @@ class PhysicsSystem : public RayCastingInterface
 public:
     PhysicsSystem(const PhysicsSystem&) = delete;
     PhysicsSystem& operator=(const PhysicsSystem&) = delete;
-    PhysicsSystem(Resource::ResourceSystem* resourceSystem, std::unique_ptr<btIDebugDraw> debugDrawer,
-        GetNodeTransformRelativeToBase getNodeTransformRelativeToBase);
+    PhysicsSystem(
+        Resource::ResourceSystem* resourceSystem,
+        std::unique_ptr<btIDebugDraw> debugDrawer,
+        GetNodeTransformRelativeToBase getNodeTransformRelativeToBase
+    );
     ~PhysicsSystem() override;
 
     Resource::BulletShapeManager* getShapeManager();
@@ -153,12 +156,20 @@ public:
     void setWaterHeight(float height);
     void disableWater();
 
-    void addObject(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh, const osg::Quat& rotation,
-        std::int32_t collisionType = CollisionType_World);
+    void addObject(
+        const MWWorld::Ptr& ptr,
+        VFS::Path::NormalizedView mesh,
+        const osg::Quat& rotation,
+        std::int32_t collisionType = CollisionType_World
+    );
     void addActor(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh);
 
     std::int32_t addProjectile(
-        const MWWorld::Ptr& caster, const osg::Vec3f& position, VFS::Path::NormalizedView mesh, bool computeRadius);
+        const MWWorld::Ptr& caster,
+        const osg::Vec3f& position,
+        VFS::Path::NormalizedView mesh,
+        bool computeRadius
+    );
     void setCaster(std::int32_t projectileId, const MWWorld::Ptr& caster);
     void removeProjectile(const std::int32_t projectileId);
 
@@ -178,8 +189,16 @@ public:
     void updateRotation(const MWWorld::Ptr& ptr, const osg::Quat& rotate);
     void updatePosition(const MWWorld::Ptr& ptr);
 
-    void addHeightField(const float* heights, std::int32_t x, std::int32_t y, std::int32_t size, std::int32_t verts,
-        float minH, float maxH, std::shared_ptr<const ESMTerrain::LandObject> holdObject);
+    void addHeightField(
+        const float* heights,
+        std::int32_t x,
+        std::int32_t y,
+        std::int32_t size,
+        std::int32_t verts,
+        float minH,
+        float maxH,
+        std::shared_ptr<const ESMTerrain::LandObject> holdObject
+    );
 
     void removeHeightField(std::int32_t x, std::int32_t y);
 
@@ -188,28 +207,49 @@ public:
     bool toggleCollisionMode();
 
     /// Determine new position based on all queued movements, then clear the list.
-    void stepSimulation(float dt, bool skipSimulation, Misc::FrameClock::time_point statsEpoch,
-        std::uint32_t frameNumber, Misc::FrameStats& stats);
+    void stepSimulation(
+        float dt,
+        bool skipSimulation,
+        Misc::FrameClock::time_point statsEpoch,
+        std::uint32_t frameNumber,
+        Misc::FrameStats& stats
+    );
 
     /// Apply new positions to actors
     void moveActors();
     void debugDraw();
 
-    std::vector<MWWorld::Ptr> getCollisions(const MWWorld::ConstPtr& ptr, std::int32_t collisionGroup,
-        std::int32_t collisionMask) const; ///< get handles this object collides with
+    std::vector<MWWorld::Ptr> getCollisions(
+        const MWWorld::ConstPtr& ptr,
+        std::int32_t collisionGroup,
+        std::int32_t collisionMask
+    ) const; ///< get handles this object collides with
     std::vector<ContactPoint> getCollisionsPoints(
-        const MWWorld::ConstPtr& ptr, std::int32_t collisionGroup, std::int32_t collisionMask) const;
+        const MWWorld::ConstPtr& ptr,
+        std::int32_t collisionGroup,
+        std::int32_t collisionMask
+    ) const;
     Misc::WorldPosition traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, float maxHeight);
 
     /// @param ignore Optional, a list of Ptr to ignore in the list of results. targets are actors to filter for,
     /// ignoring all other actors.
-    RayCastingResult castRay(const osg::Vec3f& from, const osg::Vec3f& to,
-        const std::vector<MWWorld::ConstPtr>& ignore = {}, const std::vector<MWWorld::Ptr>& targets = {},
-        std::int32_t mask = CollisionType_Default, std::int32_t group = 0xff) const override;
+    RayCastingResult castRay(
+        const osg::Vec3f& from,
+        const osg::Vec3f& to,
+        const std::vector<MWWorld::ConstPtr>& ignore = {},
+        const std::vector<MWWorld::Ptr>& targets = {},
+        std::int32_t mask = CollisionType_Default,
+        std::int32_t group = 0xff
+    ) const override;
     using RayCastingInterface::castRay;
 
-    RayCastingResult castSphere(const osg::Vec3f& from, const osg::Vec3f& to, float radius,
-        std::int32_t mask = CollisionType_Default, std::int32_t group = 0xff) const override;
+    RayCastingResult castSphere(
+        const osg::Vec3f& from,
+        const osg::Vec3f& to,
+        float radius,
+        std::int32_t mask = CollisionType_Default,
+        std::int32_t group = 0xff
+    ) const override;
 
     /// Return true if actor1 can see actor2.
     bool getLineOfSight(const MWWorld::ConstPtr& actor1, const MWWorld::ConstPtr& actor2) const override;
@@ -276,7 +316,10 @@ public:
     }
 
     bool isAreaOccupiedByOtherActor(
-        const MWWorld::LiveCellRefBase* actor, const osg::Vec3f& position, float radius) const;
+        const MWWorld::LiveCellRefBase* actor,
+        const osg::Vec3f& position,
+        float radius
+    ) const;
 
     void reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const;
     void reportCollision(const btVector3& position, const btVector3& normal);

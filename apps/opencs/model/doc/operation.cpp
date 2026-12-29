@@ -124,7 +124,8 @@ void CSMDoc::Operation::executeStage() {
                 mCurrentStage->first->perform(mCurrentStep++, messages);
             } catch (const std::exception& e) {
                 emit reportMessage(
-                    Message(CSMWorld::UniversalId(), e.what(), "", Message::Severity_SeriousError), mType);
+                    Message(CSMWorld::UniversalId(), e.what(), "", Message::Severity_SeriousError), mType
+                );
                 abort();
             }
 

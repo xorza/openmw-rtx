@@ -21,8 +21,11 @@
 namespace MWRender
 {
 
-Objects::Objects(Resource::ResourceSystem* resourceSystem, const osg::ref_ptr<osg::Group>& rootNode,
-    SceneUtil::UnrefQueue& unrefQueue)
+Objects::Objects(
+    Resource::ResourceSystem* resourceSystem,
+    const osg::ref_ptr<osg::Group>& rootNode,
+    SceneUtil::UnrefQueue& unrefQueue
+)
     : mRootNode(rootNode)
     , mResourceSystem(resourceSystem)
     , mUnrefQueue(unrefQueue) {}
@@ -85,7 +88,8 @@ void Objects::insertModel(const MWWorld::Ptr& ptr, const std::string& mesh, bool
     }
 
     mObjects.emplace(
-        ptr.mRef, std::make_unique<ObjectAnimation>(ptr, animationMesh, mResourceSystem, animated, allowLight));
+        ptr.mRef, std::make_unique<ObjectAnimation>(ptr, animationMesh, mResourceSystem, animated, allowLight)
+    );
 }
 
 void Objects::insertCreature(const MWWorld::Ptr& ptr, const std::string& mesh, bool weaponsShields) {
@@ -119,12 +123,16 @@ void Objects::insertNPC(const MWWorld::Ptr& ptr) {
     ptr.getRefData().getBaseNode()->setNodeMask(Mask_Actor);
 
     if (ptr.getType() == ESM::REC_NPC_4) {
-        mObjects.emplace(ptr.mRef,
+        mObjects.emplace(
+            ptr.mRef,
             std::make_unique<ESM4NpcAnimation>(
-                ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), mResourceSystem));
+                ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), mResourceSystem
+            )
+        );
     } else {
         auto anim = std::make_unique<NpcAnimation>(
-            ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), mResourceSystem);
+            ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), mResourceSystem
+        );
 
         NpcAnimation* listener = anim.get();
         if (mObjects.emplace(ptr.mRef, std::move(anim)).second) {

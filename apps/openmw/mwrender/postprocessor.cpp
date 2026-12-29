@@ -75,7 +75,8 @@ public:
         }
         if (sm.getEye(cv) == Stereo::Eye::Right) {
             stateset->setAttributeAndModes(
-                new osg::Viewport(fullViewport->width() / 2, 0, fullViewport->width() / 2, fullViewport->height()));
+                new osg::Viewport(fullViewport->width() / 2, 0, fullViewport->width() / 2, fullViewport->height())
+            );
         }
 
         cv->pushStateSet(stateset);
@@ -91,7 +92,12 @@ enum class Usage
 };
 
 osg::FrameBufferAttachment createFrameBufferAttachmentFromTemplate(
-    Usage usage, std::int32_t width, std::int32_t height, osg::Texture* textureTemplate, std::int32_t samples) {
+    Usage usage,
+    std::int32_t width,
+    std::int32_t height,
+    osg::Texture* textureTemplate,
+    std::int32_t samples
+) {
     if (usage == Usage::RENDER_BUFFER && !Stereo::getMultiview()) {
         osg::ref_ptr<osg::RenderBuffer> attachment
             = new osg::RenderBuffer(width, height, static_cast<GLenum>(textureTemplate->getInternalFormat()), samples);
@@ -115,8 +121,14 @@ constexpr float DistortionRatio = 0.25;
 
 namespace MWRender
 {
-PostProcessor::PostProcessor(RenderingManager& rendering, osgViewer::Viewer* viewer, osg::Group* rootNode,
-    const VFS::Manager* vfs, SceneUtil::LightManager& lights, SkyManager& sky)
+PostProcessor::PostProcessor(
+    RenderingManager& rendering,
+    osgViewer::Viewer* viewer,
+    osg::Group* rootNode,
+    const VFS::Manager* vfs,
+    SceneUtil::LightManager& lights,
+    SkyManager& sky
+)
     : osg::Group()
     , mRootNode(rootNode)
     , mHUDCamera(new osg::Camera)
@@ -152,9 +164,10 @@ PostProcessor::PostProcessor(RenderingManager& rendering, osgViewer::Viewer* vie
     mViewer->getCamera()->addCullCallback(mPingPongCull);
 
     // resolves the multisampled depth buffer and optionally draws an additional depth postpass
-    mTransparentDepthPostPass
-        = new TransparentDepthBinCallback(mRendering.getResourceSystem()->getSceneManager()->getShaderManager(),
-            Settings::postProcessing().mTransparentPostpass);
+    mTransparentDepthPostPass = new TransparentDepthBinCallback(
+        mRendering.getResourceSystem()->getSceneManager()->getShaderManager(),
+        Settings::postProcessing().mTransparentPostpass
+    );
     mOpaqueColorResolve = new OpaqueColorBinCallback;
     osg::ref_ptr<osgUtil::RenderBin> opaqueResolveBin = new osgUtil::RenderBin(osgUtil::RenderBin::SORT_FRONT_TO_BACK);
     opaqueResolveBin->setDrawCallback(mOpaqueColorResolve);
@@ -347,7 +360,8 @@ void PostProcessor::cull(std::uint32_t frameId, osgUtil::CullVisitor* cv) {
 
     const osg::Viewport* viewport = cv->getViewport();
     mStateUpdater->setResolution(
-        osg::Vec2f(static_cast<float>(viewport->width()), static_cast<float>(viewport->height())));
+        osg::Vec2f(static_cast<float>(viewport->width()), static_cast<float>(viewport->height()))
+    );
 
     // per-frame data
     if (frame != mLastFrameNumber) {
@@ -498,9 +512,10 @@ void PostProcessor::createObjectsForFrame(std::size_t frameId) {
     textures[Tex_Distortion]->setSourceFormat(GL_RGB);
     textures[Tex_Distortion]->setInternalFormat(GL_RGB);
 
-    Stereo::setMultiviewCompatibleTextureSize(textures[Tex_Distortion],
-        static_cast<std::int32_t>(static_cast<float>(width) * DistortionRatio),
-        static_cast<std::int32_t>(static_cast<float>(height) * DistortionRatio));
+    Stereo::setMultiviewCompatibleTextureSize(
+        textures[Tex_Distortion], static_cast<std::int32_t>(static_cast<float>(width) * DistortionRatio),
+        static_cast<std::int32_t>(static_cast<float>(height) * DistortionRatio)
+    );
     textures[Tex_Distortion]->dirtyTextureObject();
 
     auto setupDepth = [](osg::Texture* tex) {
@@ -520,61 +535,83 @@ void PostProcessor::createObjectsForFrame(std::size_t frameId) {
 
     fbos[FBO_Primary] = new osg::FrameBufferObject;
     fbos[FBO_Primary]->setAttachment(
-        osg::Camera::COLOR_BUFFER0, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene]));
+        osg::Camera::COLOR_BUFFER0, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene])
+    );
     if (mNormals && mNormalsSupported) {
         fbos[FBO_Primary]->setAttachment(
-            osg::Camera::COLOR_BUFFER1, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal]));
+            osg::Camera::COLOR_BUFFER1, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal])
+        );
     }
     fbos[FBO_Primary]->setAttachment(
-        osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Depth]));
+        osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Depth])
+    );
 
     fbos[FBO_FirstPerson] = new osg::FrameBufferObject;
 
     auto fpDepthRb
         = createFrameBufferAttachmentFromTemplate(Usage::RENDER_BUFFER, width, height, textures[Tex_Depth], mSamples);
     fbos[FBO_FirstPerson]->setAttachment(
-        osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER, osg::FrameBufferAttachment(fpDepthRb));
+        osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER, osg::FrameBufferAttachment(fpDepthRb)
+    );
 
     if (mSamples > 0) {
         fbos[FBO_Multisample] = new osg::FrameBufferObject;
         fbos[FBO_Intercept] = new osg::FrameBufferObject;
         auto colorRB = createFrameBufferAttachmentFromTemplate(
-            Usage::RENDER_BUFFER, width, height, textures[Tex_Scene], mSamples);
+            Usage::RENDER_BUFFER, width, height, textures[Tex_Scene], mSamples
+        );
         if (mNormals && mNormalsSupported) {
             auto normalRB = createFrameBufferAttachmentFromTemplate(
-                Usage::RENDER_BUFFER, width, height, textures[Tex_Normal], mSamples);
+                Usage::RENDER_BUFFER, width, height, textures[Tex_Normal], mSamples
+            );
             fbos[FBO_Multisample]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1, normalRB);
             fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1, normalRB);
-            fbos[FBO_Intercept]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1,
-                Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal]));
+            fbos[FBO_Intercept]->setAttachment(
+                osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1,
+                Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal])
+            );
         }
         auto depthRB = createFrameBufferAttachmentFromTemplate(
-            Usage::RENDER_BUFFER, width, height, textures[Tex_Depth], mSamples);
+            Usage::RENDER_BUFFER, width, height, textures[Tex_Depth], mSamples
+        );
         fbos[FBO_Multisample]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, colorRB);
         fbos[FBO_Multisample]->setAttachment(
-            osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER, depthRB);
+            osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER, depthRB
+        );
         fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, colorRB);
 
-        fbos[FBO_Intercept]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-            Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene]));
+        fbos[FBO_Intercept]->setAttachment(
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+            Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene])
+        );
     } else {
-        fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-            Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene]));
+        fbos[FBO_FirstPerson]->setAttachment(
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+            Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene])
+        );
         if (mNormals && mNormalsSupported) {
-            fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1,
-                Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal]));
+            fbos[FBO_FirstPerson]->setAttachment(
+                osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1,
+                Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal])
+            );
         }
     }
 
     fbos[FBO_OpaqueDepth] = new osg::FrameBufferObject;
-    fbos[FBO_OpaqueDepth]->setAttachment(osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER,
-        Stereo::createMultiviewCompatibleAttachment(textures[Tex_OpaqueDepth]));
-    fbos[FBO_OpaqueDepth]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-        Stereo::createMultiviewCompatibleAttachment(textures[Tex_OpaqueColor]));
+    fbos[FBO_OpaqueDepth]->setAttachment(
+        osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER,
+        Stereo::createMultiviewCompatibleAttachment(textures[Tex_OpaqueDepth])
+    );
+    fbos[FBO_OpaqueDepth]->setAttachment(
+        osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+        Stereo::createMultiviewCompatibleAttachment(textures[Tex_OpaqueColor])
+    );
 
     fbos[FBO_Distortion] = new osg::FrameBufferObject;
-    fbos[FBO_Distortion]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-        Stereo::createMultiviewCompatibleAttachment(textures[Tex_Distortion]));
+    fbos[FBO_Distortion]->setAttachment(
+        osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+        Stereo::createMultiviewCompatibleAttachment(textures[Tex_Distortion])
+    );
 
     mCanvases[frameId]->dirty();
 }
@@ -647,13 +684,16 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
         for (const osg::Texture* texture : technique->getTextures()) {
             if (const auto* tex1D = dynamic_cast<const osg::Texture1D*>(texture)) {
                 node.mRootStateSet->setTextureAttribute(
-                    static_cast<std::uint32_t>(texUnit), new osg::Texture1D(*tex1D));
+                    static_cast<std::uint32_t>(texUnit), new osg::Texture1D(*tex1D)
+                );
             } else if (const auto* tex2D = dynamic_cast<const osg::Texture2D*>(texture)) {
                 node.mRootStateSet->setTextureAttribute(
-                    static_cast<std::uint32_t>(texUnit), new osg::Texture2D(*tex2D));
+                    static_cast<std::uint32_t>(texUnit), new osg::Texture2D(*tex2D)
+                );
             } else if (const auto* tex3D = dynamic_cast<const osg::Texture3D*>(texture)) {
                 node.mRootStateSet->setTextureAttribute(
-                    static_cast<std::uint32_t>(texUnit), new osg::Texture3D(*tex3D));
+                    static_cast<std::uint32_t>(texUnit), new osg::Texture3D(*tex3D)
+                );
             }
 
             node.mRootStateSet->addUniform(new osg::Uniform(texture->getName().c_str(), texUnit++));
@@ -667,7 +707,8 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
 
             if (auto type = uniform->getType()) {
                 uniform->setUniform(node.mRootStateSet->getOrCreateUniform(
-                    uniform->mName, *type, static_cast<std::uint32_t>(uniform->getNumElements())));
+                    uniform->mName, *type, static_cast<std::uint32_t>(uniform->getNumElements())
+                ));
             }
         }
 
@@ -692,7 +733,8 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
 
                 if (subPass.mMipMap) {
                     subPass.mRenderTexture->setNumMipmapLevels(
-                        static_cast<std::uint32_t>(osg::Image::computeNumberOfMipmapLevels(w, h)));
+                        static_cast<std::uint32_t>(osg::Image::computeNumberOfMipmapLevels(w, h))
+                    );
                 } else {
                     subPass.mRenderTexture->setNumMipmapLevels(0);
                 }
@@ -700,11 +742,15 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
                 subPass.mRenderTexture->dirtyTextureObject();
 
                 subPass.mRenderTarget = new osg::FrameBufferObject;
-                subPass.mRenderTarget->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-                    osg::FrameBufferAttachment(subPass.mRenderTexture));
+                subPass.mRenderTarget->setAttachment(
+                    osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+                    osg::FrameBufferAttachment(subPass.mRenderTexture)
+                );
 
-                if (std::find_if(attachmentsToDirty.cbegin(), attachmentsToDirty.cend(),
-                        [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; })
+                if (std::find_if(
+                        attachmentsToDirty.cbegin(), attachmentsToDirty.cend(),
+                        [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; }
+                    )
                     == attachmentsToDirty.cend()) {
                     attachmentsToDirty.push_back(Fx::Types::RenderTarget(renderTarget));
                 }
@@ -719,8 +765,10 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
                 subPass.mStateSet->setTextureAttribute(static_cast<std::uint32_t>(subTexUnit), renderTarget.mTarget);
                 subPass.mStateSet->addUniform(new osg::Uniform(name.c_str(), subTexUnit));
 
-                if (std::find_if(attachmentsToDirty.cbegin(), attachmentsToDirty.cend(),
-                        [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; })
+                if (std::find_if(
+                        attachmentsToDirty.cbegin(), attachmentsToDirty.cend(),
+                        [renderTarget](const auto& rt) { return renderTarget.mTarget == rt.mTarget; }
+                    )
                     == attachmentsToDirty.cend()) {
                     attachmentsToDirty.push_back(Fx::Types::RenderTarget(renderTarget));
                 }
@@ -751,16 +799,18 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
 }
 
 PostProcessor::Status PostProcessor::enableTechnique(
-    const std::shared_ptr<Fx::Technique>& technique, std::optional<std::int32_t> location) {
+    const std::shared_ptr<Fx::Technique>& technique,
+    std::optional<std::int32_t> location
+) {
     if (technique->getLocked() || (location.has_value() && location.value() < 0)) {
         return Status_Error;
     }
 
     disableTechnique(technique, false);
 
-    std::size_t pos
-        = std::min(static_cast<std::size_t>(location.value_or(mTechniques.size())) + mInternalTechniques.size(),
-            mTechniques.size());
+    std::size_t pos = std::min(
+        static_cast<std::size_t>(location.value_or(mTechniques.size())) + mInternalTechniques.size(), mTechniques.size()
+    );
 
     mTechniques.insert(mTechniques.begin() + static_cast<std::ptrdiff_t>(pos), technique);
     dirtyTechniques(Settings::ShaderManager::get().getMode() == Settings::ShaderManager::Mode::Debug);
@@ -819,8 +869,10 @@ std::shared_ptr<Fx::Technique> PostProcessor::loadTechnique(VFS::Path::Normalize
         name = path.stem();
     }
 
-    auto technique = std::make_shared<Fx::Technique>(*mVFS, *mRendering.getResourceSystem()->getImageManager(), path,
-        std::move(name), renderWidth(), renderHeight(), mUBO, mNormalsSupported);
+    auto technique = std::make_shared<Fx::Technique>(
+        *mVFS, *mRendering.getResourceSystem()->getImageManager(), path, std::move(name), renderWidth(), renderHeight(),
+        mUBO, mNormalsSupported
+    );
 
     technique->compile();
 

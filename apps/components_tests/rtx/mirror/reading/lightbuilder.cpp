@@ -369,8 +369,10 @@ TEST(RtxLightBuilderTest, aGraphLightRadiatesBothItsTermsAndTakesTheRecordsDecod
     // flag set wins there too.
     EXPECT_EQ(animationOf(describe(100, 0, 0)), SceneUtil::LightController::LT_Normal);
     EXPECT_EQ(animationOf(describe(100, 0, ESM::Light::Flicker)), SceneUtil::LightController::LT_Flicker);
-    EXPECT_EQ(animationOf(describe(100, 0, ESM::Light::Flicker | ESM::Light::PulseSlow)),
-        SceneUtil::LightController::LT_PulseSlow);
+    EXPECT_EQ(
+        animationOf(describe(100, 0, ESM::Light::Flicker | ESM::Light::PulseSlow)),
+        SceneUtil::LightController::LT_PulseSlow
+    );
 }
 
 /// Brightness, reach and the size of the flame all come off the one number the record carries, and part
@@ -414,8 +416,10 @@ TEST(RtxLightBuilderTest, intensityScalesWithTheRecordedRadiusAndReachIsStretche
     // The two readings of the record are one reading: an emitter of fixed radiance is
     // brighter by its area, so the brightness has to be the square of the size for a candle
     // and a brazier to be the same fire at two scales rather than two arbitrary lamps.
-    EXPECT_NEAR(larger->mIntensity.x() / light->mIntensity.x(),
-        (larger->mSourceRadius / light->mSourceRadius) * (larger->mSourceRadius / light->mSourceRadius), 1e-4f);
+    EXPECT_NEAR(
+        larger->mIntensity.x() / light->mIntensity.x(),
+        (larger->mSourceRadius / light->mSourceRadius) * (larger->mSourceRadius / light->mSourceRadius), 1e-4f
+    );
 }
 
 /// An unlit record places a mesh and no light, a negative one takes light away, and a
@@ -513,7 +517,8 @@ TEST(RtxLightBuilderTest, aLampGivesLightByItsRecordAndNotByItsFlicker) {
 /// the copy runs none and answers none. A shallow copy shares the chain, and the controller.
 TEST(RtxLightBuilderTest, aCopiedLampAnswersWithTheControllerItRuns) {
     const osg::ref_ptr<SceneUtil::LightSource> source = SceneUtil::createLightSource(
-        describe(100, 0x00FFFFFF, ESM::Light::Flicker), Testing::sLightMask, /*isExterior=*/false);
+        describe(100, 0x00FFFFFF, ESM::Light::Flicker), Testing::sLightMask, /*isExterior=*/false
+    );
     ASSERT_NE(source->getController(), nullptr);
 
     const osg::ref_ptr<SceneUtil::LightSource> deep
@@ -628,10 +633,12 @@ TEST(RtxLightBuilderTest, anEffectsSheetsAreOneFillLampOfTheirRadianceOverTheirB
 
     Glow turned;
     turned.addSheet(sheet, quad, stood, 1.0f);
-    turned.addSheet(sheet, quad,
+    turned.addSheet(
+        sheet, quad,
         osg::Matrixf::translate(-0.5f, -0.5f, 0.0f) * osg::Matrixf::rotate(1.0, osg::Vec3f(0.0f, 0.0f, 1.0f))
             * osg::Matrixf::translate(0.5f, 0.5f, 0.0f) * stood,
-        1.0f);
+        1.0f
+    );
     EXPECT_NEAR(turned.makeLight().value()->mSourceRadius, 5.0f, 1e-4f) << "a billboard turning grew the ball";
 
     Material whole = sheet;
@@ -711,8 +718,10 @@ TEST(RtxLightBuilderTest, anEffectsFlamesJoinItsLampAtTheirDiscsWorth) {
     sheet.mDiffuseMean = mean;
     sheet.mOpacity = 0.5f;
     sheet.mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
-    glow.addSheet(sheet, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 0.0f)),
-        osg::Matrixf::scale(10.0f, 10.0f, 10.0f) * osg::Matrixf::translate(100.0f, 0.0f, 0.0f), 1.0f);
+    glow.addSheet(
+        sheet, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f(1.0f, 1.0f, 0.0f)),
+        osg::Matrixf::scale(10.0f, 10.0f, 10.0f) * osg::Matrixf::translate(100.0f, 0.0f, 0.0f), 1.0f
+    );
 
     lamp = glow.makeLight().value();
     ASSERT_TRUE(lamp.has_value());

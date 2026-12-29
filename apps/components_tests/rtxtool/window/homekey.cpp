@@ -43,7 +43,10 @@ Place noteOf(const std::uint64_t frame) {
 /// Frame `frame`, carrying the device's answer for `answered` where it has one, with the
 /// picture where `copied`.
 MWRender::FrameReport frameOf(
-    const std::uint64_t frame, const std::optional<std::uint64_t> answered = {}, const bool copied = false) {
+    const std::uint64_t frame,
+    const std::optional<std::uint64_t> answered = {},
+    const bool copied = false
+) {
     MWRender::FrameReport report;
     report.mFrame = frame;
     if (answered.has_value()) {

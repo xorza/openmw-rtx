@@ -131,30 +131,65 @@ private:
     void setFlattenToolTargetHeight(const WorldspaceHitResult& hit);
 
     /// Do a single height alteration for transient shape edit map
-    void alterHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX, std::int32_t inCellY,
-        float alteredHeight, bool useTool = true);
+    void alterHeight(
+        const CSMWorld::CellCoordinates& cellCoords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        float alteredHeight,
+        bool useTool = true
+    );
 
     /// Do a single smoothing height alteration for transient shape edit map
-    void smoothHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX, std::int32_t inCellY,
-        std::int32_t toolStrength);
+    void smoothHeight(
+        const CSMWorld::CellCoordinates& cellCoords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        std::int32_t toolStrength
+    );
 
     /// Do a single flattening height alteration for transient shape edit map
-    void flattenHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX, std::int32_t inCellY,
-        std::int32_t toolStrength, std::int32_t targetHeight);
+    void flattenHeight(
+        const CSMWorld::CellCoordinates& cellCoords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        std::int32_t toolStrength,
+        std::int32_t targetHeight
+    );
 
     /// Do a single equalize alteration for transient shape edit map
-    void equalizeHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX, std::int32_t inCellY,
-        std::int32_t targetHeight);
+    void equalizeHeight(
+        const CSMWorld::CellCoordinates& cellCoords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        std::int32_t targetHeight
+    );
 
     /// Get altered height values around one vertex
-    void updateKeyHeightValues(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX, std::int32_t inCellY,
-        float* thisHeight, float* thisAlteredHeight, float* leftHeight, float* leftAlteredHeight, float* upHeight,
-        float* upAlteredHeight, float* rightHeight, float* rightAlteredHeight, float* downHeight,
-        float* downAlteredHeight);
+    void updateKeyHeightValues(
+        const CSMWorld::CellCoordinates& cellCoords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        float* thisHeight,
+        float* thisAlteredHeight,
+        float* leftHeight,
+        float* leftAlteredHeight,
+        float* upHeight,
+        float* upAlteredHeight,
+        float* rightHeight,
+        float* rightAlteredHeight,
+        float* downHeight,
+        float* downAlteredHeight
+    );
 
     /// Limit steepness based on either X or Y and return false if steepness is limited
-    void compareAndLimit(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX, std::int32_t inCellY,
-        const float* limitedAlteredHeightXAxis, const float* limitedAlteredHeightYAxis, bool* steepnessIsWithinLimits);
+    void compareAndLimit(
+        const CSMWorld::CellCoordinates& cellCoords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        const float* limitedAlteredHeightXAxis,
+        const float* limitedAlteredHeightYAxis,
+        bool* steepnessIsWithinLimits
+    );
 
     /// Check that the edit doesn't break save format limits, fix if necessary, return true if slope steepness is
     /// within limits
@@ -164,19 +199,30 @@ private:
     bool isInCellSelection(std::int32_t globalSelectionX, std::int32_t globalSelectionY);
 
     /// Select vertex at global selection coordinate
-    void handleSelection(std::int32_t globalSelectionX, std::int32_t globalSelectionY,
-        std::vector<std::pair<std::int32_t, std::int32_t>>* selections);
+    void handleSelection(
+        std::int32_t globalSelectionX,
+        std::int32_t globalSelectionY,
+        std::vector<std::pair<std::int32_t, std::int32_t>>* selections
+    );
 
     /// Handle brush mechanics for terrain shape selection
     void selectTerrainShapes(const std::pair<std::int32_t, std::int32_t>& vertexCoords, std::uint8_t selectMode);
 
     /// Push terrain shape edits to command macro
-    void pushEditToCommand(const CSMWorld::LandHeightsColumn::DataType& newLandGrid, CSMDoc::Document& document,
-        CSMWorld::IdTable& landTable, const std::string& cellId);
+    void pushEditToCommand(
+        const CSMWorld::LandHeightsColumn::DataType& newLandGrid,
+        CSMDoc::Document& document,
+        CSMWorld::IdTable& landTable,
+        const std::string& cellId
+    );
 
     /// Push land normals edits to command macro
-    void pushNormalsEditToCommand(const CSMWorld::LandNormalsColumn::DataType& newLandGrid, CSMDoc::Document& document,
-        CSMWorld::IdTable& landTable, const std::string& cellId);
+    void pushNormalsEditToCommand(
+        const CSMWorld::LandNormalsColumn::DataType& newLandGrid,
+        CSMDoc::Document& document,
+        CSMWorld::IdTable& landTable,
+        const std::string& cellId
+    );
 
     bool noCell(const std::string& cellId);
 

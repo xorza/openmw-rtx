@@ -28,7 +28,13 @@ enum NavMeshTileDrawFlags : std::uint8_t
     NavMeshTileDrawFlagsHeat = 1 << 3,
 };
 
-osg::ref_ptr<osg::Group> createNavMeshTileGroup(const dtNavMesh& navMesh, const dtMeshTile& meshTile,
-    const DetourNavigator::Settings& settings, const osg::ref_ptr<osg::StateSet>& debugDrawStateSet, std::uint8_t flags,
-    std::uint32_t minSalt, std::uint32_t maxSalt);
+osg::ref_ptr<osg::Group> createNavMeshTileGroup(
+    const dtNavMesh& navMesh,
+    const dtMeshTile& meshTile,
+    const DetourNavigator::Settings& settings,
+    const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
+    std::uint8_t flags,
+    std::uint32_t minSalt,
+    std::uint32_t maxSalt
+);
 } // namespace SceneUtil

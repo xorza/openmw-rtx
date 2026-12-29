@@ -48,11 +48,13 @@ LuminanceCalculator::LuminanceCalculator(Shader::ShaderManager& shaderManager) {
 
         buffer.resolveFbo = new osg::FrameBufferObject;
         buffer.resolveFbo->setAttachment(
-            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, osg::FrameBufferAttachment(buffer.luminanceTex));
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, osg::FrameBufferAttachment(buffer.luminanceTex)
+        );
 
         buffer.luminanceProxyFbo = new osg::FrameBufferObject;
-        buffer.luminanceProxyFbo->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-            osg::FrameBufferAttachment(buffer.luminanceProxyTex));
+        buffer.luminanceProxyFbo->setAttachment(
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, osg::FrameBufferAttachment(buffer.luminanceProxyTex)
+        );
 
         buffer.sceneLumSS = new osg::StateSet;
         buffer.sceneLumSS->setAttributeAndModes(mLuminanceProgram);
@@ -79,20 +81,28 @@ void LuminanceCalculator::compile() {
         buffer.mipmappedSceneLuminanceTex->dirtyTextureObject();
 
         buffer.resolveSceneLumFbo = new osg::FrameBufferObject;
-        buffer.resolveSceneLumFbo->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-            osg::FrameBufferAttachment(
-                buffer.mipmappedSceneLuminanceTex, static_cast<std::uint32_t>(mipmapLevels - 1)));
+        buffer.resolveSceneLumFbo->setAttachment(
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+            osg::FrameBufferAttachment(buffer.mipmappedSceneLuminanceTex, static_cast<std::uint32_t>(mipmapLevels - 1))
+        );
 
         buffer.sceneLumFbo = new osg::FrameBufferObject;
-        buffer.sceneLumFbo->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
-            osg::FrameBufferAttachment(buffer.mipmappedSceneLuminanceTex));
+        buffer.sceneLumFbo->setAttachment(
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
+            osg::FrameBufferAttachment(buffer.mipmappedSceneLuminanceTex)
+        );
     }
 
     mCompiled = true;
 }
 
-void LuminanceCalculator::draw(const PingPongCanvas& canvas, osg::RenderInfo& renderInfo, osg::State& state,
-    osg::GLExtensions* ext, std::size_t frameId) {
+void LuminanceCalculator::draw(
+    const PingPongCanvas& canvas,
+    osg::RenderInfo& renderInfo,
+    osg::State& state,
+    osg::GLExtensions* ext,
+    std::size_t frameId
+) {
     if (!mEnabled) {
         return;
     }
@@ -132,7 +142,8 @@ void LuminanceCalculator::draw(const PingPongCanvas& canvas, osg::RenderInfo& re
     canvas.drawGeometry(renderInfo);
 
     ext->glBindFramebuffer(
-        GL_FRAMEBUFFER_EXT, state.getGraphicsContext() ? state.getGraphicsContext()->getDefaultFboId() : 0);
+        GL_FRAMEBUFFER_EXT, state.getGraphicsContext() ? state.getGraphicsContext()->getDefaultFboId() : 0
+    );
 }
 
 osg::ref_ptr<osg::Texture2D> LuminanceCalculator::getLuminanceTexture(std::size_t frameId) const {
@@ -146,7 +157,8 @@ void LuminanceCalculator::dirty(std::int32_t w, std::int32_t h) {
     mHeight = std::max(minSize, Misc::nextPowerOfTwo(h) / 2);
 
     mScale = osg::Vec2f(
-        static_cast<float>(w) / static_cast<float>(mWidth), static_cast<float>(h) / static_cast<float>(mHeight));
+        static_cast<float>(w) / static_cast<float>(mWidth), static_cast<float>(h) / static_cast<float>(mHeight)
+    );
 
     mCompiled = false;
 }

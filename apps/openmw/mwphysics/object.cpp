@@ -16,8 +16,13 @@
 
 namespace MWPhysics
 {
-Object::Object(const MWWorld::Ptr& ptr, std::shared_ptr<Resource::BulletShapeInstance> shapeInstance,
-    const osg::Quat& rotation, std::int32_t collisionType, PhysicsTaskScheduler* scheduler)
+Object::Object(
+    const MWWorld::Ptr& ptr,
+    std::shared_ptr<Resource::BulletShapeInstance> shapeInstance,
+    const osg::Quat& rotation,
+    std::int32_t collisionType,
+    PhysicsTaskScheduler* scheduler
+)
     : PtrHolder(ptr, Misc::WorldPosition())
     , mShapeInstance(std::move(shapeInstance))
     , mSolid(true)
@@ -26,11 +31,13 @@ Object::Object(const MWWorld::Ptr& ptr, std::shared_ptr<Resource::BulletShapeIns
     , mRotation(rotation)
     , mTaskScheduler(scheduler) {
     mCollisionObject = BulletHelpers::makeCollisionObject(
-        mShapeInstance->mCollisionShape.get(), Misc::Convert::toBullet(mPosition), Misc::Convert::toBullet(rotation));
+        mShapeInstance->mCollisionShape.get(), Misc::Convert::toBullet(mPosition), Misc::Convert::toBullet(rotation)
+    );
     mCollisionObject->setUserPointer(this);
     mShapeInstance->setLocalScaling(mScale);
-    mTaskScheduler->addCollisionObject(mCollisionObject.get(), collisionType,
-        CollisionType_Actor | CollisionType_HeightMap | CollisionType_Projectile);
+    mTaskScheduler->addCollisionObject(
+        mCollisionObject.get(), collisionType, CollisionType_Actor | CollisionType_HeightMap | CollisionType_Projectile
+    );
 }
 
 Object::~Object() {
@@ -164,7 +171,8 @@ void Object::addCollision(ScriptedCollisionType type) {
         }
         const ScriptedCollisionState next{ frame, flags };
         if (mScriptedCollisions.compare_exchange_weak(
-                state, next, std::memory_order_release, std::memory_order_acquire)) {
+                state, next, std::memory_order_release, std::memory_order_acquire
+            )) {
             return;
         }
     }

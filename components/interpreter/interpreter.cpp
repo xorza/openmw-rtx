@@ -36,7 +36,8 @@ auto& getDispatcher(const T& segment, std::uint32_t seg, std::int32_t opcode) {
 
 [[noreturn]] void Interpreter::abortDuplicateInstruction(std::string_view name, std::int32_t code) {
     throw std::invalid_argument(
-        std::format("Duplicated interpreter instruction code in segment {}: {:#x}", name, code));
+        std::format("Duplicated interpreter instruction code in segment {}: {:#x}", name, code)
+    );
 }
 
 void Interpreter::execute(Type_Code code) {

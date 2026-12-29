@@ -25,7 +25,13 @@ struct TextureLayer
     bool mSpecular = false;
 };
 
-std::vector<osg::ref_ptr<osg::StateSet>> createPasses(Resource::SceneManager* sceneManager,
-    const std::vector<TextureLayer>& layers, const std::vector<osg::ref_ptr<osg::Texture2D>>& blendmaps,
-    std::int32_t blendmapScale, float layerTileSize, bool isComposite, bool esm4terrain = false);
+std::vector<osg::ref_ptr<osg::StateSet>> createPasses(
+    Resource::SceneManager* sceneManager,
+    const std::vector<TextureLayer>& layers,
+    const std::vector<osg::ref_ptr<osg::Texture2D>>& blendmaps,
+    std::int32_t blendmapScale,
+    float layerTileSize,
+    bool isComposite,
+    bool esm4terrain = false
+);
 } // namespace Terrain

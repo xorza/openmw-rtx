@@ -16,7 +16,10 @@
 namespace SceneUtil
 {
 PerViewUniformStateUpdater::PerViewUniformStateUpdater(
-    Resource::SceneManager* sceneManager, std::int32_t opaqueTextureUnit, std::int32_t opaqueColorTextureUnit)
+    Resource::SceneManager* sceneManager,
+    std::int32_t opaqueTextureUnit,
+    std::int32_t opaqueColorTextureUnit
+)
     : mSceneManager(sceneManager)
     , mOpaqueTextureUnit(opaqueTextureUnit)
     , mOpaqueColorTextureUnit(opaqueColorTextureUnit) {}
@@ -32,17 +35,23 @@ void PerViewUniformStateUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor
     stateset->getUniform("projectionMatrix")->set(mProjectionMatrix);
     if (mSkyRTT && nv->getVisitorType() == osg::NodeVisitor::CULL_VISITOR) {
         osg::Texture* skyTexture = mSkyRTT->getColorTexture(static_cast<osgUtil::CullVisitor*>(nv));
-        stateset->setTextureAttribute(static_cast<std::uint32_t>(mSkyTextureUnit), skyTexture,
-            osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+        stateset->setTextureAttribute(
+            static_cast<std::uint32_t>(mSkyTextureUnit), skyTexture,
+            osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE
+        );
     }
 
     if (mOpaqueTextureUnit > 0) {
-        stateset->setTextureAttribute(static_cast<std::uint32_t>(mOpaqueTextureUnit),
-            mSceneManager->getOpaqueDepthTex(nv->getTraversalNumber()), osg::StateAttribute::ON);
+        stateset->setTextureAttribute(
+            static_cast<std::uint32_t>(mOpaqueTextureUnit), mSceneManager->getOpaqueDepthTex(nv->getTraversalNumber()),
+            osg::StateAttribute::ON
+        );
     }
     if (mOpaqueColorTextureUnit > 0) {
-        stateset->setTextureAttribute(static_cast<std::uint32_t>(mOpaqueColorTextureUnit),
-            mSceneManager->getOpaqueColorTex(nv->getTraversalNumber()), osg::StateAttribute::ON);
+        stateset->setTextureAttribute(
+            static_cast<std::uint32_t>(mOpaqueColorTextureUnit),
+            mSceneManager->getOpaqueColorTex(nv->getTraversalNumber()), osg::StateAttribute::ON
+        );
     }
 }
 

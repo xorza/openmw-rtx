@@ -39,7 +39,10 @@ float getTotalCost(const ESM::EffectList& list, const EffectCostMethod method = 
 } // namespace
 
 float calcEffectCost(
-    const ESM::ENAMstruct& effect, const ESM::MagicEffect* magicEffect, const EffectCostMethod method) {
+    const ESM::ENAMstruct& effect,
+    const ESM::MagicEffect* magicEffect,
+    const EffectCostMethod method
+) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     if (!magicEffect) {
         magicEffect = store.get<ESM::MagicEffect>().find(effect.mEffectID);
@@ -113,7 +116,8 @@ std::int32_t getEffectiveEnchantmentCastCost(const ESM::Enchantment& enchantment
 std::int32_t getEnchantmentCharge(const ESM::Enchantment& enchantment) {
     if (enchantment.mData.mFlags & ESM::Enchantment::Autocalc) {
         auto charge = static_cast<std::int32_t>(
-            std::round(getTotalCost(enchantment.mEffects, EffectCostMethod::GameEnchantment)));
+            std::round(getTotalCost(enchantment.mEffects, EffectCostMethod::GameEnchantment))
+        );
         const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         switch (enchantment.mData.mType) {
             case ESM::Enchantment::CastOnce: {
@@ -262,7 +266,12 @@ float calcSpellBaseSuccessChance(const ESM::Spell* spell, const MWWorld::Ptr& ac
 }
 
 float getSpellSuccessChance(
-    const ESM::Spell* spell, const MWWorld::Ptr& actor, ESM::RefId* effectiveSchool, bool cap, bool checkMagicka) {
+    const ESM::Spell* spell,
+    const MWWorld::Ptr& actor,
+    ESM::RefId* effectiveSchool,
+    bool cap,
+    bool checkMagicka
+) {
     // NB: Base chance is calculated here because the effective school pointer must be filled
     float baseChance = calcSpellBaseSuccessChance(spell, actor, effectiveSchool);
 
@@ -307,7 +316,12 @@ float getSpellSuccessChance(
 }
 
 float getSpellSuccessChance(
-    const ESM::RefId& spellId, const MWWorld::Ptr& actor, ESM::RefId* effectiveSchool, bool cap, bool checkMagicka) {
+    const ESM::RefId& spellId,
+    const MWWorld::Ptr& actor,
+    ESM::RefId* effectiveSchool,
+    bool cap,
+    bool checkMagicka
+) {
     if (const auto spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(spellId)) {
         return getSpellSuccessChance(spell, actor, effectiveSchool, cap, checkMagicka);
     }

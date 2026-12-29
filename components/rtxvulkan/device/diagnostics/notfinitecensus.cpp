@@ -24,9 +24,14 @@ std::string_view withoutSpirv(const std::string_view module) {
 } // namespace
 
 NotFiniteCensus::NotFiniteCensus(const DeviceMakers makers, const ShaderSet& shaders)
-    : mWords(Buffer::readBack(makers, sBytes,
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-          "not-finite census")) {
+    : mWords(
+          Buffer::readBack(
+              makers,
+              sBytes,
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "not-finite census"
+          )
+      ) {
     // Nought before the first frame clears it: a module may count while the renderer loads.
     std::memset(mWords.map(), 0, sBytes);
 
@@ -61,10 +66,12 @@ void NotFiniteCensus::readInto(const Buffer& copied, NotFinite& into) const {
     const auto* const stores = static_cast<const Shaders::Census*>(copied.map());
     for (std::uint32_t kernel = 0; kernel < mNamed; ++kernel) {
         const std::uint32_t first = stores->mFirst[kernel];
-        into.add(mNames[kernel], stores->mNotFinite[kernel],
+        into.add(
+            mNames[kernel], stores->mNotFinite[kernel],
             first == 0
                 ? std::nullopt
-                : std::optional(NotFiniteAt{ .mX = Shaders::censusFirstX(first), .mY = Shaders::censusFirstY(first) }));
+                : std::optional(NotFiniteAt{ .mX = Shaders::censusFirstX(first), .mY = Shaders::censusFirstY(first) })
+        );
     }
 }
 } // namespace Rtx

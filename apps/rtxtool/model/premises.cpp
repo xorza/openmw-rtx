@@ -85,7 +85,8 @@ public:
 private:
     void add(const std::string_view key, std::string json, std::string shown, const PremiseScope scope) {
         mPremises.push_back(
-            Premise{ .mKey = key, .mValueJson = std::move(json), .mShown = std::move(shown), .mScope = scope });
+            Premise{ .mKey = key, .mValueJson = std::move(json), .mShown = std::move(shown), .mScope = scope }
+        );
     }
 
     std::vector<Premise> mPremises;
@@ -95,8 +96,10 @@ std::string describeSession(const std::optional<Platform::Process::DesktopSessio
     if (!session.has_value()) {
         return "session not said";
     }
-    return std::format("session {}{}", sSessionNames.name(*session),
-        *session == Platform::Process::DesktopSession::Remote ? ", not one to quote" : "");
+    return std::format(
+        "session {}{}", sSessionNames.name(*session),
+        *session == Platform::Process::DesktopSession::Remote ? ", not one to quote" : ""
+    );
 }
 
 std::string_view describeUse(const FrameUse use) {
@@ -137,8 +140,10 @@ void gather(const RunIdentity& identity, Gathered& into) {
     const auto& [build, device, shaders, digest, census, content] = identity;
     into.run("build", jsonString(build), build);
     into.run("device", jsonString(device), device);
-    into.line("shaders", jsonString(shaders),
-        shaders.empty() ? std::string() : std::format("shader set {} {:016x}", shaders, digest));
+    into.line(
+        "shaders", jsonString(shaders),
+        shaders.empty() ? std::string() : std::format("shader set {} {:016x}", shaders, digest)
+    );
     into.line("shadersDigest", std::format("\"{:016x}\"", digest));
     into.run("census", std::format("{}", census));
 
@@ -147,23 +152,31 @@ void gather(const RunIdentity& identity, Gathered& into) {
         files += std::format("{}{}", files.size() == 1 ? "" : ", ", jsonString(file));
     }
     // Counted in the report, since a mod list is hundreds of names, and named in the record.
-    into.run("content", files + ']',
+    into.run(
+        "content", files + ']',
         content.empty() ? std::string()
-                        : std::format("{} content file{}", content.size(), content.size() == 1 ? "" : "s"));
+                        : std::format("{} content file{}", content.size(), content.size() == 1 ? "" : "s")
+    );
 }
 
 void gather(const Rtx::Reconstruction& resolved, Gathered& into) {
     const auto& [filter, upscale, jitter, phases, levelBias, noise, sampling, filters, softEdgeDither] = resolved;
     const auto& [shadowFloor, lampCandidates, indirect, bounceRays, relief, waterInterleave] = sampling;
     const auto& [antilag, historyFix, dualMotion, antiFirefly, lampMotion, history, layerHistory] = filters;
-    into.line("upscale", jsonString(Rtx::sUpscaleNames.name(upscale)),
-        std::format("upscale {}", Rtx::sUpscaleNames.name(upscale)));
-    into.line("lightFilter", jsonString(Rtx::sLightFilterNames.name(filter)),
-        std::format("filter {}", Rtx::sLightFilterNames.name(filter)));
+    into.line(
+        "upscale", jsonString(Rtx::sUpscaleNames.name(upscale)),
+        std::format("upscale {}", Rtx::sUpscaleNames.name(upscale))
+    );
+    into.line(
+        "lightFilter", jsonString(Rtx::sLightFilterNames.name(filter)),
+        std::format("filter {}", Rtx::sLightFilterNames.name(filter))
+    );
     into.toggle("jittered", "jitter", jitter);
     into.line("jitterPhases", std::format("{}", phases));
-    into.line("noise", jsonString(Rtx::sNoiseSourceNames.name(noise)),
-        std::format("noise {}", Rtx::sNoiseSourceNames.name(noise)));
+    into.line(
+        "noise", jsonString(Rtx::sNoiseSourceNames.name(noise)),
+        std::format("noise {}", Rtx::sNoiseSourceNames.name(noise))
+    );
     into.line("levelBias", jsonNumber(levelBias, 3), std::format("level bias {:.3f}", levelBias));
     into.toggle("antilag", "antilag", antilag);
     into.line("historySeconds", jsonNumber(history, 3), std::format("history {:.3g} s", history));
@@ -183,21 +196,25 @@ void gather(const Rtx::Reconstruction& resolved, Gathered& into) {
 
 void gather(const Rtx::RenderProfile& profile, Gathered& into) {
     // `asked` and `reconstruction` are said as a frame resolved them (`BenchHeader::mReconstruction`).
-    const auto& [asked, upscaler, reconstruction, anisotropy, gamma, hdr, dither, litEnvironmentMaps, show, exposure,
-        holdMs, variants, radiance] = profile;
-    into.line("upscaler", jsonString(Rtx::sUpscalerNames.name(upscaler)),
-        std::format("upscaler {}", Rtx::sUpscalerNames.name(upscaler)));
+    const auto& [asked, upscaler, reconstruction, anisotropy, gamma, hdr, dither, litEnvironmentMaps, show, exposure, holdMs, variants, radiance]
+        = profile;
+    into.line(
+        "upscaler", jsonString(Rtx::sUpscalerNames.name(upscaler)),
+        std::format("upscaler {}", Rtx::sUpscalerNames.name(upscaler))
+    );
     into.line("anisotropy", std::format("{}", anisotropy), std::format("anisotropy {}", anisotropy));
     into.line("gamma", jsonNumber(gamma, 3), std::format("gamma {:.2f}", gamma));
     into.toggle("hdr", "HDR", hdr);
     into.line("dither", std::format("{}", dither));
     into.line("litEnvironmentMaps", std::format("{}", litEnvironmentMaps));
-    into.line("show", jsonString(Rtx::sSurfaceViewNames.name(show)),
-        std::format("show {}", Rtx::sSurfaceViewNames.name(show)));
+    into.line(
+        "show", jsonString(Rtx::sSurfaceViewNames.name(show)), std::format("show {}", Rtx::sSurfaceViewNames.name(show))
+    );
     into.line("exposure", exposureAsJson(exposure), describeExposure(exposure));
     into.toggle("variants", "variants", variants);
-    into.line("holdMs", jsonNumber(holdMs, 3),
-        holdMs > 0.0 ? std::format("hold {:.1f} ms", holdMs) : std::string("hold none"));
+    into.line(
+        "holdMs", jsonNumber(holdMs, 3), holdMs > 0.0 ? std::format("hold {:.1f} ms", holdMs) : std::string("hold none")
+    );
     into.run("radiance", jsonString(radiance == Rtx::RadianceWidth::Shown ? "shown" : "summed"));
 }
 
@@ -215,12 +232,15 @@ void gather(const MWRender::MirrorKnobs& mirror, Gathered& into) {
     const auto& [cells, viewingDistance] = reach;
     into.line("landCells", jsonNumber(cells, 1), std::format("land {:.1f} cells", cells));
     into.line(
-        "viewingDistance", jsonNumber(viewingDistance, 1), std::format("viewing distance {:.0f}", viewingDistance));
+        "viewingDistance", jsonNumber(viewingDistance, 1), std::format("viewing distance {:.0f}", viewingDistance)
+    );
     into.toggle("distantStatics", "distant statics", distantStatics);
     into.line("minSize", jsonNumber(minSize, 4));
-    into.line("grassReach", jsonNumber(grassReach, 1),
+    into.line(
+        "grassReach", jsonNumber(grassReach, 1),
         grassReach > 0.0f ? std::format("grass to {:.0f} at density {:g}", grassReach, grassDensity)
-                          : std::string("grass off"));
+                          : std::string("grass off")
+    );
     into.line("grassDensity", jsonNumber(grassDensity, 3));
     into.line("grassLampLit", std::format("{}", grassLampLit));
     into.line("digests", std::format("{}", digests));
@@ -228,8 +248,8 @@ void gather(const MWRender::MirrorKnobs& mirror, Gathered& into) {
 
 void gather(const MWRender::RunSetup& setup, Gathered& into) {
     // `shaders` is said by the run's identity.
-    const auto& [run, mirror, backend, headless, window, interface, settled, standsAtChange, shaders, cacheBudget,
-        expiry, contentStore, kernels] = setup;
+    const auto& [run, mirror, backend, headless, window, interface, settled, standsAtChange, shaders, cacheBudget, expiry, contentStore, kernels]
+        = setup;
     const auto& [profile, validation, memoryBudget, reservedUpscales, pipelineCode, zoneCounters] = run;
     gather(profile, into);
     gather(mirror, into);
@@ -243,9 +263,11 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
     into.line("memoryBudget", jsonOptional(memoryBudget), "memory budget " + describeBudget(memoryBudget));
     into.line("cacheBudget", jsonOptional(cacheBudget), "cache budget " + describeBudget(cacheBudget));
     into.run("steppedExpiry", std::format("{}", expiry == MWRender::SteppedExpiry::AsTheGame));
-    into.line("contentStore",
+    into.line(
+        "contentStore",
         contentStore.has_value() ? jsonString(Files::pathToUnicodeString(*contentStore)) : std::string("null"),
-        std::format("content store {}", onOrOff(contentStore.has_value())));
+        std::format("content store {}", onOrOff(contentStore.has_value()))
+    );
     into.run("everyKernel", std::format("{}", kernels == Rtx::KernelSet::Every));
 
     std::string reserved = "[";
@@ -253,25 +275,31 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
         reserved += (reserved.size() == 1 ? "" : ", ") + jsonString(Rtx::sUpscaleNames.name(upscale));
     }
     into.line("reservedUpscales", reserved + ']');
-    into.line("pipelineCode", std::format("{}", !pipelineCode.empty()),
-        pipelineCode.empty() ? "" : "the pipelines' code written");
+    into.line(
+        "pipelineCode", std::format("{}", !pipelineCode.empty()),
+        pipelineCode.empty() ? "" : "the pipelines' code written"
+    );
     into.line("zoneCounters", std::format("{}", zoneCounters), zoneCounters ? "counters read" : "");
 }
 } // namespace
 
 std::vector<Premise> premisesOf(const BenchHeader& header) {
-    const auto& [suite, asserts, use, keepsFrames, turnsWeather, played, step, setup, extents, reconstruction, measured,
-        warmup, validating, hugePageShare, session, identity] = header;
+    const auto& [suite, asserts, use, keepsFrames, turnsWeather, played, step, setup, extents, reconstruction, measured, warmup, validating, hugePageShare, session, identity]
+        = header;
 
     // The build, the layers and the session first, because each makes every figure below one not to quote, and
     // the command's own word on whether it measures beside them.
     Gathered gathered;
     gathered.run(
-        "asserts", std::format("{}", asserts), asserts ? "a build with asserts, not one to quote" : "a release build");
+        "asserts", std::format("{}", asserts), asserts ? "a build with asserts, not one to quote" : "a release build"
+    );
     gathered.run(
-        "validation", std::format("{}", validating), validating ? "layers on, not a figure to quote" : "layers off");
-    gathered.run("session", session.has_value() ? jsonString(sSessionNames.name(*session)) : std::string("null"),
-        describeSession(session));
+        "validation", std::format("{}", validating), validating ? "layers on, not a figure to quote" : "layers off"
+    );
+    gathered.run(
+        "session", session.has_value() ? jsonString(sSessionNames.name(*session)) : std::string("null"),
+        describeSession(session)
+    );
     gathered.run("use", jsonString(sUseNames.name(use)), std::string(describeUse(use)));
     gathered.line("keepsFrames", std::format("{}", keepsFrames), keepsFrames ? "every frame kept" : "");
     gathered.line("turnsWeather", std::format("{}", turnsWeather), turnsWeather ? "the weather turned" : "");
@@ -279,21 +307,27 @@ std::vector<Premise> premisesOf(const BenchHeader& header) {
     gather(identity, gathered);
 
     const auto& [renderWidth, renderHeight, outputWidth, outputHeight] = extents;
-    gathered.line("output", pairOf(outputWidth, outputHeight),
-        std::format("{}x{} from {}x{}", outputWidth, outputHeight, renderWidth, renderHeight));
+    gathered.line(
+        "output", pairOf(outputWidth, outputHeight),
+        std::format("{}x{} from {}x{}", outputWidth, outputHeight, renderWidth, renderHeight)
+    );
     gathered.line("render", pairOf(renderWidth, renderHeight));
     gather(reconstruction, gathered);
     gather(setup, gathered);
 
     gathered.line("frames", std::format("{}", measured));
     gathered.line("warmup", std::format("{}", warmup));
-    gathered.line("step", jsonOptional(step),
-        step.has_value() ? std::format("step {:.4f} s", *step) : std::string("step the wall"));
+    gathered.line(
+        "step", jsonOptional(step),
+        step.has_value() ? std::format("step {:.4f} s", *step) : std::string("step the wall")
+    );
     // Whose patterns named the companion maps: the player's in a played session, the shipped file's in every other.
     gathered.run("maps", jsonString(played ? "player" : "shipped"), played ? "maps player" : "maps shipped");
-    gathered.run("hugePageShare", jsonOptional(hugePageShare),
+    gathered.run(
+        "hugePageShare", jsonOptional(hugePageShare),
         hugePageShare.has_value() ? std::format("host pages {:.0f}% huge", *hugePageShare * 100.0f)
-                                  : std::string("host pages not said"));
+                                  : std::string("host pages not said")
+    );
     return gathered.take();
 }
 

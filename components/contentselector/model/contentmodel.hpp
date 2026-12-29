@@ -44,8 +44,13 @@ public:
     Qt::DropActions supportedDropActions() const override;
     QStringList mimeTypes() const override;
     QMimeData* mimeData(const QModelIndexList& indexes) const override;
-    bool dropMimeData(const QMimeData* data, Qt::DropAction action, std::int32_t row, std::int32_t column,
-        const QModelIndex& parent) override;
+    bool dropMimeData(
+        const QMimeData* data,
+        Qt::DropAction action,
+        std::int32_t row,
+        std::int32_t column,
+        const QModelIndex& parent
+    ) override;
 
     void addFiles(const QString& path, bool newfiles);
     void sortFiles();

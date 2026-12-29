@@ -54,8 +54,10 @@ TEST(RtxCellGridTest, aCellIsInReachWhereItsNearestPointIsNearerThanTheReach) {
         EXPECT_TRUE(grid.withinReach(osg::Vec2i(-6, 0), corner, 6.0f * cell));
 
         // And the eye's height plays no part: the rings are a disc on the ground.
-        EXPECT_EQ(grid.distanceSquaredTo(osg::Vec2i(3, 0), centre + osg::Vec3f(0.0f, 0.0f, 5000.0f)),
-            grid.distanceSquaredTo(osg::Vec2i(3, 0), centre));
+        EXPECT_EQ(
+            grid.distanceSquaredTo(osg::Vec2i(3, 0), centre + osg::Vec3f(0.0f, 0.0f, 5000.0f)),
+            grid.distanceSquaredTo(osg::Vec2i(3, 0), centre)
+        );
     }
 }
 

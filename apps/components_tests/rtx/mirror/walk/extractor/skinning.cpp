@@ -53,7 +53,8 @@ struct BoneClock : osg::NodeCallback
 {
     void operator()(osg::Node* node, osg::NodeVisitor* nv) override {
         static_cast<osg::MatrixTransform*>(node)->setMatrix(
-            osg::Matrix::translate(0.0, 0.0, static_cast<double>(nv->getTraversalNumber())));
+            osg::Matrix::translate(0.0, 0.0, static_cast<double>(nv->getTraversalNumber()))
+        );
         traverse(node, nv);
     }
 };
@@ -214,23 +215,28 @@ TEST_F(RtxSceneExtractorTest, aDeformingDrawableThatChangedShapeIsMirroredAgainR
     ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
 
     // The quad standing next to the rig, whose vertices the overrun would land in.
-    const std::vector<osg::Vec3f> before(mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
-        mScene.meshes().getArrival(MeshIndex(1)).mPositions.end());
+    const std::vector<osg::Vec3f> before(
+        mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
+        mScene.meshes().getArrival(MeshIndex(1)).mPositions.end()
+    );
 
     // Six vertices where the slot holds four, under the same drawable and the same skin.
     osg::ref_ptr<osg::Geometry> longer = new osg::Geometry;
-    longer->setVertexArray(makePositions({
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(2.0f, 0.0f, 0.0f),
-        osg::Vec3f(2.0f, 2.0f, 0.0f),
-        osg::Vec3f(0.0f, 2.0f, 0.0f),
-        osg::Vec3f(3.0f, 0.0f, 0.0f),
-        osg::Vec3f(3.0f, 3.0f, 0.0f),
-    }));
+    longer->setVertexArray(makePositions(
+        {
+            osg::Vec3f(0.0f, 0.0f, 0.0f),
+            osg::Vec3f(2.0f, 0.0f, 0.0f),
+            osg::Vec3f(2.0f, 2.0f, 0.0f),
+            osg::Vec3f(0.0f, 2.0f, 0.0f),
+            osg::Vec3f(3.0f, 0.0f, 0.0f),
+            osg::Vec3f(3.0f, 3.0f, 0.0f),
+        }
+    ));
     longer->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3, 1, 4, 5 }));
 
     rigged.mRig->setInfluences(
-        std::vector<SceneUtil::RigGeometry::BoneWeights>(6, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } }));
+        std::vector<SceneUtil::RigGeometry::BoneWeights>(6, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } })
+    );
     rigged.mRig->setSourceGeometry(longer);
     rigged.update(2);
 
@@ -243,8 +249,10 @@ TEST_F(RtxSceneExtractorTest, aDeformingDrawableThatChangedShapeIsMirroredAgainR
     EXPECT_EQ(vertexCountOf(mScene.deformers().getRows()[DeformerIndex(1)]), 6u);
     EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(2)].mDeformed.value().mDeformer, Rtx::DeformerIndex(1));
 
-    const std::vector<osg::Vec3f> after(mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
-        mScene.meshes().getArrival(MeshIndex(1)).mPositions.end());
+    const std::vector<osg::Vec3f> after(
+        mScene.meshes().getArrival(MeshIndex(1)).mPositions.begin(),
+        mScene.meshes().getArrival(MeshIndex(1)).mPositions.end()
+    );
     EXPECT_EQ(after, before) << "the mesh after the rig's old slot is untouched";
 }
 
@@ -372,18 +380,22 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     // The base target is what the pose starts from; the second is added at its weight. One
     // unit of z per unit of weight, so what the device would compute is arithmetic rather
     // than a fit.
-    morph->addMorphTarget(makePositions({
-        osg::Vec3f(0.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-    }));
-    morph->addMorphTarget(makePositions({
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-    }));
+    morph->addMorphTarget(makePositions(
+        {
+            osg::Vec3f(0.0f, 0.0f, 0.0f),
+            osg::Vec3f(1.0f, 0.0f, 0.0f),
+            osg::Vec3f(1.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f),
+        }
+    ));
+    morph->addMorphTarget(makePositions(
+        {
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+        }
+    ));
 
     osg::ref_ptr<osg::Group> root = new osg::Group;
     root->addChild(makeQuad());
@@ -456,10 +468,13 @@ TEST_F(RtxSceneExtractorTest, aMorphedFaceIsPosedAgainEachPassAndAStaticDrawable
     // one does: the morph would carry it into every pose.
     osg::ref_ptr<SceneUtil::MorphGeometry> torn = new SceneUtil::MorphGeometry;
     torn->setSourceGeometry(makeQuad());
-    torn->addMorphTarget(makePositions({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f),
-        osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) }));
     torn->addMorphTarget(makePositions(
-        { osg::Vec3f(), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, std::numeric_limits<float>::infinity()), osg::Vec3f() }));
+        { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f) }
+    ));
+    torn->addMorphTarget(makePositions(
+        { osg::Vec3f(), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, std::numeric_limits<float>::infinity()), osg::Vec3f() }
+    ));
     osg::ref_ptr<osg::Group> holder = new osg::Group;
     holder->addChild(torn);
     mScene.clearPlacement();
@@ -513,7 +528,8 @@ TEST_F(RtxSceneExtractorTest, aSkinNamingABoneItHasNotOrWeighingByNoNumberIsRefu
         // A name each, since a refusal is counted once for each drawable and reason.
         rigged.mRig->setName("shape " + std::to_string(wrong.first) + " " + std::to_string(wrong.second));
         rigged.mRig->setInfluences(
-            std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ wrong }));
+            std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ wrong })
+        );
         rigged.update(1);
 
         const std::uint32_t refused = mScene.refusals().count(Rtx::Refused::Mesh);
@@ -542,8 +558,11 @@ TEST_F(RtxSceneExtractorTest, aSkinOfOtherBonesOverTheSameSourceIsANewDeformer) 
         .mName = "bone", .mBoundSphere = {}, .mInvBindMatrix = osg::Matrixf::identity()
     };
     wider.mRig->setBoneInfo({ bone, bone });
-    wider.mRig->setInfluences(std::vector<SceneUtil::RigGeometry::BoneWeights>(
-        4, SceneUtil::RigGeometry::BoneWeights{ { 0, 0.5f }, { 1, 0.5f } }));
+    wider.mRig->setInfluences(
+        std::vector<SceneUtil::RigGeometry::BoneWeights>(
+            4, SceneUtil::RigGeometry::BoneWeights{ { 0, 0.5f }, { 1, 0.5f } }
+        )
+    );
     wider.mRig->setSourceGeometry(rigged.mSource);
     wider.update(1);
 
@@ -561,24 +580,28 @@ TEST_F(RtxSceneExtractorTest, aMorphWhoseTargetCountChangedIsANewDeformer) {
     osg::ref_ptr<SceneUtil::MorphGeometry> morph = new SceneUtil::MorphGeometry;
     morph->setSourceGeometry(makeQuad());
     morph->addMorphTarget(makePositions({ osg::Vec3f(), osg::Vec3f(), osg::Vec3f(), osg::Vec3f() }));
-    morph->addMorphTarget(makePositions({
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, 0.0f, 1.0f),
-    }));
+    morph->addMorphTarget(makePositions(
+        {
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f),
+        }
+    ));
 
     walk(*morph);
     ASSERT_EQ(mScene.deformers().getRows().size(), 1u);
     EXPECT_EQ(std::get<Rtx::Morph>(mScene.deformers().getRows()[DeformerIndex(0)].mBy).mTargets, 2u);
     EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(0)].mDeformed.value().mDeformer, Rtx::DeformerIndex(0));
 
-    morph->addMorphTarget(makePositions({
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-        osg::Vec3f(0.0f, 1.0f, 0.0f),
-    }));
+    morph->addMorphTarget(makePositions(
+        {
+            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f),
+        }
+    ));
     morph->getMorphTarget(2).setWeight(0.25f);
     morph->dirty();
 

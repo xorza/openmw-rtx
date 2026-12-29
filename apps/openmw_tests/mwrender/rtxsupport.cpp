@@ -99,7 +99,8 @@ std::set<Key> offeredKeys(const SettingNames& names, std::set<std::string>& unkn
 
     const std::string layout = contentsOf(sourceRoot() / "files/data/mygui/openmw_settings_window.layout");
     const std::regex bound(
-        R"rx(key="SettingCategory" value="([^"]+)"\s*/>\s*<UserString key="SettingName" value="([^"]+)")rx");
+        R"rx(key="SettingCategory" value="([^"]+)"\s*/>\s*<UserString key="SettingName" value="([^"]+)")rx"
+    );
     for (std::sregex_iterator it(layout.begin(), layout.end(), bound), end; it != end; ++it) {
         offered.insert({ (*it)[1], (*it)[2] });
     }

@@ -43,7 +43,8 @@ void paint(CommandPool& pool, const Device& device, const Image& image, std::spa
 
         const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ image.getWidth(), image.getHeight(), 1 });
         vkCmdCopyBufferToImage(
-            commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+            commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region
+        );
 
         image.transition(commands, Use::sCopyWrite, Use::sComputeSample);
     });
@@ -68,10 +69,21 @@ struct Bloomed
 
     Bloomed(const Device& device, std::uint32_t width, std::uint32_t height, float exposure = 0.0f)
         : mBloom(device)
-        , mFrame(Testing::makeTestImage(
-              device, VkExtent2D{ width, height }, VK_FORMAT_R32G32B32A32_SFLOAT, "test-bloom-frame"))
-        , mExposure(Testing::hostWritten(
-              device.getPool(), std::span<const float>(&exposure, 1), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT)) {
+        , mFrame(
+              Testing::makeTestImage(
+                  device,
+                  VkExtent2D{ width, height },
+                  VK_FORMAT_R32G32B32A32_SFLOAT,
+                  "test-bloom-frame"
+              )
+          )
+        , mExposure(
+              Testing::hostWritten(
+                  device.getPool(),
+                  std::span<const float>(&exposure, 1),
+                  VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
+              )
+          ) {
         mBloom.resize(width, height);
     }
 
@@ -79,8 +91,9 @@ struct Bloomed
     /// pyramid.
     std::vector<float> over(const Device& device, std::span<const float> pixels) {
         paint(device.getPool(), device, mFrame, pixels);
-        device.getPool().submitAndWait(
-            [&](VkCommandBuffer commands) { mBloom.record(commands, mFrame, mExposure, nullptr); });
+        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+            mBloom.record(commands, mFrame, mExposure, nullptr);
+        });
 
         const Image* pyramid = mBloom.getPyramid();
         return pyramid != nullptr ? Testing::readHalves(device, *pyramid) : std::vector<float>();
@@ -246,8 +259,9 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
     const auto at = [&](std::int32_t x, std::int32_t y, std::int32_t channel) {
         x = std::clamp(x, 0, size - 1);
         y = std::clamp(y, 0, size - 1);
-        return frame[(static_cast<std::size_t>(y) * size + static_cast<std::size_t>(x)) * 4
-            + static_cast<std::size_t>(channel)];
+        return frame
+            [(static_cast<std::size_t>(y) * size + static_cast<std::size_t>(x)) * 4
+                + static_cast<std::size_t>(channel)];
     };
     // A tap on the corner at `(x, y)` in texels: the four texels around it.
     const auto tap = [&](std::int32_t x, std::int32_t y, std::int32_t channel) {
@@ -295,10 +309,13 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
             for (std::int32_t px = 0; px < half; ++px) {
                 for (std::int32_t c = 0; c < 3; ++c) {
                     const float expected = halved(px, py, c, exposure);
-                    EXPECT_NEAR(level[(static_cast<std::size_t>(py) * half + static_cast<std::size_t>(px)) * 4
-                                    + static_cast<std::size_t>(c)],
-                        expected, 1.0e-3f * expected + 1.0e-4f)
-                        << "texel " << px << ", " << py << " channel " << c << " at an exposure of " << exposure;
+                    EXPECT_NEAR(
+                        level
+                            [(static_cast<std::size_t>(py) * half + static_cast<std::size_t>(px)) * 4
+                                + static_cast<std::size_t>(c)],
+                        expected, 1.0e-3f * expected + 1.0e-4f
+                    ) << "texel "
+                      << px << ", " << py << " channel " << c << " at an exposure of " << exposure;
                 }
             }
         }

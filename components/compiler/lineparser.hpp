@@ -53,8 +53,14 @@ class LineParser : public Parser
     void parseExpression(Scanner& scanner, const TokenLoc& loc);
 
 public:
-    LineParser(ErrorHandler& errorHandler, const Context& context, Locals& locals, Literals& literals,
-        std::vector<Interpreter::Type_Code>& code, bool allowExpression = false);
+    LineParser(
+        ErrorHandler& errorHandler,
+        const Context& context,
+        Locals& locals,
+        Literals& literals,
+        std::vector<Interpreter::Type_Code>& code,
+        bool allowExpression = false
+    );
     ///< \param allowExpression Allow lines consisting of a naked expression
     /// (result is send to the messagebox interface)
 
@@ -88,8 +94,13 @@ private:
     std::string mArguments;
 
 protected:
-    void visitedPlaceholder(Placeholder placeholder, std::int32_t flags, std::int32_t width, std::int32_t precision,
-        Notation notation) override;
+    void visitedPlaceholder(
+        Placeholder placeholder,
+        std::int32_t flags,
+        std::int32_t width,
+        std::int32_t precision,
+        Notation notation
+    ) override;
     void visitedCharacter(char c) override {}
 
 public:

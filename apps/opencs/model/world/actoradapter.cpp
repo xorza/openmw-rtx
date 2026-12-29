@@ -178,7 +178,12 @@ void ActorAdapter::ActorData::addOtherDependency(const ESM::RefId& id) {
 }
 
 void ActorAdapter::ActorData::reset_data(
-    const ESM::RefId& id, const std::string& skeleton, bool isCreature, bool isFemale, const RaceDataPtr& raceData) {
+    const ESM::RefId& id,
+    const std::string& skeleton,
+    bool isCreature,
+    bool isFemale,
+    const RaceDataPtr& raceData
+) {
     mId = id;
     mCreature = isCreature;
     mFemale = isFemale;
@@ -203,7 +208,8 @@ ActorAdapter::ActorAdapter(Data& data)
     connect(refModel, &QAbstractItemModel::rowsInserted, this, &ActorAdapter::handleReferenceablesInserted);
     connect(refModel, &QAbstractItemModel::dataChanged, this, &ActorAdapter::handleReferenceableChanged);
     connect(
-        refModel, &QAbstractItemModel::rowsAboutToBeRemoved, this, &ActorAdapter::handleReferenceablesAboutToBeRemoved);
+        refModel, &QAbstractItemModel::rowsAboutToBeRemoved, this, &ActorAdapter::handleReferenceablesAboutToBeRemoved
+    );
 
     QAbstractItemModel* raceModel = data.getTableModel(UniversalId::Type_Race);
     connect(raceModel, &QAbstractItemModel::rowsInserted, this, &ActorAdapter::handleRacesAboutToBeRemoved);
@@ -263,7 +269,10 @@ void ActorAdapter::handleReferenceableChanged(const QModelIndex& topLeft, const 
 }
 
 void ActorAdapter::handleReferenceablesAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     // Only rows at the top are pertinent.
     if (!parent.isValid()) {
         for (std::int32_t row = start; row <= end; ++row) {

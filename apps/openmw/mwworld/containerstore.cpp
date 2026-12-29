@@ -79,7 +79,9 @@ MWWorld::ResolutionListener::~ResolutionListener() {
 
 template <typename T>
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::getState(
-    CellRefList<T>& collection, const ESM::ObjectState& state) {
+    CellRefList<T>& collection,
+    const ESM::ObjectState& state
+) {
     if (!LiveCellRef<T>::checkState(state)) {
         return ContainerStoreIterator(this); // not valid anymore with current content files -> skip
     }
@@ -100,14 +102,20 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::getState(
 }
 
 void MWWorld::ContainerStore::storeEquipmentState(
-    const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const {
+    const MWWorld::LiveCellRefBase& ref,
+    std::size_t index,
+    ESM::InventoryState& inventory
+) const {
     if (mSelectedEnchantItem.getType() != -1 && mSelectedEnchantItem->getBase() == &ref) {
         inventory.mSelectedEnchantItem = static_cast<std::uint32_t>(index);
     }
 }
 
 void MWWorld::ContainerStore::readEquipmentState(
-    const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory) {
+    const MWWorld::ContainerStoreIterator& iter,
+    std::size_t index,
+    const ESM::InventoryState& inventory
+) {
     if (index == inventory.mSelectedEnchantItem) {
         mSelectedEnchantItem = iter;
     }
@@ -128,7 +136,11 @@ void MWWorld::ContainerStore::storeState(const LiveCellRef<T>& ref, ESM::ObjectS
 
 template <typename T>
 void MWWorld::ContainerStore::storeStates(
-    const CellRefList<T>& collection, ESM::InventoryState& inventory, std::size_t& index, bool equipable) const {
+    const CellRefList<T>& collection,
+    ESM::InventoryState& inventory,
+    std::size_t& index,
+    bool equipable
+) const {
     for (const LiveCellRef<T>& liveCellRef : collection.mList) {
         if (liveCellRef.mRef.getCount() == 0) {
             continue;
@@ -324,7 +336,8 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::restack(const MWWorld::
     for (MWWorld::ContainerStoreIterator iter(begin()); iter != end(); ++iter) {
         if (stacks(*iter, item)) {
             iter->getCellRef().setCount(
-                addItems(iter->getCellRef().getCount(false), item.getCellRef().getCount(false)));
+                addItems(iter->getCellRef().getCount(false), item.getCellRef().getCount(false))
+            );
             item.getCellRef().setCount(0);
             retval = iter;
             break;
@@ -344,7 +357,8 @@ bool MWWorld::ContainerStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
     // If it has an enchantment, don't stack when some of the charge is already used
     if (!ptr1.getClass().getEnchantment(ptr1).empty()) {
         const ESM::Enchantment* enchantment = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(
-            ptr1.getClass().getEnchantment(ptr1));
+            ptr1.getClass().getEnchantment(ptr1)
+        );
         const auto maxCharge = static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment));
         float enchantCharge1
             = ptr1.getCellRef().getEnchantmentCharge() == -1 ? maxCharge : ptr1.getCellRef().getEnchantmentCharge();
@@ -371,13 +385,20 @@ bool MWWorld::ContainerStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
 }
 
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
-    const ESM::RefId& id, std::int32_t count, bool allowAutoEquip) {
+    const ESM::RefId& id,
+    std::int32_t count,
+    bool allowAutoEquip
+) {
     MWWorld::ManualRef ref(*MWBase::Environment::get().getESMStore(), id, count);
     return add(ref.getPtr(), count, allowAutoEquip);
 }
 
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
-    const ConstPtr& itemPtr, std::int32_t count, bool /*allowAutoEquip*/, bool resolve) {
+    const ConstPtr& itemPtr,
+    std::int32_t count,
+    bool /*allowAutoEquip*/,
+    bool resolve
+) {
     Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
 
     MWWorld::ContainerStoreIterator it = addImp(itemPtr, count, resolve);
@@ -388,7 +409,8 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
 
     // we may have copied an item from the world, so reset a few things first
     item.getRefData().setBaseNode(
-        nullptr); // Especially important, otherwise scripts on the item could think that it's actually in a cell
+        nullptr
+    ); // Especially important, otherwise scripts on the item could think that it's actually in a cell
     ESM::Position pos;
     pos.rot[0] = 0;
     pos.rot[1] = 0;
@@ -439,7 +461,10 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
 }
 
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::addImp(
-    const ConstPtr& ptr, std::int32_t count, bool markModified) {
+    const ConstPtr& ptr,
+    std::int32_t count,
+    bool markModified
+) {
     if (markModified) {
         resolve();
     }
@@ -605,7 +630,11 @@ void MWWorld::ContainerStore::updateRechargingItems() {
 }
 
 std::int32_t MWWorld::ContainerStore::remove(
-    const ESM::RefId& itemId, std::int32_t count, bool equipReplacement, bool resolveFirst) {
+    const ESM::RefId& itemId,
+    std::int32_t count,
+    bool equipReplacement,
+    bool resolveFirst
+) {
     if (resolveFirst) {
         resolve();
     }
@@ -638,7 +667,11 @@ bool MWWorld::ContainerStore::hasVisibleItems() const {
 }
 
 std::int32_t MWWorld::ContainerStore::remove(
-    const Ptr& item, std::int32_t count, bool equipReplacement, bool resolveFirst) {
+    const Ptr& item,
+    std::int32_t count,
+    bool equipReplacement,
+    bool resolveFirst
+) {
     assert(this == item.getContainerStore());
     if (resolveFirst) {
         resolve();
@@ -672,7 +705,10 @@ std::int32_t MWWorld::ContainerStore::remove(
 }
 
 void MWWorld::ContainerStore::fill(
-    const ESM::InventoryList& items, const ESM::RefId& owner, Misc::Rng::Generator& prng) {
+    const ESM::InventoryList& items,
+    const ESM::RefId& owner,
+    Misc::Rng::Generator& prng
+) {
     for (const ESM::ContItem& iter : items.mList) {
         addInitialItem(iter.mItem, owner, iter.mCount, &prng);
     }
@@ -682,7 +718,10 @@ void MWWorld::ContainerStore::fill(
 }
 
 void MWWorld::ContainerStore::fillNonRandom(
-    const ESM::InventoryList& items, const ESM::RefId& owner, std::uint32_t seed) {
+    const ESM::InventoryList& items,
+    const ESM::RefId& owner,
+    std::uint32_t seed
+) {
     mSeed = seed;
     for (const ESM::ContItem& iter : items.mList) {
         addInitialItem(iter.mItem, owner, iter.mCount, nullptr);
@@ -693,7 +732,12 @@ void MWWorld::ContainerStore::fillNonRandom(
 }
 
 void MWWorld::ContainerStore::addInitialItem(
-    const ESM::RefId& id, const ESM::RefId& owner, std::int32_t count, Misc::Rng::Generator* prng, bool topLevel) {
+    const ESM::RefId& id,
+    const ESM::RefId& owner,
+    std::int32_t count,
+    Misc::Rng::Generator* prng,
+    bool topLevel
+) {
     if (count == 0) {
         return; // Don't restock with nothing.
     }
@@ -713,7 +757,12 @@ void MWWorld::ContainerStore::addInitialItem(
 }
 
 void MWWorld::ContainerStore::addInitialItemImp(
-    const MWWorld::Ptr& ptr, const ESM::RefId& owner, std::int32_t count, Misc::Rng::Generator* prng, bool topLevel) {
+    const MWWorld::Ptr& ptr,
+    const ESM::RefId& owner,
+    std::int32_t count,
+    Misc::Rng::Generator* prng,
+    bool topLevel
+) {
     if (ptr.getType() == ESM::ItemLevList::sRecordId) {
         if (!prng) {
             return;
@@ -883,8 +932,10 @@ std::int32_t MWWorld::ContainerStore::getType(const ConstPtr& ptr) {
         return Type_Weapon;
     }
 
-    throw std::runtime_error("Object " + ptr.getCellRef().getRefId().toDebugString() + " of type "
-        + std::string(ptr.getTypeDescription()) + " can not be placed into a container");
+    throw std::runtime_error(
+        "Object " + ptr.getCellRef().getRefId().toDebugString() + " of type " + std::string(ptr.getTypeDescription())
+        + " can not be placed into a container"
+    );
 }
 
 MWWorld::Ptr MWWorld::ContainerStore::findReplacement(const ESM::RefId& id) {
@@ -1420,7 +1471,8 @@ MWWorld::ContainerStoreIteratorBase<PtrType> MWWorld::ContainerStoreIteratorBase
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>& MWWorld::ContainerStoreIteratorBase<PtrType>::operator=(
-    const ContainerStoreIteratorBase<PtrType>& rhs) {
+    const ContainerStoreIteratorBase<PtrType>& rhs
+) {
     if (this != &rhs) {
         copy(rhs);
     }
@@ -1445,7 +1497,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(Contain
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    std::int32_t mask, ContainerStoreType container)
+    std::int32_t mask,
+    ContainerStoreType container
+)
     : mType(0)
     , mMask(mask)
     , mContainer(container) {
@@ -1460,7 +1514,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Potion>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Potion>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Potion)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1468,7 +1524,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Apparatus>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Apparatus>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Apparatus)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1476,7 +1534,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Armor>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Armor>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Armor)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1484,7 +1544,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Book>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Book>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Book)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1492,7 +1554,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Clothing>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Clothing>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Clothing)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1500,7 +1564,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Ingredient>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Ingredient>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Ingredient)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1508,7 +1574,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Light>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Light>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Light)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1516,7 +1584,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Lockpick>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Lockpick>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Lockpick)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1524,7 +1594,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Miscellaneous>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Miscellaneous>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Miscellaneous)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1532,7 +1604,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Probe>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Probe>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Probe)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1540,7 +1614,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Repair>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Repair>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Repair)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1548,7 +1624,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
 
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
-    ContainerStoreType container, typename Iterator<ESM::Weapon>::type iterator)
+    ContainerStoreType container,
+    typename Iterator<ESM::Weapon>::type iterator
+)
     : mType(MWWorld::ContainerStore::Type_Weapon)
     , mMask(MWWorld::ContainerStore::Type_All)
     , mContainer(container)
@@ -1568,23 +1646,40 @@ template class MWWorld::ContainerStoreIteratorBase<MWWorld::Ptr>;
 template class MWWorld::ContainerStoreIteratorBase<MWWorld::ConstPtr>;
 
 template bool MWWorld::operator==(
-    const ContainerStoreIteratorBase<Ptr>& left, const ContainerStoreIteratorBase<Ptr>& right);
+    const ContainerStoreIteratorBase<Ptr>& left,
+    const ContainerStoreIteratorBase<Ptr>& right
+);
 template bool MWWorld::operator!=(
-    const ContainerStoreIteratorBase<Ptr>& left, const ContainerStoreIteratorBase<Ptr>& right);
+    const ContainerStoreIteratorBase<Ptr>& left,
+    const ContainerStoreIteratorBase<Ptr>& right
+);
 template bool MWWorld::operator==(
-    const ContainerStoreIteratorBase<ConstPtr>& left, const ContainerStoreIteratorBase<ConstPtr>& right);
+    const ContainerStoreIteratorBase<ConstPtr>& left,
+    const ContainerStoreIteratorBase<ConstPtr>& right
+);
 template bool MWWorld::operator!=(
-    const ContainerStoreIteratorBase<ConstPtr>& left, const ContainerStoreIteratorBase<ConstPtr>& right);
+    const ContainerStoreIteratorBase<ConstPtr>& left,
+    const ContainerStoreIteratorBase<ConstPtr>& right
+);
 template bool MWWorld::operator==(
-    const ContainerStoreIteratorBase<ConstPtr>& left, const ContainerStoreIteratorBase<Ptr>& right);
+    const ContainerStoreIteratorBase<ConstPtr>& left,
+    const ContainerStoreIteratorBase<Ptr>& right
+);
 template bool MWWorld::operator!=(
-    const ContainerStoreIteratorBase<ConstPtr>& left, const ContainerStoreIteratorBase<Ptr>& right);
+    const ContainerStoreIteratorBase<ConstPtr>& left,
+    const ContainerStoreIteratorBase<Ptr>& right
+);
 template bool MWWorld::operator==(
-    const ContainerStoreIteratorBase<Ptr>& left, const ContainerStoreIteratorBase<ConstPtr>& right);
+    const ContainerStoreIteratorBase<Ptr>& left,
+    const ContainerStoreIteratorBase<ConstPtr>& right
+);
 template bool MWWorld::operator!=(
-    const ContainerStoreIteratorBase<Ptr>& left, const ContainerStoreIteratorBase<ConstPtr>& right);
+    const ContainerStoreIteratorBase<Ptr>& left,
+    const ContainerStoreIteratorBase<ConstPtr>& right
+);
 
 template void MWWorld::ContainerStoreIteratorBase<MWWorld::Ptr>::copy(const ContainerStoreIteratorBase<Ptr>& src);
 template void MWWorld::ContainerStoreIteratorBase<MWWorld::ConstPtr>::copy(const ContainerStoreIteratorBase<Ptr>& src);
 template void MWWorld::ContainerStoreIteratorBase<MWWorld::ConstPtr>::copy(
-    const ContainerStoreIteratorBase<ConstPtr>& src);
+    const ContainerStoreIteratorBase<ConstPtr>& src
+);

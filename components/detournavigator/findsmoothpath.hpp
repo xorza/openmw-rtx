@@ -75,12 +75,20 @@ private:
     const RecastSettings& mSettings;
 };
 
-inline std::optional<std::size_t> findPolygonPath(const dtNavMeshQuery& navMeshQuery, const dtPolyRef startRef,
-    const dtPolyRef endRef, const osg::Vec3f& startPos, const osg::Vec3f& endPos, const dtQueryFilter& queryFilter,
-    std::span<dtPolyRef> pathBuffer) {
+inline std::optional<std::size_t> findPolygonPath(
+    const dtNavMeshQuery& navMeshQuery,
+    const dtPolyRef startRef,
+    const dtPolyRef endRef,
+    const osg::Vec3f& startPos,
+    const osg::Vec3f& endPos,
+    const dtQueryFilter& queryFilter,
+    std::span<dtPolyRef> pathBuffer
+) {
     std::int32_t pathLen = 0;
-    const auto status = navMeshQuery.findPath(startRef, endRef, startPos.ptr(), endPos.ptr(), &queryFilter,
-        pathBuffer.data(), &pathLen, static_cast<std::int32_t>(pathBuffer.size()));
+    const auto status = navMeshQuery.findPath(
+        startRef, endRef, startPos.ptr(), endPos.ptr(), &queryFilter, pathBuffer.data(), &pathLen,
+        static_cast<std::int32_t>(pathBuffer.size())
+    );
     if (!dtStatusSucceed(status)) {
         return {};
     }
@@ -89,9 +97,16 @@ inline std::optional<std::size_t> findPolygonPath(const dtNavMeshQuery& navMeshQ
     return static_cast<std::size_t>(pathLen);
 }
 
-Status makeSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& start, const osg::Vec3f& end,
-    std::span<dtPolyRef> polygonPath, std::size_t polygonPathSize, std::size_t maxSmoothPathSize, bool skipFirst,
-    std::output_iterator<osg::Vec3f> auto& out) {
+Status makeSmoothPath(
+    const dtNavMeshQuery& navMeshQuery,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    std::span<dtPolyRef> polygonPath,
+    std::size_t polygonPathSize,
+    std::size_t maxSmoothPathSize,
+    bool skipFirst,
+    std::output_iterator<osg::Vec3f> auto& out
+) {
     assert(polygonPathSize <= polygonPath.size());
 
     std::vector<float> cornerVertsBuffer(maxSmoothPathSize * 3);
@@ -99,10 +114,11 @@ Status makeSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& star
     std::vector<dtPolyRef> cornerPolysBuffer(maxSmoothPathSize);
     std::int32_t cornersCount = 0;
     constexpr std::int32_t findStraightPathOptions = DT_STRAIGHTPATH_AREA_CROSSINGS | DT_STRAIGHTPATH_ALL_CROSSINGS;
-    if (const dtStatus status = navMeshQuery.findStraightPath(start.ptr(), end.ptr(), polygonPath.data(),
-            static_cast<std::int32_t>(polygonPathSize), cornerVertsBuffer.data(), cornerFlagsBuffer.data(),
-            cornerPolysBuffer.data(), &cornersCount, static_cast<std::int32_t>(maxSmoothPathSize),
-            findStraightPathOptions);
+    if (const dtStatus status = navMeshQuery.findStraightPath(
+            start.ptr(), end.ptr(), polygonPath.data(), static_cast<std::int32_t>(polygonPathSize),
+            cornerVertsBuffer.data(), cornerFlagsBuffer.data(), cornerPolysBuffer.data(), &cornersCount,
+            static_cast<std::int32_t>(maxSmoothPathSize), findStraightPathOptions
+        );
         dtStatusFailed(status)) {
         return Status::FindStraightPathFailed;
     }
@@ -114,10 +130,18 @@ Status makeSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& star
     return Status::Success;
 }
 
-Status findSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& halfExtents, const osg::Vec3f& start,
-    const osg::Vec3f& end, const Flags includeFlags, const AreaCosts& areaCosts, const DetourSettings& settings,
-    float endTolerance, const ToNavMeshCoordinatesSpan<const osg::Vec3f>& checkpoints,
-    std::output_iterator<osg::Vec3f> auto out) {
+Status findSmoothPath(
+    const dtNavMeshQuery& navMeshQuery,
+    const osg::Vec3f& halfExtents,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const Flags includeFlags,
+    const AreaCosts& areaCosts,
+    const DetourSettings& settings,
+    float endTolerance,
+    const ToNavMeshCoordinatesSpan<const osg::Vec3f>& checkpoints,
+    std::output_iterator<osg::Vec3f> auto out
+) {
     dtQueryFilter queryFilter;
     queryFilter.setIncludeFlags(includeFlags);
     queryFilter.setAreaCost(AreaType_water, areaCosts.mWater);
@@ -131,7 +155,8 @@ Status findSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& half
     osg::Vec3f startNavMeshPos;
     dtPolyRef startRef = 0;
     if (const dtStatus status = navMeshQuery.findNearestPoly(
-            start.ptr(), polyHalfExtents.ptr(), &queryFilter, &startRef, startNavMeshPos.ptr());
+            start.ptr(), polyHalfExtents.ptr(), &queryFilter, &startRef, startNavMeshPos.ptr()
+        );
         dtStatusFailed(status) || startRef == 0) {
         return Status::StartPolygonNotFound;
     }
@@ -156,13 +181,15 @@ Status findSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& half
         osg::Vec3f checkpointNavMeshPos;
         dtPolyRef checkpointRef = 0;
         if (const dtStatus status = navMeshQuery.findNearestPoly(
-                checkpointPos.ptr(), polyHalfExtents.ptr(), &queryFilter, &checkpointRef, checkpointNavMeshPos.ptr());
+                checkpointPos.ptr(), polyHalfExtents.ptr(), &queryFilter, &checkpointRef, checkpointNavMeshPos.ptr()
+            );
             dtStatusFailed(status) || checkpointRef == 0) {
             continue;
         }
 
         const std::optional<std::size_t> toCheckpointPathSize = findPolygonPath(
-            navMeshQuery, currentRef, checkpointRef, currentNavMeshPos, checkpointNavMeshPos, queryFilter, polygonPath);
+            navMeshQuery, currentRef, checkpointRef, currentNavMeshPos, checkpointNavMeshPos, queryFilter, polygonPath
+        );
 
         if (!toCheckpointPathSize.has_value()) {
             continue;
@@ -176,8 +203,10 @@ Status findSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& half
             continue;
         }
 
-        const Status smoothStatus = makeSmoothPath(navMeshQuery, currentNavMeshPos, checkpointNavMeshPos, polygonPath,
-            *toCheckpointPathSize, settings.mMaxSmoothPathSize, skipFirst, out);
+        const Status smoothStatus = makeSmoothPath(
+            navMeshQuery, currentNavMeshPos, checkpointNavMeshPos, polygonPath, *toCheckpointPathSize,
+            settings.mMaxSmoothPathSize, skipFirst, out
+        );
 
         if (smoothStatus != Status::Success) {
             return smoothStatus;
@@ -189,7 +218,8 @@ Status findSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& half
     }
 
     const std::optional<std::size_t> toEndPathSize = findPolygonPath(
-        navMeshQuery, currentRef, endRef, currentNavMeshPos, endNavMeshPos, queryFilter, polygonPathBuffer);
+        navMeshQuery, currentRef, endRef, currentNavMeshPos, endNavMeshPos, queryFilter, polygonPathBuffer
+    );
 
     if (!toEndPathSize.has_value()) {
         return Status::FindPathOverPolygonsFailed;
@@ -206,8 +236,10 @@ Status findSmoothPath(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& half
         return Status::TargetPolygonNotFound;
     }
 
-    const Status smoothStatus = makeSmoothPath(navMeshQuery, currentNavMeshPos, targetNavMeshPos, polygonPath,
-        *toEndPathSize, settings.mMaxSmoothPathSize, skipFirst, out);
+    const Status smoothStatus = makeSmoothPath(
+        navMeshQuery, currentNavMeshPos, targetNavMeshPos, polygonPath, *toEndPathSize, settings.mMaxSmoothPathSize,
+        skipFirst, out
+    );
 
     if (smoothStatus != Status::Success) {
         return smoothStatus;

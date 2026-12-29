@@ -72,10 +72,14 @@ SceneDesc leaningFloor(SceneIdentities& identities, FoldedShape shape = {}) {
     const osg::Vec3f leaning(std::sin(sLeaningNormal), 0.0f, std::cos(sLeaningNormal));
     const std::array<osg::Vec3f, 4> normals{ leaning, leaning, leaning, leaning };
 
-    scene.addInstance(MeshInstance{
-        .mMesh = Testing::addMesh(scene,
-            MeshArrays{ .mPositions = sheetAt(4000.0f, 0.0f), .mNormals = normals, .mIndices = sQuadIndices }, shape),
-        .mMaterial = addGrey(scene) });
+    scene.addInstance(
+        MeshInstance{
+            .mMesh = Testing::addMesh(
+                scene,
+                MeshArrays{ .mPositions = sheetAt(4000.0f, 0.0f), .mNormals = normals, .mIndices = sQuadIndices }, shape
+            ),
+            .mMaterial = addGrey(scene) }
+    );
 
     return scene;
 }
@@ -90,7 +94,8 @@ TEST_F(RtxVisibilityTest, theSunLightsWhatItFacesAndTheOccluderTakesItAway) {
     constexpr std::size_t centre = centreValueOf(size);
 
     const Shaders::VisibilityConstants base = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const std::array occluder = uprightQuadAt(10.0f, -25.0f);
 
@@ -224,14 +229,17 @@ TEST_F(RtxVisibilityTest, aBlendIsAPaneWhereItsTextureNeverClosesAndACutWhereItI
     const auto shootPane = [&](DiffuseAlpha alpha, std::span<const TextureData> painted, AlphaTest test) {
         SceneDesc scene = makeWall(identities);
         const MeshIndex mesh = Testing::addMesh(
-            scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
-        const MaterialIndex material = scene.addMaterial(Material{
-            .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("glass.dds")),
-            .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
-            .mAlphaTest = test,
-            .mAlphaMode = AlphaMode::Blend,
-            .mDiffuseAlpha = alpha,
-        });
+            scene, MeshArrays{ .mPositions = pane, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
+        const MaterialIndex material = scene.addMaterial(
+            Material{
+                .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("glass.dds")),
+                .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
+                .mAlphaTest = test,
+                .mAlphaMode = AlphaMode::Blend,
+                .mDiffuseAlpha = alpha,
+            }
+        );
         scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
         return shoot(scene, painted, wallCamera(size, osg::Vec3f(2.0f, 2.0f, 2.0f)), size);
@@ -298,20 +306,25 @@ TEST_F(RtxVisibilityTest, aPaneGlowsByTheShareABlendInDisplayValuesDraws) {
     constexpr std::size_t centre = centreValueOf(size);
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
 
     constexpr std::uint8_t faint = 2;
     constexpr std::uint8_t glowByte = 145;
     Testing::TestTexture alpha;
-    Testing::paintFlat(alpha, 2,
-        std::array<std::uint8_t, 16>{ 0, 0, 0, faint, 0, 0, 0, faint, 0, 0, 0, faint, 0, 0, 0, faint }, "glow card");
+    Testing::paintFlat(
+        alpha, 2, std::array<std::uint8_t, 16>{ 0, 0, 0, faint, 0, 0, 0, faint, 0, 0, 0, faint, 0, 0, 0, faint },
+        "glow card"
+    );
     Testing::TestTexture glow;
-    Testing::paintFlat(glow, 2,
+    Testing::paintFlat(
+        glow, 2,
         std::array<std::uint8_t, 16>{ glowByte, glowByte, glowByte, 255, glowByte, glowByte, glowByte, 255, glowByte,
             glowByte, glowByte, 255, glowByte, glowByte, glowByte, 255 },
-        "glow");
+        "glow"
+    );
     const std::array<TextureData, 2> textures{ alpha.mData, glow.mData };
 
     const auto glowAt = [&](AlphaMode mode, std::size_t panesInFront = 0) {
@@ -322,18 +335,23 @@ TEST_F(RtxVisibilityTest, aPaneGlowsByTheShareABlendInDisplayValuesDraws) {
 
         SceneDesc scene(identities);
         for (std::size_t pane = 0; pane < panesInFront; ++pane) {
-            addPane(scene, uprightQuadAt(20.0f, -50.0f + 5.0f * static_cast<float>(pane)),
-                osg::Vec4f(0.0f, 0.0f, 0.0f, 0.5f));
+            addPane(
+                scene, uprightQuadAt(20.0f, -50.0f + 5.0f * static_cast<float>(pane)),
+                osg::Vec4f(0.0f, 0.0f, 0.0f, 0.5f)
+            );
         }
         const MeshIndex mesh = Testing::addMesh(
-            scene, MeshArrays{ .mPositions = quad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
-        const MaterialIndex material = scene.addMaterial(Material{
-            .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("glowcard.dds")),
-            .mEmissive = scene.textures().add(VFS::Path::NormalizedView("glow.dds")),
-            .mDiffuseColour = osg::Vec3f(),
-            .mAlphaMode = mode,
-            .mDiffuseAlpha = DiffuseAlpha::NeverSolid,
-        });
+            scene, MeshArrays{ .mPositions = quad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
+        const MaterialIndex material = scene.addMaterial(
+            Material{
+                .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("glowcard.dds")),
+                .mEmissive = scene.textures().add(VFS::Path::NormalizedView("glow.dds")),
+                .mDiffuseColour = osg::Vec3f(),
+                .mAlphaMode = mode,
+                .mDiffuseAlpha = DiffuseAlpha::NeverSolid,
+            }
+        );
         scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
         return shoot(scene, textures, camera, size).at(centre);
@@ -426,9 +444,10 @@ TEST_F(RtxVisibilityTest, everyLayerOfAStackIsPeeledAndNotOnlyTheNearest) {
         }
         return left;
     }();
-    EXPECT_EQ(litThroughStack(std::span(deep).first(depth), bright, packed),
-        litThroughStack({}, bright * (faintsThrough * 0.5f)))
-        << "the last layer the budget peels";
+    EXPECT_EQ(
+        litThroughStack(std::span(deep).first(depth), bright, packed),
+        litThroughStack({}, bright * (faintsThrough * 0.5f))
+    ) << "the last layer the budget peels";
     deep[depth - 1] = faint;
     deep[depth] = half;
     EXPECT_EQ(litThroughStack(deep, bright, packed), 0) << "one past it, drawn as a black solid";
@@ -497,7 +516,8 @@ TEST_F(RtxVisibilityTest, aLayerPastTheRaysReadsItsShadowOutOfTheAir) {
     constexpr std::size_t centre = centreValueOf(size);
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbient = osg::Vec3f();
@@ -521,11 +541,15 @@ TEST_F(RtxVisibilityTest, aLayerPastTheRaysReadsItsShadowOutOfTheAir) {
         SceneDesc scene(identities);
         const bool material = kind == Layers::Material;
         for (std::size_t layer = 0; layer < faints; ++layer) {
-            addPane(scene, uprightQuadAt(20.0f, -50.0f + 5.0f * static_cast<float>(layer)),
-                osg::Vec4f(0.0f, 0.0f, 0.0f, material ? faint : 1.0f), material ? 1.0f : faint);
+            addPane(
+                scene, uprightQuadAt(20.0f, -50.0f + 5.0f * static_cast<float>(layer)),
+                osg::Vec4f(0.0f, 0.0f, 0.0f, material ? faint : 1.0f), material ? 1.0f : faint
+            );
         }
-        addPane(scene, uprightQuadAt(20.0f, 0.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, material ? 0.5f : 1.0f),
-            material ? 1.0f : 0.5f);
+        addPane(
+            scene, uprightQuadAt(20.0f, 0.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, material ? 0.5f : 1.0f),
+            material ? 1.0f : 0.5f
+        );
 
         // Its lower edge 5.7 units up, past the 3.2 the eye's centre pixel spans there.
         if (over == Over::Speck) {
@@ -663,7 +687,8 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
     const auto drawnUnder = [&](const SceneDesc& scene, std::span<const TextureData> textures) {
         constexpr std::uint32_t frames = 64;
         Drawn drawn;
-        shoot(scene, textures, wallCamera(size, bright), size,
+        shoot(
+            scene, textures, wallCamera(size, bright), size,
             { .mFrames = frames, .mAverage = false, .mEachFrame = [&](const Frame&) {
                  mProbe.readChannel(Channel::Shadowed, shadowed);
                  Testing::penumbraeOf(shadowed, penumbrae);
@@ -675,7 +700,8 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
                          drawn.mOpen += Testing::shadowOpen(shadowed[pixel * 4 + 3]) ? 1 : 0;
                      }
                  }
-             } });
+             } }
+        );
         EXPECT_GE(drawn.mDraws, std::size_t{ frames });
         return drawn;
     };
@@ -698,13 +724,16 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
         const std::array<TextureData, 1> textures{ describeTexel(texel) };
 
         SceneDesc scene = makeWall(identities);
-        const MaterialIndex material = scene.addMaterial(Material{
-            .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("cutout.dds")),
-            .mAlphaTest = { .mReference = 0.5f },
-            .mAlphaMode = AlphaMode::Cutout,
-        });
+        const MaterialIndex material = scene.addMaterial(
+            Material{
+                .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("cutout.dds")),
+                .mAlphaTest = { .mReference = 0.5f },
+                .mAlphaMode = AlphaMode::Cutout,
+            }
+        );
         scene.addInstance(
-            MeshInstance{ .mMesh = addQuadMesh(scene, occluder), .mMaterial = material, .mOpacity = fade });
+            MeshInstance{ .mMesh = addQuadMesh(scene, occluder), .mMaterial = material, .mOpacity = fade }
+        );
 
         const Frame frame = shoot(scene, textures, wallCamera(size, bright), size);
         EXPECT_GT(frame.mHits, 0u);
@@ -717,11 +746,13 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
     const std::array<std::uint8_t, 4> solid{ 255, 255, 255, 255 };
     const std::array<TextureData, 1> painted{ describeTexel(solid) };
     SceneDesc fading = makeWall(identities);
-    const MaterialIndex cut = fading.addMaterial(Material{
-        .mDiffuse = fading.textures().add(VFS::Path::NormalizedView("cutout.dds")),
-        .mAlphaTest = { .mReference = 0.5f },
-        .mAlphaMode = AlphaMode::Cutout,
-    });
+    const MaterialIndex cut = fading.addMaterial(
+        Material{
+            .mDiffuse = fading.textures().add(VFS::Path::NormalizedView("cutout.dds")),
+            .mAlphaTest = { .mReference = 0.5f },
+            .mAlphaMode = AlphaMode::Cutout,
+        }
+    );
     fading.addInstance(MeshInstance{ .mMesh = addQuadMesh(fading, occluder), .mMaterial = cut, .mOpacity = 0.5f });
     expectHalfOpen(drawnUnder(fading, painted), "whose opaque texels are half there, as half a pane is");
 }
@@ -750,22 +781,26 @@ TEST_F(RtxVisibilityTest, aGlowJoinsTheLightAndAGlowingMapIsAddedPastIt) {
     // Nothing lights this scene at all: no lamp, no sun, no ambient. Whatever comes back is
     // the surface's own glow and nothing else.
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const auto render
         = [&](TextureIndex diffuse, TextureIndex emissiveMap, const osg::Vec3f& emissiveColour, float exposure = 1.0f) {
               SceneDesc scene(identities);
               const MeshIndex mesh = Testing::addMesh(
-                  scene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
+                  scene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+              );
               scene.textures().add(VFS::Path::NormalizedView("white.dds"));
               scene.textures().add(VFS::Path::NormalizedView("green.dds"));
               scene.textures().add(VFS::Path::NormalizedView("red.dds"));
 
-              const MaterialIndex material = scene.addMaterial(Material{
-                  .mDiffuse = diffuse,
-                  .mEmissive = emissiveMap,
-                  .mEmissiveColour = emissiveColour,
-              });
+              const MaterialIndex material = scene.addMaterial(
+                  Material{
+                      .mDiffuse = diffuse,
+                      .mEmissive = emissiveMap,
+                      .mEmissiveColour = emissiveColour,
+                  }
+              );
               scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
               const Frame frame = shoot(scene, textures, camera, size, Shot{ .mExposure = exposure });
@@ -845,27 +880,32 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
     const std::array masked = cardAt(-50.0f);
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -150.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -150.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
-    const auto render
-        = [&](AlphaMode mode, float alphaRef,
-              std::uint32_t passes = Shaders::ALPHA_PASSES_AT | Shaders::ALPHA_PASSES_ABOVE, std::uint32_t frame = 0) {
-              SceneDesc scene = makeWall(identities);
-              const MeshIndex mesh = Testing::addMesh(
-                  scene, MeshArrays{ .mPositions = masked, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
-              const MaterialIndex material = scene.addMaterial(Material{
-                  .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("mask.dds")),
-                  .mAlphaTest = { .mReference = alphaRef, .mPasses = passes },
-                  .mAlphaMode = mode,
-              });
-              scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
+    const auto render = [&](AlphaMode mode, float alphaRef,
+                            std::uint32_t passes = Shaders::ALPHA_PASSES_AT | Shaders::ALPHA_PASSES_ABOVE,
+                            std::uint32_t frame = 0) {
+        SceneDesc scene = makeWall(identities);
+        const MeshIndex mesh = Testing::addMesh(
+            scene, MeshArrays{ .mPositions = masked, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
+        const MaterialIndex material = scene.addMaterial(
+            Material{
+                .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("mask.dds")),
+                .mAlphaTest = { .mReference = alphaRef, .mPasses = passes },
+                .mAlphaMode = mode,
+            }
+        );
+        scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
-              const Frame shot = shoot(scene, textures, camera, size,
-                  Shot{ .mFrames = 1, .mFirstFrame = frame, .mShow = SurfaceView::Albedo });
-              // Something is behind every hole, so every ray lands on one surface or the other.
-              EXPECT_EQ(shot.mHits, size * size);
-              return shot.bytes();
-          };
+        const Frame shot = shoot(
+            scene, textures, camera, size, Shot{ .mFrames = 1, .mFirstFrame = frame, .mShow = SurfaceView::Albedo }
+        );
+        // Something is behind every hole, so every ray lands on one surface or the other.
+        EXPECT_EQ(shot.mHits, size * size);
+        return shot.bytes();
+    };
 
     // Red where the mask survived and grey where the wall shows through: the mask is pure
     // red, so its green is zero, and the grey wall's albedo of 0.5 encodes to
@@ -1007,7 +1047,8 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
 
     const std::array masked = cardAt(-50.0f);
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -150.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -150.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const auto cardShare = [&](float tiles) {
         std::array<osg::Vec2f, 4> uv = sQuadUv;
@@ -1019,11 +1060,13 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
         SceneDesc scene = makeWall(identities);
         const MeshIndex mesh
             = Testing::addMesh(scene, MeshArrays{ .mPositions = masked, .mTexCoords = uv, .mIndices = sQuadIndices });
-        const MaterialIndex material = scene.addMaterial(Material{
-            .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("checker.dds")),
-            .mAlphaTest = { .mReference = 0.6f },
-            .mAlphaMode = AlphaMode::Cutout,
-        });
+        const MaterialIndex material = scene.addMaterial(
+            Material{
+                .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("checker.dds")),
+                .mAlphaTest = { .mReference = 0.6f },
+                .mAlphaMode = AlphaMode::Cutout,
+            }
+        );
         scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = material });
 
         const std::vector<std::uint8_t> shot
@@ -1060,7 +1103,8 @@ TEST_F(RtxVisibilityTest, aLampLightsAWallByItsFalloffAndAnObstacleTakesItAway) 
     constexpr std::size_t centre = centreValueOf(size);
 
     const Shaders::VisibilityConstants base = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     // Ten units across, a quarter of the way from the wall to the lamp: it covers the whole
     // shadow ray and none of the camera's, which passes through x = 25 at that height.
@@ -1210,7 +1254,8 @@ TEST_F(RtxVisibilityTest, aLampCarriedAcrossTheLightGridLightsEveryCopyWhereItSt
     SceneIdentities identities;
     constexpr std::uint32_t size = 32;
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1500.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -1500.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const auto lit = [](float x) {
         return std::array{
@@ -1270,7 +1315,8 @@ TEST_F(RtxVisibilityTest, aLampThatTakesLightAwayTakesItOffTheExactSumWhereOneLa
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mSun.mIrradiance = osg::Vec3f();
@@ -1305,11 +1351,15 @@ TEST_F(RtxVisibilityTest, aComposingPointDrawsAFixedCountOfLampsAndKeepsTheirMea
     std::vector<Light> lamps;
     for (std::size_t at = 0; at < 12; ++at) {
         const auto colour = static_cast<float>(at % 3);
-        lamps.push_back(Light{ .mPosition
-            = osg::Vec3f(-30.0f + 6.0f * static_cast<float>(at), -30.0f - 10.0f * static_cast<float>(at % 4), 0.0f),
-            .mIntensity = osg::Vec3f(colour == 0.0f ? 1000.0f : 200.0f, colour == 1.0f ? 1000.0f : 200.0f,
-                colour == 2.0f ? 1000.0f : 200.0f),
-            .mReach = 500.0f });
+        lamps.push_back(
+            Light{ .mPosition
+                = osg::Vec3f(-30.0f + 6.0f * static_cast<float>(at), -30.0f - 10.0f * static_cast<float>(at % 4), 0.0f),
+                .mIntensity = osg::Vec3f(
+                    colour == 0.0f ? 1000.0f : 200.0f, colour == 1.0f ? 1000.0f : 200.0f,
+                    colour == 2.0f ? 1000.0f : 200.0f
+                ),
+                .mReach = 500.0f }
+        );
     }
 
     const auto lit = [&](std::uint32_t candidates, std::uint32_t frames) {
@@ -1321,7 +1371,8 @@ TEST_F(RtxVisibilityTest, aComposingPointDrawsAFixedCountOfLampsAndKeepsTheirMea
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mSun.mIrradiance = osg::Vec3f();
@@ -1348,7 +1399,8 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheIndirectLightAndNothingEls
     constexpr std::uint32_t size = 32;
     constexpr std::array<std::uint8_t, 4> baseTexel{ 128, 128, 128, 255 };
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     struct Read
     {
@@ -1364,17 +1416,23 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheIndirectLightAndNothingEls
 
         SceneDesc scene(identities);
         const MeshIndex mesh = Testing::addMesh(
-            scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
+            scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-        scene.addInstance(MeshInstance{
-            .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
-            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-            .mReach = 500.0f,
-        });
+            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        );
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
+                .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                .mReach = 500.0f,
+            }
+        );
 
         const Frame frame = shoot(scene, textures, camera, size, Shot{ .mNightEye = osg::Vec3f(0.2f, 0.2f, 0.2f) });
         EXPECT_GT(frame.mHits, 0u);
@@ -1426,20 +1484,29 @@ TEST_F(RtxVisibilityTest, aBouncesLandingTakesItsFillUnderItsSpecularMapsBlue) {
         SceneDesc scene(identities);
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse }) });
-        scene.addInstance(MeshInstance{ .mMesh = Testing::addMesh(scene,
-                                            MeshArrays{ .mPositions = floorQuad,
-                                                .mNormals = floorNormals,
-                                                .mTexCoords = sQuadUv,
-                                                .mIndices = sQuadIndices }),
-            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true }) });
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse }) }
+        );
+        scene.addInstance(
+            MeshInstance{ .mMesh = Testing::addMesh(
+                              scene,
+                              MeshArrays{ .mPositions = floorQuad,
+                                  .mNormals = floorNormals,
+                                  .mTexCoords = sQuadUv,
+                                  .mIndices = sQuadIndices }
+                          ),
+                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true }) }
+        );
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mAmbient = osg::Vec3f(1.0f, 1.0f, 1.0f);
         camera.mAmbientFromSky = fromSky;
         EXPECT_EQ(shoot(scene, textures, camera, size).mHits, size * size) << "the wall fills the frame";
@@ -1497,19 +1564,24 @@ TEST_F(RtxVisibilityTest, aBouncesLandingTakesItsLobeAsDiffuse) {
         SceneDesc scene(identities);
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+            VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
         const auto place = [&](const std::array<osg::Vec3f, 4>& quad, const Material& material) {
             scene.addInstance(
-                MeshInstance{ .mMesh = Testing::addMesh(scene,
-                                  MeshArrays{ .mPositions = quad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-                    .mMaterial = scene.addMaterial(material) });
+                MeshInstance{
+                    .mMesh = Testing::addMesh(
+                        scene, MeshArrays{ .mPositions = quad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                    ),
+                    .mMaterial = scene.addMaterial(material) }
+            );
         };
         place(sWallQuad, Material{ .mDiffuse = diffuse });
         place(floorQuad, Material{ .mDiffuse = diffuse, .mSpecular = onFloor ? map : sNoRow, .mTwoSided = true });
         place(asideQuad, Material{ .mDiffuse = diffuse, .mSpecular = map, .mTwoSided = true });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         Testing::unlit(camera);
         camera.mSun = Shaders::sunSource(sunStandingAt(osg::DegreesToRadians(30.0f)), osg::Vec3f(2.0f, 2.0f, 2.0f));
         EXPECT_EQ(shoot(scene, textures, camera, size, { .mBounceRays = rays }).mHits, size * size)
@@ -1566,26 +1638,38 @@ TEST_F(RtxVisibilityTest, aBouncesLandingReadsNoNormalMap) {
         SceneDesc scene(identities);
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+            VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
         const TextureIndex normalMap = scene.textures().add(
-            VFS::Path::NormalizedView("white_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
+            VFS::Path::NormalizedView("white_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+        );
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
-        scene.addInstance(MeshInstance{ .mMesh = Testing::addMesh(scene,
-                                            MeshArrays{ .mPositions = uprightQuadAt(400.0f, -300.0f),
-                                                .mNormals = boardNormals,
-                                                .mTexCoords = sQuadUv,
-                                                .mTangents = boardTangents,
-                                                .mIndices = sQuadIndices }),
-            .mMaterial = scene.addMaterial(
-                Material{ .mDiffuse = diffuse, .mNormal = mapped ? normalMap : sNoRow, .mTwoSided = true }) });
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, -200.0f, 50.0f),
-            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-            .mReach = 500.0f,
-        });
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        );
+        scene.addInstance(
+            MeshInstance{ .mMesh = Testing::addMesh(
+                              scene,
+                              MeshArrays{ .mPositions = uprightQuadAt(400.0f, -300.0f),
+                                  .mNormals = boardNormals,
+                                  .mTexCoords = sQuadUv,
+                                  .mTangents = boardTangents,
+                                  .mIndices = sQuadIndices }
+                          ),
+                .mMaterial = scene.addMaterial(
+                    Material{ .mDiffuse = diffuse, .mNormal = mapped ? normalMap : sNoRow, .mTwoSided = true }
+                ) }
+        );
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, -200.0f, 50.0f),
+                .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                .mReach = 500.0f,
+            }
+        );
 
         Shaders::VisibilityConstants camera
             = Testing::makeCamera(osg::Vec3f(0.0f, -100.0f, 0.0f), target, 60.0f, size, size, 10000.0f);
@@ -1648,7 +1732,8 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
     constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
     constexpr std::array<std::uint8_t, 4> sLeaningTexel{ 191, 128, 221, 255 };
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const float irradiance = 4000.0f * 3.99760e-4f;
     const float base = 128.0f / 255.0f;
@@ -1671,28 +1756,38 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
               const std::array<osg::Vec3f, 4> colours{ colour, colour, colour, colour };
 
               SceneDesc scene(identities);
-              const MeshIndex mesh = Testing::addMesh(scene,
+              const MeshIndex mesh = Testing::addMesh(
+                  scene,
                   MeshArrays{ .mPositions = sWallQuad,
                       .mNormals = normals,
                       .mTexCoords = sQuadUv,
                       .mColours = colours,
                       .mTangents = tangents,
-                      .mIndices = sQuadIndices });
+                      .mIndices = sQuadIndices }
+              );
               const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
               const TextureIndex map = scene.textures().add(
-                  VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+                  VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+              );
               const TextureIndex normalMap = scene.textures().add(
-                  VFS::Path::NormalizedView("base_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
-              scene.addInstance(MeshInstance{ .mMesh = mesh,
-                  .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse,
-                      .mNormal = leaning ? normalMap : sNoRow,
-                      .mSpecular = map,
-                      .mVertexColour = VertexColour::Tint }) });
-              scene.addLight(Light{
-                  .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
-                  .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-                  .mReach = 500.0f,
-              });
+                  VFS::Path::NormalizedView("base_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+              );
+              scene.addInstance(
+                  MeshInstance{ .mMesh = mesh,
+                      .mMaterial = scene.addMaterial(
+                          Material{ .mDiffuse = diffuse,
+                              .mNormal = leaning ? normalMap : sNoRow,
+                              .mSpecular = map,
+                              .mVertexColour = VertexColour::Tint }
+                      ) }
+              );
+              scene.addLight(
+                  Light{
+                      .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
+                      .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                      .mReach = 500.0f,
+                  }
+              );
 
               const Frame frame = shoot(scene, textures, camera, size, Shot{ .mShow = show });
               EXPECT_GT(frame.mHits, 0u);
@@ -1720,7 +1815,8 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
         const float alpha = Shaders::ggxAlpha(roughness);
         const osg::Vec2f table = specularAlbedoAt(eyeCosine, roughness);
         const float fresnel = Shaders::fresnelSchlick(
-            reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway));
+            reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway)
+        );
         const float lobe = fresnel * Shaders::specularCompensation(reflectance, table.y())
             * Shaders::ggxDistribution(alpha, facing * halfway) * Shaders::smithVisibility(alpha, eyeCosine, toLight)
             * toLight;
@@ -1776,9 +1872,11 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
     // where there is no lobe — nought light at `SPECULAR_NO_LOBE`, and an albedo of one.
     {
         SceneDesc plain(identities);
-        plain.addInstance(MeshInstance{
-            .mMesh = Testing::addMesh(plain, MeshArrays{ .mPositions = sWallQuad, .mIndices = sQuadIndices }),
-            .mMaterial = plain.addMaterial(Material{}) });
+        plain.addInstance(
+            MeshInstance{
+                .mMesh = Testing::addMesh(plain, MeshArrays{ .mPositions = sWallQuad, .mIndices = sQuadIndices }),
+                .mMaterial = plain.addMaterial(Material{}) }
+        );
         shoot(plain, {}, camera, size);
 
         std::vector<float> modulation;
@@ -1789,17 +1887,21 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
         for (std::size_t value = 0; value < lobe.size(); value += 4) {
             ASSERT_EQ(
                 osg::Vec4f(modulation[value], modulation[value + 1], modulation[value + 2], modulation[value + 3]),
-                osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f))
-                << "pixel " << value / 4 << " of a scene with no map";
-            ASSERT_EQ(osg::Vec4f(lobe[value], lobe[value + 1], lobe[value + 2], lobe[value + 3]),
-                osg::Vec4f(0.0f, 0.0f, 0.0f, Shaders::SPECULAR_NO_LOBE))
-                << "pixel " << value / 4 << " of a scene with no map";
+                osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f)
+            ) << "pixel "
+              << value / 4 << " of a scene with no map";
+            ASSERT_EQ(
+                osg::Vec4f(lobe[value], lobe[value + 1], lobe[value + 2], lobe[value + 3]),
+                osg::Vec4f(0.0f, 0.0f, 0.0f, Shaders::SPECULAR_NO_LOBE)
+            ) << "pixel "
+              << value / 4 << " of a scene with no map";
         }
     }
 
     // The same through the leaning map, decoded as `2 * byte / 255 - 1`.
     const osg::Vec3f painted(
-        2.0f * 191.0f / 255.0f - 1.0f, 2.0f * 128.0f / 255.0f - 1.0f, 2.0f * 221.0f / 255.0f - 1.0f);
+        2.0f * 191.0f / 255.0f - 1.0f, 2.0f * 128.0f / 255.0f - 1.0f, 2.0f * 221.0f / 255.0f - 1.0f
+    );
     osg::Vec3f mapped = tangent * painted.x() + (normal ^ tangent) * painted.y() + normal * painted.z();
     mapped.normalize();
     const float leaning = expected(normal, mapped, mapped, 0.0f);
@@ -1857,7 +1959,8 @@ TEST_F(RtxVisibilityTest, aGlossySurfaceThatTurnsUnderAPixelIsAsRoughAsTheTurnsI
         describeTexel(mapTexel, TextureIndex(1)) };
 
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const auto roughnessUnder = [&](float turn) {
         const std::array<osg::Vec3f, 4> wall = uprightQuadAt(10.0f, 0.0f);
@@ -1867,13 +1970,18 @@ TEST_F(RtxVisibilityTest, aGlossySurfaceThatTurnsUnderAPixelIsAsRoughAsTheTurnsI
         }
 
         SceneDesc scene(identities);
-        const MeshIndex mesh = Testing::addMesh(scene,
-            MeshArrays{ .mPositions = wall, .mNormals = normals, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
+        const MeshIndex mesh = Testing::addMesh(
+            scene,
+            MeshArrays{ .mPositions = wall, .mNormals = normals, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-        scene.addInstance(MeshInstance{
-            .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        );
 
         const Frame frame = shoot(scene, textures, camera, size, Shot{ .mShow = SurfaceView::Roughness });
         return frame.at(centre);
@@ -1882,8 +1990,9 @@ TEST_F(RtxVisibilityTest, aGlossySurfaceThatTurnsUnderAPixelIsAsRoughAsTheTurnsI
     const float footprint = distance * camera.mEyes.mWorld.mSpreadAngle;
     for (const float turn : { 0.1f, 0.2f }) {
         EXPECT_NEAR(
-            roughnessUnder(turn), Shaders::widenedRoughness(painted, footprint * footprint * turn * turn / 8.0f), 1e-4f)
-            << "turning " << turn << " a unit, under a footprint " << footprint << " across";
+            roughnessUnder(turn), Shaders::widenedRoughness(painted, footprint * footprint * turn * turn / 8.0f), 1e-4f
+        ) << "turning "
+          << turn << " a unit, under a footprint " << footprint << " across";
     }
 
     EXPECT_EQ(roughnessUnder(0.0f), painted) << "a wall that does not turn";
@@ -1918,22 +2027,28 @@ TEST_F(RtxVisibilityTest, aGlossySurfaceIsAsRoughAsItsNormalMapsLevelHasLost) {
     const std::array<osg::Vec4f, 4> tangents{ tangent, tangent, tangent, tangent };
 
     SceneDesc scene(identities);
-    const MeshIndex mesh = Testing::addMesh(scene,
+    const MeshIndex mesh = Testing::addMesh(
+        scene,
         MeshArrays{ .mPositions = sWallQuad,
             .mNormals = normals,
             .mTexCoords = sQuadUv,
             .mTangents = tangents,
-            .mIndices = sQuadIndices });
+            .mIndices = sQuadIndices }
+    );
     const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
     const TextureIndex map
         = scene.textures().add(VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
     const TextureIndex normalMap = scene.textures().add(
-        VFS::Path::NormalizedView("leaning_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
-    scene.addInstance(MeshInstance{ .mMesh = mesh,
-        .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mNormal = normalMap, .mSpecular = map }) });
+        VFS::Path::NormalizedView("leaning_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+    );
+    scene.addInstance(
+        MeshInstance{ .mMesh = mesh,
+            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mNormal = normalMap, .mSpecular = map }) }
+    );
 
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     const auto roughnessAt = [&](float levels) {
         return shoot(scene, textures, camera, size, Shot{ .mLevelEpsilon = levels, .mShow = SurfaceView::Roughness })
             .at(centre);
@@ -1986,27 +2101,37 @@ TEST_F(RtxVisibilityTest, aGrazingNormalMappedSurfaceLosesWhatItsAnisotropicRead
         const std::array<osg::Vec4f, 4> tangents{ tangent, tangent, tangent, tangent };
 
         SceneDesc scene(identities);
-        const MeshIndex mesh = Testing::addMesh(scene,
+        const MeshIndex mesh = Testing::addMesh(
+            scene,
             MeshArrays{ .mPositions = positions,
                 .mNormals = normals,
                 .mTexCoords = sQuadUv,
                 .mTangents = tangents,
-                .mIndices = sQuadIndices });
+                .mIndices = sQuadIndices }
+        );
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("base.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
         const TextureIndex normalMap = scene.textures().add(
-            VFS::Path::NormalizedView("leaning_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
-        scene.addInstance(MeshInstance{ .mMesh = mesh,
-            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mNormal = normalMap, .mSpecular = map }) });
+            VFS::Path::NormalizedView("leaning_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+        );
+        scene.addInstance(
+            MeshInstance{ .mMesh = mesh,
+                .mMaterial
+                = scene.addMaterial(Material{ .mDiffuse = diffuse, .mNormal = normalMap, .mSpecular = map }) }
+        );
         return scene;
     };
 
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     const auto levelRead = [&](float degrees, float epsilon, std::uint32_t anisotropy) {
-        const float shown = shoot(wallTurnedBy(degrees), textures, camera, size,
-            Shot{ .mLevelEpsilon = epsilon, .mShow = SurfaceView::Roughness, .mAnisotropy = anisotropy })
+        const float shown = shoot(
+            wallTurnedBy(degrees), textures, camera, size,
+            Shot{ .mLevelEpsilon = epsilon, .mShow = SurfaceView::Roughness, .mAnisotropy = anisotropy }
+        )
                                 .at(centre);
         const float squared = painted * painted;
         return std::pow(std::max(shown * shown * shown * shown - squared * squared, 0.0f), 0.25f) / lost;
@@ -2048,7 +2173,8 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
     constexpr std::array<std::uint8_t, 4> sBaseTexel{ 128, 128, 128, 255 };
     constexpr std::array<std::uint8_t, 4> sMapTexel{ 64, 96, 160, 255 };
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const osg::Vec3f normal(0.0f, -1.0f, 0.0f);
     const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
@@ -2078,12 +2204,14 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
         }
 
         SceneDesc scene(identities);
-        const MeshIndex mesh = Testing::addMesh(scene,
+        const MeshIndex mesh = Testing::addMesh(
+            scene,
             MeshArrays{ .mPositions = sWallQuad,
                 .mNormals = normals,
                 .mTexCoords = sQuadUv,
                 .mTangents = tangents,
-                .mIndices = sQuadIndices });
+                .mIndices = sQuadIndices }
+        );
         const TextureEncoding encoding = role == Role::Normal ? TextureEncoding::Normal
             : role == Role::Specular                          ? TextureEncoding::Data
                                                               : TextureEncoding::Colour;
@@ -2091,7 +2219,8 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
         const TextureIndex map
             = scene.textures().add(VFS::Path::NormalizedView("map.dds"), TextureWrap::Repeat, encoding);
         const TextureIndex behind = scene.textures().add(
-            VFS::Path::NormalizedView("behind_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+            VFS::Path::NormalizedView("behind_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
 
         Material material{ .mDiffuse = diffuse };
         const TextureIndex named = held == Held::Nothing ? TextureIndex(sNoRow) : map;
@@ -2114,14 +2243,18 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
         }
 
         scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = scene.addMaterial(material) });
-        scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 1000.0f, 0.0f)),
-            .mMesh = mesh,
-            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = behind }) });
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
-            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-            .mReach = 500.0f,
-        });
+        scene.addInstance(
+            MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 1000.0f, 0.0f)),
+                .mMesh = mesh,
+                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = behind }) }
+        );
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, -50.0f, 0.0f),
+                .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                .mReach = 500.0f,
+            }
+        );
 
         const Frame frame = shoot(scene, textures, camera, size);
         EXPECT_GT(frame.mHits, 0u);
@@ -2145,17 +2278,22 @@ struct SpecularWall
         const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
         const std::array normals{ sNormal, sNormal, sNormal, sNormal };
         const std::array tangents{ tangent, tangent, tangent, tangent };
-        const MeshIndex mesh = Testing::addMesh(mScene,
+        const MeshIndex mesh = Testing::addMesh(
+            mScene,
             MeshArrays{ .mPositions = sWallQuad,
                 .mNormals = normals,
                 .mTexCoords = sQuadUv,
                 .mTangents = tangents,
-                .mIndices = sQuadIndices });
+                .mIndices = sQuadIndices }
+        );
         const TextureIndex diffuse = mScene.textures().add(VFS::Path::NormalizedView("base.dds"));
         const TextureIndex map = mScene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-        mScene.addInstance(MeshInstance{
-            .mMesh = mesh, .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
+        mScene.addInstance(
+            MeshInstance{
+                .mMesh = mesh, .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        );
     }
 
     SpecularWall(const SpecularWall&) = delete;
@@ -2190,15 +2328,18 @@ TEST_F(RtxVisibilityTest, aMetalHoldsTheLampsItsLobeReturnsAndIsSampledWithNoNoi
     const osg::Vec3f toFirst(0.0f, -1.0f, 0.0f);
     const osg::Vec3f toSecond(-0.6f, -0.8f, 0.0f);
     for (const osg::Vec3f& towards : { toFirst, toSecond }) {
-        wall.mScene.addLight(Light{
-            .mPosition = towards * 50.0f,
-            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-            .mReach = 500.0f,
-        });
+        wall.mScene.addLight(
+            Light{
+                .mPosition = towards * 50.0f,
+                .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                .mReach = 500.0f,
+            }
+        );
     }
 
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
 
     const float irradiance = 4000.0f * 3.99760e-4f;
     const float reflectance = 128.0f / 255.0f;
@@ -2212,7 +2353,8 @@ TEST_F(RtxVisibilityTest, aMetalHoldsTheLampsItsLobeReturnsAndIsSampledWithNoNoi
         const float alpha = Shaders::ggxAlpha(roughness);
         const osg::Vec2f table = specularAlbedoAt(eyeCosine, roughness);
         const float fresnel = Shaders::fresnelSchlick(
-            reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway));
+            reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway)
+        );
         return irradiance * fresnel * Shaders::specularCompensation(reflectance, table.y())
             * Shaders::ggxDistribution(alpha, SpecularWall::sNormal * halfway)
             * Shaders::smithVisibility(alpha, eyeCosine, toLight) * toLight;
@@ -2251,7 +2393,8 @@ TEST_F(RtxVisibilityTest, aMetalHoldsTheSkySourceItsLobeReturnsAndIsSampledWithN
     constexpr float moonlight = 0.5f;
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun = Shaders::sunSource(toSun, osg::Vec3f(sunlight, sunlight, sunlight));
@@ -2281,7 +2424,8 @@ TEST_F(RtxVisibilityTest, aMetalHoldsTheSkySourceItsLobeReturnsAndIsSampledWithN
         const float alpha = Shaders::ggxAlpha(roughness);
         const osg::Vec2f table = specularAlbedoAt(eyeCosine, roughness);
         const float fresnel = Shaders::fresnelSchlick(
-            reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway));
+            reflectance, Shaders::specularEdge(reflectance), Shaders::schlickWeight(toEye * halfway)
+        );
         return irradiance * fresnel * Shaders::specularCompensation(reflectance, table.y())
             * Shaders::ggxDistribution(alpha, SpecularWall::sNormal * halfway)
             * Shaders::smithVisibility(alpha, eyeCosine, toLightCosine) * toLightCosine * normalisation;
@@ -2310,7 +2454,8 @@ TEST_F(RtxVisibilityTest, aMetalsReflectionFindsTheSkyAnEyeSeesAndNotTheFill) {
     SpecularWall wall;
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun.mIrradiance = osg::Vec3f();
@@ -2351,7 +2496,8 @@ TEST_F(RtxVisibilityTest, aVertexNormalMayTiltAShadingModelButNotChooseWhichSide
     // Fourteen degrees off the wall's own plane, and the centre ray lands exactly on the
     // origin — so the cosines below are the shading normal's and nothing else's.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(200.0f, -50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(200.0f, -50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
 
@@ -2364,9 +2510,12 @@ TEST_F(RtxVisibilityTest, aVertexNormalMayTiltAShadingModelButNotChooseWhichSide
     const auto render = [&](std::span<const osg::Vec3f> normals) {
         SceneDesc scene(identities);
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = sWallQuad, .mNormals = normals, .mIndices = sQuadIndices }),
-                .mMaterial = addGrey(scene) });
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = sWallQuad, .mNormals = normals, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = addGrey(scene) }
+        );
         scene.addLight(lamp);
 
         const Frame frame = shoot(scene, {}, camera, size);
@@ -2421,21 +2570,27 @@ TEST_F(RtxVisibilityTest, aLeafIsLitThroughItsBackAndClothAndSolidsAreNot) {
         }
 
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices },
-                              FoldedShape{ .mSheet = sheet }),
-                .mMaterial = scene.addMaterial(material) });
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices },
+                    FoldedShape{ .mSheet = sheet }
+                ),
+                .mMaterial = scene.addMaterial(material) }
+        );
 
         if (lamp) {
-            scene.addLight(Light{
-                .mPosition = lit,
-                .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-                .mReach = 500.0f,
-            });
+            scene.addLight(
+                Light{
+                    .mPosition = lit,
+                    .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                    .mReach = 500.0f,
+                }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSun = Shaders::sunSource(lit / lit.length(), lamp ? osg::Vec3f() : osg::Vec3f(2.0f, 2.0f, 2.0f));
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
@@ -2484,15 +2639,19 @@ TEST_F(RtxVisibilityTest, aLeafsPenumbraIsTheSameLitThroughItsBackAsItsFront) {
         leaf.mAlphaMode = AlphaMode::Cutout;
         leaf.mAlphaTest.mReference = 0.5f;
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices },
-                              FoldedShape{ .mSheet = true }),
-                .mMaterial = scene.addMaterial(leaf) });
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = sWallQuad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices },
+                    FoldedShape{ .mSheet = true }
+                ),
+                .mMaterial = scene.addMaterial(leaf) }
+        );
         const std::array<osg::Vec3f, 4> card = uprightQuadAt(30.0f, 100.0f * side);
         addQuad(scene, card, scene.addMaterial(Material{ .mTwoSided = true }));
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, side, 0.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
         camera.mSun.mLimb = twoDegreeLimb();
         camera.mSkyHorizon = osg::Vec3f();
@@ -2562,7 +2721,10 @@ protected:
 
     /// The frame with nothing in the way, which every reading below is divided by.
     std::vector<float> openFor(
-        const std::optional<Light>& lamp, float depth, const Shaders::VisibilityConstants& camera) {
+        const std::optional<Light>& lamp,
+        float depth,
+        const Shaders::VisibilityConstants& camera
+    ) {
         std::vector<float> open;
         open = shoot(sceneWith(lamp, depth, std::nullopt), {}, camera, sSize, { .mFrames = 1 }).mRadiance;
         return open;
@@ -2573,8 +2735,12 @@ protected:
     /// decided by geometry, one in the middle is a coin, and the mean over sixty-four frames is
     /// 33 * 64 = 2112 of them, a standard error of sqrt(0.25 / 2112) = 0.0109, so 0.05 is four and a
     /// half of them.
-    float visible(const SceneDesc& scene, const std::vector<float>& open, const Shaders::VisibilityConstants& camera,
-        std::uint32_t frames) {
+    float visible(
+        const SceneDesc& scene,
+        const std::vector<float>& open,
+        const Shaders::VisibilityConstants& camera,
+        std::uint32_t frames
+    ) {
         std::vector<float> shadowed;
         shadowed = shoot(scene, {}, camera, sSize, { .mFrames = frames }).mRadiance;
 
@@ -2696,19 +2862,22 @@ TEST_F(RtxVisibilityTest, aFloorInsideAFillIsLitFromEverySideAndShadowedByNothin
         if (underneath) {
             addQuad(scene, sheetAt(4000.0f, -10.0f));
         }
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(300.0f, 0.0f, 0.5f),
-            .mIntensity = osg::Vec3f(500000.0f, 500000.0f, 500000.0f),
-            .mReach = 1600.0f,
-            .mSourceRadius = 400.0f,
-            .mShadowRadius = 400.0f,
-            .mClearance = 400.0f,
-            .mTraits
-            = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
-        });
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(300.0f, 0.0f, 0.5f),
+                .mIntensity = osg::Vec3f(500000.0f, 500000.0f, 500000.0f),
+                .mReach = 1600.0f,
+                .mSourceRadius = 400.0f,
+                .mShadowRadius = 400.0f,
+                .mClearance = 400.0f,
+                .mTraits
+                = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
+            }
+        );
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbientFromSky = 1.0f;
@@ -2733,19 +2902,22 @@ TEST_F(RtxVisibilityTest, aFillOutsideItsBallIsTheLampOfItsRecord) {
     const auto render = [&](bool fill) {
         SceneIdentities identities;
         SceneDesc scene = makeWall(identities);
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, -1000.0f, 0.0f),
-            .mIntensity = osg::Vec3f(600000.0f, 600000.0f, 600000.0f),
-            .mReach = 1600.0f,
-            .mSourceRadius = 400.0f,
-            .mShadowRadius = 400.0f,
-            .mClearance = 400.0f,
-            .mTraits
-            = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
-        });
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, -1000.0f, 0.0f),
+                .mIntensity = osg::Vec3f(600000.0f, 600000.0f, 600000.0f),
+                .mReach = 1600.0f,
+                .mSourceRadius = 400.0f,
+                .mShadowRadius = 400.0f,
+                .mClearance = 400.0f,
+                .mTraits
+                = Shaders::lightTraits(fill ? Shaders::LIGHT_FILL : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS),
+            }
+        );
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbientFromSky = 1.0f;
@@ -2841,7 +3013,8 @@ TEST_F(RtxVisibilityTest, aRoomsFillStandsWholeAtALandingAndAnExteriorsSkyIsTake
         // Between the two, looking down, so the eye finds the floor and the floor's own
         // bounce finds the lid.
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 0.5f * lid), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 0.5f * lid), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
@@ -2908,18 +3081,22 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
     const auto shade
         = [&](const Shaders::VisibilityConstants& camera, bool lidded, bool lamp, float ambient, bool filter = false) {
               SceneDesc scene(identities);
-              const MaterialIndex floor = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
-                  .mAmbientColour = osg::Vec3f(ambient, ambient, ambient) });
+              const MaterialIndex floor = scene.addMaterial(
+                  Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
+                      .mAmbientColour = osg::Vec3f(ambient, ambient, ambient) }
+              );
               addQuad(scene, sheetAt(4000.0f, 0.0f), floor);
               if (lidded) {
                   addQuad(scene, sheetAt(4000.0f, lid));
               }
               if (lamp) {
-                  scene.addLight(Light{
-                      .mPosition = osg::Vec3f(0.0f, 0.0f, 0.75f * lid),
-                      .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-                      .mReach = 500.0f,
-                  });
+                  scene.addLight(
+                      Light{
+                          .mPosition = osg::Vec3f(0.0f, 0.0f, 0.75f * lid),
+                          .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+                          .mReach = 500.0f,
+                      }
+                  );
               }
 
               Shaded shaded{ .mFrame = shoot(scene, {}, camera, size, { .mFilter = filter }) };
@@ -2932,14 +3109,16 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
           };
 
     Shaders::VisibilityConstants sky = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     sky.mSkyHorizon = osg::Vec3f(0.5f, 0.5f, 0.5f);
     sky.mSkyZenith = osg::Vec3f(0.5f, 0.5f, 0.5f);
     sky.mSun.mIrradiance = osg::Vec3f();
     sky.mAmbientFromSky = 1.0f;
 
     Shaders::VisibilityConstants room = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 0.5f * lid), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 0.5f * lid), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     room.mSkyHorizon = osg::Vec3f();
     room.mSkyZenith = osg::Vec3f();
     room.mSun.mIrradiance = osg::Vec3f();
@@ -2979,8 +3158,10 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
         EXPECT_EQ(whole.mAmbientAlbedo[centre], 0.5f) << where;
 
         expectHalved(half.mFrame, whole.mFrame, where);
-        expectHalved(shade(camera, lidded, false, 0.25f, true).mFrame, shade(camera, lidded, false, 0.5f, true).mFrame,
-            std::string(where) + ", filtered");
+        expectHalved(
+            shade(camera, lidded, false, 0.25f, true).mFrame, shade(camera, lidded, false, 0.5f, true).mFrame,
+            std::string(where) + ", filtered"
+        );
     }
 
     room.mAmbient = osg::Vec3f();
@@ -2997,9 +3178,13 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
     unbounced.mAmbientFromSky = 0.0f;
     unbounced.mSurfaceAmbient = osg::Vec3f(0.5f, 0.5f, 0.5f);
     SceneDesc open(identities);
-    addQuad(open, sheetAt(4000.0f, 0.0f),
-        open.addMaterial(Material{
-            .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mAmbientColour = osg::Vec3f(0.25f, 0.25f, 0.25f) }));
+    addQuad(
+        open, sheetAt(4000.0f, 0.0f),
+        open.addMaterial(
+            Material{
+                .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mAmbientColour = osg::Vec3f(0.25f, 0.25f, 0.25f) }
+        )
+    );
     const std::array<std::pair<Shot, std::string_view>, 3> roads{ {
         { Shot{ .mIndirect = false }, "nothing filtered" },
         { Shot{ .mFilter = true, .mIndirect = false }, "the one level composing" },
@@ -3034,7 +3219,8 @@ TEST_F(RtxVisibilityTest, theSunFollowsASurfacesNormalInFrontOfItsPlaneAndStopsO
 
     const auto litFrom = [&](const SceneDesc& scene, float upward) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         // Nothing but the sun, so what the floor shows is that one term.
         camera.mSkyHorizon = osg::Vec3f();
@@ -3042,8 +3228,10 @@ TEST_F(RtxVisibilityTest, theSunFollowsASurfacesNormalInFrontOfItsPlaneAndStopsO
         camera.mAmbient = osg::Vec3f();
         camera.mAmbientFromSky = 1.0f;
 
-        camera.mSun = Shaders::sunSource(osg::Vec3f(std::sin(sLeaningNormal), 0.0f, upward * std::cos(sLeaningNormal)),
-            osg::Vec3f(sunlight, sunlight, sunlight));
+        camera.mSun = Shaders::sunSource(
+            osg::Vec3f(std::sin(sLeaningNormal), 0.0f, upward * std::cos(sLeaningNormal)),
+            osg::Vec3f(sunlight, sunlight, sunlight)
+        );
 
         const Frame frame = shoot(scene, {}, camera, size, { .mFrames = 16 });
 
@@ -3126,16 +3314,19 @@ TEST_F(RtxVisibilityTest, aFacetIsLitWhereItsNormalsFaceTheSunAndShadowedByWhatS
         15, 16, 17 };
 
     SceneDesc scene(identities);
-    scene.addInstance(MeshInstance{ .mMesh
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mIndices = indices }),
-        .mMaterial = addGrey(scene) });
+    scene.addInstance(
+        MeshInstance{ .mMesh
+            = Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mIndices = indices }),
+            .mMaterial = addGrey(scene) }
+    );
 
     osg::Vec3f normal = up * 0.9f + nearSide * 0.1f;
     normal.normalize();
 
     const auto litAt = [&](const osg::Vec3f& towardTheSun) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, 9.0f, 1000.0f), osg::Vec3f(0.0f, 10.0f, 90.0f), 5.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 9.0f, 1000.0f), osg::Vec3f(0.0f, 10.0f, 90.0f), 5.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -3154,19 +3345,23 @@ TEST_F(RtxVisibilityTest, aFacetIsLitWhereItsNormalsFaceTheSunAndShadowedByWhatS
 
     const osg::Vec3f nearSun(0.0f, std::sin(sixty), std::cos(sixty));
     ASSERT_GT(nearSide * nearSun, 0.9f) << "the near side's plane faces the near sun";
-    addQuad(scene,
+    addQuad(
+        scene,
         std::array{ osg::Vec3f(-50.0f, 13.0f, 95.0f), osg::Vec3f(50.0f, 13.0f, 95.0f), osg::Vec3f(50.0f, 30.0f, 95.0f),
             osg::Vec3f(-50.0f, 30.0f, 95.0f) },
-        scene.addMaterial(Material{ .mTwoSided = true }));
+        scene.addMaterial(Material{ .mTwoSided = true })
+    );
     EXPECT_LT(litAt(nearSun), 0.003f) << "shadowed by what stands over a facet facing the sun";
 
     const float grazing = std::acos(0.1f) - std::numbers::pi_v<float> / 4.0f;
     const osg::Vec3f grazingSun(0.0f, -std::sin(grazing), std::cos(grazing));
     ASSERT_NEAR(nearSide * grazingSun, 0.1f, 1e-5f) << "the near side's plane meets the sun at a tenth";
-    addQuad(scene,
+    addQuad(
+        scene,
         std::array{ osg::Vec3f(-50.0f, 3.0f, 95.0f), osg::Vec3f(50.0f, 3.0f, 95.0f), osg::Vec3f(50.0f, 8.0f, 95.0f),
             osg::Vec3f(-50.0f, 8.0f, 95.0f) },
-        scene.addMaterial(Material{ .mTwoSided = true }));
+        scene.addMaterial(Material{ .mTwoSided = true })
+    );
     EXPECT_NEAR(litAt(grazingSun), 0.5f * sunlight * (normal * grazingSun) / std::numbers::pi_v<float>, 0.003f)
         << "lifted over what stands within the part of its lift a sun near its terminator takes";
 }
@@ -3200,7 +3395,8 @@ TEST_F(RtxVisibilityTest, aBounceDoesNotGatherThroughTheTriangleItLeft) {
     // Between the two, looking down, so the floor is what the eye finds either way.
     const auto floorUnder = [&](const SceneDesc& scene) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 50.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 50.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
@@ -3242,7 +3438,8 @@ TEST_F(RtxVisibilityTest, aBounceMeetsASeeThroughPaneAsOftenAsThePaneIsThere) {
         addPane(scene, sheetAt(40000.0f, 50.0f), osg::Vec4f(0.0f, 0.0f, 0.0f, opacity), 1.0f, true);
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 20.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 20.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mSun.mIrradiance = osg::Vec3f();
@@ -3278,16 +3475,20 @@ TEST_F(RtxVisibilityTest, aSeeThroughDrawIsThePlacementsAndNotItsSlots) {
         glowing.mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f);
         glowing.mTwoSided = true;
         addQuad(scene, sheetAt(40000.0f, 100.0f), scene.addMaterial(glowing));
-        const MaterialIndex glass = scene.addMaterial(Material{
-            .mOpacity = 0.5f,
-            .mAlphaMode = AlphaMode::Blend,
-            .mTwoSided = true,
-        });
+        const MaterialIndex glass = scene.addMaterial(
+            Material{
+                .mOpacity = 0.5f,
+                .mAlphaMode = AlphaMode::Blend,
+                .mTwoSided = true,
+            }
+        );
         scene.addInstance(
-            MeshInstance{ .mMesh = addQuadMesh(scene, sheetAt(40000.0f, 50.0f)), .mMaterial = glass, .mKey = key });
+            MeshInstance{ .mMesh = addQuadMesh(scene, sheetAt(40000.0f, 50.0f)), .mMaterial = glass, .mKey = key }
+        );
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 20.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 20.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mSun.mIrradiance = osg::Vec3f();
@@ -3318,11 +3519,16 @@ TEST_F(RtxVisibilityTest, aSeeThroughDrawIsThePlacementsAndNotItsSlots) {
             .mTwoSided = true,
         };
         EXPECT_TRUE(leaf.isSoftEdged());
-        scene.addInstance(MeshInstance{
-            .mMesh = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = sheetAt(40000.0f, 10.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-            .mMaterial = scene.addMaterial(leaf),
-            .mKey = key });
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene,
+                    MeshArrays{
+                        .mPositions = sheetAt(40000.0f, 10.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = scene.addMaterial(leaf),
+                .mKey = key }
+        );
 
         return shoot(scene, leafTexture, overheadSun(size), size, { .mFrames = 4 }).mRadiance;
     };
@@ -3353,20 +3559,27 @@ TEST_F(RtxSettlingTest, aLampsOwnModelGlowsToTheEyeAndLightsNothingByTheBounce) 
         if (metal) {
             const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
             const TextureIndex map = scene.textures().add(
-                VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-            scene.addInstance(MeshInstance{
-                .mMesh = Testing::addMesh(scene,
-                    MeshArrays{
-                        .mPositions = sheetAt(40000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+                VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+            );
+            scene.addInstance(
+                MeshInstance{
+                    .mMesh = Testing::addMesh(
+                        scene,
+                        MeshArrays{
+                            .mPositions = sheetAt(40000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                    ),
+                    .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+            );
         } else {
             addQuad(scene, sheetAt(40000.0f, 0.0f));
         }
 
         const MaterialIndex glowing
             = scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f), .mTwoSided = true });
-        scene.addInstance(MeshInstance{
-            .mMesh = addQuadMesh(scene, sheetAt(40000.0f, 100.0f)), .mMaterial = glowing, .mLampBody = lampBody });
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = addQuadMesh(scene, sheetAt(40000.0f, 100.0f)), .mMaterial = glowing, .mLampBody = lampBody }
+        );
         return scene;
     };
 
@@ -3446,25 +3659,32 @@ TEST_F(RtxVisibilityTest, aLampsOwnModelIsNotLitPastItsFlameAndItsFootIsLitAsIts
         if (at.mWears == Wears::Metal) {
             worn.mDiffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
             worn.mSpecular = scene.textures().add(
-                VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
+                VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+            );
             textures = metalTextures;
         } else if (at.mWears == Wears::Pane) {
             worn.mOpacity = 0.5f;
             worn.mAlphaMode = AlphaMode::Blend;
         }
-        scene.addInstance(MeshInstance{
-            .mMesh = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = sheetAt(4000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-            .mMaterial = scene.addMaterial(worn),
-            .mLampBody = at.mLampBody });
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene,
+                    MeshArrays{ .mPositions = sheetAt(4000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = scene.addMaterial(worn),
+                .mLampBody = at.mLampBody }
+        );
         const float red = 2000.0f * Shaders::PI;
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, 0.0f, at.mHeight),
-            .mIntensity = osg::Vec3f(red, red / 2.0f, 0.0f),
-            .mReach = 10000.0f,
-            .mSourceRadius = 10.0f,
-            .mTraits = Shaders::lightTraits(at.mKind, Shaders::MASK_EVERY_CLASS),
-        });
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, 0.0f, at.mHeight),
+                .mIntensity = osg::Vec3f(red, red / 2.0f, 0.0f),
+                .mReach = 10000.0f,
+                .mSourceRadius = 10.0f,
+                .mTraits = Shaders::lightTraits(at.mKind, Shaders::MASK_EVERY_CLASS),
+            }
+        );
 
         Shaders::VisibilityConstants camera
             = Testing::makeCamera(osg::Vec3f(0.0f, -50.0f, 50.0f), osg::Vec3f(), 60.0f, size, size, 100000.0f);
@@ -3503,7 +3723,8 @@ TEST_F(RtxVisibilityTest, aLampsOwnModelIsNotLitPastItsFlameAndItsFootIsLitAsIts
     for (const std::uint32_t kind : { Shaders::LIGHT_BODILESS, Shaders::LIGHT_FILL }) {
         SCOPED_TRACE(kind);
         EXPECT_EQ(
-            seen({ .mLampBody = true, .mExposure = 4.0f, .mKind = kind }), seen({ .mExposure = 4.0f, .mKind = kind }));
+            seen({ .mLampBody = true, .mExposure = 4.0f, .mKind = kind }), seen({ .mExposure = 4.0f, .mKind = kind })
+        );
     }
 }
 
@@ -3521,17 +3742,21 @@ TEST_F(RtxVisibilityTest, aBounceLandsOnALampsOwnModelAtItsFlamesWorth) {
     const auto floorUnder = [&](const bool lampBody, const float exposure) {
         SceneDesc scene(identities);
         addQuad(scene, sheetAt(60.0f, 0.0f));
-        scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, sheetAt(4000.0f, 100.0f)),
-            .mMaterial = scene.addMaterial(Material{ .mTwoSided = true }),
-            .mLampBody = lampBody });
+        scene.addInstance(
+            MeshInstance{ .mMesh = addQuadMesh(scene, sheetAt(4000.0f, 100.0f)),
+                .mMaterial = scene.addMaterial(Material{ .mTwoSided = true }),
+                .mLampBody = lampBody }
+        );
         constexpr float source = 1.0e6f;
         const float intensity = 2.0f * Shaders::SUNLIT_WHITE * Shaders::PI * source * source;
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, 0.0f, -10000.0f),
-            .mIntensity = osg::Vec3f(intensity, intensity, intensity),
-            .mReach = 1.0e8f,
-            .mSourceRadius = source,
-        });
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, 0.0f, -10000.0f),
+                .mIntensity = osg::Vec3f(intensity, intensity, intensity),
+                .mReach = 1.0e8f,
+                .mSourceRadius = source,
+            }
+        );
 
         Shaders::VisibilityConstants camera
             = Testing::makeCamera(osg::Vec3f(0.0f, -10.0f, 50.0f), osg::Vec3f(), 60.0f, size, size, 100000.0f);
@@ -3582,7 +3807,8 @@ TEST_F(RtxVisibilityTest, aBounceDrawsItsDirectionByTheCosineAndNotUniformly) {
     // every pixel is one bounce off a normal of +z with nothing else in the frame. Nothing
     // stands above the floor either, so every bounce escapes and the sky is the whole answer.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = horizon;
     camera.mSkyZenith = zenith;
     camera.mAmbientFromSky = 1.0f;
@@ -3731,7 +3957,8 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
     constexpr std::array<std::uint8_t, 4> sWhite{ 255, 255, 255, 255 };
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 2.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 2.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f(sky, sky, sky);
     camera.mSkyZenith = osg::Vec3f(sky, sky, sky);
     camera.mAmbientFromSky = 1.0f;
@@ -3746,20 +3973,30 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
         SceneDesc scene(identities);
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-        scene.addInstance(MeshInstance{
-            .mMesh = Testing::addMesh(scene,
-                MeshArrays{ .mPositions = sheetAt(4000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-            .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
+        scene.addInstance(
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene,
+                    MeshArrays{ .mPositions = sheetAt(4000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
+                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        );
         Shaders::VisibilityConstants lit = camera;
         if (ceiling) {
             Testing::unlit(lit);
             scene.addInstance(
-                MeshInstance{ .mMesh = Testing::addMesh(scene,
-                                  MeshArrays{ .mPositions = sheetAt(100000.0f, 1000.0f), .mIndices = sQuadIndices }),
-                    .mMaterial = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
-                        .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f),
-                        .mTwoSided = true }) });
+                MeshInstance{
+                    .mMesh = Testing::addMesh(
+                        scene, MeshArrays{ .mPositions = sheetAt(100000.0f, 1000.0f), .mIndices = sQuadIndices }
+                    ),
+                    .mMaterial = scene.addMaterial(
+                        Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
+                            .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f),
+                            .mTwoSided = true }
+                    ) }
+            );
         }
 
         const Frame frame = shoot(scene, textures, lit, size, { .mFrames = 4, .mBounceRays = rays });
@@ -3790,8 +4027,10 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
         - 2.0 * fifth * squared * squared / 9.0;
     const double diffuse
         = scattering * ((1.0 - double{ reflectance }) - 8.0 * (double{ edge } - double{ reflectance }) * integral);
-    const auto specular = static_cast<double>(Shaders::specularAlbedoOf(reflectance, edge, squareOn.x(), squareOn.y())
-        * Shaders::specularCompensation(reflectance, table.y()));
+    const auto specular = static_cast<double>(
+        Shaders::specularAlbedoOf(reflectance, edge, squareOn.x(), squareOn.y())
+        * Shaders::specularCompensation(reflectance, table.y())
+    );
     const double chance = specular / (specular + scattering);
 
     struct Lit
@@ -3800,8 +4039,9 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
         std::uint32_t mRays;
     };
     for (const Lit lit : { Lit{ false, 1 }, Lit{ true, 1 }, Lit{ true, 2 } }) {
-        SCOPED_TRACE(testing::Message() << (lit.mCeiling ? "the ceiling" : "the sky") << " over " << lit.mRays
-                                        << " bounce rays");
+        SCOPED_TRACE(
+            testing::Message() << (lit.mCeiling ? "the ceiling" : "the sky") << " over " << lit.mRays << " bounce rays"
+        );
         const double white = shade(255, lit.mCeiling, lit.mRays);
         EXPECT_NEAR(white, double{ sky } * whole / double{ table.y() }, 2.5e-3)
             << "a white metal gives the light back whole";

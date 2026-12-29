@@ -15,9 +15,11 @@ class InputProcessor
 public:
     explicit InputProcessor(Container* scriptsContainer)
         : mScriptsContainer(scriptsContainer) {
-        mScriptsContainer->registerEngineHandlers({ &mKeyPressHandlers, &mKeyReleaseHandlers,
-            &mControllerButtonPressHandlers, &mControllerButtonReleaseHandlers, &mActionHandlers, &mTouchpadPressed,
-            &mTouchpadReleased, &mTouchpadMoved, &mMouseButtonPress, &mMouseButtonRelease, &mMouseWheel });
+        mScriptsContainer->registerEngineHandlers(
+            { &mKeyPressHandlers, &mKeyReleaseHandlers, &mControllerButtonPressHandlers,
+                &mControllerButtonReleaseHandlers, &mActionHandlers, &mTouchpadPressed, &mTouchpadReleased,
+                &mTouchpadMoved, &mMouseButtonPress, &mMouseButtonRelease, &mMouseWheel }
+        );
     }
 
     void processInputEvent(const MWBase::LuaManager::InputEvent& event) {
@@ -31,11 +33,13 @@ public:
                 break;
             case InputEvent::ControllerPressed:
                 mScriptsContainer->callEngineHandlers(
-                    mControllerButtonPressHandlers, std::get<std::int32_t>(event.mValue));
+                    mControllerButtonPressHandlers, std::get<std::int32_t>(event.mValue)
+                );
                 break;
             case InputEvent::ControllerReleased:
                 mScriptsContainer->callEngineHandlers(
-                    mControllerButtonReleaseHandlers, std::get<std::int32_t>(event.mValue));
+                    mControllerButtonReleaseHandlers, std::get<std::int32_t>(event.mValue)
+                );
                 break;
             case InputEvent::Action:
                 mScriptsContainer->callEngineHandlers(mActionHandlers, std::get<std::int32_t>(event.mValue));

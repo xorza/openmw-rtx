@@ -24,13 +24,24 @@ public:
        they run out of time \implement AiEscort **/
     AiEscort(ESM::RefNum actor, std::string_view cellId, std::int32_t duration, float x, float y, float z, bool repeat);
     /// Implementation of AiEscort/AiEscortCell
-    AiEscort(const ESM::RefId& actorId, std::string_view cellId, std::int32_t duration, float x, float y, float z,
-        bool repeat);
+    AiEscort(
+        const ESM::RefId& actorId,
+        std::string_view cellId,
+        std::int32_t duration,
+        float x,
+        float y,
+        float z,
+        bool repeat
+    );
 
     explicit AiEscort(const ESM::AiSequence::AiEscort* escort);
 
     bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) override;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) override;
 
     static constexpr AiPackageTypeId getTypeId() { return AiPackageTypeId::Escort; }
 

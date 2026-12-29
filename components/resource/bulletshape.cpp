@@ -34,13 +34,15 @@ CollisionShapePtr duplicateCollisionShape(const btCollisionShape* shape) {
     if (shape->getShapeType() == SCALED_TRIANGLE_MESH_SHAPE_PROXYTYPE) {
         const auto* trishape = static_cast<const btScaledBvhTriangleMeshShape*>(shape);
         return CollisionShapePtr(new btScaledBvhTriangleMeshShape(
-            const_cast<btBvhTriangleMeshShape*>(trishape->getChildShape()), trishape->getLocalScaling()));
+            const_cast<btBvhTriangleMeshShape*>(trishape->getChildShape()), trishape->getLocalScaling()
+        ));
     }
 
     if (shape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE) {
         const auto* trishape = static_cast<const btBvhTriangleMeshShape*>(shape);
         return CollisionShapePtr(
-            new btScaledBvhTriangleMeshShape(const_cast<btBvhTriangleMeshShape*>(trishape), btVector3(1.f, 1.f, 1.f)));
+            new btScaledBvhTriangleMeshShape(const_cast<btBvhTriangleMeshShape*>(trishape), btVector3(1.f, 1.f, 1.f))
+        );
     }
 
     if (shape->getShapeType() == BOX_SHAPE_PROXYTYPE) {

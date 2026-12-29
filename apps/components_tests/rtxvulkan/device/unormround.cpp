@@ -67,8 +67,13 @@ struct Moments
     double mVariance = 0.0;
 };
 
-Moments momentsAfter(const std::vector<std::uint32_t>& bits, const std::vector<float>& damping, std::uint32_t lanes,
-    std::uint32_t lane, double cap) {
+Moments momentsAfter(
+    const std::vector<std::uint32_t>& bits,
+    const std::vector<float>& damping,
+    std::uint32_t lanes,
+    std::uint32_t lane,
+    double cap
+) {
     Moments moments;
     for (std::size_t frame = 0; frame < damping.size(); ++frame) {
         const double current = bits[frame * lanes + lane];
@@ -102,7 +107,8 @@ struct RtxShadowWordTest : Testing::DeviceTest
         const Buffer valuesIn
             = Testing::hostWritten(getPool(), std::span<const float>(values), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
         const Buffer wordsIn = Testing::hostWritten(
-            getPool(), std::span<const std::uint32_t>(words), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+            getPool(), std::span<const std::uint32_t>(words), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT
+        );
         const Buffer rounded
             = Buffer::readBack(device.getMakers(), bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "unorm round rounded");
         const Buffer means
@@ -118,8 +124,10 @@ struct RtxShadowWordTest : Testing::DeviceTest
             Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_MEANS, &means },
             Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_VARIANCES, &variances },
             Testing::ProbeBuffer{ Shaders::UNORM_ROUND_BIND_NEAREST, &nearest } };
-        Testing::runProbe(getDevice(), "unormround.comp.spv", buffers, Shaders::UnormRoundConstants{ .mCount = count },
-            count, Shaders::UNORM_ROUND_WORKGROUP);
+        Testing::runProbe(
+            getDevice(), "unormround.comp.spv", buffers, Shaders::UnormRoundConstants{ .mCount = count }, count,
+            Shaders::UNORM_ROUND_WORKGROUP
+        );
 
         const auto* roundedOut = static_cast<const std::uint32_t*>(rounded.map());
         const auto* meansOut = static_cast<const float*>(means.map());
@@ -136,22 +144,30 @@ struct RtxShadowWordTest : Testing::DeviceTest
     /// Each lane's moments after `damping.size()` frames of its `bits`, kept as they are or
     /// packed and read back each frame (`ShadowMomentsProbeConstants`).
     std::vector<float> momentsOf(
-        const std::vector<std::uint32_t>& bits, const std::vector<float>& damping, std::uint32_t lanes, bool packed) {
+        const std::vector<std::uint32_t>& bits,
+        const std::vector<float>& damping,
+        std::uint32_t lanes,
+        bool packed
+    ) {
         const Device& device = getDevice();
         const Buffer bitsIn
             = Testing::hostWritten(getPool(), std::span<const std::uint32_t>(bits), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
         const Buffer dampingIn
             = Testing::hostWritten(getPool(), std::span<const float>(damping), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        const Buffer out = Buffer::readBack(device.getMakers(), static_cast<std::size_t>(lanes) * 4 * sizeof(float),
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shadow moments");
+        const Buffer out = Buffer::readBack(
+            device.getMakers(), static_cast<std::size_t>(lanes) * 4 * sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            "shadow moments"
+        );
 
         const std::array buffers{ Testing::ProbeBuffer{ Shaders::SHADOW_MOMENTS_PROBE_BIND_BITS, &bitsIn },
             Testing::ProbeBuffer{ Shaders::SHADOW_MOMENTS_PROBE_BIND_DAMPING, &dampingIn },
             Testing::ProbeBuffer{ Shaders::SHADOW_MOMENTS_PROBE_BIND_MOMENTS, &out } };
-        Testing::runProbe(getDevice(), "shadowmoments.comp.spv", buffers,
+        Testing::runProbe(
+            getDevice(), "shadowmoments.comp.spv", buffers,
             Shaders::ShadowMomentsProbeConstants{
                 .mLanes = lanes, .mFrames = static_cast<std::uint32_t>(damping.size()), .mPacked = packed ? 1u : 0u },
-            lanes, Shaders::SHADOW_MOMENTS_PROBE_WORKGROUP);
+            lanes, Shaders::SHADOW_MOMENTS_PROBE_WORKGROUP
+        );
 
         const auto* values = static_cast<const float*>(out.map());
         return std::vector<float>(values, values + static_cast<std::size_t>(lanes * 4));
@@ -161,22 +177,30 @@ struct RtxShadowWordTest : Testing::DeviceTest
     /// `target` keeping `kept` of itself `frames` times from nought, rounded at random or to
     /// the nearest step.
     std::vector<std::uint32_t> settle(
-        float target, float kept, bool rounded, std::uint32_t frames, std::uint32_t count) {
+        float target,
+        float kept,
+        bool rounded,
+        std::uint32_t frames,
+        std::uint32_t count
+    ) {
         const Device& device = getDevice();
         constexpr std::array<VkDescriptorSetLayoutBinding, 1> bindings{ VkDescriptorSetLayoutBinding{
             Shaders::UNORM_MEAN_BIND_HISTORY, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT,
             nullptr } };
         const PipelineLayout layout = computeLayout<Shaders::UnormMeanConstants>(device, bindings);
         const ComputePipeline<Shaders::UnormMeanConstants> pipeline(
-            device, { .mLayout = layout, .mModule = "unormmean.comp.spv", .mName = "unorm mean" });
+            device, { .mLayout = layout, .mModule = "unormmean.comp.spv", .mName = "unorm mean" }
+        );
 
-        const Image history(MemoryUse::Essential, device.getMakers(),
+        const Image history(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = count,
                 .mHeight = 1,
                 .mFormat = toVulkanFormat(STORAGE_R32UI),
                 .mUsage
                 = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-            "unorm mean");
+            "unorm mean"
+        );
         DescriptorWrites writes(pipeline);
         writes.image(Shaders::UNORM_MEAN_BIND_HISTORY, history.describeStorage());
 
@@ -184,13 +208,15 @@ struct RtxShadowWordTest : Testing::DeviceTest
             constexpr VkClearColorValue nothing{ .uint32 = { 0u, 0u, 0u, 0u } };
             history.clear(commands, Use::sUndefined, nothing, Use::sComputeReadWrite);
             for (std::uint32_t frame = 0; frame < frames; ++frame) {
-                dispatch(commands, pipeline, writes,
+                dispatch(
+                    commands, pipeline, writes,
                     Shaders::UnormMeanConstants{ .mTarget = target,
                         .mKept = kept,
                         .mRounded = rounded ? 1u : 0u,
                         .mFrame = frame,
                         .mCount = count },
-                    Groups::along(count, Shaders::UNORM_MEAN_WORKGROUP));
+                    Groups::along(count, Shaders::UNORM_MEAN_WORKGROUP)
+                );
                 history.transition(commands, Use::sComputeReadWrite, Use::sComputeReadWrite);
             }
             history.transition(commands, Use::sComputeReadWrite, Use::sAnyGeneralRead);
@@ -271,9 +297,10 @@ TEST_F(RtxShadowWordTest, aShadowWordRoundsItsMeanExactlyAndReadsItBackExactly) 
     for (std::uint32_t step = 0; step < 65536; ++step) {
         const float mean = rounded.mMeans[step];
         EXPECT_EQ(mean, static_cast<float>(step) * sStep) << "step " << step;
-        EXPECT_LE(std::abs(static_cast<double>(mean) - step / 65535.0),
-            static_cast<double>(std::nextafter(mean, 2.0f) - mean))
-            << "step " << step << " read back as " << mean;
+        EXPECT_LE(
+            std::abs(static_cast<double>(mean) - step / 65535.0), static_cast<double>(std::nextafter(mean, 2.0f) - mean)
+        ) << "step "
+          << step << " read back as " << mean;
     }
     EXPECT_EQ(rounded.mMeans[0], 0.0f);
     EXPECT_EQ(rounded.mMeans[65535], 1.0f);

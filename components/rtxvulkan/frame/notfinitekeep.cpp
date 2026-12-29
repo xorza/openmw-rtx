@@ -81,16 +81,27 @@ NotFiniteKeep::NotFiniteKeep(const Device& device)
     , mGate(device, { .mLayout = mGateLayout, .mModule = "notfinitegate.comp.spv", .mName = "not-finite gate" })
     , mFind(device, { .mLayout = mRunLayout, .mModule = "notfinitefind.comp.spv", .mName = "not-finite find" })
     , mKeep(device, { .mLayout = mRunLayout, .mModule = "notfinitekeep.comp.spv", .mName = "not-finite keep" })
-    , mKept(Buffer::readBack(device.getMakers(), sizeof(Shaders::NotFiniteKept),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT, "not-finite kept"))
+    , mKept(
+          Buffer::readBack(
+              device.getMakers(),
+              sizeof(Shaders::NotFiniteKept),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT,
+              "not-finite kept"
+          )
+      )
     , mNoFloats(
-          makeStandIn(device.getPool(), VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "keep no floats"))
+          makeStandIn(device.getPool(), VK_FORMAT_R16G16B16A16_SFLOAT, VK_IMAGE_USAGE_STORAGE_BIT, "keep no floats")
+      )
     , mNoWords(makeStandIn(device.getPool(), VK_FORMAT_R32_UINT, VK_IMAGE_USAGE_STORAGE_BIT, "keep no words")) {
     *static_cast<Shaders::NotFiniteKept*>(mKept.map()) = Shaders::NotFiniteKept{};
 }
 
-void NotFiniteKeep::record(const VkCommandBuffer commands, const DigestImages& images, const std::uint64_t frame,
-    const std::uint32_t sampleFrame) const {
+void NotFiniteKeep::record(
+    const VkCommandBuffer commands,
+    const DigestImages& images,
+    const std::uint64_t frame,
+    const std::uint32_t sampleFrame
+) const {
     const VkExtent2D extent = images.getExtent();
 
     // The census is written by every kind of stage and the images by the passes before, which order
@@ -99,12 +110,14 @@ void NotFiniteKeep::record(const VkCommandBuffer commands, const DigestImages& i
 
     DescriptorWrites gate(mGate);
     gate.buffer(Shaders::KEEP_BIND_KEPT, mKept.describe());
-    dispatch(commands, mGate, gate,
+    dispatch(
+        commands, mGate, gate,
         Shaders::NotFiniteGateConstants{ .mWidth = extent.width,
             .mHeight = extent.height,
             .mFrameLow = static_cast<std::uint32_t>(frame),
             .mFrameHigh = static_cast<std::uint32_t>(frame >> 32) },
-        Groups{});
+        Groups{}
+    );
 
     const auto constantsOf = [&](const DigestImages::Run& bound) {
         Shaders::NotFiniteKeepConstants constants{ .mWidth = extent.width,
@@ -174,12 +187,14 @@ std::optional<NotFiniteFrame> NotFiniteKeep::take() {
             continue;
         }
 
-        NotFiniteImage& read = frame.mImages.emplace_back(NotFiniteImage{
-            .mName = nameAt(at),
-            .mWords = DigestImages::slotOf(imageAt(at)).mWords,
-            .mFirst = placeOf(kept.mFirst[at]),
-            .mTexels = {},
-        });
+        NotFiniteImage& read = frame.mImages.emplace_back(
+            NotFiniteImage{
+                .mName = nameAt(at),
+                .mWords = DigestImages::slotOf(imageAt(at)).mWords,
+                .mFirst = placeOf(kept.mFirst[at]),
+                .mTexels = {},
+            }
+        );
         const std::uint32_t* const texels = &kept.mTexels[static_cast<std::size_t>(at * Shaders::KEEP_TEXELS * 4)];
         for (std::uint32_t texel = 0; texel < Shaders::KEEP_TEXELS; ++texel) {
             for (std::uint32_t word = 0; word < 4; ++word) {

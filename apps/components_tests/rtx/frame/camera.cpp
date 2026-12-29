@@ -67,7 +67,8 @@ TEST(RtxCameraTest, aTurnOfTheHeadMovesNoCamera) {
         const double heading = step * 0.37;
         const double pitch = (step % 5 - 2) * 0.3;
         const osg::Vec3d look(
-            std::cos(pitch) * std::sin(heading), std::cos(pitch) * std::cos(heading), std::sin(pitch));
+            std::cos(pitch) * std::sin(heading), std::cos(pitch) * std::cos(heading), std::sin(pitch)
+        );
         const osg::Matrixd view
             = osg::Matrixd::lookAt(eye.fromOrigin(), (eye + look).fromOrigin(), osg::Vec3d(0.0, 0.0, 1.0));
 
@@ -97,7 +98,8 @@ TEST(RtxCameraTest, aViewWithNoBasisIsNothingRatherThanNaN) {
 
     const osg::Vec3f above(0.0f, 0.0f, 100.0f);
     EXPECT_FALSE(
-        makeCameraFromView(osg::Matrixf::lookAt(above, osg::Vec3f(), up), 60.0f, 64, 64, sNearPlane, 1.0f).has_value());
+        makeCameraFromView(osg::Matrixf::lookAt(above, osg::Vec3f(), up), 60.0f, 64, 64, sNearPlane, 1.0f).has_value()
+    );
 
     // **Nor at an angle that is no field of view**, which a script's override or the
     // content's werewolf one can be: nought spreads no rays, 180 stands the image plane at
@@ -168,15 +170,18 @@ TEST(RtxCameraTest, anOrthographicCameraCarriesItsBoxRatherThanAFieldOfView) {
     const osg::Vec3f edge = Shaders::rayAcross(shifted, osg::Vec2f(1.5f, -0.25f)).mDirection;
     EXPECT_EQ(edge, fanned.mDirection);
     EXPECT_EQ(
-        Shaders::directionAcross(shifted.mBasis, osg::Vec2f(1.0f, -0.25f), osg::Vec2f(2.0f, 1.0f)), fanned.mDirection);
+        Shaders::directionAcross(shifted.mBasis, osg::Vec2f(1.0f, -0.25f), osg::Vec2f(2.0f, 1.0f)), fanned.mDirection
+    );
 
     // A parallel picture's box moves the same way.
     Shaders::Camera slid = camera.mEyes.mWorld;
     shiftPicture(slid, osg::Vec2f(0.5f, 0.25f));
     EXPECT_EQ(Shaders::rayAcross(slid, osg::Vec2f(0.5f, -0.25f)).mOffset, osg::Vec3f());
 
-    Testing::expectDies([&] { makeOrthographicCameraFromView(view, 0.0f, 100.0f, 64, 32, 5.0f, 400.0f); },
-        "an orthographic camera with no extent sees nothing");
+    Testing::expectDies(
+        [&] { makeOrthographicCameraFromView(view, 0.0f, 100.0f, 64, 32, 5.0f, 400.0f); },
+        "an orthographic camera with no extent sees nothing"
+    );
 }
 
 /// A basis read the other way: the right over its squared length, 2 / 4 = 0.5 along x, and
@@ -205,8 +210,9 @@ TEST(RtxCameraTest, aScreenBasisIsTheBasisOverItsOwnSquares) {
     EXPECT_EQ(offset * screen.mAcross + screen.mCentre.x() * ahead, 1.25f);
     EXPECT_EQ(offset * screen.mDown + screen.mCentre.y() * ahead, -1.5f);
 
-    const Shaders::ScreenBasis none = screenBasisOf(Shaders::Basis{
-        .mForward = osg::Vec3f(), .mRight = osg::Vec3f(), .mUp = osg::Vec3f(), .mCentre = osg::Vec2f() });
+    const Shaders::ScreenBasis none = screenBasisOf(
+        Shaders::Basis{ .mForward = osg::Vec3f(), .mRight = osg::Vec3f(), .mUp = osg::Vec3f(), .mCentre = osg::Vec2f() }
+    );
     EXPECT_EQ(none.mForward, osg::Vec3f());
     EXPECT_EQ(none.mAcross, osg::Vec3f());
     EXPECT_EQ(none.mDown, osg::Vec3f());
@@ -292,12 +298,16 @@ TEST(RtxCameraTest, theArmsEyeIsTheEyesOwnUntilWidened) {
 
     // The same axes, only longer.
     for (std::int32_t axis = 0; axis < 3; ++axis) {
-        EXPECT_NEAR(wide.mBasis.mRight[axis] / wide.mBasis.mRight.length(),
-            narrow.mEyes.mWorld.mBasis.mRight[axis] / narrow.mEyes.mWorld.mBasis.mRight.length(), 1e-6f)
-            << "right " << axis;
-        EXPECT_NEAR(wide.mBasis.mUp[axis] / wide.mBasis.mUp.length(),
-            narrow.mEyes.mWorld.mBasis.mUp[axis] / narrow.mEyes.mWorld.mBasis.mUp.length(), 1e-6f)
-            << "up " << axis;
+        EXPECT_NEAR(
+            wide.mBasis.mRight[axis] / wide.mBasis.mRight.length(),
+            narrow.mEyes.mWorld.mBasis.mRight[axis] / narrow.mEyes.mWorld.mBasis.mRight.length(), 1e-6f
+        ) << "right "
+          << axis;
+        EXPECT_NEAR(
+            wide.mBasis.mUp[axis] / wide.mBasis.mUp.length(),
+            narrow.mEyes.mWorld.mBasis.mUp[axis] / narrow.mEyes.mWorld.mBasis.mUp.length(), 1e-6f
+        ) << "up "
+          << axis;
     }
 
     // **And nothing else of the camera**, which is what lets a filter take the arms' eye as the world's

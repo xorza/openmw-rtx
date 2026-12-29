@@ -267,9 +267,16 @@ void CSMDoc::Document::createBase() {
     }
 }
 
-CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std::vector<std::filesystem::path> files,
-    bool isNew, const std::filesystem::path& savePath, const std::filesystem::path& resDir, ToUTF8::FromType encoding,
-    const Files::PathContainer& dataPaths, const std::vector<std::string>& archives)
+CSMDoc::Document::Document(
+    const Files::ConfigurationManager& configuration,
+    std::vector<std::filesystem::path> files,
+    bool isNew,
+    const std::filesystem::path& savePath,
+    const std::filesystem::path& resDir,
+    ToUTF8::FromType encoding,
+    const Files::PathContainer& dataPaths,
+    const std::vector<std::string>& archives
+)
     : mSavePath(savePath)
     , mContentFiles(std::move(files))
     , mNew(isNew)
@@ -320,8 +327,10 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
 
     connect(&mUndoStack, &QUndoStack::cleanChanged, this, &Document::modificationStateChanged);
 
-    connect(&mTools, &CSMTools::Tools::progress, this,
-        qOverload<std::int32_t, std::int32_t, std::int32_t>(&Document::progress));
+    connect(
+        &mTools, &CSMTools::Tools::progress, this,
+        qOverload<std::int32_t, std::int32_t, std::int32_t>(&Document::progress)
+    );
     connect(&mTools, &CSMTools::Tools::done, this, &Document::operationDone);
     connect(&mTools, &CSMTools::Tools::done, this, &Document::operationDone2);
     connect(&mTools, &CSMTools::Tools::mergeDone, this, &Document::mergeDone);
@@ -329,8 +338,10 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
     mSavingOperation = new Saving(*this, mProjectPath, encoding);
     mSaving = new OperationHolder(this, mSavingOperation);
 
-    connect(mSaving, &OperationHolder::progress, this,
-        qOverload<std::int32_t, std::int32_t, std::int32_t>(&Document::progress));
+    connect(
+        mSaving, &OperationHolder::progress, this,
+        qOverload<std::int32_t, std::int32_t, std::int32_t>(&Document::progress)
+    );
     connect(mSaving, &OperationHolder::done, this, &Document::operationDone2);
 
     connect(mSaving, &OperationHolder::reportMessage, this, &Document::reportMessage);
@@ -459,8 +470,9 @@ void CSMDoc::Document::startRunning(const std::string& profile, const std::strin
         contentFiles.emplace_back(mContentFile.filename());
     }
 
-    mRunner.configure(getData().getDebugProfiles().getRecord(ESM::RefId::stringRefId(profile)).get(), contentFiles,
-        startupInstruction);
+    mRunner.configure(
+        getData().getDebugProfiles().getRecord(ESM::RefId::stringRefId(profile)).get(), contentFiles, startupInstruction
+    );
 
     std::int32_t state = getState();
 

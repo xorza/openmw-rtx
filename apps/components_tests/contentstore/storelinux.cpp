@@ -43,7 +43,8 @@ constexpr std::size_t sLengthAt = sRecordBytes + 48;
 std::filesystem::path writeEntry(const std::filesystem::path& folder) {
     Store store(folder, sPolicy);
     store.write(
-        Filed{ .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = Misc::ByteBuffer(5000), .mSegmentEnds = {} });
+        Filed{ .mKey = sKey, .mKind = 0, .mVersion = 1, .mPayload = Misc::ByteBuffer(5000), .mSegmentEnds = {} }
+    );
     store.flush();
     return store.pathOf(sKey, 0);
 }

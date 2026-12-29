@@ -27,16 +27,22 @@
 namespace
 {
 /// A line of the platform's section of MyGUI's log, which names the line of the tree that wrote it.
-void logPlatform(MyGUI::LogLevel level, std::string_view message,
-    const std::source_location place = std::source_location::current()) {
+void logPlatform(
+    MyGUI::LogLevel level,
+    std::string_view message,
+    const std::source_location place = std::source_location::current()
+) {
     MyGUI::LogManager::getInstance().log(
-        "Platform", level, message, place.file_name(), static_cast<std::int32_t>(place.line()));
+        "Platform", level, message, place.file_name(), static_cast<std::int32_t>(place.line())
+    );
 }
 
 /// A broken contract of the platform's: logged as critical, then thrown as MyGUI's own exception, as MyGUI's
 /// asserts do.
 [[noreturn]] void failPlatform(
-    const std::string& message, const std::source_location place = std::source_location::current()) {
+    const std::string& message,
+    const std::source_location place = std::source_location::current()
+) {
     logPlatform(MyGUI::LogLevel::Critical, message, place);
     // NOLINTNEXTLINE(google-runtime-int): MyGUI's type
     throw MyGUI::Exception(message + "\n", "MyGUI", place.file_name(), static_cast<long>(place.line()));
@@ -126,12 +132,18 @@ public:
                 glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(MyGUI::Vertex), reinterpret_cast<char*>(12));
                 glTexCoordPointer(2, GL_FLOAT, sizeof(MyGUI::Vertex), reinterpret_cast<char*>(16));
             } else {
-                glVertexPointer(3, GL_FLOAT, sizeof(MyGUI::Vertex),
-                    reinterpret_cast<const char*>(vbo->getArray(0)->getDataPointer()));
-                glColorPointer(4, GL_UNSIGNED_BYTE, sizeof(MyGUI::Vertex),
-                    reinterpret_cast<const char*>(vbo->getArray(0)->getDataPointer()) + 12);
-                glTexCoordPointer(2, GL_FLOAT, sizeof(MyGUI::Vertex),
-                    reinterpret_cast<const char*>(vbo->getArray(0)->getDataPointer()) + 16);
+                glVertexPointer(
+                    3, GL_FLOAT, sizeof(MyGUI::Vertex),
+                    reinterpret_cast<const char*>(vbo->getArray(0)->getDataPointer())
+                );
+                glColorPointer(
+                    4, GL_UNSIGNED_BYTE, sizeof(MyGUI::Vertex),
+                    reinterpret_cast<const char*>(vbo->getArray(0)->getDataPointer()) + 12
+                );
+                glTexCoordPointer(
+                    2, GL_FLOAT, sizeof(MyGUI::Vertex),
+                    reinterpret_cast<const char*>(vbo->getArray(0)->getDataPointer()) + 16
+                );
             }
 
             glDrawArrays(GL_TRIANGLES, 0, static_cast<GLsizei>(batch.mVertexCount));
@@ -325,7 +337,11 @@ osg::VertexBufferObject* OSGVertexBuffer::getVertexBuffer() {
 // ---------------------------------------------------------------------------
 
 RenderManager::RenderManager(
-    osgViewer::Viewer* viewer, osg::Group* sceneroot, Resource::ImageManager* imageManager, float scalingFactor)
+    osgViewer::Viewer* viewer,
+    osg::Group* sceneroot,
+    Resource::ImageManager* imageManager,
+    float scalingFactor
+)
     : GuiRenderManager(scalingFactor)
     , mViewer(viewer)
     , mSceneRoot(sceneroot)
@@ -533,8 +549,11 @@ bool RenderManager::checkTexture(MyGUI::ITexture* /*texture*/) {
     return true;
 }
 
-void RenderManager::registerShader(const std::string& /*shaderName*/, const std::string& /*vertexProgramFile*/,
-    const std::string& /*fragmentProgramFile*/) {
+void RenderManager::registerShader(
+    const std::string& /*shaderName*/,
+    const std::string& /*vertexProgramFile*/,
+    const std::string& /*fragmentProgramFile*/
+) {
     logPlatform(MyGUI::LogLevel::Warning, "osgMyGUI::RenderManager::registerShader is not implemented");
 }
 

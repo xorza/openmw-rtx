@@ -100,7 +100,10 @@ public:
     static void setDouble(std::string_view setting, std::string_view category, double value);
     static void setString(std::string_view setting, std::string_view category, const std::string& value);
     static void setStringArray(
-        std::string_view setting, std::string_view category, const std::vector<std::string>& value);
+        std::string_view setting,
+        std::string_view category,
+        const std::vector<std::string>& value
+    );
     static void setBool(std::string_view setting, std::string_view category, bool value);
     static void setVector2(std::string_view setting, std::string_view category, glm::vec2 value);
     static void setVector3(std::string_view setting, std::string_view category, glm::vec3 value);
@@ -189,13 +192,17 @@ inline glm::vec3 Manager::getImpl<glm::vec3>(std::string_view setting, std::stri
 
 template <>
 inline DetourNavigator::CollisionShapeType Manager::getImpl<DetourNavigator::CollisionShapeType>(
-    std::string_view setting, std::string_view category) {
+    std::string_view setting,
+    std::string_view category
+) {
     return DetourNavigator::toCollisionShapeType(getInt(setting, category));
 }
 
 template <>
 inline std::vector<std::string> Manager::getImpl<std::vector<std::string>>(
-    std::string_view setting, std::string_view category) {
+    std::string_view setting,
+    std::string_view category
+) {
     return getStringArray(setting, category);
 }
 
@@ -267,7 +274,9 @@ inline Rtx::UpscalerChoice Manager::getImpl<Rtx::UpscalerChoice>(std::string_vie
 
 template <>
 inline VFS::Path::Normalized Manager::getImpl<VFS::Path::Normalized>(
-    std::string_view setting, std::string_view category) {
+    std::string_view setting,
+    std::string_view category
+) {
     return VFS::Path::Normalized(getString(setting, category));
 }
 } // namespace Settings

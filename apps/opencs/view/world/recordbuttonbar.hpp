@@ -56,8 +56,13 @@ private:
     void updatePrevNextButtons();
 
 public:
-    RecordButtonBar(CSMWorld::UniversalId id, CSMWorld::IdTable& table, TableBottomBox* bottomBox = nullptr,
-        CSMWorld::CommandDispatcher* commandDispatcher = nullptr, QWidget* parent = nullptr);
+    RecordButtonBar(
+        CSMWorld::UniversalId id,
+        CSMWorld::IdTable& table,
+        TableBottomBox* bottomBox = nullptr,
+        CSMWorld::CommandDispatcher* commandDispatcher = nullptr,
+        QWidget* parent = nullptr
+    );
 
     void setEditLock(bool locked);
 

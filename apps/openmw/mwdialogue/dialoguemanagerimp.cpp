@@ -399,7 +399,8 @@ void DialogueManager::goodbyeSelected() {
         npcStats.setBaseDisposition(0);
         std::int32_t zero = static_cast<std::int32_t>(
             static_cast<float>(MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(mActor, false))
-            - npcStats.getMagicEffects().getOrDefault(ESM::MagicEffect::Charm).getMagnitude());
+            - npcStats.getMagicEffects().getOrDefault(ESM::MagicEffect::Charm).getMagnitude()
+        );
 
         // Clamp new permanent disposition to avoid negative derived disposition (can be caused by intimidate)
         std::int32_t disposition = std::clamp(mOriginalDisposition + mPermanentDispositionChange, -zero, 100 - zero);
@@ -473,7 +474,8 @@ void DialogueManager::persuade(std::int32_t type, ResponseCallback* callback) {
     bool success = false;
     std::int32_t temp = 0, perm = 0;
     MWBase::Environment::get().getMechanicsManager()->getPersuasionDispositionChange(
-        mActor, MWBase::MechanicsManager::PersuasionType(type), success, temp, perm);
+        mActor, MWBase::MechanicsManager::PersuasionType(type), success, temp, perm
+    );
     updateOriginalDisposition();
     if (temp > 0 && perm > 0 && mOriginalDisposition + perm + mPermanentDispositionChange < 0) {
         perm = -(mOriginalDisposition + mPermanentDispositionChange);
@@ -484,7 +486,8 @@ void DialogueManager::persuade(std::int32_t type, ResponseCallback* callback) {
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     player.getClass().skillUsageSucceeded(
-        player, ESM::Skill::Speechcraft, success ? ESM::Skill::Speechcraft_Success : ESM::Skill::Speechcraft_Fail);
+        player, ESM::Skill::Speechcraft, success ? ESM::Skill::Speechcraft_Success : ESM::Skill::Speechcraft_Fail
+    );
 
     if (success) {
         std::int32_t gold = 0;
@@ -546,8 +549,10 @@ bool DialogueManager::checkServiceRefused(ResponseCallback* callback, ServiceTyp
 
         MWScript::InterpreterContext interpreterContext(&mActor.getRefData().getLocals(), mActor);
 
-        callback->addResponse(gmsts.find("sServiceRefusal")->mValue.getString(),
-            Interpreter::fixDefinesDialog(info->mResponse, interpreterContext));
+        callback->addResponse(
+            gmsts.find("sServiceRefusal")->mValue.getString(),
+            Interpreter::fixDefinesDialog(info->mResponse, interpreterContext)
+        );
         MWBase::Environment::get().getLuaManager()->onDialogueResponse(mActor, *info, dialogue);
 
         executeScript(info->mResultScript, mActor);
@@ -641,7 +646,10 @@ void DialogueManager::modFactionReaction(const ESM::RefId& faction1, const ESM::
 }
 
 void DialogueManager::setFactionReaction(
-    const ESM::RefId& faction1, const ESM::RefId& faction2, std::int32_t absolute) {
+    const ESM::RefId& faction1,
+    const ESM::RefId& faction2,
+    std::int32_t absolute
+) {
     // Make sure the factions exist
     MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction1);
     MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction2);
@@ -671,7 +679,8 @@ std::int32_t DialogueManager::getFactionReaction(const ESM::RefId& faction1, con
 }
 
 const std::map<ESM::RefId, std::int32_t>* DialogueManager::getFactionReactionOverrides(
-    const ESM::RefId& faction) const {
+    const ESM::RefId& faction
+) const {
     // Make sure the faction exists
     MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction);
 
@@ -685,7 +694,8 @@ const std::map<ESM::RefId, std::int32_t>* DialogueManager::getFactionReactionOve
 void DialogueManager::clearInfoActor(const MWWorld::Ptr& actor) const {
     if (actor == mActor && !mLastTopic.empty()) {
         MWBase::Environment::get().getJournal()->removeLastAddedTopicResponse(
-            mLastTopic, actor.getClass().getName(actor));
+            mLastTopic, actor.getClass().getName(actor)
+        );
     }
 }
 } // namespace MWDialogue

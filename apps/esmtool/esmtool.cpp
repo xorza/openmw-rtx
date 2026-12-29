@@ -75,38 +75,48 @@ Allowed options)");
     auto addOption = desc.add_options();
     addOption("help,h", "print help message.");
     addOption("version,v", "print version information and quit.");
-    addOption("raw,r", bpo::value<std::string>(),
+    addOption(
+        "raw,r", bpo::value<std::string>(),
         "Show an unformatted list of all records and subrecords of given format:\n"
         "\n\tTES3"
-        "\n\tTES4");
+        "\n\tTES4"
+    );
     // The intention is that this option would interact better
     // with other modes including clone, dump, and raw.
-    addOption("type,t", bpo::value<std::vector<std::string>>(),
+    addOption(
+        "type,t", bpo::value<std::vector<std::string>>(),
         "Show only records of this type (four character record code).  May "
-        "be specified multiple times.  Only affects dump mode.");
+        "be specified multiple times.  Only affects dump mode."
+    );
     addOption("name,n", bpo::value<std::string>(), "Show only the record with this name.  Only affects dump mode.");
-    addOption("plain,p",
+    addOption(
+        "plain,p",
         "Print contents of dialogs, books and scripts. "
         "(skipped by default) "
-        "Only affects dump mode.");
+        "Only affects dump mode."
+    );
     addOption("quiet,q", "Suppress all record information. Useful for speed tests.");
     addOption("loadcells,C", "Browse through contents of all cells.");
 
-    addOption("encoding,e", bpo::value<std::string>(&(info.encoding))->default_value("win1252"),
+    addOption(
+        "encoding,e", bpo::value<std::string>(&(info.encoding))->default_value("win1252"),
         "Character encoding used in ESMTool:\n"
         "\n\twin1250 - Central and Eastern European such as Polish, Czech, Slovak, Hungarian, Slovene, Bosnian, "
         "Croatian, Serbian (Latin script), Romanian and Albanian languages\n"
         "\n\twin1251 - Cyrillic alphabet such as Russian, Bulgarian, Serbian Cyrillic and other languages\n"
-        "\n\twin1252 - Western European (Latin) alphabet, used by default");
+        "\n\twin1252 - Western European (Latin) alphabet, used by default"
+    );
 
-    addOption("game-format,g", bpo::value<ESM::GameFormat>(&info.gameFormat),
+    addOption(
+        "game-format,g", bpo::value<ESM::GameFormat>(&info.gameFormat),
         "Override for auto-detected game format:\n"
         "\n\tTES3 - Elder Scrolls III: Morrowind\n"
         "\n\tTES4 - Elder Scrolls IV: Oblivion\n"
         "\n\tFO3 - Fallout 3\n"
         "\n\tFNV - Fallout: New Vegas\n"
         "\n\tTES5 - Elder Scrolls V: Skyrim\n"
-        "\n\tFO4 - Fallout 4");
+        "\n\tFO4 - Fallout 4"
+    );
 
     std::string finalText
         = "\nIf no option is given, the default action is to parse all records in the archive\nand display "

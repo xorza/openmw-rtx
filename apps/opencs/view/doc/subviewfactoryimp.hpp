@@ -35,7 +35,9 @@ SubViewFactoryWithCreator<SubViewT, CreatorFactoryT>::SubViewFactoryWithCreator(
 
 template <class SubViewT, class CreatorFactoryT>
 CSVDoc::SubView* SubViewFactoryWithCreator<SubViewT, CreatorFactoryT>::makeSubView(
-    const CSMWorld::UniversalId& id, CSMDoc::Document& document) {
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Document& document
+) {
     return new SubViewT(id, document, CreatorFactoryT(), mSorting);
 }
 } // namespace CSVDoc

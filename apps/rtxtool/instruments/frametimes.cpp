@@ -78,8 +78,10 @@ namespace RtxTool
 {
 namespace
 {
-static_assert(Rtx::sFrameZoneCount <= std::numeric_limits<std::uint8_t>::max() + std::size_t{ 1 },
-    "a zone's row that a run's byte cannot name");
+static_assert(
+    Rtx::sFrameZoneCount <= std::numeric_limits<std::uint8_t>::max() + std::size_t{ 1 },
+    "a zone's row that a run's byte cannot name"
+);
 
 /// The most runs `frames` frames read counters of: `Rtx::sMaxGpuZones` a frame.
 std::size_t mostRuns(const std::uint32_t frames) {
@@ -117,8 +119,11 @@ void GpuBreakdown::clear() {
     mZones.clear();
 }
 
-void GpuBreakdown::add(std::span<const Rtx::GpuSpan> spans, const std::span<const std::string_view> counterNames,
-    const std::span<const double> counters) {
+void GpuBreakdown::add(
+    std::span<const Rtx::GpuSpan> spans,
+    const std::span<const std::string_view> counterNames,
+    const std::span<const double> counters
+) {
     ++mFrames;
 
     // Taken on the first frame that names any, which is the first measured frame: the device
@@ -128,8 +133,10 @@ void GpuBreakdown::add(std::span<const Rtx::GpuSpan> spans, const std::span<cons
         mCounterNames.assign(counterNames.begin(), counterNames.end());
         reserveReadings();
     }
-    assert((counterNames.empty() || counterNames.size() == mCounterNames.size())
-        && "the device read other counters in one run");
+    assert(
+        (counterNames.empty() || counterNames.size() == mCounterNames.size())
+        && "the device read other counters in one run"
+    );
     assert(counters.size() == counterNames.size() * spans.size() && "not one reading of each counter a span");
 
     for (std::size_t spanAt = 0; spanAt < spans.size(); ++spanAt) {
@@ -170,13 +177,15 @@ std::span<const GpuZone> GpuBreakdown::summariseZones() {
 
         const double spent = std::accumulate(row.mTimes.begin(), row.mTimes.end(), 0.0);
 
-        GpuZone& zone = mZones.emplace_back(GpuZone{
-            .mZone = static_cast<Rtx::FrameZone>(at),
-            .mTimes = summarise(row.mTimes),
-            .mFrames = static_cast<std::uint32_t>(row.mTimes.size()),
-            .mOfFrames = mFrames,
-            .mShareMs = spent / static_cast<double>(mFrames),
-        });
+        GpuZone& zone = mZones.emplace_back(
+            GpuZone{
+                .mZone = static_cast<Rtx::FrameZone>(at),
+                .mTimes = summarise(row.mTimes),
+                .mFrames = static_cast<std::uint32_t>(row.mTimes.size()),
+                .mOfFrames = mFrames,
+                .mShareMs = spent / static_cast<double>(mFrames),
+            }
+        );
 
         const std::size_t counters = mCounterNames.size();
         for (std::size_t counter = 0; counter < counters && !mRunRows.empty(); ++counter) {
@@ -208,13 +217,16 @@ std::string describeTimings(const std::array<FrameTimes, Rtx::sTimingCount>& row
         width = std::max(width, Rtx::sTimings.name(timing).size() + sUnit.size());
     }
 
-    std::string table = std::format("  {:<{}}{:>9}{:>10}{:>10}{:>10}{:>10}{:>10}\n", "", width + 1, "median", "mean",
-        "p95", "p99", "best", "worst");
+    std::string table = std::format(
+        "  {:<{}}{:>9}{:>10}{:>10}{:>10}{:>10}{:>10}\n", "", width + 1, "median", "mean", "p95", "p99", "best", "worst"
+    );
     for (const Rtx::Timing timing : Rtx::sTimings.values()) {
         const FrameTimes& times = rows[Rtx::indexOf(timing)];
-        table += std::format("  {:<{}}{:9.2f}{:10.2f}{:10.2f}{:10.2f}{:10.2f}{:10.2f}\n",
+        table += std::format(
+            "  {:<{}}{:9.2f}{:10.2f}{:10.2f}{:10.2f}{:10.2f}{:10.2f}\n",
             std::format("{}{}", Rtx::sTimings.name(timing), sUnit), width + 1, times.mMedian, times.mMean, times.mP95,
-            times.mP99, times.mBest, times.mWorst);
+            times.mP99, times.mBest, times.mWorst
+        );
     }
     return table;
 }
@@ -228,8 +240,10 @@ std::string describeZone(const GpuZone& zone) {
     // What it cost when it ran, and how rarely — the two figures the share is the product of,
     // and without them a pass that stalls a frame every sixty of them reads as a rounding
     // error.
-    return std::format("{} {:.3f} ({:.3f} on {} of {})", Rtx::sFrameZoneNames.name(zone.mZone), zone.mShareMs,
-        zone.mTimes.mMedian, zone.mFrames, zone.mOfFrames);
+    return std::format(
+        "{} {:.3f} ({:.3f} on {} of {})", Rtx::sFrameZoneNames.name(zone.mZone), zone.mShareMs, zone.mTimes.mMedian,
+        zone.mFrames, zone.mOfFrames
+    );
 }
 
 std::string describeZones(std::span<const GpuZone> zones) {

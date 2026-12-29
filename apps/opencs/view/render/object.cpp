@@ -140,7 +140,8 @@ void CSVRender::Object::adjustTransform() {
 
     // position
     mRootNode->setPosition(
-        mForceBaseToZero ? osg::Vec3() : osg::Vec3f(position.pos[0], position.pos[1], position.pos[2]));
+        mForceBaseToZero ? osg::Vec3() : osg::Vec3f(position.pos[0], position.pos[1], position.pos[2])
+    );
 
     // orientation
     osg::Quat xr(-position.rot[0], osg::Vec3f(1, 0, 0));
@@ -162,7 +163,12 @@ const CSMWorld::CellRef& CSVRender::Object::getReference() const {
 }
 
 CSVRender::Object::Object(
-    CSMWorld::Data& data, osg::Group* parentNode, const std::string& id, bool referenceable, bool forceBaseToZero)
+    CSMWorld::Data& data,
+    osg::Group* parentNode,
+    const std::string& id,
+    bool referenceable,
+    bool forceBaseToZero
+)
     : mData(data)
     , mParentNode(parentNode)
     , mResourceSystem(data.getResourceSystem().get())
@@ -182,7 +188,8 @@ CSVRender::Object::Object(
     mOutline->getStateSet()->setAttributeAndModes(offset);
     mOutline->getStateSet()->setAttributeAndModes(
         mResourceSystem->getSceneManager()->getShaderManager().getProgram("outline"),
-        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED);
+        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED
+    );
     mOutline->addChild(mBaseNode);
 
     mBaseNode->setUserData(new ObjectTag(this));
@@ -426,9 +433,11 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands) {
             std::pair<std::int32_t, std::int32_t> originalIndex = ref.getCellIndex();
 
             std::int32_t cellColumn = collection.findColumnIndex(
-                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_Cell));
+                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_Cell)
+            );
             std::int32_t origCellColumn = collection.findColumnIndex(
-                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_OriginalCell));
+                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_OriginalCell)
+            );
 
             if (cellIndex != originalIndex) {
                 /// \todo figure out worldspace (not important until multiple worldspaces are supported)
@@ -436,29 +445,35 @@ void CSVRender::Object::apply(CSMWorld::CommandMacro& commands) {
                 std::string cellId = CSMWorld::CellCoordinates(cellIndex).getId("");
 
                 commands.push(new CSMWorld::ModifyCommand(
-                    *model, model->index(recordIndex, origCellColumn), QString::fromUtf8(origCellId.c_str())));
+                    *model, model->index(recordIndex, origCellColumn), QString::fromUtf8(origCellId.c_str())
+                ));
                 commands.push(new CSMWorld::ModifyCommand(
-                    *model, model->index(recordIndex, cellColumn), QString::fromUtf8(cellId.c_str())));
+                    *model, model->index(recordIndex, cellColumn), QString::fromUtf8(cellId.c_str())
+                ));
                 // NOTE: refnum is not modified for moving a reference to another cell
             }
         }
 
         for (std::int32_t i = 0; i < 3; ++i) {
             std::int32_t column = collection.findColumnIndex(
-                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_PositionXPos + i));
+                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_PositionXPos + i)
+            );
 
             commands.push(
-                new CSMWorld::ModifyCommand(*model, model->index(recordIndex, column), mPositionOverride.pos[i]));
+                new CSMWorld::ModifyCommand(*model, model->index(recordIndex, column), mPositionOverride.pos[i])
+            );
         }
     }
 
     if (mOverrideFlags & Override_Rotation) {
         for (std::int32_t i = 0; i < 3; ++i) {
             std::int32_t column = collection.findColumnIndex(
-                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_PositionXRot + i));
+                static_cast<CSMWorld::Columns::ColumnId>(CSMWorld::Columns::ColumnId_PositionXRot + i)
+            );
 
             commands.push(new CSMWorld::ModifyCommand(
-                *model, model->index(recordIndex, column), osg::RadiansToDegrees(mPositionOverride.rot[i])));
+                *model, model->index(recordIndex, column), osg::RadiansToDegrees(mPositionOverride.rot[i])
+            ));
         }
     }
 

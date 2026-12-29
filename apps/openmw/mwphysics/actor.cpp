@@ -18,8 +18,13 @@
 namespace MWPhysics
 {
 
-Actor::Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, PhysicsTaskScheduler* scheduler,
-    bool canWaterWalk, DetourNavigator::CollisionShapeType collisionShapeType)
+Actor::Actor(
+    const MWWorld::Ptr& ptr,
+    const Resource::BulletShape& shape,
+    PhysicsTaskScheduler* scheduler,
+    bool canWaterWalk,
+    DetourNavigator::CollisionShapeType collisionShapeType
+)
     : PtrHolder(ptr, ptr.getRefData().getWorldPosition())
     , mStandingOnPtr(nullptr)
     , mCanWaterWalk(canWaterWalk)

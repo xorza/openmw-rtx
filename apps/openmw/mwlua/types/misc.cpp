@@ -34,7 +34,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "value", &ESM::Miscellaneous::mData, &ESM::Miscellaneous::MCDTstruct::mValue);
     Types::addProperty(record, "weight", &ESM::Miscellaneous::mData, &ESM::Miscellaneous::MCDTstruct::mWeight);
     Types::addFlagProperty(
-        record, "isKey", ESM::Miscellaneous::Key, &ESM::Miscellaneous::mData, &ESM::Miscellaneous::MCDTstruct::mFlags);
+        record, "isKey", ESM::Miscellaneous::Key, &ESM::Miscellaneous::mData, &ESM::Miscellaneous::MCDTstruct::mFlags
+    );
 }
 } // namespace
 

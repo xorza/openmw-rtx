@@ -27,8 +27,10 @@ namespace MyGUIRtx
 {
 namespace
 {
-static_assert(sizeof(MyGUI::Vertex) == sizeof(Rtx::GuiVertex),
-    "the renderer reads MyGUI's own vertices, so the two have to be the same twenty-four bytes");
+static_assert(
+    sizeof(MyGUI::Vertex) == sizeof(Rtx::GuiVertex),
+    "the renderer reads MyGUI's own vertices, so the two have to be the same twenty-four bytes"
+);
 
 /// MyGUI's vertices for one buffer, kept until the frame that draws them takes a copy.
 ///
@@ -185,8 +187,10 @@ std::unique_ptr<MyGUI::ITexture> RenderManager::shareTexture(SceneUtil::PaintedT
 }
 
 void RenderManager::doRender(MyGUI::IVertexBuffer* buffer, MyGUI::ITexture* texture, std::size_t count) {
-    assert((texture == nullptr || dynamic_cast<SlotTexture*>(texture) != nullptr)
-        && "a GUI texture this backend did not make");
+    assert(
+        (texture == nullptr || dynamic_cast<SlotTexture*>(texture) != nullptr)
+        && "a GUI texture this backend did not make"
+    );
     auto* texel = static_cast<SlotTexture*>(texture);
     if (texel == nullptr || count == 0) {
         return;
@@ -210,12 +214,14 @@ void RenderManager::doRender(MyGUI::IVertexBuffer* buffer, MyGUI::ITexture* text
         mVertices.push_back(std::bit_cast<Rtx::GuiVertex>(vertex));
     }
 
-    mBatches.push_back(Rtx::GuiBatch{
-        .mTexture = texel->getSlot(),
-        .mFirstVertex = first,
-        .mVertexCount = static_cast<std::uint32_t>(vertices.size()),
-        .mBlend = mBlend,
-    });
+    mBatches.push_back(
+        Rtx::GuiBatch{
+            .mTexture = texel->getSlot(),
+            .mFirstVertex = first,
+            .mVertexCount = static_cast<std::uint32_t>(vertices.size()),
+            .mBlend = mBlend,
+        }
+    );
 }
 
 void RenderManager::end() {}
@@ -255,8 +261,11 @@ void RenderManager::setViewSize(std::int32_t width, std::int32_t height) {
     mUpdate = true;
 }
 
-void RenderManager::registerShader(const std::string& shaderName, const std::string& /*vertexProgramFile*/,
-    const std::string& /*fragmentProgramFile*/) {
+void RenderManager::registerShader(
+    const std::string& shaderName,
+    const std::string& /*vertexProgramFile*/,
+    const std::string& /*fragmentProgramFile*/
+) {
     // The other backend compiles one and draws widgets with it; this one has a pipeline for each
     // of its five blends, built at startup, and no way to take another.
     Log(Debug::Warning) << "A GUI shader was asked for and this backend has none: " << shaderName;

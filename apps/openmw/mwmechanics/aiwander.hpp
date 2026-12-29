@@ -84,13 +84,22 @@ public:
         \param timeOfDay Currently unimplemented. Not functional in the original engine.
         \param idle Chances of each idle to play (9 in total)
         \param repeat Repeat wander or not **/
-    AiWander(std::int32_t distance, std::int32_t duration, std::int32_t timeOfDay,
-        const std::vector<std::uint8_t>& idle, bool repeat);
+    AiWander(
+        std::int32_t distance,
+        std::int32_t duration,
+        std::int32_t timeOfDay,
+        const std::vector<std::uint8_t>& idle,
+        bool repeat
+    );
 
     explicit AiWander(const ESM::AiSequence::AiWander* wander);
 
     bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) override;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) override;
 
     static constexpr AiPackageTypeId getTypeId() { return AiPackageTypeId::Wander; }
 
@@ -136,11 +145,19 @@ private:
     std::uint16_t getRandomIdle() const;
     void setPathToAnAllowedPosition(const MWWorld::Ptr& actor, AiWanderStorage& storage, const ESM::Position& actorPos);
     void evadeObstacles(const MWWorld::Ptr& actor, AiWanderStorage& storage);
-    void doPerFrameActionsForState(const MWWorld::Ptr& actor, float duration,
-        MWWorld::MovementDirectionFlags supportedMovementDirections, AiWanderStorage& storage);
+    void doPerFrameActionsForState(
+        const MWWorld::Ptr& actor,
+        float duration,
+        MWWorld::MovementDirectionFlags supportedMovementDirections,
+        AiWanderStorage& storage
+    );
     void onIdleStatePerFrameActions(const MWWorld::Ptr& actor, float duration, AiWanderStorage& storage);
-    void onWalkingStatePerFrameActions(const MWWorld::Ptr& actor, float duration,
-        MWWorld::MovementDirectionFlags supportedMovementDirections, AiWanderStorage& storage);
+    void onWalkingStatePerFrameActions(
+        const MWWorld::Ptr& actor,
+        float duration,
+        MWWorld::MovementDirectionFlags supportedMovementDirections,
+        AiWanderStorage& storage
+    );
     void onChooseActionStatePerFrameActions(const MWWorld::Ptr& actor, AiWanderStorage& storage);
     bool reactionTimeActions(const MWWorld::Ptr& actor, AiWanderStorage& storage, ESM::Position& pos);
     inline bool isPackageCompleted() const;
@@ -165,7 +182,10 @@ private:
     bool mUsePathgrid;
 
     void getNeighbouringNodes(
-        const osg::Vec3f& dest, const MWWorld::CellStore* currentCell, ESM::Pathgrid::PointList& points);
+        const osg::Vec3f& dest,
+        const MWWorld::CellStore* currentCell,
+        ESM::Pathgrid::PointList& points
+    );
 
     void fillAllowedPositions(const MWWorld::Ptr& actor, AiWanderStorage& storage);
 
@@ -178,11 +198,18 @@ private:
 
     void setCurrentPositionToClosestAllowedPosition(AiWanderStorage& storage);
 
-    void addNonPathGridAllowedPoints(const ESM::Pathgrid* pathGrid, std::size_t pointIndex, AiWanderStorage& storage,
-        const Misc::CoordinateConverter& converter);
+    void addNonPathGridAllowedPoints(
+        const ESM::Pathgrid* pathGrid,
+        std::size_t pointIndex,
+        AiWanderStorage& storage,
+        const Misc::CoordinateConverter& converter
+    );
 
     void addPositionBetweenPathgridPoints(
-        const ESM::Pathgrid::Point& start, const ESM::Pathgrid::Point& end, AiWanderStorage& storage);
+        const ESM::Pathgrid::Point& start,
+        const ESM::Pathgrid::Point& end,
+        AiWanderStorage& storage
+    );
 
     /// lookup table for converting idleSelect value to groupName
     static const std::string_view sIdleSelectToGroupName[GroupIndex_MaxIdle - GroupIndex_MinIdle + 1];

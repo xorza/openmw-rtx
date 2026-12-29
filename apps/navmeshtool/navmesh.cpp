@@ -54,7 +54,8 @@ template <class T>
 void serializeToStderr(const T& value) {
     const std::vector<std::byte> data = serialize(value);
     Debug::getLockedRawStderr()->write(
-        reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+        reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size())
+    );
 }
 
 void logGeneratedTilesMessage(std::size_t number) {
@@ -214,8 +215,13 @@ private:
     }
 };
 
-NavMeshTilesGenerator::NavMeshTilesGenerator(const AgentBounds& agentBounds, const Settings& settings,
-    const GenerateAllNavMeshTilesOptions& options, NavMeshTileStore& store, SceneUtil::WorkQueue& workQueue)
+NavMeshTilesGenerator::NavMeshTilesGenerator(
+    const AgentBounds& agentBounds,
+    const Settings& settings,
+    const GenerateAllNavMeshTilesOptions& options,
+    NavMeshTileStore& store,
+    SceneUtil::WorkQueue& workQueue
+)
     : mAgentBounds(agentBounds)
     , mSettings(settings)
     , mOptions(options)
@@ -243,8 +249,12 @@ Status NavMeshTilesGenerator::addWorldspace(WorldspaceData&& data) {
     mConsumer->expect(data.mWorldspace, tiles.size(), recastMeshProvider);
 
     for (const TilePosition& tilePosition : tiles) {
-        mWorkQueue.addWorkItem(std::make_shared<GenerateNavMeshTile>(data.mWorldspace, tilePosition, recastMeshProvider,
-            mAgentBounds, mSettings, mOptions.mCollectStats, mConsumer));
+        mWorkQueue.addWorkItem(
+            std::make_shared<GenerateNavMeshTile>(
+                data.mWorldspace, tilePosition, recastMeshProvider, mAgentBounds, mSettings, mOptions.mCollectStats,
+                mConsumer
+            )
+        );
     }
 
     return mConsumer->getStatus();

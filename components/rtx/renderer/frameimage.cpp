@@ -48,8 +48,13 @@ void copyFrame(const TracedFrame& frame, const RowOrder order, const std::span<s
     }
 }
 
-osg::ref_ptr<osg::Image> frameImage(const TracedFrame& frame, const std::int32_t width, const std::int32_t height,
-    const RowOrder order, const Channels channels) {
+osg::ref_ptr<osg::Image> frameImage(
+    const TracedFrame& frame,
+    const std::int32_t width,
+    const std::int32_t height,
+    const RowOrder order,
+    const Channels channels
+) {
     if (width <= 0 || height <= 0 || frame.mWidth == 0 || frame.mHeight == 0) {
         return nullptr;
     }

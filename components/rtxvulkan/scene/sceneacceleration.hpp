@@ -56,8 +56,14 @@ public:
     ///        there are of the rows and of the positions a refit reads.
     /// @param placementRoom the rows the top level and every copy of them are made with room
     ///        for, `DeviceScene`'s.
-    SceneAcceleration(const Device& device, Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> everyMesh,
-        std::uint32_t slots, std::uint32_t placementRoom);
+    SceneAcceleration(
+        const Device& device,
+        Batch& batch,
+        const SceneDesc& scene,
+        std::span<const MeshIndex> everyMesh,
+        std::uint32_t slots,
+        std::uint32_t placementRoom
+    );
 
     /// Pinned: the top-level build keeps a pointer to its geometry, a member beside it.
     SceneAcceleration(const SceneAcceleration&) = delete;
@@ -67,8 +73,13 @@ public:
     /// Writes every row and builds the top level, in one submit. Once, after the constructor, before residency
     /// has stood any structure, so every row names none until one stands. `pack` packs the rows the top level is
     /// built over, as on every placement, through `uploads`, which writes into `batch`.
-    void build(Batch& batch, Uploads& uploads, const SceneDesc& scene,
-        RowSpan<const InstanceRecord, PlacementIndex> records, const TopLevelPackPass& pack);
+    void build(
+        Batch& batch,
+        Uploads& uploads,
+        const SceneDesc& scene,
+        RowSpan<const InstanceRecord, PlacementIndex> records,
+        const TopLevelPackPass& pack
+    );
 
     /// Rebuilds what a moved world changed: every deformed mesh's structure, then the top level,
     /// in one command buffer with a barrier between. A deforming mesh's structure is refitted
@@ -80,8 +91,13 @@ public:
     /// @param changed the slots `updateInstanceRecords` wrote, which is the one list any of
     ///        this is driven by. `records` is handed in rather than made here because
     ///        `SceneBuffers` needs the same rows.
-    bool place(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-        std::span<const PlacementIndex> changed, const TopLevelPackPass& pack, const Placing& placing);
+    bool place(
+        const SceneDesc& scene,
+        RowSpan<const InstanceRecord, PlacementIndex> records,
+        std::span<const PlacementIndex> changed,
+        const TopLevelPackPass& pack,
+        const Placing& placing
+    );
 
     /// Waits until no build on the queue reads `slot`'s copy of the rows, ahead of the
     /// placement that writes it.
@@ -99,8 +115,14 @@ public:
     ///
     /// @param timer the frame the builds land in, so they are one zone of that frame's report rather than device
     ///        time nothing accounts for. Null for a picture inside the interface, which is not timed.
-    void standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene, const BlockRun& positions,
-        GpuTimer* timer, std::span<const ResidencyOp> ops);
+    void standStructures(
+        Batch& batch,
+        const ContentArena& arena,
+        const SceneDesc& scene,
+        const BlockRun& positions,
+        GpuTimer* timer,
+        std::span<const ResidencyOp> ops
+    );
 
     /// `BottomLevelStore::readAnswers`.
     void readAnswers(const SceneSlot scene, std::vector<TightSize>& into) { mBottomLevel.readAnswers(scene, into); }
@@ -157,7 +179,9 @@ public:
     /// facing. Where it stands alone is no shape, which is what lets a placement that walks and a
     /// structure a refit rewrote update the top level rather than build it whole.
     static bool changesShape(
-        const VkAccelerationStructureInstanceKHR& was, const VkAccelerationStructureInstanceKHR& row);
+        const VkAccelerationStructureInstanceKHR& was,
+        const VkAccelerationStructureInstanceKHR& row
+    );
 
 private:
     /// Reserves room for the scene's geometry and copies in the runs `meshes` names. Per mesh
@@ -180,9 +204,11 @@ private:
     /// What `mesh`'s place in this placement's refit works in: a whole build's scratch for the
     /// one the rota picked, an update's for the rest.
     VkDeviceSize refitScratchOf(MeshIndex mesh) const {
-        return mBottomLevel.getScratchFor(mesh,
+        return mBottomLevel.getScratchFor(
+            mesh,
             mesh == mRebuilt ? VK_BUILD_ACCELERATION_STRUCTURE_MODE_BUILD_KHR
-                             : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR);
+                             : VK_BUILD_ACCELERATION_STRUCTURE_MODE_UPDATE_KHR
+        );
     }
 
     /// Brings the host rows up to what `changed` names, and to whatever the table grew by.
@@ -208,12 +234,19 @@ private:
 
     /// Packs the rows `prepareTopLevel` paid and builds the top level over them.
     void recordTopLevel(
-        VkCommandBuffer commands, const TopLevelPackPass& pack, const SceneOrigin& about, GpuTimer* timer);
+        VkCommandBuffer commands,
+        const TopLevelPackPass& pack,
+        const SceneOrigin& about,
+        GpuTimer* timer
+    );
 
     /// Writes again the row of every placement of `meshes`, whose structures stand somewhere they did not when
     /// the rows were last written: built, copied, or dropped.
-    void placeMeshes(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-        std::span<const MeshIndex> meshes);
+    void placeMeshes(
+        const SceneDesc& scene,
+        RowSpan<const InstanceRecord, PlacementIndex> records,
+        std::span<const MeshIndex> meshes
+    );
 
     const Device& mDevice;
     const std::uint32_t mPlacementRoom;

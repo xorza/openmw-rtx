@@ -40,7 +40,9 @@ bool hasNoExtent(const VkExtent2D extent) {
 /// only mode a surface must support, so it ends every list here and nothing below has to
 /// answer for a driver that offers little else.
 VkPresentModeKHR chooseFrom(
-    const std::span<const VkPresentModeKHR> modes, std::initializer_list<VkPresentModeKHR> wanted) {
+    const std::span<const VkPresentModeKHR> modes,
+    std::initializer_list<VkPresentModeKHR> wanted
+) {
     for (const VkPresentModeKHR mode : wanted) {
         if (std::find(modes.begin(), modes.end(), mode) != modes.end()) {
             return mode;
@@ -116,8 +118,9 @@ VkSurfaceFormatKHR chooseSurfaceFormat(const std::span<const VkSurfaceFormatKHR>
 }
 
 bool offersHdr10(const std::span<const VkSurfaceFormatKHR> formats) {
-    return std::ranges::any_of(
-        formats, [](const VkSurfaceFormatKHR& format) { return sameFormat(format, sHdr10Format); });
+    return std::ranges::any_of(formats, [](const VkSurfaceFormatKHR& format) {
+        return sameFormat(format, sHdr10Format);
+    });
 }
 
 VkHdrMetadataEXT hdrMetadataOf(const HdrDisplay& display) {
@@ -149,16 +152,23 @@ VkPresentModeKHR presentModeFor(const std::span<const VkPresentModeKHR> modes, c
     return VK_PRESENT_MODE_FIFO_KHR;
 }
 
-Swapchain::Swapchain(const Device& device, const Surface& surface, VkExtent2D extent, const VerticalSync verticalSync,
-    const std::optional<HdrDisplay>& hdr)
+Swapchain::Swapchain(
+    const Device& device,
+    const Surface& surface,
+    VkExtent2D extent,
+    const VerticalSync verticalSync,
+    const std::optional<HdrDisplay>& hdr
+)
     : mDevice(device)
     , mSurface(surface)
     , mHdr(hdr)
     , mVerticalSync(verticalSync) {
     const VkPhysicalDevice physical = device.getLogical().getPhysicalDevice().getHandle();
     const std::optional<bool> presents = surface.supports(physical, device.getLogical().getQueueFamily());
-    Crash::contract(presents.value_or(true),
-        "a device chosen for a queue that does not present to its window (`PhysicalDevice::select`)");
+    Crash::contract(
+        presents.value_or(true),
+        "a device chosen for a queue that does not present to its window (`PhysicalDevice::select`)"
+    );
 
     if (!presents.has_value() || !choose() || !create(extent, "the first")) {
         throw DeviceError("the window's surface was lost as its first swapchain was made");
@@ -237,10 +247,13 @@ bool Swapchain::create(VkExtent2D extent, const std::string_view why) {
     // `VK_ERROR_FORMAT_NOT_SUPPORTED` there, for any format and any size.
     if (result != VK_SUCCESS && !Platform::Process::showsADesktop()) {
         throw Unsupported(
-            std::format("vkCreateSwapchainKHR answered {}: this process's session shows no "
-                        "desktop to present to, as a service's does, an SSH server's among "
-                        "them; start it in the signed-in user's session",
-                resultName(result)));
+            std::format(
+                "vkCreateSwapchainKHR answered {}: this process's session shows no "
+                "desktop to present to, as a service's does, an SSH server's among "
+                "them; start it in the signed-in user's session",
+                resultName(result)
+            )
+        );
     }
     checkVk(mDevice.getLogical(), result, "vkCreateSwapchainKHR");
     mHandle = Immediate<VkSwapchainKHR, vkDestroySwapchainKHR>(mDevice.getLogical().getHandle(), made);
@@ -250,12 +263,15 @@ bool Swapchain::create(VkExtent2D extent, const std::string_view why) {
     mImages = enumerateVk<VkImage>(
         mDevice.getLogical(), "vkGetSwapchainImagesKHR", [&](std::uint32_t* count, VkImage* into) {
             return vkGetSwapchainImagesKHR(mDevice.getLogical().getHandle(), mHandle.get(), count, into);
-        });
+        }
+    );
 
     // **A line a swapchain**, so a log that ends in a present names the one it was made on.
-    Log(Debug::Info) << std::format("Swapchain, {}: {}x{}, {} images, {}, {}, present fences {}, present wait {}", why,
-        mExtent.width, mExtent.height, mImages.size(), describeFormat(mFormat), nameOf(mPresentMode),
-        mDevice.getLogical().hasPresentFences() ? "on" : "off", mDevice.getLogical().hasPresentWait() ? "on" : "off");
+    Log(Debug::Info) << std::format(
+        "Swapchain, {}: {}x{}, {} images, {}, {}, present fences {}, present wait {}", why, mExtent.width,
+        mExtent.height, mImages.size(), describeFormat(mFormat), nameOf(mPresentMode),
+        mDevice.getLogical().hasPresentFences() ? "on" : "off", mDevice.getLogical().hasPresentWait() ? "on" : "off"
+    );
     return true;
 }
 
@@ -348,7 +364,8 @@ Acquired Swapchain::acquire(VkSemaphore ready, std::uint32_t& index) {
     // stops handing images back is indistinguishable from one that is merely slow, and both
     // `VK_TIMEOUT` and `VK_NOT_READY` are success codes of an acquire.
     const VkResult result = vkAcquireNextImageKHR(
-        mDevice.getLogical().getHandle(), mHandle.get(), sPresentPatienceNs, ready, VK_NULL_HANDLE, &index);
+        mDevice.getLogical().getHandle(), mHandle.get(), sPresentPatienceNs, ready, VK_NULL_HANDLE, &index
+    );
 
     switch (result) {
         case VK_SUCCESS:

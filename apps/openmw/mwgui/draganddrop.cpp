@@ -27,8 +27,14 @@ DragAndDrop::DragAndDrop()
     , mSourceSortModel(nullptr)
     , mDraggedCount(0) {}
 
-void DragAndDrop::startDrag(std::int32_t index, SortFilterItemModel* sortModel, ItemModel* sourceModel,
-    ItemView* sourceView, std::size_t count, bool playSound) {
+void DragAndDrop::startDrag(
+    std::int32_t index,
+    SortFilterItemModel* sortModel,
+    ItemModel* sourceModel,
+    ItemView* sourceView,
+    std::size_t count,
+    bool playSound
+) {
     mItem = sourceModel->getItem(index);
     mDraggedCount = count;
     mSourceModel = sourceModel;
@@ -70,7 +76,8 @@ void DragAndDrop::startDrag(std::int32_t index, SortFilterItemModel* sortModel, 
     }
 
     mDraggedWidget = MyGUI::Gui::getInstance().createWidget<ItemWidget>(
-        "MW_ItemIcon", 0, 0, 42, 42, MyGUI::Align::Default, "DragAndDrop");
+        "MW_ItemIcon", 0, 0, 42, 42, MyGUI::Align::Default, "DragAndDrop"
+    );
 
     auto* controller = MyGUI::ControllerManager::getInstance()
                            .createItem(Controllers::ControllerFollowMouse::getClassTypeName())

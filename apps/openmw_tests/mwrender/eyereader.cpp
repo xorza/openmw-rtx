@@ -16,9 +16,10 @@ namespace MWRender
 {
 namespace
 {
-constexpr Rtx::FrameExtents sExtents{
-    .mRenderWidth = 640, .mRenderHeight = 360, .mOutputWidth = 1280, .mOutputHeight = 720
-};
+constexpr Rtx::FrameExtents sExtents{ .mRenderWidth = 640,
+    .mRenderHeight = 360,
+    .mOutputWidth = 1280,
+    .mOutputHeight = 720 };
 
 EyeState eyeOf(const float fieldOfView, const float arms, const osg::Vec2f& shift = {}) {
     EyeState eye;

@@ -16,7 +16,10 @@ class DistortionCallback : public osgUtil::RenderBin::DrawCallback
 {
 public:
     void drawImplementation(
-        osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override;
+        osgUtil::RenderBin* bin,
+        osg::RenderInfo& renderInfo,
+        osgUtil::RenderLeaf*& previous
+    ) override;
 
     void setFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) { mFBO[frameId] = fbo; }
     void setOriginalFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) {

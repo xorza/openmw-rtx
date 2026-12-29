@@ -18,7 +18,10 @@ namespace MWGui
 {
 
 PickpocketItemModel::PickpocketItemModel(
-    const MWWorld::Ptr& actor, std::unique_ptr<ItemModel> sourceModel, bool hideItems)
+    const MWWorld::Ptr& actor,
+    std::unique_ptr<ItemModel> sourceModel,
+    bool hideItems
+)
     : mActor(actor)
     , mPickpocketDetected(false) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -90,7 +93,8 @@ void PickpocketItemModel::onClose() {
     MWMechanics::Pickpocket pickpocket(player, mActor);
     if (pickpocket.finish()) {
         MWBase::Environment::get().getMechanicsManager()->commitCrime(
-            player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true);
+            player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true
+        );
         mPickpocketDetected = true;
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
     }
@@ -115,7 +119,8 @@ bool PickpocketItemModel::stealItem(const MWWorld::Ptr& item, std::int32_t count
     MWMechanics::Pickpocket pickpocket(player, mActor);
     if (pickpocket.pick(item, count)) {
         MWBase::Environment::get().getMechanicsManager()->commitCrime(
-            player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true);
+            player, mActor, MWBase::MechanicsManager::OT_Pickpocket, ESM::RefId(), 0, true
+        );
         mPickpocketDetected = true;
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
         return false;

@@ -126,8 +126,12 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT + 1> sCom
 
 /// Writes set 0 of a trace of `inputs` whose block is `constants`, in the table's order, short of the
 /// composite's shown frame.
-void writeInputs(DescriptorWrites& writes, const VkWriteDescriptorSetAccelerationStructureKHR& scene,
-    const VisibilityInputs& inputs, const Buffer& constants) {
+void writeInputs(
+    DescriptorWrites& writes,
+    const VkWriteDescriptorSetAccelerationStructureKHR& scene,
+    const VisibilityInputs& inputs,
+    const Buffer& constants
+) {
     writes.structure(Shaders::BIND_SCENE, scene);
 
     // The two buffers still bound: the hit counter, and the frame block every table is reached
@@ -155,20 +159,48 @@ SharedSetBinds sharedOf(const VisibilityInputs& inputs) {
 } // namespace
 
 TraceInputs::TraceInputs(
-    const Device& device, const SetLayout& textures, const SetLayout& channels, const SetLayout& volume)
+    const Device& device,
+    const SetLayout& textures,
+    const SetLayout& channels,
+    const SetLayout& volume
+)
     : mBlueNoise(uploadTable(device.getPool(), std::as_bytes(std::span(sBlueNoise)), "blue noise"))
     , mSpecularAlbedo(uploadTable(device.getPool(), std::as_bytes(std::span(sSpecularAlbedo)), "specular albedo"))
-    , mConstants(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::VisibilityConstants),
-          VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame constants"))
-    , mStages(computeLayout<Shaders::StageConstants>(
-          device, sBindings, SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }))
-    , mLaunches(traceLayout<NoConstants>(
-          device, sBindings, SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }))
-    , mComposite(traceLayout<Shaders::PuffConstants>(device, sCompositeBindings,
-          SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume })) {}
+    , mConstants(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(Shaders::VisibilityConstants),
+              VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "frame constants"
+          )
+      )
+    , mStages(
+          computeLayout<Shaders::StageConstants>(
+              device,
+              sBindings,
+              SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }
+          )
+      )
+    , mLaunches(
+          traceLayout<NoConstants>(
+              device,
+              sBindings,
+              SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }
+          )
+      )
+    , mComposite(
+          traceLayout<Shaders::PuffConstants>(
+              device,
+              sCompositeBindings,
+              SharedSetLayouts{ .mTextures = &textures, .mChannels = &channels, .mVolume = &volume }
+          )
+      ) {}
 
-void TraceInputs::write(const VkCommandBuffer commands, const VisibilityInputs& inputs,
-    const Shaders::VisibilityConstants& constants) const {
+void TraceInputs::write(
+    const VkCommandBuffer commands,
+    const VisibilityInputs& inputs,
+    const Shaders::VisibilityConstants& constants
+) const {
     const DeviceScene& scene = inputs.mSubject.mScene;
     Shaders::VisibilityConstants described = constants;
 
@@ -250,7 +282,10 @@ void TraceInputs::push(const VkCommandBuffer commands, const TraceBind bind, con
 }
 
 void TraceInputs::pushComposite(
-    const VkCommandBuffer commands, const VisibilityInputs& inputs, const Image& shown) const {
+    const VkCommandBuffer commands,
+    const VisibilityInputs& inputs,
+    const Image& shown
+) const {
     const BindTarget target{ .mPoint = VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR, .mLayout = mComposite };
 
     const VkAccelerationStructureKHR scene = inputs.mSubject.mScene.getAcceleration().getTopLevel();

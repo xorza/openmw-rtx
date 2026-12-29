@@ -8,7 +8,9 @@
 #include "worldspacewidget.hpp"
 
 CSVRender::DrawTerrainSelectionCommand::DrawTerrainSelectionCommand(
-    WorldspaceWidget* worldspaceWidget, QUndoCommand* parent)
+    WorldspaceWidget* worldspaceWidget,
+    QUndoCommand* parent
+)
     : mWorldspaceWidget(worldspaceWidget) {}
 
 void CSVRender::DrawTerrainSelectionCommand::redo() {

@@ -10,9 +10,12 @@
 
 namespace Rtx
 {
-DigestImages::DigestImages(const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels,
-    const std::uint32_t channelsInFields, const std::array<const Image*, sDenoiserImageCount>& denoiser,
-    const VkExtent2D extent)
+DigestImages::DigestImages(
+    const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels,
+    const std::uint32_t channelsInFields,
+    const std::array<const Image*, sDenoiserImageCount>& denoiser,
+    const VkExtent2D extent
+)
     : mExtent(extent) {
     [[maybe_unused]] const auto reaches = [&](const Image& image, const bool inFields) {
         return image.getWidth() >= (inFields ? Shaders::storedWidth(extent.width) : extent.width)
@@ -33,8 +36,10 @@ DigestImages::DigestImages(const std::array<const Image*, Shaders::DIGEST_IMAGES
         const Slot slot = slotOf(image);
         const Image* const held = denoiser[at];
         assert((held == nullptr || reaches(*held, true)) && "a read past an image's edge");
-        assert((held == nullptr || holdsWords(held->getFormat()) == slot.mWords)
-            && "a denoiser image bound as the kind of texel it does not hold");
+        assert(
+            (held == nullptr || holdsWords(held->getFormat()) == slot.mWords)
+            && "a denoiser image bound as the kind of texel it does not hold"
+        );
         if (slot.mWords) {
             mWords[slot.mAt] = held;
         } else {

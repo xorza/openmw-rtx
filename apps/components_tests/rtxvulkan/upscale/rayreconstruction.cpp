@@ -196,8 +196,9 @@ TEST_F(RtxDlssRendererTest, aFrameLeavesTheCompositeAsTheTraceHandedItThroughACu
 
     const auto draw = [&] {
         const FrameExtents extents = mRenderer.getExtents();
-        Shaders::VisibilityConstants camera = Testing::makeCamera(osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(), 60.0f,
-            extents.mRenderWidth, extents.mRenderHeight, 100000.0f);
+        Shaders::VisibilityConstants camera = Testing::makeCamera(
+            osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(), 60.0f, extents.mRenderWidth, extents.mRenderHeight, 100000.0f
+        );
         camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 2.0f));
         mProbe.traceFrame(camera, FrameOptions{ .mLoss = HistoryLoss::Cut, .mExposure = FixedExposure{ 1.0f } });
         EXPECT_TRUE(mRenderer.finishFrame().has_value());
@@ -231,17 +232,19 @@ TEST_F(RtxRayReconstructionTest, theGuidesStandInTheArenaUnderTheTracesStageImag
         std::vector<ArenaImage> declared;
         TraceChain::declareShared(
             ChainShape{ .mExtent = render, .mRadiance = RadianceWidth::Shown, .mFilter = RendererFilter::Absent }, 1,
-            declared);
+            declared
+        );
         const std::size_t chained = declared.size();
         DlssUpscaler::declareShared(render, output, declared);
         ASSERT_EQ(declared.size(), chained + DlssUpscaler::getSharedCount());
 
         // The output alone, the first of the upscaler's: the guides are the rest.
         const std::vector<ArenaImage> unguided(
-            declared.begin(), declared.begin() + static_cast<std::ptrdiff_t>(chained) + 1);
+            declared.begin(), declared.begin() + static_cast<std::ptrdiff_t>(chained) + 1
+        );
         EXPECT_EQ(
-            ImageArena::bytesFor(device.getLogical(), declared), ImageArena::bytesFor(device.getLogical(), unguided))
-            << sUpscaleNames.name(mode);
+            ImageArena::bytesFor(device.getLogical(), declared), ImageArena::bytesFor(device.getLogical(), unguided)
+        ) << sUpscaleNames.name(mode);
     }
 }
 } // namespace

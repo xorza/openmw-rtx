@@ -20,8 +20,13 @@
 #include <apps/opencs/model/world/universalid.hpp>
 #include <apps/opencs/model/world/variantconversion.hpp>
 
-void CSMTools::Search::searchTextCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-    const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const {
+void CSMTools::Search::searchTextCell(
+    const CSMWorld::IdTableBase* model,
+    const QModelIndex& index,
+    const CSMWorld::UniversalId& id,
+    bool writable,
+    CSMDoc::Messages& messages
+) const {
     // using QString here for easier handling of case folding.
 
     QString search = QString::fromUtf8(mText.c_str());
@@ -40,8 +45,13 @@ void CSMTools::Search::searchTextCell(const CSMWorld::IdTableBase* model, const 
     }
 }
 
-void CSMTools::Search::searchRegExCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-    const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const {
+void CSMTools::Search::searchRegExCell(
+    const CSMWorld::IdTableBase* model,
+    const QModelIndex& index,
+    const CSMWorld::UniversalId& id,
+    bool writable,
+    CSMDoc::Messages& messages
+) const {
     // TODO: verify regular expression before starting a search
     if (!mRegExp.isValid()) {
         return;
@@ -62,8 +72,13 @@ void CSMTools::Search::searchRegExCell(const CSMWorld::IdTableBase* model, const
     }
 }
 
-void CSMTools::Search::searchRecordStateCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-    const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const {
+void CSMTools::Search::searchRecordStateCell(
+    const CSMWorld::IdTableBase* model,
+    const QModelIndex& index,
+    const CSMWorld::UniversalId& id,
+    bool writable,
+    CSMDoc::Messages& messages
+) const {
     if (writable) {
         throw std::logic_error("Record state can not be modified by search and replace");
     }
@@ -134,8 +149,13 @@ std::optional<CSMTools::Search::Hint> CSMTools::Search::Hint::tryParse(const std
     return result;
 }
 
-CSMTools::Search::Hint CSMTools::Search::makeHint(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-    bool writable, std::int32_t pos, std::int32_t length) {
+CSMTools::Search::Hint CSMTools::Search::makeHint(
+    const CSMWorld::IdTableBase* model,
+    const QModelIndex& index,
+    bool writable,
+    std::int32_t pos,
+    std::int32_t length
+) {
     Hint hint;
     hint.mWritable = writable;
     hint.mPos = pos;
@@ -273,8 +293,12 @@ void CSMTools::Search::configure(const CSMWorld::IdTableBase* model) {
     mTypeColumn = model->findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
 }
 
-void CSMTools::Search::searchCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-    const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) const {
+void CSMTools::Search::searchCell(
+    const CSMWorld::IdTableBase* model,
+    const QModelIndex& index,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) const {
     // Skip cells of varying type, which do not contain a text value
     if (index.data(CSMWorld::ColumnBase::Role_Display).toInt() == CSMWorld::ColumnBase::Display_Var
         && model->data(index).typeId() != QMetaType::QString) {
@@ -314,7 +338,10 @@ void CSMTools::Search::searchCell(const CSMWorld::IdTableBase* model, const QMod
 }
 
 void CSMTools::Search::searchRow(
-    const CSMWorld::IdTableBase* model, std::int32_t row, CSMDoc::Messages& messages) const {
+    const CSMWorld::IdTableBase* model,
+    std::int32_t row,
+    CSMDoc::Messages& messages
+) const {
     CSMWorld::UniversalId::Type type
         = static_cast<CSMWorld::UniversalId::Type>(model->getData(row, mTypeColumn).toInt());
 
@@ -339,7 +366,8 @@ void CSMTools::Search::searchRow(
         const std::int32_t columns = model->columnCount(index);
         for (std::int32_t column = 0; rows > 0 && column < columns; ++column) {
             const auto display = static_cast<CSMWorld::ColumnBase::Display>(
-                model->index(0, column, index).data(CSMWorld::ColumnBase::Role_Display).toInt());
+                model->index(0, column, index).data(CSMWorld::ColumnBase::Role_Display).toInt()
+            );
             if (!isSearchable(display)) {
                 continue;
             }
@@ -356,8 +384,13 @@ void CSMTools::Search::setPadding(std::int32_t before, std::int32_t after) {
     mPaddingAfter = after;
 }
 
-bool CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
-    const std::string& messageHint, const std::string& replaceText) const {
+bool CSMTools::Search::replace(
+    QUndoStack& undoStack,
+    CSMWorld::IdTableBase* model,
+    const CSMWorld::UniversalId& id,
+    const std::string& messageHint,
+    const std::string& replaceText
+) const {
     const std::optional<Hint> hint = Hint::tryParse(messageHint);
 
     // Only current, writable search matches can be replaced.
@@ -406,7 +439,10 @@ bool CSMTools::Search::replace(QUndoStack& undoStack, CSMWorld::IdTableBase* mod
 }
 
 bool CSMTools::Search::isHintValid(
-    const CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const {
+    const CSMWorld::IdTableBase* model,
+    const CSMWorld::UniversalId& id,
+    const std::string& messageHint
+) const {
     const QModelIndex index = model->getModelIndex(id.getId(), mIdColumn);
     if (!index.isValid()) {
         return false;

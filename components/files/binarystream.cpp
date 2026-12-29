@@ -13,7 +13,8 @@ std::string BinaryStream::readSizedString(std::uint32_t maxLength) {
     mStream->read(str.data(), length);
     if (mStream->fail()) {
         throw std::runtime_error(
-            std::format("Failed to read sized string of {} chars: {}", length, std::generic_category().message(errno)));
+            std::format("Failed to read sized string of {} chars: {}", length, std::generic_category().message(errno))
+        );
     }
     return str;
 }

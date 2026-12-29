@@ -38,12 +38,18 @@ struct GetTriangleFunctor
 
     void setMatrix(const osg::Matrixf& matrix) { mMatrix = matrix; }
 
-    void inline operator()(const osg::Vec3& v1, const osg::Vec3& v2, const osg::Vec3& v3,
-        bool /*temp*/ = false) // Note: unused temp argument left here for OSG versions less than 3.5.6
+    void inline operator()(
+        const osg::Vec3& v1,
+        const osg::Vec3& v2,
+        const osg::Vec3& v3,
+        bool /*temp*/ = false
+    ) // Note: unused temp argument left here for OSG versions less than 3.5.6
     {
         if (mTriMesh) {
-            mTriMesh->addTriangle(Misc::Convert::toBullet(mMatrix.preMult(v1)),
-                Misc::Convert::toBullet(mMatrix.preMult(v2)), Misc::Convert::toBullet(mMatrix.preMult(v3)));
+            mTriMesh->addTriangle(
+                Misc::Convert::toBullet(mMatrix.preMult(v1)), Misc::Convert::toBullet(mMatrix.preMult(v2)),
+                Misc::Convert::toBullet(mMatrix.preMult(v3))
+            );
         }
     }
 
@@ -84,8 +90,10 @@ public:
         shape->mCollisionBox.mExtents[0] = static_cast<float>(aabbMax[0] - aabbMin[0]) / 2.0f;
         shape->mCollisionBox.mExtents[1] = static_cast<float>(aabbMax[1] - aabbMin[1]) / 2.0f;
         shape->mCollisionBox.mExtents[2] = static_cast<float>(aabbMax[2] - aabbMin[2]) / 2.0f;
-        shape->mCollisionBox.mCenter = osg::Vec3f(static_cast<float>(aabbMax[0] + aabbMin[0]) / 2.0f,
-            static_cast<float>(aabbMax[1] + aabbMin[1]) / 2.0f, static_cast<float>(aabbMax[2] + aabbMin[2]) / 2.0f);
+        shape->mCollisionBox.mCenter = osg::Vec3f(
+            static_cast<float>(aabbMax[0] + aabbMin[0]) / 2.0f, static_cast<float>(aabbMax[1] + aabbMin[1]) / 2.0f,
+            static_cast<float>(aabbMax[2] + aabbMin[2]) / 2.0f
+        );
         shape->mCollisionShape.reset(triangleMeshShape.release());
 
         return shape;
@@ -97,7 +105,11 @@ private:
 } // namespace
 
 BulletShapeManager::BulletShapeManager(
-    const VFS::Manager* vfs, SceneManager* sceneMgr, NifFileManager* nifFileManager, CacheBudget& budget)
+    const VFS::Manager* vfs,
+    SceneManager* sceneMgr,
+    NifFileManager* nifFileManager,
+    CacheBudget& budget
+)
     : ResourceManager(vfs, budget)
     , mInstanceCache(std::make_unique<MultiObjectCache<std::shared_ptr<BulletShapeInstance>>>())
     , mSceneManager(sceneMgr)

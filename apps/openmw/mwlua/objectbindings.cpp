@@ -108,8 +108,13 @@ void teleportPlayer(MWWorld::CellStore* destCell, const osg::Vec3f& pos, const o
     MWBase::Environment::get().getLuaManager()->objectTeleported(newPtr);
 }
 
-void teleportNotPlayer(const MWWorld::Ptr& ptr, MWWorld::CellStore* destCell, const osg::Vec3f& pos,
-    const osg::Vec3f& rot, bool placeOnGround) {
+void teleportNotPlayer(
+    const MWWorld::Ptr& ptr,
+    MWWorld::CellStore* destCell,
+    const osg::Vec3f& pos,
+    const osg::Vec3f& rot,
+    bool placeOnGround
+) {
     MWBase::World* world = MWBase::Environment::get().getWorld();
     MWWorld::WorldModel* wm = MWBase::Environment::get().getWorldModel();
     const MWWorld::Class& cls = ptr.getClass();
@@ -167,7 +172,8 @@ void registerObjectList(const std::string& prefix, const Context& context) {
     listT[sol::meta_function::index] = [](const ListT& list, std::size_t index) -> sol::optional<ObjectT> {
         if (index > 0 && index <= list.mIds->size()) {
             return ObjectT(
-                (*list.mIds)[static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index)))]);
+                (*list.mIds)[static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index)))]
+            );
         } else {
             return sol::nullopt;
         }
@@ -291,8 +297,9 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
         return Misc::StringUtils::lowerCase(contentList[static_cast<std::size_t>(contentFileIndex)]);
     });
     objectT["isValid"] = [](const ObjectT& o) { return !o.ptrOrEmpty().isEmpty(); };
-    objectT["recordId"] = sol::readonly_property(
-        [](const ObjectT& o) -> std::string { return o.ptr().getCellRef().getRefId().serializeText(); });
+    objectT["recordId"] = sol::readonly_property([](const ObjectT& o) -> std::string {
+        return o.ptr().getCellRef().getRefId().serializeText();
+    });
     auto getGlobalVariable = [](const ObjectT& o) -> ESM::RefId { return o.ptr().getCellRef().getGlobalVariable(); };
     auto setGlobalVariable = [](const ObjectT& o, const sol::object& value) {
         if (std::is_same_v<ObjectT, LObject> && !o.isSelfObject()) {
@@ -369,7 +376,8 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
     objectT[sol::meta_function::to_string] = &ObjectT::toString;
     objectT["sendEvent"] = [context](const ObjectT& dest, std::string eventName, const sol::object& eventData) {
         context.mLuaEvents->addLocalEvent(
-            { dest.id(), std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) });
+            { dest.id(), std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) }
+        );
     };
 
     objectT["activateBy"] = [](const ObjectT& object, const ObjectT& actor) {
@@ -378,7 +386,8 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
         std::uint32_t esmRecordType = actorPtr.getType();
         if (esmRecordType != ESM::REC_CREA && esmRecordType != ESM::REC_NPC_) {
             throw std::runtime_error(
-                "The argument of `activateBy` must be an actor who activates the object. Got: " + actor.toString());
+                "The argument of `activateBy` must be an actor who activates the object. Got: " + actor.toString()
+            );
         }
 
         MWBase::Environment::get().getLuaManager()->objectActivated(objPtr, actorPtr);
@@ -422,8 +431,9 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
 
     if constexpr (std::is_same_v<ObjectT, GObject>) { // Only for global scripts
         objectT["setScale"] = [context](const GObject& object, float scale) {
-            context.mLuaManager->addAction(
-                [object, scale] { MWBase::Environment::get().getWorld()->scaleObject(object.ptr(), scale); });
+            context.mLuaManager->addAction([object, scale] {
+                MWBase::Environment::get().getWorld()->scaleObject(object.ptr(), scale);
+            });
         };
         objectT["addScript"] = [context](const GObject& object, std::string_view path, const sol::object& initData) {
             const LuaUtil::ScriptsConfiguration& cfg = context.mLua->getConfiguration();
@@ -433,17 +443,21 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
             }
             if (!(cfg[static_cast<std::size_t>(*scriptId)].mFlags & ESM::LuaScriptCfg::sCustom)) {
                 throw std::runtime_error(
-                    "Script without CUSTOM tag can not be added dynamically: " + std::string(path));
+                    "Script without CUSTOM tag can not be added dynamically: " + std::string(path)
+                );
             }
             if (object.ptr().getType() == ESM::REC_STAT) {
                 throw std::runtime_error("Attaching scripts to Static is not allowed: " + std::string(path));
             }
             if (initData != sol::nil) {
-                context.mLuaManager->addCustomLocalScript(object.ptr(), *scriptId,
-                    LuaUtil::serialize(LuaUtil::cast<sol::table>(initData), context.mSerializer));
+                context.mLuaManager->addCustomLocalScript(
+                    object.ptr(), *scriptId,
+                    LuaUtil::serialize(LuaUtil::cast<sol::table>(initData), context.mSerializer)
+                );
             } else {
                 context.mLuaManager->addCustomLocalScript(
-                    object.ptr(), *scriptId, cfg[static_cast<std::size_t>(*scriptId)].mInitializationData);
+                    object.ptr(), *scriptId, cfg[static_cast<std::size_t>(*scriptId)].mInitializationData
+                );
             }
         };
         objectT["hasScript"] = [lua = context.mLua](const GObject& object, std::string_view path) {
@@ -485,7 +499,8 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
 
             if (countToRemove <= 0 || countToRemove > currentCount) {
                 throw std::runtime_error(
-                    "Can't remove " + std::to_string(countToRemove) + " of " + std::to_string(currentCount) + " items");
+                    "Can't remove " + std::to_string(countToRemove) + " of " + std::to_string(currentCount) + " items"
+                );
             }
             ptr.getCellRef().setCount(rawCount - signedCountToRemove); // Immediately change count
             if (!ptr.getContainerStore() && currentCount > countToRemove) {
@@ -550,8 +565,10 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
                 }
             });
         };
-        objectT["teleport"] = [removeFn, context](const GObject& object, const sol::object& cellOrName,
-                                  const glm::vec3& posIn, const sol::object& options) {
+        objectT["teleport"] = [removeFn, context](
+                                  const GObject& object, const sol::object& cellOrName, const glm::vec3& posIn,
+                                  const sol::object& options
+                              ) {
             const osg::Vec3f pos = Misc::Convert::toOsg(posIn);
             MWWorld::CellStore* cell = findCell(cellOrName, pos);
             MWWorld::Ptr ptr = object.ptr();
@@ -583,10 +600,12 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
                         teleportNotPlayer(newPtr, cell, pos, rot, placeOnGround);
                         delayedRemovalFn(oldPtr);
                     },
-                    "TeleportFromContainerAction");
+                    "TeleportFromContainerAction"
+                );
             } else if (ptr == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
-                context.mLuaManager->addTeleportPlayerAction(
-                    [cell, pos, rot, placeOnGround] { teleportPlayer(cell, pos, rot, placeOnGround); });
+                context.mLuaManager->addTeleportPlayerAction([cell, pos, rot, placeOnGround] {
+                    teleportPlayer(cell, pos, rot, placeOnGround);
+                });
             } else {
                 ptr.getCellRef().setCount(0);
                 context.mLuaManager->addAction(
@@ -594,7 +613,8 @@ void addBasicBindings(sol::usertype<ObjectT>& objectT, const Context& context) {
                         object.ptr().getCellRef().setCount(count);
                         teleportNotPlayer(object.ptr(), cell, pos, rot, placeOnGround);
                     },
-                    "TeleportAction");
+                    "TeleportAction"
+                );
             }
         };
     }
@@ -609,7 +629,8 @@ void addInventoryBindings(sol::usertype<ObjectT>& objectT, const std::string& pr
         = [](const InventoryT& inv) { return "Inventory[" + inv.mObj.toString() + "]"; };
 
     inventoryT["getAll"] = [ids = getPackageToTypeTable(context.mLua->unsafeState())](
-                               const InventoryT& inventory, sol::optional<sol::table> type) {
+                               const InventoryT& inventory, sol::optional<sol::table> type
+                           ) {
         std::int32_t mask = -1;
         sol::optional<std::uint32_t> typeId = sol::nullopt;
         if (type.has_value()) {
@@ -662,7 +683,8 @@ void addInventoryBindings(sol::usertype<ObjectT>& objectT, const std::string& pr
 
         if (mask == -1) {
             throw std::runtime_error(
-                std::string("Incorrect type argument in inventory:getAll: " + LuaUtil::toString(*type)));
+                std::string("Incorrect type argument in inventory:getAll: " + LuaUtil::toString(*type))
+            );
         }
 
         const MWWorld::Ptr& ptr = inventory.mObj.ptr();

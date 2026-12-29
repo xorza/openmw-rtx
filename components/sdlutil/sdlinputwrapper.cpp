@@ -130,8 +130,10 @@ void InputWrapper::capture(bool windowEventsOnly) {
                 mKeyboardListener->keyPressed(evt.key);
 
                 if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12) {
-                    mGraphics.functionKey(static_cast<std::int32_t>(evt.key.key - SDLK_F1),
-                        evt.key.repeat ? KeyChange::Repeated : KeyChange::Pressed);
+                    mGraphics.functionKey(
+                        static_cast<std::int32_t>(evt.key.key - SDLK_F1),
+                        evt.key.repeat ? KeyChange::Repeated : KeyChange::Pressed
+                    );
                 }
 
                 break;
@@ -176,7 +178,8 @@ void InputWrapper::capture(bool windowEventsOnly) {
             case SDL_EVENT_GAMEPAD_ADDED:
                 if (mConListener) {
                     mConListener->controllerAdded(
-                        1, evt.gdevice); // We only support one joystick, so give everything a generic deviceID
+                        1, evt.gdevice
+                    ); // We only support one joystick, so give everything a generic deviceID
                 }
                 break;
             case SDL_EVENT_GAMEPAD_REMOVED:

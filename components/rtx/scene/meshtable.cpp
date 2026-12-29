@@ -44,8 +44,10 @@ Result<void, std::string> MeshTable::checkFits(const MeshArrays& arrays) {
 }
 
 MeshIndex MeshTable::add(DeformerTable& deformers, const PackedMesh& mesh, DeformerIndex deformer) {
-    assert(mesh.mPositions.size() <= sVertexBlock && mesh.mIndices.size() <= sIndexBlock
-        && mesh.mExtraTexCoords.size() <= sVertexBlock && "a mesh past a block, which its reader was to refuse");
+    assert(
+        mesh.mPositions.size() <= sVertexBlock && mesh.mIndices.size() <= sIndexBlock
+        && mesh.mExtraTexCoords.size() <= sVertexBlock && "a mesh past a block, which its reader was to refuse"
+    );
 
     const std::span<const osg::Vec3f> positions = mesh.mPositions;
     const std::span<const std::uint32_t> indices = mesh.mIndices;
@@ -54,8 +56,10 @@ MeshIndex MeshTable::add(DeformerTable& deformers, const PackedMesh& mesh, Defor
     assert(!positions.empty());
     assert(mesh.mNormals.empty() || mesh.mNormals.size() == positions.size());
     assert(mesh.mTexCoords.empty() || mesh.mTexCoords.size() == positions.size());
-    assert(mesh.mExtraTexCoords.size()
-        == std::size_t{ extraSetsOf(mesh.mExtraTexCoords.size(), positions.size()) } * positions.size());
+    assert(
+        mesh.mExtraTexCoords.size()
+        == std::size_t{ extraSetsOf(mesh.mExtraTexCoords.size(), positions.size()) } * positions.size()
+    );
     assert(mesh.mColours.empty() || mesh.mColours.size() == positions.size());
     assert(mesh.mTangents.empty() || mesh.mTangents.size() == positions.size());
     assert(indices.size() % 3 == 0);
@@ -119,10 +123,12 @@ void MeshTable::note(MeshIndex slot, SlotNews what) {
 
 void MeshTable::writeArrival(const MeshIndex mesh, const PackedMesh& packed, const bool bringsIndices) {
     const MeshRange& range = rowAt(mesh);
-    const MeshArrivals::Filling into = mArrivals.add(mesh,
+    const MeshArrivals::Filling into = mArrivals.add(
+        mesh,
         MeshArrivals::Lengths{ .mVertices = range.mVertices.mCount,
             .mExtraTexCoords = range.mExtraTexCoords.mCount,
-            .mIndices = bringsIndices ? range.mIndices.mCount : 0u });
+            .mIndices = bringsIndices ? range.mIndices.mCount : 0u }
+    );
 
     // Filled where the mesh brought none, as the device's run still holds its last tenant's. A zero normal says
     // "use the triangle's plane", a white colour "no tint" and a zero tangent word no tangent, because the first
@@ -247,8 +253,10 @@ void MeshTable::release(DeformerTable& deformers, const MeshIndex mesh) {
     mVertexRuns.release(range.mVertices);
     if (range.mSharedIndexKey.has_value()) {
         const auto shared = mSharedIndices.find(*range.mSharedIndexKey);
-        assert(shared != mSharedIndices.end() && shared->second.mHolders > 0
-            && "a mesh that shares indices no run of them holds");
+        assert(
+            shared != mSharedIndices.end() && shared->second.mHolders > 0
+            && "a mesh that shares indices no run of them holds"
+        );
         if (--shared->second.mHolders == 0) {
             mArrivals.forgetShared(range.mIndices);
             mIndexRuns.release(range.mIndices);

@@ -99,13 +99,21 @@ struct Passes
         , mColumnsLayout(computeLayout<Shaders::WaveColumnsConstants>(device, sColumnsBindings))
         , mRows(device, { .mLayout = mRowsLayout, .mModule = "waverows.comp.spv", .mName = "test-waverows" })
         , mColumns(
-              device, { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "test-wavecolumns" }) {}
+              device,
+              { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "test-wavecolumns" }
+          ) {}
 };
 
 /// Runs the whole chain — formed and transformed along the rows, transformed along the
 /// columns and unpacked — over one spectrum.
-std::vector<Sampled> run(const Device& device, CommandPool& pool, const Passes& passes,
-    std::span<const osg::Vec2f> amplitudes, std::span<const float> turnRates, const osg::Vec2f& time) {
+std::vector<Sampled> run(
+    const Device& device,
+    CommandPool& pool,
+    const Passes& passes,
+    std::span<const osg::Vec2f> amplitudes,
+    std::span<const float> turnRates,
+    const osg::Vec2f& time
+) {
     const ComputePipeline<Shaders::WaveRowsConstants>& rows = passes.mRows;
     const ComputePipeline<Shaders::WaveColumnsConstants>& columns = passes.mColumns;
 
@@ -113,8 +121,10 @@ std::vector<Sampled> run(const Device& device, CommandPool& pool, const Passes& 
         = Buffer::staging(device.getMakers(), amplitudes.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
     const Buffer turning
         = Buffer::staging(device.getMakers(), turnRates.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
-    const Buffer field = Buffer::deviceLocal(device.getMakers(), std::size_t{ 3 } * sRows * sCount * sizeof(osg::Vec2f),
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+    const Buffer field = Buffer::deviceLocal(
+        device.getMakers(), std::size_t{ 3 } * sRows * sCount * sizeof(osg::Vec2f), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        "test"
+    );
 
     const std::array<osg::Vec2f, Shaders::WAVE_TWIDDLES> twiddles = waveTwiddles();
     const Buffer twiddling
@@ -125,14 +135,18 @@ std::vector<Sampled> run(const Device& device, CommandPool& pool, const Passes& 
     twiddling.write(std::span<const osg::Vec2f>(twiddles));
 
     constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-    const Image surface(MemoryUse::Essential, device.getMakers(),
+    const Image surface(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{
             .mWidth = sCount, .mHeight = sCount, .mFormat = toVulkanFormat(WAVE_TILE_FORMAT), .mUsage = usage },
-        "test-wave-surface");
-    const Image curvature(MemoryUse::Essential, device.getMakers(),
+        "test-wave-surface"
+    );
+    const Image curvature(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{
             .mWidth = sCount, .mHeight = sCount, .mFormat = toVulkanFormat(WAVE_TILE_FORMAT), .mUsage = usage },
-        "test-wave-curvature");
+        "test-wave-curvature"
+    );
 
     const VkDescriptorBufferInfo whole[]{ { table.getHandle(), 0, VK_WHOLE_SIZE },
         { turning.getHandle(), 0, VK_WHOLE_SIZE }, { field.getHandle(), 0, VK_WHOLE_SIZE },
@@ -282,7 +296,8 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
         for (std::int32_t x = -reach; x <= reach; ++x) {
             const std::size_t at = cellOf(x, y);
             table[at] = osg::Vec2f(
-                static_cast<float>(at * 37 % 101) / 1010.0f - 0.05f, static_cast<float>(at * 53 % 97) / 970.0f - 0.05f);
+                static_cast<float>(at * 37 % 101) / 1010.0f - 0.05f, static_cast<float>(at * 53 % 97) / 970.0f - 0.05f
+            );
         }
     }
 

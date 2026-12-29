@@ -32,7 +32,8 @@ namespace
 ImageShape shapeOf(const TextureData& texture) {
     if (texture.mSource == TextureSource::File || texture.mSource == TextureSource::StandIn) {
         const std::uint8_t first = std::min<std::uint8_t>(
-            texture.mWant, static_cast<std::uint8_t>(std::max<std::size_t>(texture.mLevels.size(), 1) - 1));
+            texture.mWant, static_cast<std::uint8_t>(std::max<std::size_t>(texture.mLevels.size(), 1) - 1)
+        );
         const MipLevel& top = texture.mLevels[first];
         return ImageShape{ .mSource = TextureSource::File,
             .mFormat = texture.mFormat,
@@ -77,8 +78,13 @@ void SceneStander::openFrame(ResidencyDevice& device) {
     }
 }
 
-Slot SceneStander::reserve(ResidencyDevice& device, const ClassIndex of, const SceneSlot scene,
-    const TextureIndex texture, const ImageShape& shape) {
+Slot SceneStander::reserve(
+    ResidencyDevice& device,
+    const ClassIndex of,
+    const SceneSlot scene,
+    const TextureIndex texture,
+    const ImageShape& shape
+) {
     const Slot slot = reserveSlot(device, of);
     mStanding.push_back(Standing{ .mScene = scene, .mTexture = texture, .mSlot = slot, .mShape = shape });
     return slot;
@@ -116,14 +122,20 @@ void SceneStander::buildStructure(const SceneSlot slot, const SceneDesc& scene, 
     const ContentPrice price = mDevice.priceStructure(shape);
     const Slot to = reserveSlot(mDevice, mLedger.classOf(SlotKind::Buffer, price.mBytes, price.mAlignment));
     mStructures.push_back(StructureStanding{ .mScene = slot, .mMesh = mesh, .mSlot = to });
-    mOps.push_back(BuildStructure{ .mMesh = mesh,
-        .mGeneration = scene.meshes().generationOf(mesh),
-        .mLoose = SlotPlace{ .mSlot = to, .mBlock = mLedger.getBlockOf(to), .mOffset = mLedger.getOffsetOf(to) },
-        .mBytes = price.mBytes });
+    mOps.push_back(
+        BuildStructure{ .mMesh = mesh,
+            .mGeneration = scene.meshes().generationOf(mesh),
+            .mLoose = SlotPlace{ .mSlot = to, .mBlock = mLedger.getBlockOf(to), .mOffset = mLedger.getOffsetOf(to) },
+            .mBytes = price.mBytes }
+    );
 }
 
 void SceneStander::structureOperations(
-    const SceneSlot slot, const SceneDesc& scene, MeshesSeen& seen, const bool every) {
+    const SceneSlot slot,
+    const SceneDesc& scene,
+    MeshesSeen& seen,
+    const bool every
+) {
     const MeshTable& meshes = scene.meshes();
     if (meshes.getFreedCount() != seen.mFreed) {
         for (const MeshIndex gone : meshes.getFreed()) {
@@ -162,7 +174,11 @@ void SceneStander::letGo(const SceneSlot scene, const TextureIndex texture) {
 }
 
 void SceneStander::setScene(
-    SceneHolder& holder, const SceneSlot slot, const SceneDesc& scene, std::span<const TextureData> textures) {
+    SceneHolder& holder,
+    const SceneSlot slot,
+    const SceneDesc& scene,
+    std::span<const TextureData> textures
+) {
     // What stood of the slot's last scene goes with its build, read up to the last hand-over.
     letGo(slot, sNoRow);
     for (const Slot freed : mFreed) {
@@ -224,14 +240,22 @@ void SceneStander::placeScene(SceneHolder& holder, const SceneSlot slot, const S
 }
 
 void SceneStander::handOver(
-    SceneHolder& holder, const SceneSlot slot, const SceneDesc& scene, std::span<const TextureIndex> freed) {
+    SceneHolder& holder,
+    const SceneSlot slot,
+    const SceneDesc& scene,
+    std::span<const TextureIndex> freed
+) {
     std::ignore = operationsFor(holder, slot, mArrived, freed);
     structureOperations(slot, scene, mMeshesSeen[slot.isWorld() ? 0 : slot.getViewIndex() + 1], false);
     handedOver(holder.handOver(slot, scene, mOps));
 }
 
-std::span<const ResidencyOp> SceneStander::operationsFor(ResidencyDevice& device, const SceneSlot slot,
-    std::span<const TextureData> textures, std::span<const TextureIndex> freed) {
+std::span<const ResidencyOp> SceneStander::operationsFor(
+    ResidencyDevice& device,
+    const SceneSlot slot,
+    std::span<const TextureData> textures,
+    std::span<const TextureIndex> freed
+) {
     openFrame(device);
     mOps.clear();
 
@@ -263,8 +287,9 @@ std::span<const ResidencyOp> SceneStander::operationsFor(ResidencyDevice& device
         ImageShape shape = shapeOf(texture);
         if (texture.mSource == TextureSource::SpriteBake) {
             const TextureIndex source = std::get<TextureIndex>(texture.mFrom);
-            const auto stood = std::ranges::find_if(mStanding,
-                [&](const Standing& standing) { return standing.mScene == slot && standing.mTexture == source; });
+            const auto stood = std::ranges::find_if(mStanding, [&](const Standing& standing) {
+                return standing.mScene == slot && standing.mTexture == source;
+            });
             assert(stood != mStanding.end() && "a sprite's bake stood with no source standing");
             shape = stood->mShape;
             shape.mSource = TextureSource::SpriteBake;
@@ -286,12 +311,14 @@ std::span<const ResidencyOp> SceneStander::operationsFor(ResidencyDevice& device
         }
         const ClassIndex of = mLedger.classOf(SlotKind::Image, price->mBytes, price->mAlignment);
         const Slot to = reserve(device, of, slot, texture.mSlot, shape);
-        mOps.push_back(StandImage{ .mTexture = texture.mSlot,
-            .mTo = SlotPlace{ .mSlot = to, .mBlock = mLedger.getBlockOf(to), .mOffset = mLedger.getOffsetOf(to) },
-            .mBytes = mLedger.getStrideBytes(of),
-            .mLevel = texture.mSource == TextureSource::File ? texture.mWant : std::uint8_t{ 0 },
-            .mFrom = from,
-            .mTexels = &texture });
+        mOps.push_back(
+            StandImage{ .mTexture = texture.mSlot,
+                .mTo = SlotPlace{ .mSlot = to, .mBlock = mLedger.getBlockOf(to), .mOffset = mLedger.getOffsetOf(to) },
+                .mBytes = mLedger.getStrideBytes(of),
+                .mLevel = texture.mSource == TextureSource::File ? texture.mWant : std::uint8_t{ 0 },
+                .mFrom = from,
+                .mTexels = &texture }
+        );
     }
     return mOps;
 }
@@ -349,8 +376,8 @@ ContentBudget ArenaDevice::openFrame(DeviceEvents& events) {
     return ContentBudget{ .mCapBytes = std::uint64_t{ 1 } << 40 };
 }
 
-DeviceEpoch ArenaDevice::handOver(
-    SceneSlot /*slot*/, const SceneDesc& /*scene*/, std::span<const ResidencyOp> /*ops*/) {
+DeviceEpoch ArenaDevice::
+    handOver(SceneSlot /*slot*/, const SceneDesc& /*scene*/, std::span<const ResidencyOp> /*ops*/) {
     Crash::fatal("a scene handed over to a test's arena, which executes its own operations");
 }
 

@@ -63,7 +63,10 @@ void CSVRender::CellMarker::positionMarker() {
 }
 
 CSVRender::CellMarker::CellMarker(
-    osg::Group* cellNode, const CSMWorld::CellCoordinates& coordinates, const bool cellExists)
+    osg::Group* cellNode,
+    const CSMWorld::CellCoordinates& coordinates,
+    const bool cellExists
+)
     : mCellNode(cellNode)
     , mCoordinates(coordinates)
     , mExists(cellExists) {

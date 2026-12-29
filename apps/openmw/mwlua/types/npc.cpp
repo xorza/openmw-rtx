@@ -159,8 +159,10 @@ ESM::NPC tableToNPC(const sol::table& rec) {
             auto maxRank = static_cast<std::int32_t>(getValidRanksCount(faction));
 
             if (rank < 0 || rank >= maxRank) {
-                throw std::runtime_error("primaryFactionRank: Requested rank " + std::to_string(rank)
-                    + " is out of bounds for faction " + npc.mFaction.toDebugString());
+                throw std::runtime_error(
+                    "primaryFactionRank: Requested rank " + std::to_string(rank) + " is out of bounds for faction "
+                    + npc.mFaction.toDebugString()
+                );
             }
 
             npc.mNpdt.mRank = static_cast<std::uint8_t>(rank);
@@ -227,8 +229,9 @@ void addNpcBindings(sol::table npc, const Context& context) {
     record["mwscript"] = sol::readonly_property([](const ESM::NPC& rec) -> ESM::RefId { return rec.mScript; });
     record["hair"]
         = sol::readonly_property([](const ESM::NPC& rec) -> std::string { return rec.mHair.serializeText(); });
-    record["baseDisposition"] = sol::readonly_property(
-        [](const ESM::NPC& rec) -> std::int32_t { return static_cast<std::int32_t>(rec.mNpdt.mDisposition); });
+    record["baseDisposition"] = sol::readonly_property([](const ESM::NPC& rec) -> std::int32_t {
+        return static_cast<std::int32_t>(rec.mNpdt.mDisposition);
+    });
     record["head"]
         = sol::readonly_property([](const ESM::NPC& rec) -> std::string { return rec.mHead.serializeText(); });
     record["primaryFaction"] = sol::readonly_property([](const ESM::NPC& rec) -> ESM::RefId { return rec.mFaction; });
@@ -278,7 +281,8 @@ void addNpcBindings(sol::table npc, const Context& context) {
             [obj = Object(ptr), werewolf] {
                 MWBase::Environment::get().getMechanicsManager()->setWerewolf(obj.ptr(), werewolf);
             },
-            "setWerewolfAction");
+            "setWerewolfAction"
+        );
     };
 
     npc["getDisposition"] = [](const Object& o, const Object& player) -> std::int32_t {

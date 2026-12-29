@@ -105,7 +105,8 @@ protected:
             writer.startRecord(ESM::REC_STAT);
             rock.save(writer);
             writer.endRecord(ESM::REC_STAT);
-            saveCell(writer, exteriorAt(2, 3),
+            saveCell(
+                writer, exteriorAt(2, 3),
                 std::vector<Plant>{
                     { .mIndex = 6 },
                     { .mIndex = 5 },
@@ -116,9 +117,12 @@ protected:
                         .mRotation = osg::Vec3f(0.25f, 0.5f, 0.75f),
                         .mScale = 2.0f },
                     { .mIndex = 1 },
-                });
-            saveCell(writer, exteriorAt(-1, 0),
-                std::vector<Plant>{ { .mIndex = 7 }, { .mIndex = 8 }, { .mIndex = 9 }, { .mIndex = 10 } });
+                }
+            );
+            saveCell(
+                writer, exteriorAt(-1, 0),
+                std::vector<Plant>{ { .mIndex = 7 }, { .mIndex = 8 }, { .mIndex = 9 }, { .mIndex = 10 } }
+            );
             saveCell(writer, room, std::vector<Plant>{ { .mIndex = 11 } });
             writer.close();
         }

@@ -42,15 +42,19 @@ TEST_F(RtxShareTest, aTermIsItsValueInTwentyBitsAndAPastTermIsClamped) {
     const Buffer in
         = Testing::hostWritten(getPool(), std::span<const float>(values), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
     const Buffer termsOut = Buffer::readBack(
-        device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe terms");
+        device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe terms"
+    );
     const Buffer sumsOut = Buffer::readBack(
-        device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe sums");
+        device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "share probe sums"
+    );
 
     const std::array buffers{ Testing::ProbeBuffer{ Shaders::SHARE_PROBE_BIND_VALUES, &in },
         Testing::ProbeBuffer{ Shaders::SHARE_PROBE_BIND_TERMS, &termsOut },
         Testing::ProbeBuffer{ Shaders::SHARE_PROBE_BIND_SUMS, &sumsOut } };
-    Testing::runProbe(getDevice(), "share.comp.spv", buffers, Shaders::ShareProbeConstants{ .mCount = count }, count,
-        Shaders::SHARE_PROBE_WORKGROUP);
+    Testing::runProbe(
+        getDevice(), "share.comp.spv", buffers, Shaders::ShareProbeConstants{ .mCount = count }, count,
+        Shaders::SHARE_PROBE_WORKGROUP
+    );
 
     const auto* termsRead = static_cast<const std::uint32_t*>(termsOut.map());
     const auto* sumsRead = static_cast<const std::uint32_t*>(sumsOut.map());

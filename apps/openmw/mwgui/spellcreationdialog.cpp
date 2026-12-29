@@ -206,8 +206,11 @@ void EditEffectDialog::editEffect(ESM::ENAMstruct effect) {
 }
 
 void EditEffectDialog::setMagicEffect(const ESM::MagicEffect* effect) {
-    mEffectImage->setImageTexture(Misc::ResourceHelpers::correctIconPath(
-        effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()));
+    mEffectImage->setImageTexture(
+        Misc::ResourceHelpers::correctIconPath(
+            effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
+        )
+    );
 
     mEffectName->setCaption(effect->mName);
 
@@ -336,7 +339,8 @@ void EditEffectDialog::onMagnitudeMinChanged(MyGUI::ScrollBar* sender, std::size
 void EditEffectDialog::onMagnitudeMaxChanged(MyGUI::ScrollBar* sender, std::size_t pos) {
     // make sure the max value is actually larger or equal than the min value
     auto magnMin = static_cast<std::size_t>(
-        std::abs(mEffect.mMagnMin)); // should never be < 0, this is just here to avoid the compiler warning
+        std::abs(mEffect.mMagnMin)
+    ); // should never be < 0, this is just here to avoid the compiler warning
     if (pos + 1 < magnMin) {
         pos = static_cast<std::size_t>(mEffect.mMagnMin - 1);
         sender->setScrollPosition(pos);
@@ -444,7 +448,8 @@ bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
             onMagnitudeMinChanged(nullptr, mMagnitudeMinSlider->getScrollPosition());
         } else if (button == mMagnitudeMaxValue) {
             mMagnitudeMaxSlider->setScrollPosition(
-                std::max(mMagnitudeMaxSlider->getScrollPosition() - 1, mMagnitudeMinSlider->getScrollPosition()));
+                std::max(mMagnitudeMaxSlider->getScrollPosition() - 1, mMagnitudeMinSlider->getScrollPosition())
+            );
             onMagnitudeMaxChanged(nullptr, mMagnitudeMaxSlider->getScrollPosition());
         } else if (button == mDurationValue) {
             mDurationSlider->setScrollPosition(mDurationSlider->getScrollPosition() - 1);
@@ -467,7 +472,8 @@ bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
         // NOLINTEND(bugprone-branch-clone)
         else if (button == mMagnitudeMinValue) {
             mMagnitudeMinSlider->setScrollPosition(
-                std::min(mMagnitudeMinSlider->getScrollPosition() + 1, mMagnitudeMaxSlider->getScrollPosition()));
+                std::min(mMagnitudeMinSlider->getScrollPosition() + 1, mMagnitudeMaxSlider->getScrollPosition())
+            );
             onMagnitudeMinChanged(nullptr, mMagnitudeMinSlider->getScrollPosition());
         } else if (button == mMagnitudeMaxValue) {
             mMagnitudeMaxSlider->setScrollPosition(mMagnitudeMaxSlider->getScrollPosition() + 1);
@@ -872,13 +878,15 @@ void EffectEditorBase::updateEffectsView() {
         params.mIsConstant = mConstantEffect;
 
         auto* button = mUsedEffectsView->createWidget<MyGUI::Button>(
-            {}, MyGUI::IntCoord(0, size.height, 0, 24), MyGUI::Align::Default);
+            {}, MyGUI::IntCoord(0, size.height, 0, 24), MyGUI::Align::Default
+        );
         button->setUserData(i);
         button->eventMouseButtonClick += MyGUI::newDelegate(this, &SpellCreationDialog::onEditEffect);
         button->setNeedMouseFocus(true);
 
         auto effect = button->createWidget<Widgets::MWSpellEffect>(
-            "MW_EffectImage", MyGUI::IntCoord(0, 0, 0, 24), MyGUI::Align::Default);
+            "MW_EffectImage", MyGUI::IntCoord(0, 0, 0, 24), MyGUI::Align::Default
+        );
 
         effect->setNeedMouseFocus(false);
         effect->setSpellEffect(params);

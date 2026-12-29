@@ -64,7 +64,11 @@ std::string_view getRootPrefix(std::string_view path) {
 }
 
 std::int32_t getLineNumber(
-    std::string_view source, std::size_t foundPos, std::int32_t lineNumber, std::int32_t offset) {
+    std::string_view source,
+    std::size_t foundPos,
+    std::int32_t lineNumber,
+    std::int32_t offset
+) {
     constexpr std::string_view tag = "#line";
     std::size_t lineDirectivePosition = source.rfind(tag, foundPos);
     if (lineDirectivePosition != std::string_view::npos) {
@@ -76,7 +80,8 @@ std::int32_t getLineNumber(
         lineDirectivePosition = 0;
     }
     lineNumber += static_cast<std::int32_t>(
-        std::ranges::count(source.substr(lineDirectivePosition, foundPos - lineDirectivePosition), '\n'));
+        std::ranges::count(source.substr(lineDirectivePosition, foundPos - lineDirectivePosition), '\n')
+    );
     return lineNumber;
 }
 
@@ -111,9 +116,14 @@ bool addLineDirectivesAfterConditionalBlocks(std::string& source) {
 // Adjusts #line statements accordingly and detects cyclic includes.
 // cycleIncludeChecker is the set of files that include this file directly or indirectly, and is intentionally not a
 // reference to allow automatic cleanup.
-bool parseIncludes(const std::filesystem::path& shaderPath, std::string& source, const std::string& fileName,
-    std::int32_t& fileNumber, std::set<std::filesystem::path> cycleIncludeChecker,
-    std::set<std::filesystem::path>& includedFiles) {
+bool parseIncludes(
+    const std::filesystem::path& shaderPath,
+    std::string& source,
+    const std::string& fileName,
+    std::int32_t& fileNumber,
+    std::set<std::filesystem::path> cycleIncludeChecker,
+    std::set<std::filesystem::path>& includedFiles
+) {
     includedFiles.insert(shaderPath / fileName);
     // An include is cyclic if it is being included by itself
     if (cycleIncludeChecker.insert(shaderPath / fileName).second == false) {
@@ -165,7 +175,8 @@ bool parseIncludes(const std::filesystem::path& shaderPath, std::string& source,
         std::string stringRepresentation = buffer.str();
         if (!addLineDirectivesAfterConditionalBlocks(stringRepresentation)
             || !parseIncludes(
-                shaderPath, stringRepresentation, includeFilename, fileNumber, cycleIncludeChecker, includedFiles)) {
+                shaderPath, stringRepresentation, includeFilename, fileNumber, cycleIncludeChecker, includedFiles
+            )) {
             Log(Debug::Error) << "In file included from " << fileName << "." << lineNumber;
             return false;
         }
@@ -207,7 +218,8 @@ struct HotReloadManager
 
     void update(ShaderManager& manager, osgViewer::Viewer& viewer) {
         auto timeSinceLastCheckMillis = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::filesystem::file_time_type::clock::now() - mLastAutoRecompileTime);
+            std::filesystem::file_time_type::clock::now() - mLastAutoRecompileTime
+        );
         if ((mHotReloadEnabled && timeSinceLastCheckMillis.count() > 200) || mTriggerReload == true) {
             reloadTouchedShaders(manager, viewer);
         }
@@ -234,7 +246,8 @@ struct HotReloadManager
                     }
 
                     auto templateIt = manager.mShaderTemplates.find(
-                        templateName); // Can't be Null, if we're here it means the template was added
+                        templateName
+                    ); // Can't be Null, if we're here it means the template was added
                     assert(templateIt != manager.mShaderTemplates.end());
                     std::string& shaderSource = templateIt->second;
                     std::set<std::filesystem::path> insertedPaths;
@@ -253,15 +266,17 @@ struct HotReloadManager
                     std::int32_t fileNumber = 1;
                     std::string source = buffer.str();
                     if (!addLineDirectivesAfterConditionalBlocks(source)
-                        || !parseIncludes(std::filesystem::path(manager.mPath), source, templateName, fileNumber, {},
-                            insertedPaths)) {
+                        || !parseIncludes(
+                            std::filesystem::path(manager.mPath), source, templateName, fileNumber, {}, insertedPaths
+                        )) {
                         break;
                     }
                     shaderSource = std::move(source);
 
                     std::vector<std::string> linkedShaderNames;
                     if (!manager.createSourceFromTemplate(
-                            shaderSource, linkedShaderNames, templateName, shaderDefines)) {
+                            shaderSource, linkedShaderNames, templateName, shaderDefines
+                        )) {
                         break;
                     }
                     shaderIt->second->setShaderSource(shaderSource);
@@ -335,16 +350,21 @@ bool parseForeachDirective(std::string& source, const std::string& templateName,
 }
 
 bool parseLinkDirective(
-    std::string& source, std::string& linkTarget, const std::string& templateName, std::size_t foundPos) {
+    std::string& source,
+    std::string& linkTarget,
+    const std::string& templateName,
+    std::size_t foundPos
+) {
     std::size_t endPos = foundPos + 5;
     std::size_t lineEnd = source.find_first_of('\n', endPos);
     // If lineEnd = npos, this is the last line, so no need to check
     std::string linkStatement = source.substr(endPos, lineEnd - endPos);
-    std::regex linkRegex(R"r(\s*"([^"]+)"\s*)r" // Find any quoted string as the link name -> match[1]
-                         R"r((if\s+)r" // Begin optional condition -> match[2]
-                         R"r((!)?\s*)r" // Optional ! -> match[3]
-                         R"r(([_a-zA-Z0-9]+)?)r" // The condition -> match[4]
-                         R"r()?\s*)r" // End optional condition -> match[2]
+    std::regex linkRegex(
+        R"r(\s*"([^"]+)"\s*)r" // Find any quoted string as the link name -> match[1]
+        R"r((if\s+)r" // Begin optional condition -> match[2]
+        R"r((!)?\s*)r" // Optional ! -> match[3]
+        R"r(([_a-zA-Z0-9]+)?)r" // The condition -> match[4]
+        R"r()?\s*)r" // End optional condition -> match[2]
     );
     std::smatch linkMatch;
     bool hasCondition = false;
@@ -377,9 +397,13 @@ bool parseLinkDirective(
     return true;
 }
 
-bool parseDirectives(std::string& source, std::vector<std::string>& linkedShaderTemplateNames,
-    const ShaderManager::DefineMap& defines, const ShaderManager::DefineMap& globalDefines,
-    const std::string& templateName) {
+bool parseDirectives(
+    std::string& source,
+    std::vector<std::string>& linkedShaderTemplateNames,
+    const ShaderManager::DefineMap& defines,
+    const ShaderManager::DefineMap& globalDefines,
+    const std::string& templateName
+) {
     const char escapeCharacter = '$';
     std::size_t foundPos = 0;
 
@@ -411,8 +435,12 @@ bool parseDirectives(std::string& source, std::vector<std::string>& linkedShader
     return true;
 }
 
-bool parseDefines(std::string& source, const ShaderManager::DefineMap& defines,
-    const ShaderManager::DefineMap& globalDefines, const std::string& templateName) {
+bool parseDefines(
+    std::string& source,
+    const ShaderManager::DefineMap& defines,
+    const ShaderManager::DefineMap& globalDefines,
+    const std::string& templateName
+) {
     const char escapeCharacter = '@';
     std::size_t foundPos = 0;
     std::vector<std::string> forIterators;
@@ -464,14 +492,20 @@ bool parseDefines(std::string& source, const ShaderManager::DefineMap& defines,
 }
 
 osg::ref_ptr<osg::Shader> ShaderManager::getShader(
-    std::string templateName, const ShaderManager::DefineMap& defines, std::optional<osg::Shader::Type> type) {
+    std::string templateName,
+    const ShaderManager::DefineMap& defines,
+    std::optional<osg::Shader::Type> type
+) {
     std::unique_lock<std::mutex> lock(mMutex);
 
     return getShaderInternal(std::move(templateName), defines, type);
 }
 
 osg::ref_ptr<osg::Shader> ShaderManager::getShaderInternal(
-    std::string templateName, const ShaderManager::DefineMap& defines, std::optional<osg::Shader::Type> type) {
+    std::string templateName,
+    const ShaderManager::DefineMap& defines,
+    std::optional<osg::Shader::Type> type
+) {
     // TODO: Implement mechanism to switch to core or compatibility profile shaders.
     // This logic is temporary until core support is supported.
     if (getRootPrefix(templateName).empty()) {
@@ -538,7 +572,10 @@ public:
     SamplerProgram() = default;
     explicit SamplerProgram(const ShaderManager::SamplerBindingMap& samplers);
     SamplerProgram(
-        const ShaderManager::SamplerBindingMap& samplers, const osg::Program& other, const osg::CopyOp& copyop);
+        const ShaderManager::SamplerBindingMap& samplers,
+        const osg::Program& other,
+        const osg::CopyOp& copyop
+    );
     SamplerProgram(const SamplerProgram& other, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
     ~SamplerProgram() override = default;
     SamplerProgram& operator=(const SamplerProgram&) = delete;
@@ -564,7 +601,10 @@ SamplerProgram::SamplerProgram(const ShaderManager::SamplerBindingMap& samplers)
 }
 
 SamplerProgram::SamplerProgram(
-    const ShaderManager::SamplerBindingMap& samplers, const osg::Program& other, const osg::CopyOp& copyop)
+    const ShaderManager::SamplerBindingMap& samplers,
+    const osg::Program& other,
+    const osg::CopyOp& copyop
+)
     : osg::Program(other, copyop) {
     for (const auto& [name, index] : other.getUniformBlockBindingList()) {
         addBindUniformBlock(name, index);
@@ -620,8 +660,12 @@ void SamplerProgram::resizeGLObjectBuffers(std::uint32_t maxSize) {
     mApplied.resize(maxSize);
 }
 
-osg::ref_ptr<osg::Program> ShaderManager::getProgram(const std::string& templateName, const DefineMap& defines,
-    const osg::Program* programTemplate, const SamplerBindingMap& samplers) {
+osg::ref_ptr<osg::Program> ShaderManager::getProgram(
+    const std::string& templateName,
+    const DefineMap& defines,
+    const osg::Program* programTemplate,
+    const SamplerBindingMap& samplers
+) {
     auto vert = getShader(templateName + ".vert", defines);
     auto frag = getShader(templateName + ".frag", defines);
 
@@ -632,9 +676,12 @@ osg::ref_ptr<osg::Program> ShaderManager::getProgram(const std::string& template
     return getProgram(vert, frag, programTemplate, samplers);
 }
 
-osg::ref_ptr<osg::Program> ShaderManager::getProgram(const osg::ref_ptr<osg::Shader>& vertexShader,
-    const osg::ref_ptr<osg::Shader>& fragmentShader, const osg::Program* programTemplate,
-    const SamplerBindingMap& samplers) {
+osg::ref_ptr<osg::Program> ShaderManager::getProgram(
+    const osg::ref_ptr<osg::Shader>& vertexShader,
+    const osg::ref_ptr<osg::Shader>& fragmentShader,
+    const osg::Program* programTemplate,
+    const SamplerBindingMap& samplers
+) {
     std::scoped_lock lock(mMutex);
     auto found = mPrograms.find(std::make_pair(vertexShader, fragmentShader));
     if (found == mPrograms.end()) {
@@ -718,8 +765,12 @@ void ShaderManager::releaseGLObjects(osg::State* state) {
     }
 }
 
-bool ShaderManager::createSourceFromTemplate(std::string& source, std::vector<std::string>& linkedShaderTemplateNames,
-    const std::string& templateName, const ShaderManager::DefineMap& defines) {
+bool ShaderManager::createSourceFromTemplate(
+    std::string& source,
+    std::vector<std::string>& linkedShaderTemplateNames,
+    const std::string& templateName,
+    const ShaderManager::DefineMap& defines
+) {
     if (!parseDefines(source, defines, mGlobalDefines, templateName)) {
         return false;
     }
@@ -729,8 +780,11 @@ bool ShaderManager::createSourceFromTemplate(std::string& source, std::vector<st
     return true;
 }
 
-void ShaderManager::getLinkedShaders(const osg::ref_ptr<osg::Shader>& shader,
-    const std::vector<std::string>& linkedShaderNames, const DefineMap& defines) {
+void ShaderManager::getLinkedShaders(
+    const osg::ref_ptr<osg::Shader>& shader,
+    const std::vector<std::string>& linkedShaderNames,
+    const DefineMap& defines
+) {
     mLinkedShaders.erase(shader);
     if (linkedShaderNames.empty()) {
         return;
@@ -745,7 +799,9 @@ void ShaderManager::getLinkedShaders(const osg::ref_ptr<osg::Shader>& shader,
 }
 
 void ShaderManager::addLinkedShaders(
-    const osg::ref_ptr<osg::Shader>& shader, const osg::ref_ptr<osg::Program>& program) {
+    const osg::ref_ptr<osg::Shader>& shader,
+    const osg::ref_ptr<osg::Program>& program
+) {
     auto linkedIt = mLinkedShaders.find(shader);
     if (linkedIt != mLinkedShaders.end()) {
         for (const auto& linkedShader : linkedIt->second) {

@@ -100,7 +100,10 @@ std::optional<std::string> tryDecompressAll(std::span<char> compressed, std::spa
 }
 
 std::optional<std::string> tryDecompressByBlock(
-    std::span<char> compressed, std::span<char> decompressed, std::size_t blockSize) {
+    std::span<char> compressed,
+    std::span<char> decompressed,
+    std::size_t blockSize
+) {
     z_stream stream{};
 
     if (const std::int32_t ec = inflateInit(&stream); ec != Z_OK) {
@@ -122,7 +125,8 @@ std::optional<std::string> tryDecompressByBlock(
         }
         if (ec != Z_OK) {
             return getError(
-                "inflate error after reading " + std::to_string(stream.total_in) + " bytes", ec, stream.msg);
+                "inflate error after reading " + std::to_string(stream.total_in) + " bytes", ec, stream.msg
+            );
         }
         compressed = compressed.subspan(stream.total_in - prevTotalIn);
         decompressed = decompressed.subspan(stream.total_out - prevTotalOut);
@@ -132,7 +136,10 @@ std::optional<std::string> tryDecompressByBlock(
 }
 
 std::unique_ptr<Bsa::MemoryInputStream> decompress(
-    std::streamoff position, std::span<char> compressed, std::uint32_t uncompressedSize) {
+    std::streamoff position,
+    std::span<char> compressed,
+    std::uint32_t uncompressedSize
+) {
     auto result = std::make_unique<Bsa::MemoryInputStream>(uncompressedSize);
 
     const std::span decompressed(result->getRawData(), uncompressedSize);
@@ -177,8 +184,13 @@ ReaderContext::ReaderContext()
     subRecordHeader = {};
 }
 
-Reader::Reader(Files::IStreamPtr&& esmStream, const std::filesystem::path& filename, VFS::Manager const* vfs,
-    const ToUTF8::StatelessUtf8Encoder* encoder, bool ignoreMissingLocalizedStrings)
+Reader::Reader(
+    Files::IStreamPtr&& esmStream,
+    const std::filesystem::path& filename,
+    VFS::Manager const* vfs,
+    const ToUTF8::StatelessUtf8Encoder* encoder,
+    bool ignoreMissingLocalizedStrings
+)
     : mVFS(vfs)
     , mEncoder(encoder)
     , mFileSize(0)
@@ -405,8 +417,9 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::istream& str
         strings.push_back(string);
     }
 
-    std::sort(strings.begin(), strings.end(),
-        [](const LocalizedString& l, const LocalizedString& r) { return l.mOffset < r.mOffset; });
+    std::sort(strings.begin(), strings.end(), [](const LocalizedString& l, const LocalizedString& r) {
+        return l.mOffset < r.mOffset;
+    });
 
     std::uint32_t lastOffset = 0;
     std::string_view lastValue;
@@ -481,7 +494,8 @@ void Reader::getLocalizedStringImpl(const FormId stringId, std::string& str) {
             return;
         }
         throw std::runtime_error(
-            "ESM4::Reader::getLocalizedString localized string not found for " + ESM::RefId(stringId).toDebugString());
+            "ESM4::Reader::getLocalizedString localized string not found for " + ESM::RefId(stringId).toDebugString()
+        );
     }
 
     str = it->second;
@@ -674,8 +688,9 @@ void Reader::exitGroupCheck() {
         // #if 0
         if (mCtx.groupStack.back().second > lastGroupSize) { // FIXME: debugging only
             std::cerr << printLabel(
-                mCtx.groupStack.back().first.label, static_cast<std::uint32_t>(mCtx.groupStack.back().first.type))
-                      << " read more records than available" << std::endl;
+                mCtx.groupStack.back().first.label, static_cast<std::uint32_t>(mCtx.groupStack.back().first.type)
+            ) << " read more records than available"
+                      << std::endl;
         }
         // #endif
     }
@@ -741,7 +756,8 @@ void Reader::updateModIndices(const std::map<std::string, std::int32_t>& fileToM
             mCtx.parentFileIndices[i] = static_cast<std::uint32_t>(it->second);
         } else {
             throw std::runtime_error(
-                "ESM4::Reader::updateModIndices required dependency '" + mHeader.mMaster[i].name + "' not found");
+                "ESM4::Reader::updateModIndices required dependency '" + mHeader.mMaster[i].name + "' not found"
+            );
         }
     }
 }

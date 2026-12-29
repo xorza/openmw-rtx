@@ -65,7 +65,8 @@ public:
         runtime.pop();
 
         MWBase::Environment::get().getSoundManager()->streamMusic(
-            Misc::ResourceHelpers::correctMusicPath(music), MWSound::MusicType::MWScript);
+            Misc::ResourceHelpers::correctMusicPath(music), MWSound::MusicType::MWScript
+        );
     }
 };
 
@@ -77,7 +78,8 @@ public:
         runtime.pop();
 
         MWBase::Environment::get().getSoundManager()->playSound(
-            sound, 1.0, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::NoEnv);
+            sound, 1.0, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::NoEnv
+        );
     }
 };
 
@@ -95,7 +97,8 @@ public:
         runtime.pop();
 
         MWBase::Environment::get().getSoundManager()->playSound(
-            sound, volume, pitch, MWSound::Type::Sfx, MWSound::PlayMode::NoEnv);
+            sound, volume, pitch, MWSound::Type::Sfx, MWSound::PlayMode::NoEnv
+        );
     }
 };
 
@@ -109,8 +112,10 @@ public:
         ESM::RefId sound = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
 
-        MWBase::Environment::get().getSoundManager()->playSound3D(ptr, sound, 1.0, 1.0, MWSound::Type::Sfx,
-            TLoop ? MWSound::PlayMode::LoopRemoveAtDistance : MWSound::PlayMode::Normal);
+        MWBase::Environment::get().getSoundManager()->playSound3D(
+            ptr, sound, 1.0, 1.0, MWSound::Type::Sfx,
+            TLoop ? MWSound::PlayMode::LoopRemoveAtDistance : MWSound::PlayMode::Normal
+        );
     }
 };
 
@@ -130,8 +135,10 @@ public:
         Interpreter::Type_Float pitch = runtime[0].mFloat;
         runtime.pop();
 
-        MWBase::Environment::get().getSoundManager()->playSound3D(ptr, sound, volume, pitch, MWSound::Type::Sfx,
-            TLoop ? MWSound::PlayMode::LoopRemoveAtDistance : MWSound::PlayMode::Normal);
+        MWBase::Environment::get().getSoundManager()->playSound3D(
+            ptr, sound, volume, pitch, MWSound::Type::Sfx,
+            TLoop ? MWSound::PlayMode::LoopRemoveAtDistance : MWSound::PlayMode::Normal
+        );
     }
 };
 
@@ -165,7 +172,8 @@ public:
         }
 
         bool ret = MWBase::Environment::get().getSoundManager()->getSoundPlaying(
-            ptr, ESM::RefId::stringRefId(runtime.getStringLiteral(index)));
+            ptr, ESM::RefId::stringRefId(runtime.getStringLiteral(index))
+        );
 
         // GetSoundPlaying called on an equipped item should also look for sounds played by the equipping
         // actor.
@@ -175,7 +183,8 @@ public:
             if (!cont.isEmpty() && cont.getClass().hasInventoryStore(cont)
                 && cont.getClass().getInventoryStore(cont).isEquipped(ptr)) {
                 ret = MWBase::Environment::get().getSoundManager()->getSoundPlaying(
-                    cont, ESM::RefId::stringRefId(runtime.getStringLiteral(index)));
+                    cont, ESM::RefId::stringRefId(runtime.getStringLiteral(index))
+                );
             }
         }
 

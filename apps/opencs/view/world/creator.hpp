@@ -82,7 +82,9 @@ public:
 
 template <class CreatorT, std::uint32_t scope>
 Creator* CreatorFactory<CreatorT, scope>::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id
+) const {
     auto creator = std::make_unique<CreatorT>(document.getData(), document.getUndoStack(), id);
 
     creator->setScope(scope);

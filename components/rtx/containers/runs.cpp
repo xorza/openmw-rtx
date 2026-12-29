@@ -82,8 +82,10 @@ void RunAllocator::release(Run span) {
 
     assert(span.getEnd() <= mEnd);
 
-    const auto after = std::lower_bound(mFree.begin(), mFree.end(), span.mOffset,
-        [](const Run& hole, std::uint32_t offset) { return hole.mOffset < offset; });
+    const auto after
+        = std::lower_bound(mFree.begin(), mFree.end(), span.mOffset, [](const Run& hole, std::uint32_t offset) {
+              return hole.mOffset < offset;
+          });
 
     assert(after == mFree.end() || span.getEnd() <= after->mOffset);
     assert(after == mFree.begin() || (after - 1)->getEnd() <= span.mOffset);

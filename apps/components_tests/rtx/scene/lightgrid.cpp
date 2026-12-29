@@ -118,8 +118,10 @@ TEST(RtxLightGridTest, aCellHoldsEveryLampThatReachesIt) {
     lights[1].mIntensity = osg::Vec3f(-1.0f, -1.0f, -1.0f);
     grid.rebuild(lights);
     EXPECT_FALSE(grid.wasMadeAgain());
-    EXPECT_EQ(std::vector<LightCellIndex>(grid.getRewritten().begin(), grid.getRewritten().end()),
-        std::vector<LightCellIndex>{ LightCellIndex(middle) });
+    EXPECT_EQ(
+        std::vector<LightCellIndex>(grid.getRewritten().begin(), grid.getRewritten().end()),
+        std::vector<LightCellIndex>{ LightCellIndex(middle) }
+    );
     EXPECT_EQ(lampsIn(grid, 1, 1, 1), (std::vector<std::uint32_t>{ 0u, 2u }));
     EXPECT_EQ(runIn(grid, middle, 1), std::vector<std::uint32_t>{ 1u });
 }
@@ -352,8 +354,10 @@ TEST(RtxLightGridTest, aLampThatMovedIsBinnedAloneIntoTheGridAsItStands) {
     lights[0].mPosition.x() = 300.0f;
     EXPECT_EQ(Testing::allocationsIn([&] { grid.rebuild(lights); }), 0u);
     EXPECT_FALSE(grid.wasMadeAgain());
-    EXPECT_EQ(std::vector<LightCellIndex>(grid.getRewritten().begin(), grid.getRewritten().end()),
-        (std::vector<LightCellIndex>{ LightCellIndex(cellAt(grid, 1, 1, 1)), LightCellIndex(cellAt(grid, 2, 1, 1)) }));
+    EXPECT_EQ(
+        std::vector<LightCellIndex>(grid.getRewritten().begin(), grid.getRewritten().end()),
+        (std::vector<LightCellIndex>{ LightCellIndex(cellAt(grid, 1, 1, 1)), LightCellIndex(cellAt(grid, 2, 1, 1)) })
+    );
     EXPECT_EQ(grid.getOrigin(), osg::Vec3f(-356.0f, -356.0f, -356.0f)) << "the grid was made again";
     EXPECT_EQ(grid.getSize(), osg::Vec3ui(19u, 3u, 3u));
     EXPECT_TRUE(lampsIn(grid, 1, 1, 1).empty());
@@ -365,9 +369,11 @@ TEST(RtxLightGridTest, aLampThatMovedIsBinnedAloneIntoTheGridAsItStands) {
     EXPECT_FALSE(grid.wasMadeAgain()) << "a lamp carried past the others into the spare cell made the grid again";
     std::vector<LightCellIndex> rewritten(grid.getRewritten().begin(), grid.getRewritten().end());
     std::ranges::sort(rewritten);
-    EXPECT_EQ(rewritten,
+    EXPECT_EQ(
+        rewritten,
         (std::vector<LightCellIndex>{ LightCellIndex(cellAt(grid, 0, 1, 1)), LightCellIndex(cellAt(grid, 1, 1, 1)),
-            LightCellIndex(cellAt(grid, 2, 1, 1)) }));
+            LightCellIndex(cellAt(grid, 2, 1, 1)) })
+    );
     EXPECT_EQ(lampsIn(grid, 0, 1, 1), std::vector<std::uint32_t>{ 0u });
     EXPECT_EQ(lampsIn(grid, 1, 1, 1), std::vector<std::uint32_t>{ 0u });
     EXPECT_TRUE(lampsIn(grid, 2, 1, 1).empty());
@@ -543,8 +549,9 @@ TEST(RtxLightGridTest, aRebuildMakesTheRunsABuildFromNothingWould) {
                 if (runs[at] != had[at]) {
                     EXPECT_NE(
                         std::ranges::find(grid.getRewritten(), LightCellIndex(static_cast<std::uint32_t>(at / 2))),
-                        grid.getRewritten().end())
-                        << "cell " << at / 2 << " changed at step " << step << " and was not owed";
+                        grid.getRewritten().end()
+                    ) << "cell "
+                      << at / 2 << " changed at step " << step << " and was not owed";
                 }
             }
         }

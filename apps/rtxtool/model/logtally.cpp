@@ -30,8 +30,13 @@ void LogTally::hear(const Debug::Level level, std::string_view message) {
         }
         return;
     }
-    mLines.push_back(Line{
-        .mError = level == Debug::Error, .mText = std::string(message), .mLeg = mLeg, .mFrame = mFrame, .mCount = 1 });
+    mLines.push_back(
+        Line{ .mError = level == Debug::Error,
+            .mText = std::string(message),
+            .mLeg = mLeg,
+            .mFrame = mFrame,
+            .mCount = 1 }
+    );
 }
 
 void LogTally::at(const std::string_view leg, const std::uint32_t frame) {
@@ -45,13 +50,17 @@ void LogTally::at(const std::string_view leg, const std::uint32_t frame) {
 void LogTally::drainInto(FindingTable& table) {
     const std::scoped_lock lock(mMutex);
     for (const Line& line : mLines) {
-        table.add(line.mError ? FindingKind::LogError : FindingKind::LogWarning, line.mText,
-            FindingPlace{ .mLeg = line.mLeg, .mFrame = line.mFrame }, FindingMet{ .mTimes = line.mCount });
+        table.add(
+            line.mError ? FindingKind::LogError : FindingKind::LogWarning, line.mText,
+            FindingPlace{ .mLeg = line.mLeg, .mFrame = line.mFrame }, FindingMet{ .mTimes = line.mCount }
+        );
     }
     for (Line& past : mPast) {
         if (past.mCount > 0) {
-            table.add(past.mError ? FindingKind::LogError : FindingKind::LogWarning, "lines past the log's table",
-                FindingPlace{ .mLeg = past.mLeg, .mFrame = past.mFrame }, FindingMet{ .mTimes = past.mCount });
+            table.add(
+                past.mError ? FindingKind::LogError : FindingKind::LogWarning, "lines past the log's table",
+                FindingPlace{ .mLeg = past.mLeg, .mFrame = past.mFrame }, FindingMet{ .mTimes = past.mCount }
+            );
         }
         past.mCount = 0;
     }

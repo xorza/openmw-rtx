@@ -112,8 +112,10 @@ void initStatsHandler(Resource::Profiler& profiler) {
     const float maxValue = 10000;
 
     OMW::forEachUserStatsValue([&](const OMW::UserStats& v) {
-        profiler.addUserStatsLine(v.mLabel, textColor, barColor, v.mTaken, multiplier, average, averageInInverseSpace,
-            v.mBegin, v.mEnd, maxValue);
+        profiler.addUserStatsLine(
+            v.mLabel, textColor, barColor, v.mTaken, multiplier, average, averageInInverseSpace, v.mBegin, v.mEnd,
+            maxValue
+        );
     });
     // the forEachUserStatsValue loop is "run" at compile time, hence the settings manager is not available.
     // Unconditionnally add the async physics stats, and then remove it at runtime if necessary
@@ -173,7 +175,8 @@ GlRenderer::GlRenderer(const RendererSpec& spec)
     // operations get an initialiser and only the manager's constructor answers it.
     const bool stereoEnabled = Settings::stereo().mStereoEnabled || osg::DisplaySettings::instance().get()->getStereo();
     mStereoManager = std::make_unique<Stereo::Manager>(
-        mViewer, stereoEnabled, Settings::camera().mNearClip, Settings::camera().mViewingDistance);
+        mViewer, stereoEnabled, Settings::camera().mNearClip, Settings::camera().mViewingDistance
+    );
 
     // Taken from the viewer rather than made and handed to it: the viewer wires its update and
     // event visitors to the frame stamp at construction, and substituting objects underneath
@@ -235,19 +238,25 @@ void GlRenderer::createWindow() {
         settings.mSharedShadowMaps = Settings::stereo().mSharedShadowMaps;
 
         if (Settings::stereo().mUseCustomView) {
-            const osg::Vec3 leftEyeOffset(Settings::stereoView().mLeftEyeOffsetX,
-                Settings::stereoView().mLeftEyeOffsetY, Settings::stereoView().mLeftEyeOffsetZ);
+            const osg::Vec3 leftEyeOffset(
+                Settings::stereoView().mLeftEyeOffsetX, Settings::stereoView().mLeftEyeOffsetY,
+                Settings::stereoView().mLeftEyeOffsetZ
+            );
 
-            const osg::Quat leftEyeOrientation(Settings::stereoView().mLeftEyeOrientationX,
-                Settings::stereoView().mLeftEyeOrientationY, Settings::stereoView().mLeftEyeOrientationZ,
-                Settings::stereoView().mLeftEyeOrientationW);
+            const osg::Quat leftEyeOrientation(
+                Settings::stereoView().mLeftEyeOrientationX, Settings::stereoView().mLeftEyeOrientationY,
+                Settings::stereoView().mLeftEyeOrientationZ, Settings::stereoView().mLeftEyeOrientationW
+            );
 
-            const osg::Vec3 rightEyeOffset(Settings::stereoView().mRightEyeOffsetX,
-                Settings::stereoView().mRightEyeOffsetY, Settings::stereoView().mRightEyeOffsetZ);
+            const osg::Vec3 rightEyeOffset(
+                Settings::stereoView().mRightEyeOffsetX, Settings::stereoView().mRightEyeOffsetY,
+                Settings::stereoView().mRightEyeOffsetZ
+            );
 
-            const osg::Quat rightEyeOrientation(Settings::stereoView().mRightEyeOrientationX,
-                Settings::stereoView().mRightEyeOrientationY, Settings::stereoView().mRightEyeOrientationZ,
-                Settings::stereoView().mRightEyeOrientationW);
+            const osg::Quat rightEyeOrientation(
+                Settings::stereoView().mRightEyeOrientationX, Settings::stereoView().mRightEyeOrientationY,
+                Settings::stereoView().mRightEyeOrientationZ, Settings::stereoView().mRightEyeOrientationW
+            );
 
             settings.mCustomView = Stereo::CustomView{
                     .mLeft = Stereo::View{
@@ -289,7 +298,8 @@ void GlRenderer::createWindow() {
     mMaxTextureUnits = identifyOp->getMaxTextureImageUnits();
 
     mViewer->getEventQueue()->getCurrentEventState()->setWindowRectangle(
-        0, 0, graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height);
+        0, 0, graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height
+    );
 }
 
 float GlRenderer::getGroundReach() const {
@@ -324,7 +334,8 @@ osg::ref_ptr<osg::Group> GlRenderer::createSceneRoot() {
             .mLightFadeStart = Settings::shaders().mLightFadeStart,
             .mLightRadiusMultiplier = Settings::shaders().mLightRadiusMultiplier,
         },
-        &getResources());
+        &getResources()
+    );
 
     getResources().getSceneManager()->setSupportsClusteredLighting(sceneRoot->isClusteredSupported());
 
@@ -475,7 +486,8 @@ void readFrom(osg::State& state, const osg::FrameBufferObject* source) {
         source->apply(state, osg::FrameBufferObject::READ_FRAMEBUFFER);
     } else {
         state.get<osg::GLExtensions>()->glBindFramebuffer(
-            GL_READ_FRAMEBUFFER_EXT, state.getGraphicsContext()->getDefaultFboId());
+            GL_READ_FRAMEBUFFER_EXT, state.getGraphicsContext()->getDefaultFboId()
+        );
     }
 }
 } // namespace
@@ -600,9 +612,10 @@ std::unique_ptr<Ground> GlRenderer::createGround(const GroundSpec& spec) {
         const std::int32_t vertexLodMod = Settings::terrain().mVertexLodMod;
         const float maxCompGeometrySize = Settings::terrain().mMaxCompositeGeometrySize;
         const bool debugChunks = Settings::terrain().mDebugChunks;
-        auto quadTreeWorld = std::make_unique<Terrain::QuadTreeWorld>(sceneRoot, rootNode, resourceSystem, storage,
-            Mask_Terrain, Mask_PreCompile, Mask_Debug, compMapResolution, compMapLevel, lodFactor, vertexLodMod,
-            maxCompGeometrySize, debugChunks, worldspace, expiryDelay);
+        auto quadTreeWorld = std::make_unique<Terrain::QuadTreeWorld>(
+            sceneRoot, rootNode, resourceSystem, storage, Mask_Terrain, Mask_PreCompile, Mask_Debug, compMapResolution,
+            compMapLevel, lodFactor, vertexLodMod, maxCompGeometrySize, debugChunks, worldspace, expiryDelay
+        );
         if (Settings::terrain().mObjectPaging) {
             paging = std::make_unique<ObjectPaging>(resourceSystem->getSceneManager(), worldspace);
             quadTreeWorld->addChunkManager(paging.get());
@@ -613,14 +626,17 @@ std::unique_ptr<Ground> GlRenderer::createGround(const GroundSpec& spec) {
             const float density = Settings::groundcover().mDensity;
 
             groundcover = std::make_unique<Groundcover>(
-                resourceSystem->getSceneManager(), density, groundcoverDistance, spec.mGroundcoverStore);
+                resourceSystem->getSceneManager(), density, groundcoverDistance, spec.mGroundcoverStore
+            );
             quadTreeWorld->addChunkManager(groundcover.get());
             resourceSystem->addResourceManager(groundcover.get());
         }
         terrain = std::move(quadTreeWorld);
     } else {
-        terrain = std::make_unique<Terrain::TerrainGrid>(sceneRoot, rootNode, resourceSystem, storage, Mask_Terrain,
-            worldspace, expiryDelay, Mask_PreCompile, Mask_Debug);
+        terrain = std::make_unique<Terrain::TerrainGrid>(
+            sceneRoot, rootNode, resourceSystem, storage, Mask_Terrain, worldspace, expiryDelay, Mask_PreCompile,
+            Mask_Debug
+        );
     }
 
     // The composite map's pace and the water's cull against the ground are this renderer's
@@ -750,7 +766,9 @@ void GlRenderer::notifyWorldspaceChanged() {
 }
 
 void GlRenderer::listAssetsToPreload(
-    std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
+    std::vector<VFS::Path::Normalized>& models,
+    std::vector<VFS::Path::Normalized>& textures
+) {
     mWorld->listAssetsToPreload(models, textures);
 }
 
@@ -772,7 +790,10 @@ void GlRenderer::setVSync(SDLUtil::VSyncMode mode) {
 }
 
 std::unique_ptr<MyGUIPlatform::Platform> GlRenderer::createGuiPlatform(
-    float scalingFactor, VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) {
+    float scalingFactor,
+    VFS::Path::NormalizedView resourcePath,
+    const std::filesystem::path& logPath
+) {
     // Upstream's, from Engine::prepareEngine: the node MyGUI's camera hangs under, beside the
     // world under the root every traversal starts from, and masked so a covering screen can
     // cull the interface in and the world out.
@@ -784,7 +805,8 @@ std::unique_ptr<MyGUIPlatform::Platform> GlRenderer::createGuiPlatform(
     mStereoManager->disableStereoForNode(guiRoot);
 
     auto manager = std::make_unique<MyGUIPlatform::RenderManager>(
-        mViewer, guiRoot, getResources().getImageManager(), scalingFactor);
+        mViewer, guiRoot, getResources().getImageManager(), scalingFactor
+    );
     MyGUIPlatform::RenderManager& gui = *manager;
 
     auto platform
@@ -868,7 +890,11 @@ std::string_view GlRenderer::functionKey(const std::int32_t index, const SDLUtil
 }
 
 void GlRenderer::windowResized(
-    const std::int32_t x, const std::int32_t y, const std::int32_t width, const std::int32_t height) {
+    const std::int32_t x,
+    const std::int32_t y,
+    const std::int32_t width,
+    const std::int32_t height
+) {
     mWindow->getGraphics().resized(x, y, width, height);
     mViewer->getEventQueue()->windowResize(x, y, width, height);
     presentIn(osg::Vec2i(width, height));

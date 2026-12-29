@@ -190,9 +190,15 @@ class SkyRTT : public SceneUtil::RTTNode
 {
 public:
     SkyRTT(osg::Vec2f size, osg::Group* earlyRenderBinRoot)
-        : RTTNode(static_cast<std::uint32_t>(static_cast<std::int32_t>(size.x())),
-              static_cast<std::uint32_t>(static_cast<std::int32_t>(size.y())), 0, false, 1, StereoAwareness::Aware,
-              MWRender::shouldAddMSAAIntermediateTarget())
+        : RTTNode(
+              static_cast<std::uint32_t>(static_cast<std::int32_t>(size.x())),
+              static_cast<std::uint32_t>(static_cast<std::int32_t>(size.y())),
+              0,
+              false,
+              1,
+              StereoAwareness::Aware,
+              MWRender::shouldAddMSAAIntermediateTarget()
+          )
         , mEarlyRenderBinRoot(earlyRenderBinRoot) {
         setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
     }
@@ -278,9 +284,11 @@ void SkyManager::create() {
     mSun = std::make_unique<Sun>(mEarlyRenderBinRoot, *mSceneManager);
     mSun->setSunglare(mSunglareEnabled);
     mMasser = std::make_unique<Moon>(
-        mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Masser_Size") / 115, Moon::Type_Masser);
+        mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Masser_Size") / 115, Moon::Type_Masser
+    );
     mSecunda = std::make_unique<Moon>(
-        mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Secunda_Size") / 115, Moon::Type_Secunda);
+        mEarlyRenderBinRoot, *mSceneManager, Fallback::Map::getFloat("Moons_Secunda_Size") / 115, Moon::Type_Secunda
+    );
 
     mCloudNode = new osg::Group;
     mEarlyRenderBinRoot->addChild(mCloudNode);
@@ -314,7 +322,8 @@ void SkyManager::create() {
     auto program = mSceneManager->getShaderManager().getProgram("sky", defines);
     mEarlyRenderBinRoot->getOrCreateStateSet()->addUniform(new osg::Uniform("pass", -1));
     mEarlyRenderBinRoot->getOrCreateStateSet()->setAttributeAndModes(
-        program, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+        program, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE
+    );
 
     osg::ref_ptr<osg::Depth> depth = new SceneUtil::AutoDepth;
     depth->setWriteMask(false);
@@ -493,8 +502,10 @@ void SkyManager::update(float duration) {
 
     const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
 
-    mCloudAnimationTimer = Sky::scrollClouds(mCloudAnimationTimer,
-        Sky::cloudScrollStep(duration, mCloudSpeed, timeManager.getGameTimeScale(), mTimescaleClouds));
+    mCloudAnimationTimer = Sky::scrollClouds(
+        mCloudAnimationTimer,
+        Sky::cloudScrollStep(duration, mCloudSpeed, timeManager.getGameTimeScale(), mTimescaleClouds)
+    );
 
     mNextCloudUpdater->setTextureCoord(mCloudAnimationTimer);
     mCloudUpdater->setTextureCoord(mCloudAnimationTimer);
@@ -560,7 +571,8 @@ void Precipitation::updateRainParameters() {
         mPlacer->setZRange(-rainRange.z() / 2, rainRange.z() / 2);
 
         mCounter->setNumberOfParticlesPerSecondToCreate(
-            static_cast<float>(mRainMaxRaindrops) / mRainEntranceSpeed * 20);
+            static_cast<float>(mRainMaxRaindrops) / mRainEntranceSpeed * 20
+        );
         mOcclusionRange = rainRange;
     }
 }
@@ -832,7 +844,9 @@ void Precipitation::setWaterHeight(float height) {
 }
 
 void SkyManager::listAssetsToPreload(
-    std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
+    std::vector<VFS::Path::Normalized>& models,
+    std::vector<VFS::Path::Normalized>& textures
+) {
     models.push_back(Settings::models().mSkyatmosphere);
     if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get())) {
         models.push_back(Settings::models().mSkynight02);
@@ -866,7 +880,9 @@ void SkyManager::listAssetsToPreload(
 }
 
 void Precipitation::listAssetsToPreload(
-    std::vector<VFS::Path::Normalized>& /*models*/, std::vector<VFS::Path::Normalized>& textures) {
+    std::vector<VFS::Path::Normalized>& /*models*/,
+    std::vector<VFS::Path::Normalized>& textures
+) {
     textures.emplace_back("textures/tx_raindrop_01.dds");
 }
 

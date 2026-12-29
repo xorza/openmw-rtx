@@ -24,9 +24,15 @@
 namespace
 {
 
-bool test(const MWWorld::Ptr& actor, const ESM::DialInfo& info, std::int32_t& compiled, std::int32_t& total,
-    const Compiler::Extensions* extensions, const MWScript::CompilerContext& context,
-    Compiler::StreamErrorHandler& errorHandler) {
+bool test(
+    const MWWorld::Ptr& actor,
+    const ESM::DialInfo& info,
+    std::int32_t& compiled,
+    std::int32_t& total,
+    const Compiler::Extensions* extensions,
+    const MWScript::CompilerContext& context,
+    Compiler::StreamErrorHandler& errorHandler
+) {
     bool success = true;
     ++total;
     try {

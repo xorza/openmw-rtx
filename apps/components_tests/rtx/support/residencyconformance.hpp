@@ -71,9 +71,12 @@ TYPED_TEST_P(ResidencyDeviceConformance, pricesAnImageAtLeastItsTexelsAndNothing
     EXPECT_GT(fullPrice->mBytes, coarserPrice->mBytes);
     EXPECT_TRUE(std::has_single_bit(fullPrice->mAlignment));
 
-    EXPECT_EQ(this->mDevice->priceImage(
-                  ImageShape{ .mFormat = TextureFormat::Unnamed, .mWidth = 256, .mHeight = 256, .mLevels = 9 }),
-        std::nullopt);
+    EXPECT_EQ(
+        this->mDevice->priceImage(
+            ImageShape{ .mFormat = TextureFormat::Unnamed, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+        ),
+        std::nullopt
+    );
 }
 
 /// **A structure's price grows with its triangles**, and starts at a power-of-two alignment, as an image's does.
@@ -137,6 +140,11 @@ TYPED_TEST_P(ResidencyDeviceConformance, aBlockAskedIsAnsweredOnce) {
     }
 }
 
-REGISTER_TYPED_TEST_SUITE_P(ResidencyDeviceConformance, pricesAnImageAtLeastItsTexelsAndNothingItCannotTake,
-    pricesAStructureByItsTriangles, epochsRiseAndFinishInOrder, aBlockAskedIsAnsweredOnce);
+REGISTER_TYPED_TEST_SUITE_P(
+    ResidencyDeviceConformance,
+    pricesAnImageAtLeastItsTexelsAndNothingItCannotTake,
+    pricesAStructureByItsTriangles,
+    epochsRiseAndFinishInOrder,
+    aBlockAskedIsAnsweredOnce
+);
 } // namespace Rtx::Testing

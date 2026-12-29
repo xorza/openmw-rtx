@@ -25,14 +25,19 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::SPLIT_BLEND_BINDINGS
 };
 
 ComputePipeline<Shaders::SplitBlendConstants> makeBlend(
-    const Device& device, const PipelineLayout& layout, const UpscaleMasks masks) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const UpscaleMasks masks
+) {
     std::array<std::uint32_t, Shaders::SPLIT_BLEND_SPEC_COUNT> specialization{};
     specialization[Shaders::SPLIT_BLEND_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::SplitBlendConstants>(device,
+    return ComputePipeline<Shaders::SplitBlendConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "splitblend.comp.spv",
             .mName = "split blend",
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 } // namespace
 
@@ -40,8 +45,12 @@ SplitBlendPass::SplitBlendPass(const Device& device, const UpscaleMasks masks)
     : mLayout(computeLayout<Shaders::SplitBlendConstants>(device, sBindings))
     , mPipeline(makeBlend(device, mLayout, masks)) {}
 
-void SplitBlendPass::record(const VkCommandBuffer commands, const GBuffer& buffer, const Images& images,
-    const Shaders::SplitBlendConstants& constants) const {
+void SplitBlendPass::record(
+    const VkCommandBuffer commands,
+    const GBuffer& buffer,
+    const Images& images,
+    const Shaders::SplitBlendConstants& constants
+) const {
     assert(buffer.getWidth() >= constants.mWidth);
     assert(buffer.getHeight() >= constants.mHeight);
     assert(images.mLight.getWidth() >= constants.mWidth);

@@ -53,11 +53,13 @@ TEST(RtxRefusalsTest, eachDistinctRefusalIsCountedOnceByItsKind) {
     for (const Refusal& refusal : refusals.getMet()) {
         met.push_back(refusal.mName + ": " + refusal.mWhy);
     }
-    EXPECT_EQ(met,
+    EXPECT_EQ(
+        met,
         (std::vector<std::string>{ "Tri Shape 0: its triangles name vertex 4 of 4",
             "Tri Shape 0: it has 3 normals for 4 vertices", "Tri Shape 1: its triangles name vertex 4 of 4",
             "Tri Shape 0: its triangles name vertex 4 of 4", ": a number it is made of is not finite",
-            "meshes/x.nif: its skin names vertex 9 of 8" }));
+            "meshes/x.nif: its skin names vertex 9 of 8" })
+    );
     EXPECT_EQ(refusals.getMet()[3].mKind, Refused::Model) << "a model's, met after the meshes";
 }
 
@@ -69,11 +71,12 @@ TEST(RtxRefusalsTest, aRefusalMetAgainReachesTheHeapNotAtAll) {
     const std::string name(64, 'x');
     refusals.refuse(Refused::Sprites, name, "a particle's size, colour, place or axis is not a finite number");
 
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        refusals.refuse(Refused::Sprites, name, "a particle's size, colour, place or axis is not a finite number");
-    }),
-        0u)
-        << "allocations to meet a refusal again";
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            refusals.refuse(Refused::Sprites, name, "a particle's size, colour, place or axis is not a finite number");
+        }),
+        0u
+    ) << "allocations to meet a refusal again";
     EXPECT_EQ(refusals.count(Refused::Sprites), 1u);
 }
 

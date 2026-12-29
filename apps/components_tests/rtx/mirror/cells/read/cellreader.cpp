@@ -72,12 +72,17 @@ TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
     FewStatics storage;
     for (std::uint32_t at = 0; at < 3; ++at) {
         storage.mPlaced.push_back(
-            Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ at, 0 } });
+            Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ at, 0 } }
+        );
     }
     ShortMorph content;
 
-    CellReader reader(CellWorld{
-        .mStorage = &storage, .mGround = &land, .mContent = &content, .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
+    CellReader reader(
+        CellWorld{ .mStorage = &storage,
+            .mGround = &land,
+            .mContent = &content,
+            .mWorldspace = ESM::Cell::sDefaultWorldspaceId }
+    );
     for (std::int32_t pass = 0; pass < 3; ++pass) {
         reader.giveBack(reader.read(osg::Vec2i(0, 0), {}));
     }
@@ -98,8 +103,12 @@ TEST(RtxCellReaderTest, aLayerHoldsItsFilesImageWhileItsCellIsLent) {
     osg::ref_ptr<osg::Image> looseGrass = Testing::makeImage("", 4, 4, GL_RGB, GL_UNSIGNED_BYTE);
     content.mImages.put("textures/grass.dds", looseGrass);
     const std::int32_t unheld = looseGrass->referenceCount();
-    CellReader reader(CellWorld{
-        .mStorage = &storage, .mGround = &land, .mContent = &content, .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
+    CellReader reader(
+        CellWorld{ .mStorage = &storage,
+            .mGround = &land,
+            .mContent = &content,
+            .mWorldspace = ESM::Cell::sDefaultWorldspaceId }
+    );
 
     PreparedCell& west = reader.read(osg::Vec2i(0, 0), {});
     EXPECT_EQ(content.mImages.getOpened(), 3u) << "grass, rock and the rock's normal map";
@@ -149,12 +158,18 @@ TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
     FewStatics storage;
     storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "tree.nif" });
     storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "broken.nif" });
-    storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0),
-        .mModel = "fern.nif",
-        .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) });
+    storage.mPlaced.push_back(
+        Placed{ .mCell = osg::Vec2i(0, 0),
+            .mModel = "fern.nif",
+            .mPosition = osg::Vec3f(std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f) }
+    );
     FewContent content;
-    CellReader reader(CellWorld{
-        .mStorage = &storage, .mGround = &land, .mContent = &content, .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
+    CellReader reader(
+        CellWorld{ .mStorage = &storage,
+            .mGround = &land,
+            .mContent = &content,
+            .mWorldspace = ESM::Cell::sDefaultWorldspaceId }
+    );
 
     const ReaderMemory none = reader.measure();
     EXPECT_EQ(none.mLentModels + none.mSpareModels, 0u);
@@ -165,7 +180,8 @@ TEST(RtxCellReaderTest, aModelsRoomIsCountedLentThenSpareAndNeverBoth) {
     ASSERT_EQ(cell.mRefusals.size(), 2u) << "the broken model, and the fern at no number";
     EXPECT_EQ(cell.mRefusals[1].mName, "meshes/fern.nif");
     EXPECT_EQ(
-        cell.mRefusals[1].mWhy, "a reference of it stands at a position, a rotation or a scale that is not a number");
+        cell.mRefusals[1].mWhy, "a reference of it stands at a position, a rotation or a scale that is not a number"
+    );
     PreparedModel& tree = *cell.mModels.front();
     ASSERT_FALSE(tree.mParts.empty()) << "the sheet was read";
     const std::size_t positions = tree.readingOf(tree.mParts.front()).mPositions.size();
@@ -208,8 +224,12 @@ TEST(RtxCellReaderTest, aModelTheWalkRefusesLeavesNoSpareTakenAndNoTemplateHeld)
     storage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face" });
     ShortMorph content;
 
-    CellReader reader(CellWorld{
-        .mStorage = &storage, .mGround = &land, .mContent = &content, .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
+    CellReader reader(
+        CellWorld{ .mStorage = &storage,
+            .mGround = &land,
+            .mContent = &content,
+            .mWorldspace = ESM::Cell::sDefaultWorldspaceId }
+    );
 
     const std::int32_t held = content.mFace->referenceCount();
     for (std::int32_t pass = 0; pass < 3; ++pass) {

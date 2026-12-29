@@ -277,7 +277,9 @@ std::int32_t MWMechanics::NpcStats::getSkillIncreasesForSpecialization(ESM::Clas
 }
 
 void MWMechanics::NpcStats::setSkillIncreasesForSpecialization(
-    ESM::Class::Specialization spec, std::int32_t increases) {
+    ESM::Class::Specialization spec,
+    std::int32_t increases
+) {
     assert(spec >= 0 && spec < 3);
     mSpecIncreases[spec] = increases;
 }

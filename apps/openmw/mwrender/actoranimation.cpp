@@ -38,7 +38,10 @@ namespace MWRender
 {
 
 ActorAnimation::ActorAnimation(
-    const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem)
+    const MWWorld::Ptr& ptr,
+    osg::ref_ptr<osg::Group> parentNode,
+    Resource::ResourceSystem* resourceSystem
+)
     : Animation(ptr, std::move(parentNode), resourceSystem) {
     MWWorld::ContainerStore& store = mPtr.getClass().getContainerStore(mPtr);
 
@@ -59,7 +62,10 @@ ActorAnimation::~ActorAnimation() {
 }
 
 PartHolderPtr ActorAnimation::attachMesh(
-    VFS::Path::NormalizedView model, std::string_view bonename, const osg::Vec4f* glowColor) {
+    VFS::Path::NormalizedView model,
+    std::string_view bonename,
+    const osg::Vec4f* glowColor
+) {
     osg::Group* parent = getBoneByName(bonename);
     if (!parent) {
         return nullptr;
@@ -81,7 +87,11 @@ PartHolderPtr ActorAnimation::attachMesh(
 }
 
 osg::ref_ptr<osg::Node> ActorAnimation::attach(
-    VFS::Path::NormalizedView model, std::string_view bonename, std::string_view bonefilter, bool isLight) {
+    VFS::Path::NormalizedView model,
+    std::string_view bonename,
+    std::string_view bonefilter,
+    bool isLight
+) {
     osg::ref_ptr<const osg::Node> templateNode = mResourceSystem->getSceneManager()->getTemplate(model);
 
     const NodeMap& nodeMap = getNodeMap();
@@ -92,7 +102,8 @@ osg::ref_ptr<osg::Node> ActorAnimation::attach(
     if (isLight) {
         osg::Quat rotation(osg::DegreesToRadians(-90.f), osg::Vec3f(1, 0, 0));
         return SceneUtil::attach(
-            templateNode, mObjectRoot, bonefilter, found->second, mResourceSystem->getSceneManager(), &rotation);
+            templateNode, mObjectRoot, bonefilter, found->second, mResourceSystem->getSceneManager(), &rotation
+        );
     }
     return SceneUtil::attach(templateNode, mObjectRoot, bonefilter, found->second, mResourceSystem->getSceneManager());
 }

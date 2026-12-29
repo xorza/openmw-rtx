@@ -190,7 +190,8 @@ TEST(RtxPremisesTest, theReportSaysThePremisesInTheRecordsOrder) {
         }
         at = end + 1 + 5;
     }
-    EXPECT_EQ(unwrapped,
+    EXPECT_EQ(
+        unwrapped,
         "a build with asserts, not one to quote, layers on, not a figure to quote, session remote, not one to "
         "quote, measured, every frame kept, the weather turned, suite near, OpenMW-RTX 1.0, a card, a driver "
         "1.2, shader set spirv 00000000000000ab, 2 content files, 1920x1080 from 960x540, upscale performance, "
@@ -202,7 +203,8 @@ TEST(RtxPremisesTest, theReportSaysThePremisesInTheRecordsOrder) {
         "to 6144 at density 0.5, every submit watched, walks streamed, memory budget 512.0 MiB, cache budget "
         "256.0 "
         "MiB, content store on, the pipelines' code written, counters read, step 0.0625 s, maps player, host "
-        "pages 25% huge");
+        "pages 25% huge"
+    );
 
     // What nobody asked for is said as none, and what a run never had is not said.
     const std::string plain = describeHeader(BenchHeader{});

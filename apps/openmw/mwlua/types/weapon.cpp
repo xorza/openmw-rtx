@@ -115,23 +115,27 @@ namespace MWLua
 void addWeaponBindings(sol::table weapon, const Context& context) {
     sol::state_view lua = context.sol();
     const auto typeIndex = [](ESM::RefId id) { return ESM::Weapon::refIdToIndex(id); };
-    weapon["TYPE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        {
-            { "ShortBladeOneHand", typeIndex(ESM::WeaponType::ShortBladeOneHand) },
-            { "LongBladeOneHand", typeIndex(ESM::WeaponType::LongBladeOneHand) },
-            { "LongBladeTwoHand", typeIndex(ESM::WeaponType::LongBladeTwoHand) },
-            { "BluntOneHand", typeIndex(ESM::WeaponType::BluntOneHand) },
-            { "BluntTwoClose", typeIndex(ESM::WeaponType::BluntTwoClose) },
-            { "BluntTwoWide", typeIndex(ESM::WeaponType::BluntTwoWide) },
-            { "SpearTwoWide", typeIndex(ESM::WeaponType::SpearTwoWide) },
-            { "AxeOneHand", typeIndex(ESM::WeaponType::AxeOneHand) },
-            { "AxeTwoHand", typeIndex(ESM::WeaponType::AxeTwoHand) },
-            { "MarksmanBow", typeIndex(ESM::WeaponType::MarksmanBow) },
-            { "MarksmanCrossbow", typeIndex(ESM::WeaponType::MarksmanCrossbow) },
-            { "MarksmanThrown", typeIndex(ESM::WeaponType::MarksmanThrown) },
-            { "Arrow", typeIndex(ESM::WeaponType::Arrow) },
-            { "Bolt", typeIndex(ESM::WeaponType::Bolt) },
-        }));
+    weapon["TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            {
+                { "ShortBladeOneHand", typeIndex(ESM::WeaponType::ShortBladeOneHand) },
+                { "LongBladeOneHand", typeIndex(ESM::WeaponType::LongBladeOneHand) },
+                { "LongBladeTwoHand", typeIndex(ESM::WeaponType::LongBladeTwoHand) },
+                { "BluntOneHand", typeIndex(ESM::WeaponType::BluntOneHand) },
+                { "BluntTwoClose", typeIndex(ESM::WeaponType::BluntTwoClose) },
+                { "BluntTwoWide", typeIndex(ESM::WeaponType::BluntTwoWide) },
+                { "SpearTwoWide", typeIndex(ESM::WeaponType::SpearTwoWide) },
+                { "AxeOneHand", typeIndex(ESM::WeaponType::AxeOneHand) },
+                { "AxeTwoHand", typeIndex(ESM::WeaponType::AxeTwoHand) },
+                { "MarksmanBow", typeIndex(ESM::WeaponType::MarksmanBow) },
+                { "MarksmanCrossbow", typeIndex(ESM::WeaponType::MarksmanCrossbow) },
+                { "MarksmanThrown", typeIndex(ESM::WeaponType::MarksmanThrown) },
+                { "Arrow", typeIndex(ESM::WeaponType::Arrow) },
+                { "Bolt", typeIndex(ESM::WeaponType::Bolt) },
+            }
+        )
+    );
 
     auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
@@ -150,19 +154,22 @@ void addWeaponBindings(sol::table weapon, const Context& context) {
     });
     record["enchant"] = sol::readonly_property([](const ESM::Weapon& rec) -> ESM::RefId { return rec.mEnchant; });
     record["mwscript"] = sol::readonly_property([](const ESM::Weapon& rec) -> ESM::RefId { return rec.mScript; });
-    record["isMagical"] = sol::readonly_property(
-        [](const ESM::Weapon& rec) -> bool { return rec.mData.mFlags & ESM::Weapon::Magical; });
+    record["isMagical"] = sol::readonly_property([](const ESM::Weapon& rec) -> bool {
+        return rec.mData.mFlags & ESM::Weapon::Magical;
+    });
     record["isSilver"]
         = sol::readonly_property([](const ESM::Weapon& rec) -> bool { return rec.mData.mFlags & ESM::Weapon::Silver; });
     record["weight"] = sol::readonly_property([](const ESM::Weapon& rec) -> float { return rec.mData.mWeight; });
     record["value"] = sol::readonly_property([](const ESM::Weapon& rec) -> std::int32_t { return rec.mData.mValue; });
-    record["type"] = sol::readonly_property(
-        [](const ESM::Weapon& rec) -> std::int32_t { return ESM::Weapon::refIdToIndex(rec.mData.mType); });
+    record["type"] = sol::readonly_property([](const ESM::Weapon& rec) -> std::int32_t {
+        return ESM::Weapon::refIdToIndex(rec.mData.mType);
+    });
     record["health"] = sol::readonly_property([](const ESM::Weapon& rec) -> std::int32_t { return rec.mData.mHealth; });
     record["speed"] = sol::readonly_property([](const ESM::Weapon& rec) -> float { return rec.mData.mSpeed; });
     record["reach"] = sol::readonly_property([](const ESM::Weapon& rec) -> float { return rec.mData.mReach; });
-    record["enchantCapacity"] = sol::readonly_property(
-        [](const ESM::Weapon& rec) -> float { return static_cast<float>(rec.mData.mEnchant) * 0.1f; });
+    record["enchantCapacity"] = sol::readonly_property([](const ESM::Weapon& rec) -> float {
+        return static_cast<float>(rec.mData.mEnchant) * 0.1f;
+    });
     record["chopMinDamage"]
         = sol::readonly_property([](const ESM::Weapon& rec) -> std::int32_t { return rec.mData.mChop[0]; });
     record["chopMaxDamage"]

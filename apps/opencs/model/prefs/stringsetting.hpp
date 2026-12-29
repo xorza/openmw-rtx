@@ -23,7 +23,12 @@ class StringSetting final : public TypedSetting<std::string>
 
 public:
     explicit StringSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     StringSetting& setTooltip(const std::string& tooltip);
 

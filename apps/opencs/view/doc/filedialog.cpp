@@ -88,8 +88,10 @@ void CSVDoc::FileDialog::showDialog(ContentAction action) {
 
     if (!mDialogBuilt) {
         // connections common to both dialog view flavors
-        connect(mSelector, &ContentSelectorView::ContentSelector::signalCurrentGamefileIndexChanged, this,
-            qOverload<std::int32_t>(&FileDialog::slotUpdateAcceptButton));
+        connect(
+            mSelector, &ContentSelectorView::ContentSelector::signalCurrentGamefileIndexChanged, this,
+            qOverload<std::int32_t>(&FileDialog::slotUpdateAcceptButton)
+        );
 
         connect(ui->projectButtonBox, &QDialogButtonBox::rejected, this, &FileDialog::slotRejected);
         mDialogBuilt = true;
@@ -115,8 +117,10 @@ void CSVDoc::FileDialog::buildNewFileView() {
 
         connect(mFileWidget, &FileWidget::nameChanged, mAdjusterWidget, &AdjusterWidget::setName);
 
-        connect(mFileWidget, &FileWidget::nameChanged, this,
-            qOverload<const QString&, bool>(&FileDialog::slotUpdateAcceptButton));
+        connect(
+            mFileWidget, &FileWidget::nameChanged, this,
+            qOverload<const QString&, bool>(&FileDialog::slotUpdateAcceptButton)
+        );
     }
 
     ui->projectGroupBoxLayout->insertWidget(0, mFileWidget);
@@ -135,8 +139,10 @@ void CSVDoc::FileDialog::buildOpenFileView() {
     }
 
     if (!mDialogBuilt) {
-        connect(mSelector, &ContentSelectorView::ContentSelector::signalAddonDataChanged, this,
-            &FileDialog::slotAddonDataChanged);
+        connect(
+            mSelector, &ContentSelectorView::ContentSelector::signalAddonDataChanged, this,
+            &FileDialog::slotAddonDataChanged
+        );
     }
     connect(ui->projectButtonBox, &QDialogButtonBox::accepted, this, &FileDialog::slotOpenFile);
 }

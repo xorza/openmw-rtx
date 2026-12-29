@@ -30,7 +30,10 @@ namespace
 /// The fold as the renderer asks it, with `indices` replaced by what it kept. No normals, so
 /// nothing is split and the fold is all that runs.
 FoldedShape foldInPlace(
-    ContentPreprocessor& content, std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices) {
+    ContentPreprocessor& content,
+    std::span<const osg::Vec3f> positions,
+    std::vector<std::uint32_t>& indices
+) {
     const std::vector<std::uint32_t> named = indices;
     std::vector<osg::Vec3f> normals;
     std::vector<std::uint32_t> sources;
@@ -111,7 +114,12 @@ struct QuadShape
 
     /// The quad `a`, `b`, `c`, `d`, wound so it faces along `facing`.
     void addQuad(
-        const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c, const osg::Vec3f& d, const osg::Vec3f& facing) {
+        const osg::Vec3f& a,
+        const osg::Vec3f& b,
+        const osg::Vec3f& c,
+        const osg::Vec3f& d,
+        const osg::Vec3f& facing
+    ) {
         const bool turned = ((b - a) ^ (c - a)) * facing < 0.0f;
         const auto base = static_cast<std::uint32_t>(mPositions.size());
         for (const osg::Vec3f& corner : turned ? std::array{ a, d, c, b } : std::array{ a, b, c, d }) {
@@ -123,8 +131,10 @@ struct QuadShape
     /// A square `side` across in the plane z = `height`, facing along z by `facing`'s sign.
     void addLevel(float side, float height, float facing) {
         const float h = 0.5f * side;
-        addQuad(osg::Vec3f(-h, -h, height), osg::Vec3f(h, -h, height), osg::Vec3f(h, h, height),
-            osg::Vec3f(-h, h, height), osg::Vec3f(0.0f, 0.0f, facing));
+        addQuad(
+            osg::Vec3f(-h, -h, height), osg::Vec3f(h, -h, height), osg::Vec3f(h, h, height), osg::Vec3f(-h, h, height),
+            osg::Vec3f(0.0f, 0.0f, facing)
+        );
     }
 
     /// A closed box from `low` to `high`, every face turned out.
@@ -134,12 +144,18 @@ struct QuadShape
         };
         for (const bool side : { false, true }) {
             const float out = side ? 1.0f : -1.0f;
-            addQuad(at(side, false, false), at(side, true, false), at(side, true, true), at(side, false, true),
-                osg::Vec3f(out, 0.0f, 0.0f));
-            addQuad(at(false, side, false), at(true, side, false), at(true, side, true), at(false, side, true),
-                osg::Vec3f(0.0f, out, 0.0f));
-            addQuad(at(false, false, side), at(true, false, side), at(true, true, side), at(false, true, side),
-                osg::Vec3f(0.0f, 0.0f, out));
+            addQuad(
+                at(side, false, false), at(side, true, false), at(side, true, true), at(side, false, true),
+                osg::Vec3f(out, 0.0f, 0.0f)
+            );
+            addQuad(
+                at(false, side, false), at(true, side, false), at(true, side, true), at(false, side, true),
+                osg::Vec3f(0.0f, out, 0.0f)
+            );
+            addQuad(
+                at(false, false, side), at(true, false, side), at(true, true, side), at(false, true, side),
+                osg::Vec3f(0.0f, 0.0f, out)
+            );
         }
     }
 };
@@ -204,8 +220,10 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
     const auto strip = [](bool stripFirst) {
         QuadShape shape;
         const auto addStrip = [&] {
-            shape.addQuad(osg::Vec3f(-5.0f, -40.0f, 2.0f), osg::Vec3f(40.0f, -40.0f, 2.0f),
-                osg::Vec3f(40.0f, 5.0f, 2.0f), osg::Vec3f(-5.0f, 5.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, -1.0f));
+            shape.addQuad(
+                osg::Vec3f(-5.0f, -40.0f, 2.0f), osg::Vec3f(40.0f, -40.0f, 2.0f), osg::Vec3f(40.0f, 5.0f, 2.0f),
+                osg::Vec3f(-5.0f, 5.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, -1.0f)
+            );
         };
         if (stripFirst) {
             addStrip();
@@ -222,11 +240,15 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
     cases.push_back({ "a strip before a wall it does not sheathe", stripBefore, stripBefore.mIndices });
 
     QuadShape halves;
-    halves.addQuad(osg::Vec3f(-50.0f, -50.0f, 0.0f), osg::Vec3f(30.0f, -50.0f, 0.0f), osg::Vec3f(30.0f, 50.0f, 0.0f),
-        osg::Vec3f(-50.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
+    halves.addQuad(
+        osg::Vec3f(-50.0f, -50.0f, 0.0f), osg::Vec3f(30.0f, -50.0f, 0.0f), osg::Vec3f(30.0f, 50.0f, 0.0f),
+        osg::Vec3f(-50.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)
+    );
     halves.addLevel(100.0f, 2.0f, -1.0f);
-    halves.addQuad(osg::Vec3f(30.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, 50.0f, 0.0f),
-        osg::Vec3f(30.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
+    halves.addQuad(
+        osg::Vec3f(30.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, -50.0f, 0.0f), osg::Vec3f(50.0f, 50.0f, 0.0f),
+        osg::Vec3f(30.0f, 50.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)
+    );
     cases.push_back({ "a wall only a later wall helps cover", halves, { 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7 } });
 
     ContentPreprocessor fold;
@@ -355,9 +377,10 @@ TEST(RtxPocketTreeTest, theWindingNumberIsTheClosedFormAndARayMeetsTheWallAcross
     const PocketTree::Facing met = tree.firstFacing(0, osg::Vec3f(10.0f, 10.0f, 0.0f), 1e-3f, 8.0f, -0.5f);
     EXPECT_FLOAT_EQ(met.mDistance, 2.0f);
     EXPECT_GE(met.mTriangle, 4u) << "a triangle of the ceiling, the third quad";
-    EXPECT_EQ(tree.firstFacing(0, osg::Vec3f(10.0f, 10.0f, 0.0f), 1e-3f, 1.5f, -0.5f).mDistance,
-        std::numeric_limits<float>::infinity())
-        << "and nothing short of it";
+    EXPECT_EQ(
+        tree.firstFacing(0, osg::Vec3f(10.0f, 10.0f, 0.0f), 1e-3f, 1.5f, -0.5f).mDistance,
+        std::numeric_limits<float>::infinity()
+    ) << "and nothing short of it";
 
     // Each triangle of a level spans the whole square, so a box touches a level's two or none.
     std::vector<std::uint32_t> near;
@@ -367,11 +390,12 @@ TEST(RtxPocketTreeTest, theWindingNumberIsTheClosedFormAndARayMeetsTheWallAcross
         return near;
     };
     EXPECT_EQ(
-        touching(osg::Vec3f(0.0f, 0.0f, 1.5f), osg::Vec3f(1.0f, 1.0f, 2.5f)), (std::vector<std::uint32_t>{ 4, 5 }))
-        << "the ceiling alone";
-    EXPECT_EQ(touching(osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(1.0f, 1.0f, 3.0f)),
-        (std::vector<std::uint32_t>{ 0, 1, 4, 5 }))
-        << "the floor and the ceiling, not the second floor";
+        touching(osg::Vec3f(0.0f, 0.0f, 1.5f), osg::Vec3f(1.0f, 1.0f, 2.5f)), (std::vector<std::uint32_t>{ 4, 5 })
+    ) << "the ceiling alone";
+    EXPECT_EQ(
+        touching(osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(1.0f, 1.0f, 3.0f)),
+        (std::vector<std::uint32_t>{ 0, 1, 4, 5 })
+    ) << "the floor and the ceiling, not the second floor";
     EXPECT_TRUE(touching(osg::Vec3f(60.0f, 0.0f, 0.0f), osg::Vec3f(70.0f, 1.0f, 1.0f)).empty()) << "beside the shape";
 }
 
@@ -401,12 +425,16 @@ struct Reference
 
     /// The indices that survive, and whether every triangle was one of a pair.
     static std::pair<std::vector<std::uint32_t>, bool> fold(
-        std::span<const osg::Vec3f> positions, const std::vector<std::uint32_t>& indices) {
+        std::span<const osg::Vec3f> positions,
+        const std::vector<std::uint32_t>& indices
+    ) {
         const std::size_t count = indices.size() / 3;
 
         const auto corners = [&](std::size_t t, bool reversed) {
-            return spelling(positions[indices[3 * t]], positions[indices[3 * t + (reversed ? 2 : 1)]],
-                positions[indices[3 * t + (reversed ? 1 : 2)]]);
+            return spelling(
+                positions[indices[3 * t]], positions[indices[3 * t + (reversed ? 2 : 1)]],
+                positions[indices[3 * t + (reversed ? 1 : 2)]]
+            );
         };
 
         enum class Fate
@@ -443,8 +471,10 @@ struct Reference
                 sheet = false;
             }
 
-            kept.insert(kept.end(), indices.begin() + static_cast<std::ptrdiff_t>(3 * t),
-                indices.begin() + static_cast<std::ptrdiff_t>(3 * t + 3));
+            kept.insert(
+                kept.end(), indices.begin() + static_cast<std::ptrdiff_t>(3 * t),
+                indices.begin() + static_cast<std::ptrdiff_t>(3 * t + 3)
+            );
         }
 
         return { kept, sheet };

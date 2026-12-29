@@ -125,8 +125,11 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     : Renderer(spec)
     , mRun(run != nullptr ? run->mRun : mPlayed)
     , mSetup(setup)
-    , mWindow(RtxWindow::hasDisplay() ? std::optional(surfaceFlagsOf(setup.mBackend)) : std::nullopt, setup.mHeadless,
-          setup.mWindowPixels)
+    , mWindow(
+          RtxWindow::hasDisplay() ? std::optional(surfaceFlagsOf(setup.mBackend)) : std::nullopt,
+          setup.mHeadless,
+          setup.mWindowPixels
+      )
     , mUpdateVisitor(new Rtx::PoseUpdate)
     , mStartTick(osg::Timer::instance()->tick())
     , mContent(setup.mContentStore, std::max<std::size_t>(1, Platform::Process::usableCpuCount() / 2))
@@ -161,7 +164,8 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     constexpr auto smallest = static_cast<std::int32_t>(Rtx::sSmallestFrameSide);
     constexpr auto largest = static_cast<std::int32_t>(Rtx::sLargestFrameSide);
     boundFrame(
-        Misc::FrameBounds{ .mSmallest = osg::Vec2i(smallest, smallest), .mLargest = osg::Vec2i(largest, largest) });
+        Misc::FrameBounds{ .mSmallest = osg::Vec2i(smallest, smallest), .mLargest = osg::Vec2i(largest, largest) }
+    );
     presentIn(mWindow.readSize());
     options.mWidth = static_cast<std::uint32_t>(getPresentation().mFrame.x());
     options.mHeight = static_cast<std::uint32_t>(getPresentation().mFrame.y());
@@ -217,7 +221,8 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     // Nothing above may have made a GL context (the window, a realize operation, a stray `osgViewer`):
     // one that exists is one something is paying for.
     Crash::contract(
-        SDL_GL_GetCurrentContext() == nullptr, "something initialised OpenGL under the ray tracing renderer");
+        SDL_GL_GetCurrentContext() == nullptr, "something initialised OpenGL under the ray tracing renderer"
+    );
 }
 
 Rtx::CardAddress RtxRenderer::getCardAddress() const {
@@ -319,7 +324,10 @@ void RtxRenderer::setAutoMaps(Resource::SceneManager& scene) {
 }
 
 void RtxRenderer::setResourceExpiry(
-    Resource::ResourceSystem& resources, const std::optional<float>& step, const SteppedExpiry expiry) {
+    Resource::ResourceSystem& resources,
+    const std::optional<float>& step,
+    const SteppedExpiry expiry
+) {
     if (step.has_value() && expiry == SteppedExpiry::Never) {
         resources.setExpiryDelay(std::numeric_limits<double>::infinity());
     }
@@ -363,7 +371,9 @@ void RtxRenderer::poseForIntersection(osg::Drawable& drawable) noexcept {
 }
 
 void RtxRenderer::listAssetsToPreload(
-    std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) noexcept {
+    std::vector<VFS::Path::Normalized>& models,
+    std::vector<VFS::Path::Normalized>& textures
+) noexcept {
     expectEngineCall();
     SkyReader::listAssets(*getResources().getVFS(), models, textures);
 }
@@ -379,7 +389,11 @@ void RtxRenderer::notePreloaded(const osg::Node& model) noexcept {
 }
 
 void RtxRenderer::windowResized(
-    std::int32_t, std::int32_t, const std::int32_t width, const std::int32_t height) noexcept {
+    std::int32_t,
+    std::int32_t,
+    const std::int32_t width,
+    const std::int32_t height
+) noexcept {
     expectGameCall();
     presentIn(osg::Vec2i(width, height));
 }
@@ -561,33 +575,40 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         .mLayers = contentLayers(store, getResources()),
         .mTextures = contentTextures(store, getResources()) };
     // How much content the session holds, which a report reads beside what it crashed on.
-    Crash::annotate("content",
-        std::format("{} models, {} land texture layers, {} run-time textures", content.mModels.size(),
-            content.mLayers.size(), content.mTextures.size()));
+    Crash::annotate(
+        "content",
+        std::format(
+            "{} models, {} land texture layers, {} run-time textures", content.mModels.size(), content.mLayers.size(),
+            content.mTextures.size()
+        )
+    );
     // **Whatever leaves here stops the preparation first** (`~StorePreparation`), which a finished one has no
     // more of to stop: the wait below rethrows what a kernel's compile threw, and the hands, which load models
     // through the managers this renderer derives for, would run on while it takes its derivers back and goes.
     ContentStore::Store* const kept = mContent.getStore();
     std::optional<StorePreparation> preparation;
     if (kept != nullptr) {
-        preparation.emplace(StorePreparation::Setup{ .mResources = getResources(),
-                                .mStore = *kept,
-                                .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1),
-                                .mDay = mContent.getDay() },
-            std::move(content));
+        preparation.emplace(
+            StorePreparation::Setup{ .mResources = getResources(),
+                .mStore = *kept,
+                .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1),
+                .mDay = mContent.getDay() },
+            std::move(content)
+        );
     }
 
     // **A quit asked under either wait leaves both**: the preparation is stopped where it stands, what it
     // read kept, and the engine's loop ends before a frame; a trace on the way there waits for its own kernels.
     const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
-    ScreenWait waited = awaitOnScreen(listener,
+    ScreenWait waited = awaitOnScreen(
+        listener,
         ScreenWaitAsk{ .mLabel = "#{OMWEngine:CompilingShaders}",
             .mNote = {},
-            .mAwait =
-                [&](const std::chrono::milliseconds patience) {
-                    return mRenderer->awaitKernels(mSetup.mKernels, patience);
-                },
-            .mQuits = quits });
+            .mAwait = [&](
+                          const std::chrono::milliseconds patience
+                      ) { return mRenderer->awaitKernels(mSetup.mKernels, patience); },
+            .mQuits = quits }
+    );
     if (waited != ScreenWait::Done) {
         return;
     }
@@ -598,11 +619,13 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         // loader's caches as the last job reading it ends (`Rtx::ContentPreparation`,
         // `Resource::SceneManager::letGo`): cleared once a second the caches held 7.3 GiB at the peak of a PBR
         // start, and aged by their expiry, 14.7 GB.
-        waited = awaitOnScreen(listener,
+        waited = awaitOnScreen(
+            listener,
             ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
                 .mNote = "#{OMWEngine:PreparingContentNote}",
                 .mAwait = [&](const std::chrono::milliseconds patience) { return preparation->await(patience); },
-                .mQuits = quits });
+                .mQuits = quits }
+        );
         if (waited != ScreenWait::Done) {
             return;
         }
@@ -619,17 +642,20 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         // preparation's end, where a day's first start stood undrawn for as long as its disk took to stamp every
         // entry, 27 s on a handheld. A quit asked here leaves the store writing, which its going finishes. The
         // count is the most that was ever left, so the bar fills as the store works them off.
-        awaitOnScreen(listener,
+        awaitOnScreen(
+            listener,
             ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
                 .mNote = "#{OMWEngine:PreparingContentNote}",
                 .mAwait =
                     [kept, most = std::uint32_t{ 0 }](const std::chrono::milliseconds patience) mutable {
                         const auto left = static_cast<std::uint32_t>(std::min<std::size_t>(
-                            kept->flushFor(patience), std::numeric_limits<std::uint32_t>::max() - 1));
+                            kept->flushFor(patience), std::numeric_limits<std::uint32_t>::max() - 1
+                        ));
                         most = std::max(most, left);
                         return Rtx::JobProgress::of(most - left, most, left == 0);
                     },
-                .mQuits = quits });
+                .mQuits = quits }
+        );
     }
 
     // Drops what a job's files did not name, so the models a run keeps do not hang on the threads' timing.
@@ -639,7 +665,10 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 void RtxRenderer::standWhole(
-    const SceneFrame& frame, const WorldChanged& changed, Loading::Listener& listener) noexcept {
+    const SceneFrame& frame,
+    const WorldChanged& changed,
+    Loading::Listener& listener
+) noexcept {
     expectEngineCall();
     const Crash::NoteScope noted("standing the world whole around where the cells changed");
 
@@ -672,8 +701,10 @@ void RtxRenderer::standWhole(
     const StandWait::Covered first = cover();
     // An outdoor change's walk asks for its cells: with none asked there is nothing to show by the count, and the
     // world came in a cell a frame after the wait, as a change described from the room it left did.
-    assert((frame.mWorld.mLocation != Location::Exterior || mMirror.getRing().asks())
-        && "a wait outdoors whose walk asked for no cells");
+    assert(
+        (frame.mWorld.mLocation != Location::Exterior || mMirror.getRing().asks())
+        && "a wait outdoors whose walk asked for no cells"
+    );
     if (!wait.begin(first, std::chrono::steady_clock::now())) {
         return;
     }
@@ -682,7 +713,8 @@ void RtxRenderer::standWhole(
     // stands short of whole then is the harness's finding to name.
     StandWait::Next next = StandWait::Next::CoverAgain;
     const Loading::ScopedLoad load(&listener);
-    awaitOnScreen(listener,
+    awaitOnScreen(
+        listener,
         ScreenWaitAsk{ .mLabel = "#{OMWEngine:LoadingExterior}",
             .mNote = {},
             .mAwait =
@@ -697,13 +729,15 @@ void RtxRenderer::standWhole(
                         // lacking is a texture's, which only a frame takes.
                         if (next == StandWait::Next::AwaitCell && now < until) {
                             mMirror.getRing().awaitFiledFor(
-                                std::chrono::duration_cast<std::chrono::milliseconds>(until - now));
+                                std::chrono::duration_cast<std::chrono::milliseconds>(until - now)
+                            );
                         }
                     } while ((next == StandWait::Next::CoverAgain || next == StandWait::Next::AwaitCell)
                         && std::chrono::steady_clock::now() < until);
                     return wait.getProgress();
                 },
-            .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); } });
+            .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); } }
+    );
     if (changed.mChange == WorldChange::Crossing) {
         mHeldAtCrossing = wait.getHold(std::chrono::steady_clock::now());
     }
@@ -716,7 +750,8 @@ void RtxRenderer::standWhole(
             report.mCellsToShow, missing.textures(), missing.mAsked, missing.mArrived, missing.mUnaskedFiles,
             missing.mUnaskedBakes, missing.mUnaskedComposites, missing.mUnaskedForRoom, missing.mMeshes,
             missing.mMeshesForRoom, report.mUpload.mKind == Rtx::SceneUpload::Kind::Placed ? "placing" : "building",
-            std::chrono::duration_cast<std::chrono::seconds>(sStandWholePatience).count());
+            std::chrono::duration_cast<std::chrono::seconds>(sStandWholePatience).count()
+        );
     }
 }
 
@@ -771,13 +806,15 @@ void RtxRenderer::saveScreenshot() noexcept {
 
 std::unique_ptr<TracedView> RtxRenderer::traceView(const OffscreenViewSpec& spec, const ViewKind kind) {
     assert(mGui != nullptr && "a view before the interface was made");
-    return std::make_unique<TracedView>(spec, kind,
+    return std::make_unique<TracedView>(
+        spec, kind,
         Rtx::PictureHost{ .mRenderer = *mRenderer,
             .mResidency = *mResidency,
             .mFeed = mContent.getHands(),
             .mIdentities = mSceneIdentities,
             .mWalks = mWalkContext },
-        mViews.getRegister(), *mGui);
+        mViews.getRegister(), *mGui
+    );
 }
 
 std::unique_ptr<OffscreenView> RtxRenderer::createWorldView(const OffscreenViewSpec& spec) noexcept {
@@ -855,7 +892,10 @@ MyGUI::ITexture& RtxRenderer::freezeFrame() noexcept {
 }
 
 std::unique_ptr<MyGUIPlatform::Platform> RtxRenderer::createGuiPlatform(
-    float scalingFactor, VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) noexcept {
+    float scalingFactor,
+    VFS::Path::NormalizedView resourcePath,
+    const std::filesystem::path& logPath
+) noexcept {
     // Nothing is hung in the graph: this renderer's own frame calls the backend, `updateTraversal` for the
     // widget animation and `renderFrame` for the triangles.
     auto manager
@@ -863,7 +903,8 @@ std::unique_ptr<MyGUIPlatform::Platform> RtxRenderer::createGuiPlatform(
     mGui = manager.get();
 
     return std::make_unique<MyGUIPlatform::Platform>(
-        std::move(manager), getResources().getVFS(), resourcePath, logPath);
+        std::move(manager), getResources().getVFS(), resourcePath, logPath
+    );
 }
 
 void RtxRenderer::closeStretch() {
@@ -1109,8 +1150,10 @@ std::optional<Rtx::FrameRequest> RtxRenderer::describeTrace(const SceneFrame& fr
 
 void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, FrameReport& report) {
     mSky.follow(frame.mSky, mMirror.getScene(), *getResources().getSceneManager(), mWalkContext.mContent);
-    request.mWorld = mSky.read(frame.mSky, frame.mWorld, frame.mPrecipitation, frame.mWhen.getSimulationTime(),
-        frame.mEye.closesAirAt(mMirror.getReach()));
+    request.mWorld = mSky.read(
+        frame.mSky, frame.mWorld, frame.mPrecipitation, frame.mWhen.getSimulationTime(),
+        frame.mEye.closesAirAt(mMirror.getReach())
+    );
     request.mSky = &mSky.getContent();
 
     const TracedSeconds elapsed = mTraceClocks.trace(getLoopClock().getNow(), frame.mWhen.getSimulationTime());
@@ -1123,8 +1166,11 @@ void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, Fram
         ? std::log2(static_cast<float>(extents.mRenderWidth) / static_cast<float>(extents.mOutputWidth))
         : 0.0f;
     const std::optional<Rtx::ReconstructionRequest>& reconstruction = mRun.getReconstruction();
-    mMirror.setSight(Rtx::Sight{ .mSpreadAngle = request.mView.mEyes.mWorld.mSpreadAngle,
-        .mLevelBias = std::min(stretch, 0.0f) + (reconstruction.has_value() ? reconstruction->mLevelEpsilon : 0.0f) });
+    mMirror.setSight(
+        Rtx::Sight{ .mSpreadAngle = request.mView.mEyes.mWorld.mSpreadAngle,
+            .mLevelBias
+            = std::min(stretch, 0.0f) + (reconstruction.has_value() ? reconstruction->mLevelEpsilon : 0.0f) }
+    );
 
     // The schedule's and not the profile's: a warm-up is not averaged in, which a half-built cell would
     // spoil (`RtxRun::getAccumulated`). The backend reads its own profile.

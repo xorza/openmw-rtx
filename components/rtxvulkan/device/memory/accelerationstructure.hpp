@@ -24,11 +24,19 @@ public:
 
     /// A bottom level of `size` at `offset` of `buffer`, which the caller keeps for as long as this stands.
     static AccelerationStructure bottomLevel(
-        Graveyard& graveyard, VkBuffer buffer, VkDeviceSize offset, VkDeviceSize size);
+        Graveyard& graveyard,
+        VkBuffer buffer,
+        VkDeviceSize offset,
+        VkDeviceSize size
+    );
 
     /// A top level at the start of `storage`, which is the caller's to keep.
     static AccelerationStructure topLevel(
-        Graveyard& graveyard, const Buffer& storage, VkDeviceSize size, std::string_view name);
+        Graveyard& graveyard,
+        const Buffer& storage,
+        VkDeviceSize size,
+        std::string_view name
+    );
 
     ~AccelerationStructure() = default;
 
@@ -43,8 +51,13 @@ public:
     bool isEmpty() const { return mHandle.get() == VK_NULL_HANDLE; }
 
 private:
-    AccelerationStructure(Graveyard& graveyard, VkAccelerationStructureTypeKHR type, VkBuffer buffer,
-        VkDeviceSize offset, VkDeviceSize size);
+    AccelerationStructure(
+        Graveyard& graveyard,
+        VkAccelerationStructureTypeKHR type,
+        VkBuffer buffer,
+        VkDeviceSize offset,
+        VkDeviceSize size
+    );
 
     Owned<VkAccelerationStructureKHR, vkDestroyAccelerationStructureKHR> mHandle;
 

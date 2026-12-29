@@ -86,7 +86,8 @@ TEST(RtxPngTest, aPictureOfAnotherSizeThanItSaysIsRefusedWhereItIsBuilt) {
     EXPECT_TRUE(PngImage(0, 0, {}).getSamples().empty());
     EXPECT_EQ(PngImage(2, 1, std::vector<std::uint16_t>(8)).getSamples().size(), 8u);
     Rtx::Testing::expectAssertDies(
-        [] { PngImage(2, 1, std::vector<std::uint16_t>(7)); }, "a picture of another size than it says");
+        [] { PngImage(2, 1, std::vector<std::uint16_t>(7)); }, "a picture of another size than it says"
+    );
 }
 
 /// **A sixteen-bit picture reads back sample for sample**, the ends of the scale, the middle

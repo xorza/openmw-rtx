@@ -77,20 +77,24 @@ namespace MWLua
 {
 void addArmorBindings(sol::table armor, const Context& context) {
     sol::state_view lua = context.sol();
-    armor["TYPE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        {
-            { "Helmet", ESM::Armor::Helmet },
-            { "Cuirass", ESM::Armor::Cuirass },
-            { "LPauldron", ESM::Armor::LPauldron },
-            { "RPauldron", ESM::Armor::RPauldron },
-            { "Greaves", ESM::Armor::Greaves },
-            { "Boots", ESM::Armor::Boots },
-            { "LGauntlet", ESM::Armor::LGauntlet },
-            { "RGauntlet", ESM::Armor::RGauntlet },
-            { "Shield", ESM::Armor::Shield },
-            { "LBracer", ESM::Armor::LBracer },
-            { "RBracer", ESM::Armor::RBracer },
-        }));
+    armor["TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            {
+                { "Helmet", ESM::Armor::Helmet },
+                { "Cuirass", ESM::Armor::Cuirass },
+                { "LPauldron", ESM::Armor::LPauldron },
+                { "RPauldron", ESM::Armor::RPauldron },
+                { "Greaves", ESM::Armor::Greaves },
+                { "Boots", ESM::Armor::Boots },
+                { "LGauntlet", ESM::Armor::LGauntlet },
+                { "RGauntlet", ESM::Armor::RGauntlet },
+                { "Shield", ESM::Armor::Shield },
+                { "LBracer", ESM::Armor::LBracer },
+                { "RBracer", ESM::Armor::RBracer },
+            }
+        )
+    );
 
     auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
 
@@ -114,7 +118,8 @@ void addArmorBindings(sol::table armor, const Context& context) {
     record["health"] = sol::readonly_property([](const ESM::Armor& rec) -> std::int32_t { return rec.mData.mHealth; });
     record["baseArmor"]
         = sol::readonly_property([](const ESM::Armor& rec) -> std::int32_t { return rec.mData.mArmor; });
-    record["enchantCapacity"] = sol::readonly_property(
-        [](const ESM::Armor& rec) -> float { return static_cast<float>(rec.mData.mEnchant) * 0.1f; });
+    record["enchantCapacity"] = sol::readonly_property([](const ESM::Armor& rec) -> float {
+        return static_cast<float>(rec.mData.mEnchant) * 0.1f;
+    });
 }
 } // namespace MWLua

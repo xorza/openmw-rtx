@@ -155,13 +155,15 @@ TEST_F(RtxVisibilityTest, aPaneFollowsAnAmbientWhoseLightHalves) {
         ASSERT_GT(before.mean(1), 0.0f) << "a pane that is lit by nothing proves nothing";
 
         camera.mAmbient *= 0.5f;
-        const Frame after = shoot(scene, {}, camera, sSize,
+        const Frame after = shoot(
+            scene, {}, camera, sSize,
             Shot{ .mFrames = 30,
                 .mAverage = false,
                 .mFirstFrame = 7064,
                 .mFilter = true,
                 .mAntilag = antilag,
-                .mSetScene = false });
+                .mSetScene = false }
+        );
         const float share = after.mean(1) / (0.5f * before.mean(1));
         if (antilag) {
             EXPECT_LT(share, 1.05f) << "the clamp did not follow the ambient down";
@@ -193,11 +195,13 @@ TEST_F(RtxVisibilityTest, aJitteredStillsPaneHistoryIsRegisteredAtThePixelsCentr
     const MaterialIndex blocker
         = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = true });
     addQuad(scene, uprightQuadAt(1000.0f, -50.0f, osg::Vec2f(-1000.0f + 0.3f, 0.0f)), blocker);
-    scene.addLight(Light{
-        .mPosition = osg::Vec3f(0.0f, -100.0f, 0.0f),
-        .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-        .mReach = 500.0f,
-    });
+    scene.addLight(
+        Light{
+            .mPosition = osg::Vec3f(0.0f, -100.0f, 0.0f),
+            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+            .mReach = 500.0f,
+        }
+    );
 
     Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
     Shot averagedShot{ .mFrames = 16, .mFirstFrame = 3000 };
@@ -240,7 +244,8 @@ TEST_F(RtxVisibilityTest, aPanesHistoryIsItsOwnAndGoesWhereThePaneGoes) {
         }
         shoot(lit.mScene, {}, camera, sSize, filteredRun(16, 2000));
         lit.mScene.placements().move(
-            lit.mPane, WorldTransform(osg::Matrixf::translate(0.0f, -1000.0f, 0.0f)), Stander::Walk);
+            lit.mPane, WorldTransform(osg::Matrixf::translate(0.0f, -1000.0f, 0.0f)), Stander::Walk
+        );
         return shoot(lit.mScene, {}, camera, sSize, { .mFilter = filtered, .mSetScene = false });
     };
 
@@ -311,10 +316,14 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueLeavesAPanesLampsAndAlbedoAlone) {
         addLampsBefore(scene, 200.0f);
         const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("pane.dds"));
         const TextureIndex map = scene.textures().add(
-            VFS::Path::NormalizedView("pane_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-        scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, 200.0f)),
-            .mMaterial = scene.addMaterial(
-                Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend }) });
+            VFS::Path::NormalizedView("pane_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
+        scene.addInstance(
+            MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, 200.0f)),
+                .mMaterial = scene.addMaterial(
+                    Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend }
+                ) }
+        );
 
         shoot(scene, textures, darkEyeAt(osg::Vec3f()), sSize);
         Read read;
@@ -349,7 +358,8 @@ TEST_F(RtxVisibilityTest, aPanesLobeIsComposedAndNotFiltered) {
     const TextureIndex map
         = scene.textures().add(VFS::Path::NormalizedView("pane_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
     const MaterialIndex metal = scene.addMaterial(
-        Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend });
+        Material{ .mDiffuse = diffuse, .mSpecular = map, .mOpacity = 0.5f, .mAlphaMode = AlphaMode::Blend }
+    );
     scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, 200.0f)), .mMaterial = metal });
 
     Shaders::VisibilityConstants camera = darkEyeAt(osg::Vec3f());
@@ -425,11 +435,13 @@ TEST_F(RtxVisibilityTest, aGrazingPaneKeepsItsHistoryWhileTheEyeWalksOverIt) {
         { 1600.0f, osg::Vec3f(40000.0f, 40000.0f, 0.0f) },
     } };
     for (const auto& [ahead, intensity] : lamps) {
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, ahead, 40.0f),
-            .mIntensity = intensity,
-            .mReach = 4000.0f,
-        });
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, ahead, 40.0f),
+                .mIntensity = intensity,
+                .mReach = 4000.0f,
+            }
+        );
     }
 
     const Shaders::VisibilityConstants before = darkEyeAt(osg::Vec3f());

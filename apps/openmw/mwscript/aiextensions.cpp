@@ -583,52 +583,73 @@ void installOpcodes(Interpreter::Interpreter& interpreter) {
     interpreter.installSegment5<OpToggleAI>(Compiler::Ai::opcodeToggleAI);
 
     interpreter.installSegment5<OpSetAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeSetHello, MWMechanics::AiSetting::Hello);
+        Compiler::Ai::opcodeSetHello, MWMechanics::AiSetting::Hello
+    );
     interpreter.installSegment5<OpSetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeSetHelloExplicit, MWMechanics::AiSetting::Hello);
+        Compiler::Ai::opcodeSetHelloExplicit, MWMechanics::AiSetting::Hello
+    );
     interpreter.installSegment5<OpSetAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeSetFight, MWMechanics::AiSetting::Fight);
+        Compiler::Ai::opcodeSetFight, MWMechanics::AiSetting::Fight
+    );
     interpreter.installSegment5<OpSetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeSetFightExplicit, MWMechanics::AiSetting::Fight);
+        Compiler::Ai::opcodeSetFightExplicit, MWMechanics::AiSetting::Fight
+    );
     interpreter.installSegment5<OpSetAiSetting<ImplicitRef>>(Compiler::Ai::opcodeSetFlee, MWMechanics::AiSetting::Flee);
     interpreter.installSegment5<OpSetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeSetFleeExplicit, MWMechanics::AiSetting::Flee);
+        Compiler::Ai::opcodeSetFleeExplicit, MWMechanics::AiSetting::Flee
+    );
     interpreter.installSegment5<OpSetAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeSetAlarm, MWMechanics::AiSetting::Alarm);
+        Compiler::Ai::opcodeSetAlarm, MWMechanics::AiSetting::Alarm
+    );
     interpreter.installSegment5<OpSetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeSetAlarmExplicit, MWMechanics::AiSetting::Alarm);
+        Compiler::Ai::opcodeSetAlarmExplicit, MWMechanics::AiSetting::Alarm
+    );
 
     interpreter.installSegment5<OpModAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeModHello, MWMechanics::AiSetting::Hello);
+        Compiler::Ai::opcodeModHello, MWMechanics::AiSetting::Hello
+    );
     interpreter.installSegment5<OpModAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeModHelloExplicit, MWMechanics::AiSetting::Hello);
+        Compiler::Ai::opcodeModHelloExplicit, MWMechanics::AiSetting::Hello
+    );
     interpreter.installSegment5<OpModAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeModFight, MWMechanics::AiSetting::Fight);
+        Compiler::Ai::opcodeModFight, MWMechanics::AiSetting::Fight
+    );
     interpreter.installSegment5<OpModAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeModFightExplicit, MWMechanics::AiSetting::Fight);
+        Compiler::Ai::opcodeModFightExplicit, MWMechanics::AiSetting::Fight
+    );
     interpreter.installSegment5<OpModAiSetting<ImplicitRef>>(Compiler::Ai::opcodeModFlee, MWMechanics::AiSetting::Flee);
     interpreter.installSegment5<OpModAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeModFleeExplicit, MWMechanics::AiSetting::Flee);
+        Compiler::Ai::opcodeModFleeExplicit, MWMechanics::AiSetting::Flee
+    );
     interpreter.installSegment5<OpModAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeModAlarm, MWMechanics::AiSetting::Alarm);
+        Compiler::Ai::opcodeModAlarm, MWMechanics::AiSetting::Alarm
+    );
     interpreter.installSegment5<OpModAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeModAlarmExplicit, MWMechanics::AiSetting::Alarm);
+        Compiler::Ai::opcodeModAlarmExplicit, MWMechanics::AiSetting::Alarm
+    );
 
     interpreter.installSegment5<OpGetAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeGetHello, MWMechanics::AiSetting::Hello);
+        Compiler::Ai::opcodeGetHello, MWMechanics::AiSetting::Hello
+    );
     interpreter.installSegment5<OpGetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeGetHelloExplicit, MWMechanics::AiSetting::Hello);
+        Compiler::Ai::opcodeGetHelloExplicit, MWMechanics::AiSetting::Hello
+    );
     interpreter.installSegment5<OpGetAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeGetFight, MWMechanics::AiSetting::Fight);
+        Compiler::Ai::opcodeGetFight, MWMechanics::AiSetting::Fight
+    );
     interpreter.installSegment5<OpGetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeGetFightExplicit, MWMechanics::AiSetting::Fight);
+        Compiler::Ai::opcodeGetFightExplicit, MWMechanics::AiSetting::Fight
+    );
     interpreter.installSegment5<OpGetAiSetting<ImplicitRef>>(Compiler::Ai::opcodeGetFlee, MWMechanics::AiSetting::Flee);
     interpreter.installSegment5<OpGetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeGetFleeExplicit, MWMechanics::AiSetting::Flee);
+        Compiler::Ai::opcodeGetFleeExplicit, MWMechanics::AiSetting::Flee
+    );
     interpreter.installSegment5<OpGetAiSetting<ImplicitRef>>(
-        Compiler::Ai::opcodeGetAlarm, MWMechanics::AiSetting::Alarm);
+        Compiler::Ai::opcodeGetAlarm, MWMechanics::AiSetting::Alarm
+    );
     interpreter.installSegment5<OpGetAiSetting<ExplicitRef>>(
-        Compiler::Ai::opcodeGetAlarmExplicit, MWMechanics::AiSetting::Alarm);
+        Compiler::Ai::opcodeGetAlarmExplicit, MWMechanics::AiSetting::Alarm
+    );
 
     interpreter.installSegment5<OpFace<ImplicitRef>>(Compiler::Ai::opcodeFace);
     interpreter.installSegment5<OpFace<ExplicitRef>>(Compiler::Ai::opcodeFaceExplicit);

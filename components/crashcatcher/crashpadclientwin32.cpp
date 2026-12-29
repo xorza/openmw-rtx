@@ -102,8 +102,10 @@ bool namesAMovedCopy(const std::wstring& value, const std::filesystem::path& wer
     const std::filesystem::path named(value);
     const std::wstring ours = wer.filename().wstring();
     const std::wstring theirs = named.filename().wstring();
-    if (CompareStringOrdinal(theirs.c_str(), static_cast<std::int32_t>(theirs.size()), ours.c_str(),
-            static_cast<std::int32_t>(ours.size()), TRUE)
+    if (CompareStringOrdinal(
+            theirs.c_str(), static_cast<std::int32_t>(theirs.size()), ours.c_str(),
+            static_cast<std::int32_t>(ours.size()), TRUE
+        )
         != CSTR_EQUAL) {
         return false;
     }
@@ -163,10 +165,12 @@ bool werServiceDisabled() {
         QueryServiceConfigW(service, nullptr, 0, &needed);
         // In whole records, for the alignment of the strings the configuration carries after one.
         std::vector<QUERY_SERVICE_CONFIGW> config(
-            (needed + sizeof(QUERY_SERVICE_CONFIGW) - 1) / sizeof(QUERY_SERVICE_CONFIGW));
+            (needed + sizeof(QUERY_SERVICE_CONFIGW) - 1) / sizeof(QUERY_SERVICE_CONFIGW)
+        );
         disabled = !config.empty()
             && QueryServiceConfigW(
-                service, config.data(), static_cast<DWORD>(config.size() * sizeof(QUERY_SERVICE_CONFIGW)), &needed)
+                service, config.data(), static_cast<DWORD>(config.size() * sizeof(QUERY_SERVICE_CONFIGW)), &needed
+            )
             && config.front().dwStartType == SERVICE_DISABLED;
         CloseServiceHandle(service);
     }
@@ -247,7 +251,8 @@ std::string_view catchPastTheProcess(crashpad::CrashpadClient& client, const std
     // installer to write the machine's.
     HKEY key = nullptr;
     if (RegCreateKeyExW(
-            HKEY_CURRENT_USER, sWerModules, 0, nullptr, 0, KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &key, nullptr)
+            HKEY_CURRENT_USER, sWerModules, 0, nullptr, 0, KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &key, nullptr
+        )
         != ERROR_SUCCESS) {
         return "a fail-fast's dump: WER's list of modules could not be opened";
     }

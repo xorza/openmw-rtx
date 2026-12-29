@@ -192,7 +192,11 @@ private:
     void addUnit(const Planning& planning, const PlanScene& scene, TextureIndex row, std::uint8_t level);
     void removeUnit(const Planning& planning, const PlanScene& scene, TextureIndex row, std::uint8_t level);
     static std::uint64_t unitStride(
-        const Planning& planning, const PlanScene& scene, TextureIndex row, std::uint8_t level);
+        const Planning& planning,
+        const PlanScene& scene,
+        TextureIndex row,
+        std::uint8_t level
+    );
 
     /// Puts a row that stands above its floor among the lowerings' victims, each row of every scene.
     void offerLowering(const Planning& planning, std::uint8_t sceneAt, TextureIndex row);

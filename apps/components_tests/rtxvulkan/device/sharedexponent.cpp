@@ -34,16 +34,21 @@ struct RtxSharedExponentTest : Testing::DeviceTest
         const auto count = static_cast<std::uint32_t>(colours.size());
 
         const Buffer in = Testing::hostWritten(getPool(), colours, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        const Buffer words = Buffer::readBack(device.getMakers(), count * sizeof(std::uint32_t),
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent words");
+        const Buffer words = Buffer::readBack(
+            device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            "shared exponent words"
+        );
         const Buffer out = Buffer::readBack(
-            device.getMakers(), colours.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent unpacked");
+            device.getMakers(), colours.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "shared exponent unpacked"
+        );
 
         const std::array buffers{ Testing::ProbeBuffer{ Shaders::SHARED_EXPONENT_BIND_COLOURS, &in },
             Testing::ProbeBuffer{ Shaders::SHARED_EXPONENT_BIND_PACKED, &words },
             Testing::ProbeBuffer{ Shaders::SHARED_EXPONENT_BIND_UNPACKED, &out } };
-        Testing::runProbe(getDevice(), "sharedexponent.comp.spv", buffers,
-            Shaders::SharedExponentConstants{ .mCount = count }, count, Shaders::SHARED_EXPONENT_WORKGROUP);
+        Testing::runProbe(
+            getDevice(), "sharedexponent.comp.spv", buffers, Shaders::SharedExponentConstants{ .mCount = count }, count,
+            Shaders::SHARED_EXPONENT_WORKGROUP
+        );
 
         const auto* wordsOut = static_cast<const std::uint32_t*>(words.map());
         const auto* coloursOut = static_cast<const osg::Vec3f*>(out.map());

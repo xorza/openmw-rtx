@@ -90,7 +90,12 @@ namespace
 {
 template <class LuaType, class Record, class Mapper = LuaType (*)(const Record*, sol::this_state)>
 void addESMVariantStore(
-    sol::state_view& lua, MWWorld::Store<Record>& store, std::string_view name, Mapper mapper, auto&& newIndex) {
+    sol::state_view& lua,
+    MWWorld::Store<Record>& store,
+    std::string_view name,
+    Mapper mapper,
+    auto&& newIndex
+) {
     using Store = MutableStore<Record>;
     sol::usertype<Store> storeT = lua.new_usertype<Store>(name);
     storeT[sol::meta_function::length] = [](const Store& self) { return self.mStore.getSize(); };
@@ -106,18 +111,22 @@ void addESMVariantStore(
         [=](const Store& self, std::string_view id, sol::this_state state) -> LuaType {
             const Record* rec = self.mStore.search(ESM::RefId::deserializeText(id));
             return mapper(rec, state);
-        });
+        }
+    );
     storeT[sol::meta_function::new_index] = std::forward<decltype(newIndex)>(newIndex);
     storeT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     storeT[sol::meta_function::pairs] = [=](const Store& self) {
-        return sol::as_function([&, index = static_cast<std::size_t>(0)](
-                                    sol::this_state state) mutable -> std::pair<std::optional<ESM::RefId>, LuaType> {
-            if (index >= self.mStore.getSize()) {
-                return { {}, mapper(nullptr, state) };
+        return sol::as_function(
+            [&, index = static_cast<std::size_t>(0)](
+                sol::this_state state
+            ) mutable -> std::pair<std::optional<ESM::RefId>, LuaType> {
+                if (index >= self.mStore.getSize()) {
+                    return { {}, mapper(nullptr, state) };
+                }
+                const Record* rec = self.mStore.at(index++);
+                return { rec->mId, mapper(rec, state) };
             }
-            const Record* rec = self.mStore.at(index++);
-            return { rec->mId, mapper(rec, state) };
-        });
+        );
     };
 }
 
@@ -169,7 +178,8 @@ sol::table initGameSettingBindings(sol::state_view& lua, MWWorld::Store<ESM::Gam
                 }
             }
             self.mStore.insertStatic(gmst);
-        });
+        }
+    );
     sol::table api(lua, sol::create);
     api["records"] = MutableStore<ESM::GameSetting>{ store };
     api["getFallbacks"] = [](sol::this_state state) {
@@ -222,7 +232,8 @@ sol::table initGlobalVariableBindings(sol::state_view& lua, MWWorld::Store<ESM::
                 global.mValue.setFloat(value);
             }
             self.mStore.insertStatic(global);
-        });
+        }
+    );
     sol::table api(lua, sol::create);
     api["records"] = MutableStore<ESM::Global>{ store };
     return LuaUtil::makeReadOnly(api);
@@ -251,7 +262,8 @@ void addRecordStoreBindings(sol::state_view& lua, TableToRecord<T> parseRecord) 
                 return {};
             }
             return MutableRecord<T>{ self.mStore, record->mId };
-        });
+        }
+    );
     storeT[sol::meta_function::new_index] = sol::overload(
         [](Store& self, std::string_view idString, const MutableRecord<T>& otherRecord) {
             ESM::RefId id = validateId(idString);
@@ -265,9 +277,8 @@ void addRecordStoreBindings(sol::state_view& lua, TableToRecord<T> parseRecord) 
             record.mId = id;
             self.mStore.insertStatic(record);
         },
-        [](Store& self, std::string_view idString, const sol::nil_t&) {
-            self.mStore.eraseStatic(validateId(idString));
-        });
+        [](Store& self, std::string_view idString, const sol::nil_t&) { self.mStore.eraseStatic(validateId(idString)); }
+    );
 }
 
 sol::table initActivatorBindings(sol::state_view& lua, MWWorld::Store<ESM::Activator>& store) {
@@ -324,13 +335,17 @@ sol::table initEnchantmentBindings(sol::state_view& lua, MWWorld::Store<ESM::Enc
     addMutableEnchantmentType(lua);
     sol::table api(lua, sol::create);
     api["records"] = MutableStore<ESM::Enchantment>{ store };
-    api["TYPE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, ESM::Enchantment::Type>(lua,
-        {
-            { "CastOnce", ESM::Enchantment::Type::CastOnce },
-            { "CastOnStrike", ESM::Enchantment::Type::WhenStrikes },
-            { "CastOnUse", ESM::Enchantment::Type::WhenUsed },
-            { "ConstantEffect", ESM::Enchantment::Type::ConstantEffect },
-        }));
+    api["TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, ESM::Enchantment::Type>(
+            lua,
+            {
+                { "CastOnce", ESM::Enchantment::Type::CastOnce },
+                { "CastOnStrike", ESM::Enchantment::Type::WhenStrikes },
+                { "CastOnUse", ESM::Enchantment::Type::WhenUsed },
+                { "ConstantEffect", ESM::Enchantment::Type::ConstantEffect },
+            }
+        )
+    );
     return LuaUtil::makeReadOnly(api);
 }
 
@@ -454,15 +469,19 @@ sol::table initSpellBindings(sol::state_view& lua, MWWorld::Store<ESM::Spell>& s
     addMutableSpellType(lua);
     sol::table api(lua, sol::create);
     api["records"] = MutableStore<ESM::Spell>{ store };
-    api["TYPE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, ESM::Spell::SpellType>(lua,
-        {
-            { "Spell", ESM::Spell::ST_Spell },
-            { "Ability", ESM::Spell::ST_Ability },
-            { "Blight", ESM::Spell::ST_Blight },
-            { "Disease", ESM::Spell::ST_Disease },
-            { "Curse", ESM::Spell::ST_Curse },
-            { "Power", ESM::Spell::ST_Power },
-        }));
+    api["TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, ESM::Spell::SpellType>(
+            lua,
+            {
+                { "Spell", ESM::Spell::ST_Spell },
+                { "Ability", ESM::Spell::ST_Ability },
+                { "Blight", ESM::Spell::ST_Blight },
+                { "Disease", ESM::Spell::ST_Disease },
+                { "Curse", ESM::Spell::ST_Curse },
+                { "Power", ESM::Spell::ST_Power },
+            }
+        )
+    );
     return LuaUtil::makeReadOnly(api);
 }
 
@@ -521,12 +540,16 @@ sol::table initContentPackage(const Context& context) {
     api["statics"] = initStaticBindings(lua, esmStore.getWritable<ESM::Static>());
     api["sounds"] = initSoundBindings(lua, esmStore.getWritable<ESM::Sound>());
     api["weathers"] = initWeatherBindings(lua, MWBase::Environment::get().getWorld()->getAllWeather());
-    api["RANGE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, ESM::RangeType>(lua,
-        {
-            { "Self", ESM::RT_Self },
-            { "Touch", ESM::RT_Touch },
-            { "Target", ESM::RT_Target },
-        }));
+    api["RANGE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, ESM::RangeType>(
+            lua,
+            {
+                { "Self", ESM::RT_Self },
+                { "Touch", ESM::RT_Touch },
+                { "Target", ESM::RT_Target },
+            }
+        )
+    );
     return LuaUtil::makeReadOnly(api);
 }
 } // namespace MWLua

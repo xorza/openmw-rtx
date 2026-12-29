@@ -31,8 +31,12 @@ void CSVWorld::ReferenceCreator::configureCreateCommand(CSMWorld::CreateCommand&
     command.addValue(cellIdColumn, mCell->text());
 }
 
-CSVWorld::ReferenceCreator::ReferenceCreator(CSMWorld::Data& worldData, QUndoStack& undoStack,
-    const CSMWorld::UniversalId& id, CSMWorld::IdCompletionManager& completionManager)
+CSVWorld::ReferenceCreator::ReferenceCreator(
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    const CSMWorld::UniversalId& id,
+    CSMWorld::IdCompletionManager& completionManager
+)
     : GenericCreator(worldData, undoStack, id) {
     auto* label = new QLabel("Cell", this);
     insertBeforeButtons(label, false);
@@ -91,6 +95,8 @@ void CSVWorld::ReferenceCreator::cloneMode(const std::string& originId, const CS
 }
 
 CSVWorld::Creator* CSVWorld::ReferenceCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id
+) const {
     return new ReferenceCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

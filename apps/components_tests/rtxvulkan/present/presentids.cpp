@@ -61,7 +61,8 @@ TEST(RtxPresentIdsDeathTest, aPresentIsQueuedOnceAndAfterItsId) {
             ids.queued();
             ids.queued();
         },
-        "one present queued twice");
+        "one present queued twice"
+    );
 }
 } // namespace
 } // namespace Rtx

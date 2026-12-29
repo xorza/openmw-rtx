@@ -27,7 +27,8 @@ TEST(LuaSerializationTest, Nil) {
     EXPECT_EQ(value, sol::nil);
     EXPECT_EQ(value.lua_state(), lua.lua_state());
     Testing::expectError(
-        [&] { return LuaUtil::cast<sol::table>(value); }, "Value \"nil\" can not be casted to sol::table");
+        [&] { return LuaUtil::cast<sol::table>(value); }, "Value \"nil\" can not be casted to sol::table"
+    );
 }
 
 TEST(LuaSerializationTest, Number) {
@@ -239,7 +240,8 @@ class TestSerializer final : public LuaUtil::UserdataSerializer
         if (typeName == "ts1") {
             if (sizeof(TestStruct1) != binaryData.size()) {
                 throw std::runtime_error(
-                    "Incorrect binaryData.size() for TestStruct1: " + std::to_string(binaryData.size()));
+                    "Incorrect binaryData.size() for TestStruct1: " + std::to_string(binaryData.size())
+                );
             }
             TestStruct1 t{};
             std::memcpy(&t, binaryData.data(), sizeof(t));
@@ -251,7 +253,8 @@ class TestSerializer final : public LuaUtil::UserdataSerializer
         if (typeName == "test_struct2") {
             if (sizeof(TestStruct2) != binaryData.size()) {
                 throw std::runtime_error(
-                    "Incorrect binaryData.size() for TestStruct2: " + std::to_string(binaryData.size()));
+                    "Incorrect binaryData.size() for TestStruct2: " + std::to_string(binaryData.size())
+                );
             }
             TestStruct2 t{};
             std::memcpy(&t, binaryData.data(), sizeof(t));

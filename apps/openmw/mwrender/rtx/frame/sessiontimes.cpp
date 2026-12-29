@@ -9,8 +9,12 @@
 
 namespace MWRender
 {
-FrameLedger::Arrival SessionTimes::arrive(const FrameLedger::Clock::time_point now, const AsideSpan& aside,
-    const FrameLedger::Clock::duration held, const bool paused) {
+FrameLedger::Arrival SessionTimes::arrive(
+    const FrameLedger::Clock::time_point now,
+    const AsideSpan& aside,
+    const FrameLedger::Clock::duration held,
+    const bool paused
+) {
     const FrameLedger::Arrival arrival = mLedger.arrive(now, aside, held);
     if (arrival.mClosed.has_value() && !paused) {
         mStretch.add(*arrival.mClosed);

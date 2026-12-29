@@ -40,10 +40,12 @@ bool posable(const MeshRange& mesh) {
 /// **And against the next pose's writes**, which write the same normals and tangents again:
 /// a scene built from nothing poses every copy, a record a copy, back to back.
 void posed(VkCommandBuffer commands) {
-    handOver(commands, Use::sBufferComputeWrite,
+    handOver(
+        commands, Use::sBufferComputeWrite,
         BufferUse{ VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
                 | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
-            VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT });
+            VK_ACCESS_2_SHADER_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT }
+    );
 }
 } // namespace
 
@@ -53,8 +55,15 @@ SkinPass::SkinPass(const Device& device)
     , mMorphLayout(computeLayout<Shaders::MorphConstants>(device, {}))
     , mMorph(device, { .mLayout = mMorphLayout, .mModule = "morph.comp.spv", .mName = "morph" }) {}
 
-void SkinPass::pose(VkCommandBuffer commands, const Skinning& what, const MeshIndex index, const BlockRun& into,
-    const BlockRun& normalsInto, const BlockRun& tangentsInto, const Pipeline*& bound) const {
+void SkinPass::pose(
+    VkCommandBuffer commands,
+    const Skinning& what,
+    const MeshIndex index,
+    const BlockRun& into,
+    const BlockRun& normalsInto,
+    const BlockRun& tangentsInto,
+    const Pipeline*& bound
+) const {
     const SceneDesc& scene = what.mScene;
     SkinTables& tables = what.mTables;
 
@@ -153,7 +162,10 @@ bool SkinPass::record(VkCommandBuffer commands, const Skinning& what, Uploads& u
 }
 
 bool SkinPass::recordArrived(
-    VkCommandBuffer commands, const Skinning& what, const std::span<const MeshIndex> arrived) const {
+    VkCommandBuffer commands,
+    const Skinning& what,
+    const std::span<const MeshIndex> arrived
+) const {
     const Pipeline* bound = nullptr;
     bool recorded = false;
 

@@ -74,8 +74,13 @@ public:
     /// @param glow which effect the system stood under, as an index into what `flush` is
     ///        handed, or nothing for a system outside every effect.
     /// @param firstPerson whether the system stands on the arms. `EMITTER_FIRST_PERSON`.
-    void add(const osgParticle::ParticleSystem& particles, std::span<const Shading> shading, const osg::Matrixf& place,
-        std::optional<std::size_t> glow, bool firstPerson);
+    void add(
+        const osgParticle::ParticleSystem& particles,
+        std::span<const Shading> shading,
+        const osg::Matrixf& place,
+        std::optional<std::size_t> glow,
+        bool firstPerson
+    );
 
     /// Reads every system noted, now that everything in the graph has been stepped, adding
     /// what each one under an effect radiates to that effect's glow in `glows`.
@@ -163,7 +168,10 @@ private:
     /// an image it did not hold and giving back the ones for an image it no longer wears. A
     /// system left with no sprite to draw is refused here, where that is decided.
     void describeSprite(
-        const osgParticle::ParticleSystem& particles, HeldSprite& held, std::span<const Shading> shading);
+        const osgParticle::ParticleSystem& particles,
+        HeldSprite& held,
+        std::span<const Shading> shading
+    );
 
     /// Takes the slot `held`'s sprite is drawn out of, and the bake of it, where the table has
     /// room — or where a refusal stood and the table has made room since.

@@ -14,8 +14,11 @@ class BodyPart : public MWWorld::RegisteredClass<BodyPart>
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;

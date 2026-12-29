@@ -49,9 +49,13 @@ bool SpellBuyingWindow::sortSpells(const ESM::Spell* left, const ESM::Spell* rig
 void SpellBuyingWindow::addSpell(const ESM::Spell& spell) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
-    std::int32_t price = std::max(1,
-        static_cast<std::int32_t>(static_cast<float>(MWMechanics::calcSpellCost(spell))
-            * store.get<ESM::GameSetting>().find("fSpellValueMult")->mValue.getFloat()));
+    std::int32_t price = std::max(
+        1,
+        static_cast<std::int32_t>(
+            static_cast<float>(MWMechanics::calcSpellCost(spell))
+            * store.get<ESM::GameSetting>().find("fSpellValueMult")->mValue.getFloat()
+        )
+    );
     price = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, price, true);
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -61,10 +65,11 @@ void SpellBuyingWindow::addSpell(const ESM::Spell& spell) {
 
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
 
-    auto* toAdd = mSpellsView->createWidget<MyGUI::Button>(price <= playerGold
-            ? "SandTextButton"
-            : "SandTextButtonDisabled", // can't use setEnabled since that removes tooltip
-        0, mCurrentY, 200, lineHeight, MyGUI::Align::Default);
+    auto* toAdd = mSpellsView->createWidget<MyGUI::Button>(
+        price <= playerGold ? "SandTextButton"
+                            : "SandTextButtonDisabled", // can't use setEnabled since that removes tooltip
+        0, mCurrentY, 200, lineHeight, MyGUI::Align::Default
+    );
 
     mCurrentY += lineHeight;
 
@@ -213,9 +218,14 @@ void SpellBuyingWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel
     if (mSpellsView->getViewOffset().top + rel * 0.3 > 0) {
         mSpellsView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
-        mSpellsView->setViewOffset(MyGUI::IntPoint(0,
-            static_cast<std::int32_t>(
-                static_cast<float>(mSpellsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+        mSpellsView->setViewOffset(
+            MyGUI::IntPoint(
+                0,
+                static_cast<std::int32_t>(
+                    static_cast<float>(mSpellsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f
+                )
+            )
+        );
     }
 }
 

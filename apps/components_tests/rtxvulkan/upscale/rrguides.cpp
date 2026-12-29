@@ -108,7 +108,8 @@ void paint(CommandPool& pool, const Device& device, const Image& image, std::spa
         image.transition(commands, Use::sUndefined, Use::sCopyWrite);
         const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ sWidth, sHeight, 1 });
         vkCmdCopyBufferToImage(
-            commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+            commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region
+        );
         image.transition(commands, Use::sCopyWrite, Use::sComputeRead);
     });
 }
@@ -140,12 +141,15 @@ TEST_F(RtxRayReconstructionGuidesTest, theGuidesAreTheChannelsInTheFramesOrderWi
     std::vector<float> lobeAlbedo;
     std::vector<float> specular;
     for (const Pixel& pixel : sPixels) {
-        surface.insert(surface.end(),
-            { Shaders::packSurfaceNormal(pixel.mNormal), Shaders::packSurfaceDistance(pixel.mDistance, false) });
+        surface.insert(
+            surface.end(),
+            { Shaders::packSurfaceNormal(pixel.mNormal), Shaders::packSurfaceDistance(pixel.mDistance, false) }
+        );
         motion.insert(motion.end(), { pixel.mMotion.x(), pixel.mMotion.y(), 0.0f, 0.0f });
         albedo.insert(albedo.end(), { pixel.mAlbedo.x(), pixel.mAlbedo.y(), pixel.mAlbedo.z(), 0.0f });
         lobeAlbedo.insert(
-            lobeAlbedo.end(), { pixel.mLobeAlbedo.x(), pixel.mLobeAlbedo.y(), pixel.mLobeAlbedo.z(), 0.0f });
+            lobeAlbedo.end(), { pixel.mLobeAlbedo.x(), pixel.mLobeAlbedo.y(), pixel.mLobeAlbedo.z(), 0.0f }
+        );
         specular.insert(specular.end(), { 0.0f, 0.0f, 0.0f, pixel.mRoughness });
     }
 
@@ -181,7 +185,8 @@ TEST_F(RtxRayReconstructionGuidesTest, theGuidesAreTheChannelsInTheFramesOrderWi
 
     const PipelineLayout layout = computeLayout<NoConstants>(device, sBindings);
     const ComputePipeline<NoConstants> guides(
-        device, { .mLayout = layout, .mModule = "rrguides.comp.spv", .mName = "test-rr-guides" });
+        device, { .mLayout = layout, .mModule = "rrguides.comp.spv", .mName = "test-rr-guides" }
+    );
     const auto dispatchGuides = [&] {
         block.writeAt(0, std::span<const Shaders::RrGuideConstants>(&constants, 1));
         pool.submitAndWait([&](VkCommandBuffer commands) {
@@ -200,8 +205,9 @@ TEST_F(RtxRayReconstructionGuidesTest, theGuidesAreTheChannelsInTheFramesOrderWi
             writes.image(Shaders::RR_GUIDES_BIND_SPECULAR_ALBEDO_OUT, specularOut.describeStorage());
             writes.image(Shaders::RR_GUIDES_BIND_NORMAL_ROUGHNESS, normalOut.describeStorage());
             writes.buffer(Shaders::RR_GUIDES_BIND_CONSTANTS, block.describe(0, sizeof(constants)));
-            dispatch(commands, guides, writes, NoConstants{},
-                Groups::covering(sWidth, sHeight, Shaders::RR_GUIDES_WORKGROUP));
+            dispatch(
+                commands, guides, writes, NoConstants{}, Groups::covering(sWidth, sHeight, Shaders::RR_GUIDES_WORKGROUP)
+            );
             for (const Image* written : { &depth, &motionOut, &diffuseOut, &specularOut, &normalOut }) {
                 written->transition(commands, Use::sComputeWrite, Use::sComputeRead);
             }

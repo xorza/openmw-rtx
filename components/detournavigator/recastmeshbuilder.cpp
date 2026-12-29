@@ -103,9 +103,11 @@ Mesh makeMesh(const Heightfield& heightfield) {
 
     constexpr std::int32_t upAxis = 2;
     constexpr bool flipQuadEdges = false;
-    btHeightfieldTerrainShape shape(static_cast<std::int32_t>(heightfield.mHeights.size() / heightfield.mLength),
+    btHeightfieldTerrainShape shape(
+        static_cast<std::int32_t>(heightfield.mHeights.size() / heightfield.mLength),
         static_cast<std::int32_t>(heightfield.mLength), heightfield.mHeights.data(), heightfield.mMinHeight,
-        heightfield.mMaxHeight, upAxis, flipQuadEdges);
+        heightfield.mMaxHeight, upAxis, flipQuadEdges
+    );
     const float scale = getHeightfieldScale(heightfield.mCellSize, heightfield.mOriginalSize);
     shape.setLocalScaling(btVector3(scale, scale, 1));
     btVector3 aabbMin;
@@ -121,9 +123,11 @@ Mesh makeMesh(const Heightfield& heightfield) {
     const osg::Vec2f localShift
         = osg::Vec2f(static_cast<float>(aabbShift.x()), static_cast<float>(aabbShift.y())) + tileShift;
     const auto cellSize = static_cast<float>(heightfield.mCellSize);
-    const osg::Vec3f cellShift(static_cast<float>(heightfield.mCellPosition.x()) * cellSize,
+    const osg::Vec3f cellShift(
+        static_cast<float>(heightfield.mCellPosition.x()) * cellSize,
         static_cast<float>(heightfield.mCellPosition.y()) * cellSize,
-        (heightfield.mMinHeight + heightfield.mMaxHeight) * 0.5f);
+        (heightfield.mMinHeight + heightfield.mMaxHeight) * 0.5f
+    );
     return makeMesh(std::move(triangles), cellShift + osg::Vec3f(localShift.x(), localShift.y(), 0));
 }
 
@@ -131,7 +135,10 @@ RecastMeshBuilder::RecastMeshBuilder(const TileBounds& bounds) noexcept
     : mBounds(bounds) {}
 
 void RecastMeshBuilder::addObject(
-    const btCollisionShape& shape, const btTransform& transform, const AreaType areaType) {
+    const btCollisionShape& shape,
+    const btTransform& transform,
+    const AreaType areaType
+) {
     if (shape.isCompound()) {
         return addObject(static_cast<const btCompoundShape&>(shape), transform, areaType);
     } else if (shape.getShapeType() == TERRAIN_SHAPE_PROXYTYPE) {
@@ -158,11 +165,15 @@ void RecastMeshBuilder::addObject(const btConcaveShape& shape, const btTransform
             RecastMeshTriangle triangle = makeRecastMeshTriangle(vertices, areaType);
             std::reverse(triangle.mVertices.begin(), triangle.mVertices.end());
             mTriangles.emplace_back(triangle);
-        }));
+        })
+    );
 }
 
 void RecastMeshBuilder::addObject(
-    const btHeightfieldTerrainShape& shape, const btTransform& transform, const AreaType areaType) {
+    const btHeightfieldTerrainShape& shape,
+    const btTransform& transform,
+    const AreaType areaType
+) {
     addObject(shape, transform, makeProcessTriangleCallback([&](btVector3* vertices, std::int32_t, std::int32_t) {
         mTriangles.emplace_back(makeRecastMeshTriangle(vertices, areaType));
     }));
@@ -205,14 +216,21 @@ void RecastMeshBuilder::addHeightfield(const osg::Vec2i& cellPosition, std::int3
     }
 }
 
-void RecastMeshBuilder::addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, const float* heights,
-    std::size_t size, float minHeight, float maxHeight) {
+void RecastMeshBuilder::addHeightfield(
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    const float* heights,
+    std::size_t size,
+    float minHeight,
+    float maxHeight
+) {
     const auto intersection = getIntersection(mBounds, maxCellTileBounds(cellPosition, cellSize));
     if (!intersection.has_value()) {
         return;
     }
     const osg::Vec3f shift = Misc::Convert::toOsg(
-        BulletHelpers::getHeightfieldShift(cellPosition.x(), cellPosition.y(), cellSize, minHeight, maxHeight));
+        BulletHelpers::getHeightfieldShift(cellPosition.x(), cellPosition.y(), cellSize, minHeight, maxHeight)
+    );
     const float stepSize = getHeightfieldScale(cellSize, size);
     const std::int32_t halfCellSize = cellSize / 2;
     const auto local
@@ -257,21 +275,29 @@ std::shared_ptr<RecastMesh> RecastMeshBuilder::create(const Version& version) &&
     std::sort(mHeightfields.begin(), mHeightfields.end());
     std::sort(mFlatHeightfields.begin(), mFlatHeightfields.end());
     Mesh mesh = makeMesh(std::move(mTriangles));
-    return std::make_shared<RecastMesh>(version, std::move(mesh), std::move(mWater), std::move(mHeightfields),
-        std::move(mFlatHeightfields), mHoldsMoved);
+    return std::make_shared<RecastMesh>(
+        version, std::move(mesh), std::move(mWater), std::move(mHeightfields), std::move(mFlatHeightfields), mHoldsMoved
+    );
 }
 
 void RecastMeshBuilder::addObject(
-    const btConcaveShape& shape, const btTransform& transform, btTriangleCallback&& callback) {
+    const btConcaveShape& shape,
+    const btTransform& transform,
+    btTriangleCallback&& callback
+) {
     btVector3 aabbMin;
     btVector3 aabbMax;
 
     shape.getAabb(btTransform::getIdentity(), aabbMin, aabbMax);
 
-    const btVector3 boundsMin(mBounds.mMin.x(), mBounds.mMin.y(),
-        -std::numeric_limits<btScalar>::max() * std::numeric_limits<btScalar>::epsilon());
-    const btVector3 boundsMax(mBounds.mMax.x(), mBounds.mMax.y(),
-        std::numeric_limits<btScalar>::max() * std::numeric_limits<btScalar>::epsilon());
+    const btVector3 boundsMin(
+        mBounds.mMin.x(), mBounds.mMin.y(),
+        -std::numeric_limits<btScalar>::max() * std::numeric_limits<btScalar>::epsilon()
+    );
+    const btVector3 boundsMax(
+        mBounds.mMax.x(), mBounds.mMax.y(),
+        std::numeric_limits<btScalar>::max() * std::numeric_limits<btScalar>::epsilon()
+    );
 
     auto wrapper
         = makeProcessTriangleCallback([&](btVector3* triangle, std::int32_t partId, std::int32_t triangleIndex) {
@@ -288,7 +314,10 @@ void RecastMeshBuilder::addObject(
 }
 
 void RecastMeshBuilder::addObject(
-    const btHeightfieldTerrainShape& shape, const btTransform& transform, btTriangleCallback&& callback) {
+    const btHeightfieldTerrainShape& shape,
+    const btTransform& transform,
+    btTriangleCallback&& callback
+) {
     using BulletHelpers::transformBoundingBox;
 
     btVector3 aabbMin;

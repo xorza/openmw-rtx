@@ -49,11 +49,13 @@ PlacementIndex PlacementTable::add(const MeshInstance& instance, const Material:
     // Standing where it is, not arriving from wherever the last tenant left. A reused slot
     // would otherwise inherit a previous transform from something else entirely, and a motion
     // vector built from that points across the frame.
-    const PlacementIndex slot = mRows.take(PlacementRow{
-        .mInstance = instance,
-        .mPrevious = instance.mTransform,
-        .mWorn = worn,
-    });
+    const PlacementIndex slot = mRows.take(
+        PlacementRow{
+            .mInstance = instance,
+            .mPrevious = instance.mTransform,
+            .mWorn = worn,
+        }
+    );
 
     link(slot, instance.mMaterial, mFirstWearing, &PlacementRow::mWearing);
     link(slot, instance.mMesh, mFirstPlacing, &PlacementRow::mPlacing);
@@ -64,8 +66,12 @@ PlacementIndex PlacementTable::add(const MeshInstance& instance, const Material:
 }
 
 template <class Key>
-void PlacementTable::link(const PlacementIndex slot, const Key key, RowVector<PlacementIndex, Key>& heads,
-    PlacementLinks PlacementRow::* const links) {
+void PlacementTable::link(
+    const PlacementIndex slot,
+    const Key key,
+    RowVector<PlacementIndex, Key>& heads,
+    PlacementLinks PlacementRow::* const links
+) {
     if (key == sNoRow) {
         return;
     }
@@ -84,8 +90,12 @@ void PlacementTable::link(const PlacementIndex slot, const Key key, RowVector<Pl
 }
 
 template <class Key>
-void PlacementTable::unlink(const PlacementIndex slot, const Key key, RowVector<PlacementIndex, Key>& heads,
-    PlacementLinks PlacementRow::* const links) {
+void PlacementTable::unlink(
+    const PlacementIndex slot,
+    const Key key,
+    RowVector<PlacementIndex, Key>& heads,
+    PlacementLinks PlacementRow::* const links
+) {
     if (key == sNoRow) {
         return;
     }
@@ -176,8 +186,11 @@ void PlacementTable::drop(const PlacementIndex slot, const Stander by) {
     mMoved.addMakingRoom(slot);
 }
 
-void PlacementTable::describePresences(RowSpan<const MeshRange, MeshIndex> meshes, const SceneOrigin& origin,
-    std::vector<Shaders::GpuPresence>& into) const {
+void PlacementTable::describePresences(
+    RowSpan<const MeshRange, MeshIndex> meshes,
+    const SceneOrigin& origin,
+    std::vector<Shaders::GpuPresence>& into
+) const {
     into.clear();
     into.reserve(mPresent.getSlots().size());
 
@@ -191,14 +204,16 @@ void PlacementTable::describePresences(RowSpan<const MeshRange, MeshIndex> meshe
             continue;
         }
 
-        into.push_back(Shaders::GpuPresence{
-            .mCentre = box.center(),
-            .mRadius = box.radius(),
-            .mKinds = (share.mAdditive > 0 ? Shaders::PRESENCE_ADDITIVE : 0u)
-                | (share.mMedium > 0 ? Shaders::PRESENCE_MEDIUM : 0u)
-                | (share.mFirstPerson > 0 ? Shaders::PRESENCE_EVERYWHERE : 0u),
-            .mClass = classBit(placed.mClass),
-        });
+        into.push_back(
+            Shaders::GpuPresence{
+                .mCentre = box.center(),
+                .mRadius = box.radius(),
+                .mKinds = (share.mAdditive > 0 ? Shaders::PRESENCE_ADDITIVE : 0u)
+                    | (share.mMedium > 0 ? Shaders::PRESENCE_MEDIUM : 0u)
+                    | (share.mFirstPerson > 0 ? Shaders::PRESENCE_EVERYWHERE : 0u),
+                .mClass = classBit(placed.mClass),
+            }
+        );
     }
 }
 

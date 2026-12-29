@@ -123,7 +123,8 @@ std::string resultText(const Ngx::Result result) {
 /// Ray Reconstruction library, which a player holding only Super Resolution's lacks.
 std::string installHint() {
     return std::format(
-        "install the DLSS runtime from the launcher, or put {} beside the game", DlssLibrary::download().mFileName);
+        "install the DLSS runtime from the launcher, or put {} beside the game", DlssLibrary::download().mFileName
+    );
 }
 
 /// Why the capability map says DLSS is not available, as the programming guide (5.2.6) has a
@@ -189,12 +190,14 @@ public:
         : mApi(api)
         , mDevice(device.getLogical().getHandle()) {
         const Crash::NoteScope noted("initializing NVIDIA's NGX");
-        const Ngx::Result init = api.InitWithProjectId(Dlss::sProjectId, Ngx::Engine::Custom,
+        const Ngx::Result init = api.InitWithProjectId(
+            Dlss::sProjectId, Ngx::Engine::Custom,
             // A view of a string the build writes as a literal.
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
             Version::getVersion().data(), application.getDataPath(), device.getLogical().getInstanceHandle(),
             device.getLogical().getPhysicalDevice().getHandle(), mDevice, vkGetInstanceProcAddr, vkGetDeviceProcAddr,
-            Ngx::sApiVersion, application.getCommonInfo());
+            Ngx::sApiVersion, application.getCommonInfo()
+        );
         if (Ngx::failed(init)) {
             throw UpscalerRefused("NVIDIA DLSS could not initialize NGX: " + resultText(init) + "; " + installHint());
         }
@@ -244,11 +247,17 @@ private:
 class Feature
 {
 public:
-    Feature(const Ngx::Api& api, const Device& device, Ngx::Parameter& parameters,
-        const Ngx::RayReconstructionFeature& create)
+    Feature(
+        const Ngx::Api& api,
+        const Device& device,
+        Ngx::Parameter& parameters,
+        const Ngx::RayReconstructionFeature& create
+    )
         : mApi(api) {
-        const Crash::NoteScope noted("creating NVIDIA DLSS's feature at {}x{} to {}x{}", create.mRender.width,
-            create.mRender.height, create.mOutput.width, create.mOutput.height);
+        const Crash::NoteScope noted(
+            "creating NVIDIA DLSS's feature at {}x{} to {}x{}", create.mRender.width, create.mRender.height,
+            create.mOutput.width, create.mOutput.height
+        );
         Ngx::Result result = Ngx::Result::Failure;
         device.getPool().submitAndWait([&](const VkCommandBuffer commands) {
             result = Ngx::createRayReconstruction(api, commands, parameters, create, &mHandle);
@@ -261,8 +270,11 @@ public:
             api.ReleaseFeature(mHandle);
         }
         throw UpscalerRefused(
-            std::format("NVIDIA DLSS could not create its feature at {}x{} to {}x{}: {}; {}", create.mRender.width,
-                create.mRender.height, create.mOutput.width, create.mOutput.height, resultText(result), installHint()));
+            std::format(
+                "NVIDIA DLSS could not create its feature at {}x{} to {}x{}: {}; {}", create.mRender.width,
+                create.mRender.height, create.mOutput.width, create.mOutput.height, resultText(result), installHint()
+            )
+        );
     }
 
     ~Feature() { mApi.ReleaseFeature(mHandle); }
@@ -300,8 +312,14 @@ struct DlssUpscaler::Context
         , mParameters(api, api.AllocateParameters, "parameter map")
         , mGuidesLayout(computeLayout<NoConstants>(device, sGuideBindings))
         , mGuides(device, { .mLayout = mGuidesLayout, .mModule = "rrguides.comp.spv", .mName = "rr guides" })
-        , mBlocks(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::RrGuideConstants),
-              VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "rr constants")) {
+        , mBlocks(
+              Buffer::deviceLocal(
+                  device.getMakers(),
+                  sizeof(Shaders::RrGuideConstants),
+                  VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                  "rr constants"
+              )
+          ) {
         // **The capabilities and the features from maps of their own**, as the programming guide
         // (5.2.6) has them: a map NGX fills with every capability is not one to carry through
         // every frame's evaluation. The capability map stays, read only where a feature is made,
@@ -317,8 +335,10 @@ struct DlssUpscaler::Context
         // NOLINTNEXTLINE(google-runtime-int): NGX's type
         unsigned long long held = 0;
         if (const Ngx::Result stated = Ngx::statsBytes(mCapabilities.get(), held); Ngx::failed(stated)) {
-            throw UpscalerRefused("NVIDIA DLSS's library does not state what its features hold: " + resultText(stated)
-                + "; " + installHint());
+            throw UpscalerRefused(
+                "NVIDIA DLSS's library does not state what its features hold: " + resultText(stated) + "; "
+                + installHint()
+            );
         }
 
         // The memory a released feature holds is cached by default for the next creation. A
@@ -351,8 +371,13 @@ struct DlssUpscaler::Context
 
 struct DlssUpscaler::Targets
 {
-    Targets(const Context& context, const Device& device, const Upscale mode, const VkExtent2D render,
-        const VkExtent2D output)
+    Targets(
+        const Context& context,
+        const Device& device,
+        const Upscale mode,
+        const VkExtent2D render,
+        const VkExtent2D output
+    )
         : mRender(render)
         , mOutput(output)
         , mFeature(context.mApi, device, context.mParameters.get(), featureAt(qualityOf(mode), render, output)) {}
@@ -369,14 +394,20 @@ struct DlssUpscaler::Targets
 };
 
 std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
-    const Device& device, const Dlss::Application& application) {
+    const Device& device,
+    const Dlss::Application& application
+) {
     // **An NVIDIA card before NGX is opened**: a core the driver left in its DriverStore after
     // its card was taken out loads on any machine, and another vendor's device is not one to
     // hand it. Both asked before the context's pipeline and buffers are made, so a machine that
     // refuses pays for neither.
     if (!device.getLogical().getPhysicalDevice().getDriver().mNgx) {
-        throw UpscalerRefused(std::format("NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
-            device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
+        throw UpscalerRefused(
+            std::format(
+                "NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
+                device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName
+            )
+        );
     }
 
     const Ngx::Api* const api = Ngx::api();
@@ -410,13 +441,17 @@ std::optional<std::string_view> DlssUpscaler::getRuntimeResources() {
 DlssUpscaler::~DlssUpscaler() = default;
 
 void DlssUpscaler::declareShared(const VkExtent2D render, const VkExtent2D output, std::vector<ArenaImage>& into) {
-    into.push_back(ArenaImage{ .mDescription = outputImage(output),
-        .mSpan = spanOf(FrameStep::Upscale, FrameStep::Display),
-        .mName = "rr-output" });
+    into.push_back(
+        ArenaImage{ .mDescription = outputImage(output),
+            .mSpan = spanOf(FrameStep::Upscale, FrameStep::Display),
+            .mName = "rr-output" }
+    );
     const auto guide = [&](const VkFormat format, const std::string_view name) {
-        into.push_back(ArenaImage{ .mDescription = storageImage(render, format),
-            .mSpan = spanOf(FrameStep::Upscale, FrameStep::Upscale),
-            .mName = name });
+        into.push_back(
+            ArenaImage{ .mDescription = storageImage(render, format),
+                .mSpan = spanOf(FrameStep::Upscale, FrameStep::Upscale),
+                .mName = name }
+        );
     };
     guide(toVulkanFormat(RR_DEPTH_FORMAT), "rr-depth");
     guide(toVulkanFormat(RR_MOTION_FORMAT), "rr-motion");
@@ -440,8 +475,12 @@ FrameExtents DlssUpscaler::extentsFor(const std::uint32_t width, const std::uint
     Ngx::OptimalSettings settings;
     const Ngx::Result asked = Ngx::optimalSettings(mContext->mCapabilities.get(), output, qualityOf(mode), settings);
     if (Ngx::failed(asked) || settings.mOptimal.width == 0 || settings.mOptimal.height == 0) {
-        throw DeviceError(std::format("NVIDIA DLSS gave no extent to trace {} at for {}x{}: {}",
-            sUpscaleNames.name(mode), output.width, output.height, resultText(asked)));
+        throw DeviceError(
+            std::format(
+                "NVIDIA DLSS gave no extent to trace {} at for {}x{}: {}", sUpscaleNames.name(mode), output.width,
+                output.height, resultText(asked)
+            )
+        );
     }
     return FrameExtents{ .mRenderWidth = settings.mOptimal.width,
         .mRenderHeight = settings.mOptimal.height,
@@ -458,7 +497,11 @@ VkDeviceSize DlssUpscaler::getHeldOutside() const {
 }
 
 VkDeviceSize DlssUpscaler::makeAndMeasure(
-    const Upscale mode, const VkExtent2D render, const VkExtent2D output, std::unique_ptr<Targets>& into) {
+    const Upscale mode,
+    const VkExtent2D render,
+    const VkExtent2D output,
+    std::unique_ptr<Targets>& into
+) {
     // **The stats after the feature stands less the stats before it**, since NGX's stats are what
     // every one of its features holds: a feature standing beside this one is not this one's.
     // NOLINTNEXTLINE(google-runtime-int): NGX's type
@@ -484,7 +527,8 @@ VkDeviceSize DlssUpscaler::makeAndMeasure(
     // At Info, once a mode's feature is made: a player's log then says what the card held for it.
     Log(Debug::Info) << std::format(
         "NVIDIA DLSS Ray Reconstruction's feature, {} at {}x{} to {}x{}: NGX holds {} bytes, {} before it",
-        sUpscaleNames.name(mode), render.width, render.height, output.width, output.height, after, before);
+        sUpscaleNames.name(mode), render.width, render.height, output.width, output.height, after, before
+    );
     return after > before ? after - before : 0;
 }
 
@@ -567,8 +611,10 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
     writes.image(Shaders::RR_GUIDES_BIND_SPECULAR_ALBEDO_OUT, targets.mShared[sSpecularAlbedo].describeStorage());
     writes.image(Shaders::RR_GUIDES_BIND_NORMAL_ROUGHNESS, targets.mShared[sNormalRoughness].describeStorage());
     writes.buffer(Shaders::RR_GUIDES_BIND_CONSTANTS, block.describe(0, sizeof(constants)));
-    dispatch(commands, mContext->mGuides, writes, NoConstants{},
-        Groups::covering(targets.mRender.width, targets.mRender.height, Shaders::RR_GUIDES_WORKGROUP));
+    dispatch(
+        commands, mContext->mGuides, writes, NoConstants{},
+        Groups::covering(targets.mRender.width, targets.mRender.height, Shaders::RR_GUIDES_WORKGROUP)
+    );
 
     // The guides and the trace's colour handed to NGX, in one dependency. What NGX does inside its
     // evaluation is its own; the layout it is promised is the one the wrapper names, and the
@@ -607,10 +653,15 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
 
     const Crash::NoteScope noted("evaluating NVIDIA DLSS at {}x{}", frame.mRender.width, frame.mRender.height);
     const Ngx::Result result = Ngx::evaluateRayReconstruction(
-        mContext->mApi, commands, targets.mFeature.get(), mContext->mParameters.get(), frame);
+        mContext->mApi, commands, targets.mFeature.get(), mContext->mParameters.get(), frame
+    );
     if (Ngx::failed(result)) {
-        throw DeviceError(std::format("NVIDIA DLSS failed to evaluate a frame traced at {}x{}{}: {}",
-            frame.mRender.width, frame.mRender.height, reset ? ", its history reset" : "", resultText(result)));
+        throw DeviceError(
+            std::format(
+                "NVIDIA DLSS failed to evaluate a frame traced at {}x{}{}: {}", frame.mRender.width,
+                frame.mRender.height, reset ? ", its history reset" : "", resultText(result)
+            )
+        );
     }
 
     // **The colour back where the trace handed it**, which is where a reader of the composite

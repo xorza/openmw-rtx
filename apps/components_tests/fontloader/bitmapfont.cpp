@@ -65,9 +65,11 @@ TEST(BitmapFontTest, aNoBreakSpaceIsDrawnAsASpace) {
         SCOPED_TRACE(encoding);
         TestingOpenMW::VFSTestFile font(bitmapFont());
         TestingOpenMW::VFSTestFile picture(onePixel());
-        const Rtx::Testing::GuiInstance gui({ .mEncoding = encoding,
-            .mOverrides = { { VFS::Path::Normalized("fonts/mysticcards.fnt"), &font },
-                { VFS::Path::Normalized("fonts/test.tex"), &picture } } });
+        const Rtx::Testing::GuiInstance gui(
+            { .mEncoding = encoding,
+                .mOverrides = { { VFS::Path::Normalized("fonts/mysticcards.fnt"), &font },
+                    { VFS::Path::Normalized("fonts/test.tex"), &picture } } }
+        );
 
         MyGUI::IFont* const loaded = MyGUI::FontManager::getInstance().getByName("DefaultFont");
         ASSERT_NE(loaded, nullptr);

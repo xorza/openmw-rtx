@@ -10,8 +10,10 @@
 namespace RtxTool
 {
 std::string describeHeap(const Platform::HeapHeld& heap) {
-    std::string said = std::format("the heap took {:.1f} MiB, {:.1f} MiB of it free", Rtx::mebibytes(heap.mTaken),
-        Rtx::mebibytes(heap.mTaken - std::min(heap.mInUse, heap.mTaken)));
+    std::string said = std::format(
+        "the heap took {:.1f} MiB, {:.1f} MiB of it free", Rtx::mebibytes(heap.mTaken),
+        Rtx::mebibytes(heap.mTaken - std::min(heap.mInUse, heap.mTaken))
+    );
     if (heap.mArenas.empty()) {
         return said;
     }
@@ -24,8 +26,10 @@ std::string describeHeap(const Platform::HeapHeld& heap) {
     said
         += std::format(", in {} {}, the most free", heap.mArenas.size(), heap.mArenas.size() == 1 ? "arena" : "arenas");
     for (std::size_t at = 0; at < most.size(); ++at) {
-        said += std::format("{} {:.1f} of {:.1f} MiB", at == 0 ? "" : ",", Rtx::mebibytes(most[at].mFree),
-            Rtx::mebibytes(most[at].mTaken));
+        said += std::format(
+            "{} {:.1f} of {:.1f} MiB", at == 0 ? "" : ",", Rtx::mebibytes(most[at].mFree),
+            Rtx::mebibytes(most[at].mTaken)
+        );
     }
     return said;
 }

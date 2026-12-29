@@ -241,7 +241,8 @@ HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> st
     });
     // The frame at the window's size, so the frame is shown pixel for pixel.
     request.mSetup.mWindowPixels = osg::Vec2i(
-        static_cast<std::int32_t>(framed.mWindow.mWidth), static_cast<std::int32_t>(framed.mWindow.mHeight));
+        static_cast<std::int32_t>(framed.mWindow.mWidth), static_cast<std::int32_t>(framed.mWindow.mHeight)
+    );
     request.mStep = framed.mStep;
     request.mPlayed = policy.mPlayed;
     request.mKeptFrames = outOf(command);
@@ -332,9 +333,11 @@ ShotPlan planShot(const Command& command, Framed framed) {
         stop.mSchedule.mAccumulate = accumulate;
 
         const auto file = [&](const std::string_view suffix, const PictureRule rule) {
-            plan.mPictures.push_back(ShotPlan::Asked{ .mStop = stop.mPlace.mName,
-                .mPicture
-                = WrittenPicture{ .mFile = stop.mPlace.mName + std::string(suffix) + ".png", .mRule = rule } });
+            plan.mPictures.push_back(
+                ShotPlan::Asked{ .mStop = stop.mPlace.mName,
+                    .mPicture
+                    = WrittenPicture{ .mFile = stop.mPlace.mName + std::string(suffix) + ".png", .mRule = rule } }
+            );
             return plan.mOut / plan.mPictures.back().mPicture.mFile;
         };
 
@@ -354,7 +357,9 @@ ShotPlan planShot(const Command& command, Framed framed) {
 }
 
 std::vector<WrittenPicture> picturesStood(
-    const std::span<const ShotPlan::Asked> asked, const std::span<const std::string> passedOver) {
+    const std::span<const ShotPlan::Asked> asked,
+    const std::span<const std::string> passedOver
+) {
     std::vector<WrittenPicture> stood;
     stood.reserve(asked.size());
     for (const ShotPlan::Asked& picture : asked) {
@@ -483,22 +488,26 @@ NoiseRun planNoiseRun(const Command& command, Framed framed) {
     const Rtx::ReconstructionRequest played = framed.mSetup.mRun.mProfile.mReconstruction;
 
     NoiseRun run{ .mRun = {},
-        .mPlan = planNoise(NoiseAsk{
-            .mPlaces = stopsFrom(suite.mViews, command.mLine, framed),
-            .mFolder = outOf(command),
-            .mPlayed = played,
-            .mVersus = line.mVersus,
-            .mStrafe = line.mStrafe,
-            .mWalk = line.mWalk,
-            .mCut = line.mCut,
-            .mStep = worldStep(framed.mStep),
-        }),
+        .mPlan = planNoise(
+            NoiseAsk{
+                .mPlaces = stopsFrom(suite.mViews, command.mLine, framed),
+                .mFolder = outOf(command),
+                .mPlayed = played,
+                .mVersus = line.mVersus,
+                .mStrafe = line.mStrafe,
+                .mWalk = line.mWalk,
+                .mCut = line.mCut,
+                .mStep = worldStep(framed.mStep),
+            }
+        ),
         .mFolder = outOf(command) };
 
     // **The renderer's count the most either side traces**, which its targets are made for
     // (`Renderer::setBounceRays`): every stop names its side's own (`planNoise`).
-    framed.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays = std::max(played.mSampling.mBounceRays,
-        line.mVersus.has_value() ? line.mVersus->mSampling.mBounceRays : played.mSampling.mBounceRays);
+    framed.mSetup.mRun.mProfile.mReconstruction.mSampling.mBounceRays = std::max(
+        played.mSampling.mBounceRays,
+        line.mVersus.has_value() ? line.mVersus->mSampling.mBounceRays : played.mSampling.mBounceRays
+    );
 
     run.mRun = sessionFor(command, std::move(framed), run.mPlan.mStops);
     run.mRun.mRequest.mSuite = suite.mSuite;

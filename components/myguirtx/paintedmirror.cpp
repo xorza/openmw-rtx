@@ -42,9 +42,10 @@ void PaintedMirror::refresh() {
     write(rows, [&](const std::span<std::uint8_t> into) {
         const std::size_t rowBytes = static_cast<std::size_t>(region.mWidth) * 4;
         for (std::int32_t row = 0; row < region.mHeight; ++row) {
-            std::memcpy(into.data() + rowBytes * static_cast<std::size_t>(row),
-                image.data(static_cast<std::uint32_t>(region.mX), static_cast<std::uint32_t>(region.mY + row)),
-                rowBytes);
+            std::memcpy(
+                into.data() + rowBytes * static_cast<std::size_t>(row),
+                image.data(static_cast<std::uint32_t>(region.mX), static_cast<std::uint32_t>(region.mY + row)), rowBytes
+            );
         }
     });
     mSent = true;

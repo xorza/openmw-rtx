@@ -24,7 +24,11 @@ AiPursue::AiPursue(const ESM::AiSequence::AiPursue* pursue) {
 }
 
 bool AiPursue::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     if (actor.getClass().getCreatureStats(actor).isDead()) {
         return true;
     }
@@ -59,8 +63,10 @@ bool AiPursue::execute(
     const float pathTolerance = 100.f;
 
     // check the true distance in case the target is far away in Z-direction
-    bool reached = pathTo(actor, dest, duration, characterController.getSupportedMovementDirections(), pathTolerance,
-                       (actorPos - dest).length(), PathType::Partial)
+    bool reached = pathTo(
+                       actor, dest, duration, characterController.getSupportedMovementDirections(), pathTolerance,
+                       (actorPos - dest).length(), PathType::Partial
+                   )
         && std::abs(dest.z() - actorPos.z()) < pathTolerance;
 
     if (reached) {
@@ -68,12 +74,14 @@ bool AiPursue::execute(
             return false;
         }
         MWBase::Environment::get().getWindowManager()->pushGuiMode(
-            MWGui::GM_Dialogue, actor); // Arrest player when reached
+            MWGui::GM_Dialogue, actor
+        ); // Arrest player when reached
         return true;
     }
 
     actor.getClass().getCreatureStats(actor).setMovementFlag(
-        MWMechanics::CreatureStats::Flag_Run, true); // Make NPC run
+        MWMechanics::CreatureStats::Flag_Run, true
+    ); // Make NPC run
 
     return false;
 }

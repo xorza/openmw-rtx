@@ -115,7 +115,8 @@ void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
     if (opens >= frameOpensMax(zone)) {
         if constexpr (sAssertsOn) {
             Crash::fatal(
-                std::format("the GPU timer's {} zone was opened more often in a frame than the zone states", name));
+                std::format("the GPU timer's {} zone was opened more often in a frame than the zone states", name)
+            );
         }
         return;
     }
@@ -148,7 +149,8 @@ void GpuTimer::close(VkCommandBuffer commands) {
     }
     if (mTimes) {
         vkCmdWriteTimestamp2(
-            commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, mHandle.get(), mZones[mOpen].mFirstQuery + 1);
+            commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, mHandle.get(), mZones[mOpen].mFirstQuery + 1
+        );
     }
     ++mOpen;
 }
@@ -169,9 +171,10 @@ void GpuTimer::resolve(GpuZones& into) {
     // query is there; a wait could only be for a query no submit will ever write (a zone in a discarded
     // batch) and would outlast every patience the device keeps. An unwritten query is this code's
     // broken contract and not a fault of the device's.
-    const VkResult read = vkGetQueryPoolResults(mDevice.getHandle(), mHandle.get(), 0, count,
-        static_cast<std::size_t>(count) * 2 * sizeof(std::uint64_t), results.data(), 2 * sizeof(std::uint64_t),
-        VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
+    const VkResult read = vkGetQueryPoolResults(
+        mDevice.getHandle(), mHandle.get(), 0, count, static_cast<std::size_t>(count) * 2 * sizeof(std::uint64_t),
+        results.data(), 2 * sizeof(std::uint64_t), VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT
+    );
     if (read != VK_NOT_READY) {
         checkVk(mDevice, read, "vkGetQueryPoolResults");
     }
@@ -181,8 +184,10 @@ void GpuTimer::resolve(GpuZones& into) {
     const std::size_t counters = mCounters != nullptr ? mCounters->getIndices().size() : 0;
     if (counters > 0) {
         const std::size_t stride = counters * sizeof(VkPerformanceCounterResultKHR);
-        const VkResult counted = vkGetQueryPoolResults(mDevice.getHandle(), mCounterQueries.get(), 0,
-            static_cast<std::uint32_t>(mZones.size()), mZones.size() * stride, mCounterResults.data(), stride, 0);
+        const VkResult counted = vkGetQueryPoolResults(
+            mDevice.getHandle(), mCounterQueries.get(), 0, static_cast<std::uint32_t>(mZones.size()),
+            mZones.size() * stride, mCounterResults.data(), stride, 0
+        );
         if (counted == VK_NOT_READY) {
             Crash::fatal("the GPU timer's zone counters were resolved before a submit wrote them");
         }
@@ -196,8 +201,12 @@ void GpuTimer::resolve(GpuZones& into) {
         const std::uint32_t opened = zone.mFirstQuery * 2;
         const std::uint32_t closed = opened + 2;
         if (results[opened + 1] == 0 || results[closed + 1] == 0) {
-            Crash::fatal(std::format("the GPU timer's {} zone was resolved before a submit wrote its timestamps",
-                sFrameZoneNames.name(zone.mZone)));
+            Crash::fatal(
+                std::format(
+                    "the GPU timer's {} zone was resolved before a submit wrote its timestamps",
+                    sFrameZoneNames.name(zone.mZone)
+                )
+            );
         }
 
         const std::uint64_t began = results[opened] & mMask;
@@ -213,7 +222,8 @@ void GpuTimer::resolve(GpuZones& into) {
 
     if (counters > 0) {
         into.setCounters(
-            mCounters->getNames(), std::span<const double>(mCounterValues).first(mZones.size() * counters));
+            mCounters->getNames(), std::span<const double>(mCounterValues).first(mZones.size() * counters)
+        );
     }
 }
 } // namespace Rtx

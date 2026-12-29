@@ -78,11 +78,13 @@ $link "foo.glsl" if 1
 $link "bar.glsl" if 0
 )glsl";
     ASSERT_TRUE(parseLinks());
-    EXPECT_EQ(mSource,
+    EXPECT_EQ(
+        mSource,
         R"glsl(
 
 
-)glsl");
+)glsl"
+    );
     ASSERT_EQ(mLinkTargets.size(), 1);
     EXPECT_EQ(mLinkTargets[0], "foo.glsl");
 }

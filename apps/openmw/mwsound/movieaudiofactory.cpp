@@ -63,7 +63,10 @@ private:
     }
 
     void adjustAudioSettings(
-        AVSampleFormat& sampleFormat, std::uint64_t& channelLayout, std::int32_t& sampleRate) override {
+        AVSampleFormat& sampleFormat,
+        std::uint64_t& channelLayout,
+        std::int32_t& sampleRate
+    ) override {
         if (sampleFormat == AV_SAMPLE_FMT_U8P || sampleFormat == AV_SAMPLE_FMT_U8) {
             sampleFormat = AV_SAMPLE_FMT_U8;
         }

@@ -25,7 +25,10 @@ inline std::int32_t getCellSize(ESM::RefId worldspaceId) {
 std::int32_t getLandSize(ESM::RefId worldspaceId);
 
 inline ESM::ExteriorCellLocation positionToExteriorCellLocation(
-    float x, float y, ESM::RefId worldspaceId = ESM::Cell::sDefaultWorldspaceId) {
+    float x,
+    float y,
+    ESM::RefId worldspaceId = ESM::Cell::sDefaultWorldspaceId
+) {
     const auto cellSize = static_cast<float>(getCellSize(worldspaceId));
     return { static_cast<std::int32_t>(std::floor(x / cellSize)), static_cast<std::int32_t>(std::floor(y / cellSize)),
         worldspaceId };

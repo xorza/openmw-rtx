@@ -108,7 +108,11 @@ std::pair<float, float> getRestorationPerHourOfSleep(const MWWorld::Ptr& ptr) {
 
 template <class T>
 void forEachFollowingPackage(
-    const std::list<MWMechanics::Actor>& actors, const MWWorld::Ptr& actorPtr, const MWWorld::Ptr& player, T&& func) {
+    const std::list<MWMechanics::Actor>& actors,
+    const MWWorld::Ptr& actorPtr,
+    const MWWorld::Ptr& player,
+    T&& func
+) {
     for (const MWMechanics::Actor& actor : actors) {
         if (actor.isInvalid()) {
             continue;
@@ -203,13 +207,16 @@ void soulTrap(const MWWorld::Ptr& creature) {
             const ESM::Static* const fx
                 = world->getStore().get<ESM::Static>().search(ESM::RefId::stringRefId("VFX_Soul_Trap"));
             if (fx != nullptr) {
-                world->spawnEffect(Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()), "",
-                    creature.getRefData().getPosition().asVec3());
+                world->spawnEffect(
+                    Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()), "",
+                    creature.getRefData().getPosition().asVec3()
+                );
             }
 
             MWBase::Environment::get().getSoundManager()->playSound3D(
                 Misc::Convert::toGlm(creature.getRefData().getPosition().asVec3()),
-                ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f);
+                ESM::RefId::stringRefId("conjuration hit"), 1.f, 1.f
+            );
             return; // remove to get vanilla behaviour
         }
     }
@@ -242,13 +249,23 @@ std::string_view attackTypeName(AttackType attackType) {
 }
 
 float getTimeToDestination(
-    const AiPackage& package, const osg::Vec3f& position, float speed, float duration, const osg::Vec3f& halfExtents) {
+    const AiPackage& package,
+    const osg::Vec3f& position,
+    float speed,
+    float duration,
+    const osg::Vec3f& halfExtents
+) {
     const auto distanceToNextPathPoint = (package.getNextPathPoint(package.getDestination()) - position).length();
     return (distanceToNextPathPoint - package.getNextPathPointTolerance(speed, duration, halfExtents)) / speed;
 }
 
-void updateHeadTracking(const MWWorld::Ptr& actor, const MWWorld::Ptr& targetActor, MWWorld::Ptr& headTrackTarget,
-    float& sqrHeadTrackDistance, bool inCombatOrPursue) {
+void updateHeadTracking(
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& targetActor,
+    MWWorld::Ptr& headTrackTarget,
+    float& sqrHeadTrackDistance,
+    bool inCombatOrPursue
+) {
     const auto& actorRefData = actor.getRefData();
     if (!actorRefData.getBaseNode()) {
         return;
@@ -305,7 +322,11 @@ void updateHeadTracking(const MWWorld::Ptr& actor, const MWWorld::Ptr& targetAct
 }
 
 void updateHeadTracking(
-    const MWWorld::Ptr& ptr, const std::list<Actor>& actors, bool isPlayer, CharacterController& ctrl) {
+    const MWWorld::Ptr& ptr,
+    const std::list<Actor>& actors,
+    bool isPlayer,
+    CharacterController& ctrl
+) {
     float sqrHeadTrackDistance = std::numeric_limits<float>::max();
     MWWorld::Ptr headTrackTarget;
 
@@ -609,7 +630,11 @@ void Actors::stopCombat(const MWWorld::Ptr& ptr) const {
 }
 
 void Actors::engageCombat(
-    const MWWorld::Ptr& actor1, const MWWorld::Ptr& actor2, SidingCache& cachedAllies, bool againstPlayer) const {
+    const MWWorld::Ptr& actor1,
+    const MWWorld::Ptr& actor2,
+    SidingCache& cachedAllies,
+    bool againstPlayer
+) const {
     CreatureStats& creatureStats1 = actor1.getClass().getCreatureStats(actor1);
     if (creatureStats1.isDead() || creatureStats1.getAiSequence().isInCombat(actor2)) {
         return;
@@ -1064,7 +1089,8 @@ void updateEquippedLight(const MWWorld::Ptr& ptr, float duration, bool mayEquip)
             // ...But, only the player makes a sound.
             if (isPlayer) {
                 MWBase::Environment::get().getSoundManager()->playSound(
-                    ESM::RefId::stringRefId("torch out"), 1.0, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::NoEnv);
+                    ESM::RefId::stringRefId("torch out"), 1.0, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::NoEnv
+                );
             }
         }
     }
@@ -1355,7 +1381,8 @@ void Actors::predictAndAvoidCollisions(float duration) const {
         float timeToCheck = maxTimeToCheck;
         if (!shouldGiveWay && !aiSequence.isEmpty()) {
             timeToCheck = std::min(
-                timeToCheck, getTimeToDestination(**aiSequence.begin(), basePos, maxSpeed, duration, halfExtents));
+                timeToCheck, getTimeToDestination(**aiSequence.begin(), basePos, maxSpeed, duration, halfExtents)
+            );
         }
 
         float timeToCollision = timeToCheck;
@@ -1420,7 +1447,8 @@ void Actors::predictAndAvoidCollisions(float duration) const {
                 / (collisionDist * collisionDist * maxSpeed)
                 * std::clamp(
                     (maxDistForPartialAvoiding - dist) / (maxDistForPartialAvoiding - maxDistForStrictAvoiding), 0.f,
-                    1.f);
+                    1.f
+                );
             movementCorrection = posAtT * coef;
             if (otherPtr.getClass().getCreatureStats(otherPtr).isDead()) {
                 // In case of dead body still try to go around (it looks natural), but reduce the correction twice.
@@ -1558,7 +1586,8 @@ void Actors::update(float duration, bool paused) {
                                 continue;
                             }
                             engageCombat(
-                                actor.getPtr(), otherActor.getPtr(), cachedAllies, otherActor.getPtr() == player);
+                                actor.getPtr(), otherActor.getPtr(), cachedAllies, otherActor.getPtr() == player
+                            );
                         }
                     }
                     if (mTimerUpdateHeadTrack == 0) {
@@ -1647,8 +1676,10 @@ void Actors::update(float duration, bool paused) {
             }
 
             actor.getPtr().getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Actor);
-            world->setActorCollisionMode(actor.getPtr(), true,
-                !actor.getPtr().getClass().getCreatureStats(actor.getPtr()).isDeathAnimationFinished());
+            world->setActorCollisionMode(
+                actor.getPtr(), true,
+                !actor.getPtr().getClass().getCreatureStats(actor.getPtr()).isDeathAnimationFinished()
+            );
 
             if (!actor.getPositionAdjusted()) {
                 actor.getPtr().getClass().adjustPosition(actor.getPtr(), false);
@@ -1776,11 +1807,13 @@ void Actors::cleanupSummonedCreature(ESM::RefNum creature) const {
         MWBase::Environment::get().getWorld()->deleteObject(ptr);
 
         const ESM::Static* fx = MWBase::Environment::get().getESMStore()->get<ESM::Static>().search(
-            ESM::RefId::stringRefId("VFX_Summon_End"));
+            ESM::RefId::stringRefId("VFX_Summon_End")
+        );
         if (fx) {
             MWBase::Environment::get().getWorld()->spawnEffect(
                 Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()), "",
-                ptr.getRefData().getPosition().asVec3());
+                ptr.getRefData().getPosition().asVec3()
+            );
         }
 
         // Remove the summoned creature's summoned creatures as well
@@ -1953,7 +1986,12 @@ void Actors::forceStateUpdate(const MWWorld::Ptr& ptr) const {
 }
 
 bool Actors::playAnimationGroup(
-    const MWWorld::Ptr& ptr, std::string_view groupName, std::int32_t mode, std::uint32_t number, bool scripted) const {
+    const MWWorld::Ptr& ptr,
+    std::string_view groupName,
+    std::int32_t mode,
+    std::uint32_t number,
+    bool scripted
+) const {
     const auto iter = mIndex.find(ptr.mRef);
     if (iter != mIndex.end()) {
         return iter->second->getCharacterController().playGroup(groupName, mode, number, scripted);
@@ -1963,12 +2001,20 @@ bool Actors::playAnimationGroup(
     }
 }
 
-bool Actors::playAnimationGroupLua(const MWWorld::Ptr& ptr, std::string_view groupName, std::uint32_t loops,
-    float speed, std::string_view startKey, std::string_view stopKey, bool forceLoop) {
+bool Actors::playAnimationGroupLua(
+    const MWWorld::Ptr& ptr,
+    std::string_view groupName,
+    std::uint32_t loops,
+    float speed,
+    std::string_view startKey,
+    std::string_view stopKey,
+    bool forceLoop
+) {
     const auto iter = mIndex.find(ptr.mRef);
     if (iter != mIndex.end()) {
         return iter->second->getCharacterController().playGroupLua(
-            groupName, speed, startKey, stopKey, loops, forceLoop);
+            groupName, speed, startKey, stopKey, loops, forceLoop
+        );
     }
     return false;
 }
@@ -2132,7 +2178,8 @@ std::vector<MWWorld::Ptr> Actors::getActorsFollowing(const MWWorld::Ptr& actorPt
                 return false;
             }
             return true;
-        });
+        }
+    );
     return list;
 }
 
@@ -2181,7 +2228,8 @@ std::map<std::int32_t, MWWorld::Ptr> Actors::getActorsFollowingByIndex(const MWW
                 return false;
             }
             return true;
-        });
+        }
+    );
     return map;
 }
 

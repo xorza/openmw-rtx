@@ -234,8 +234,9 @@ const T* TypedDynamicStore<T, Id>::searchRandom(const std::string_view prefix, M
             }
         } else if constexpr (!std::is_same_v<decltype(T::mId), ESM::FormId>) {
             std::vector<const T*> results;
-            std::copy_if(mShared.begin(), mShared.end(), std::back_inserter(results),
-                [prefix](const T* item) { return item->mId.startsWith(prefix); });
+            std::copy_if(mShared.begin(), mShared.end(), std::back_inserter(results), [prefix](const T* item) {
+                return item->mId.startsWith(prefix);
+            });
             if (!results.empty()) {
                 return results[Misc::Rng::rollDice(results.size(), prng)];
             }
@@ -555,7 +556,8 @@ void Store<ESM::Cell>::handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell)
 
         // But there may be duplicates here!
         auto iter = std::find_if(
-            cellAlt->mLeasedRefs.begin(), cellAlt->mLeasedRefs.end(), ESM::CellRefTrackerPredicate(ref.mRefNum));
+            cellAlt->mLeasedRefs.begin(), cellAlt->mLeasedRefs.end(), ESM::CellRefTrackerPredicate(ref.mRefNum)
+        );
         if (iter == cellAlt->mLeasedRefs.end()) {
             cellAlt->mLeasedRefs.emplace_back(std::move(ref), deleted);
         } else {
@@ -716,8 +718,10 @@ RecordId Store<ESM::Cell>::load(ESM::ESMReader& esm) {
                 if (itOld != cell.mMovedRefs.end()) {
                     if (movedRef.mTarget[0] != itOld->mTarget[0] || movedRef.mTarget[1] != itOld->mTarget[1]) {
                         auto* wipecell = const_cast<ESM::Cell*>(search(itOld->mTarget[0], itOld->mTarget[1]));
-                        auto itLease = std::find_if(wipecell->mLeasedRefs.begin(), wipecell->mLeasedRefs.end(),
-                            ESM::CellRefTrackerPredicate(movedRef.mRefNum));
+                        auto itLease = std::find_if(
+                            wipecell->mLeasedRefs.begin(), wipecell->mLeasedRefs.end(),
+                            ESM::CellRefTrackerPredicate(movedRef.mRefNum)
+                        );
                         if (itLease != wipecell->mLeasedRefs.end()) {
                             wipecell->mLeasedRefs.erase(itLease);
                         } else {
@@ -851,11 +855,13 @@ const ESM::Pathgrid* Store<ESM::Pathgrid>::search(const ESM::Cell& cell) const {
     return search(cell.mId);
 }
 const ESM::Pathgrid* Store<ESM::Pathgrid>::search(const MWWorld::Cell& cellVariant) const {
-    return ESM::visit(ESM::VisitOverload{
-                          [&](const ESM::Cell& cell) { return search(cell); },
-                          [&](const ESM4::Cell& cell) -> const ESM::Pathgrid* { return nullptr; },
-                      },
-        cellVariant);
+    return ESM::visit(
+        ESM::VisitOverload{
+            [&](const ESM::Cell& cell) { return search(cell); },
+            [&](const ESM4::Cell& cell) -> const ESM::Pathgrid* { return nullptr; },
+        },
+        cellVariant
+    );
 }
 const ESM::Pathgrid* Store<ESM::Pathgrid>::find(const ESM::Cell& cell) const {
     return find(cell.mId);
@@ -939,8 +945,9 @@ void Store<ESM::Dialogue>::setUp() {
     }
     // TODO: verify and document this inconsistent behaviour
     // TODO: if we require this behaviour, maybe we should move it to the place that requires it
-    std::sort(mShared.begin(), mShared.end(),
-        [](const ESM::Dialogue* l, const ESM::Dialogue* r) -> bool { return l->mId < r->mId; });
+    std::sort(mShared.begin(), mShared.end(), [](const ESM::Dialogue* l, const ESM::Dialogue* r) -> bool {
+        return l->mId < r->mId;
+    });
 
     mKeywordSearchModFlag = true;
 }

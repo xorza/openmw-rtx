@@ -127,29 +127,38 @@ TEST(RtxRequirementsTest, theOptionsAreTheirExtensionsWholeAndStateWhatTheyRestO
     ASSERT_EQ(options.size(), sDeviceOptions);
 
     const OptionalExtensions& fences = options[static_cast<std::size_t>(DeviceOption::PresentFences)];
-    EXPECT_EQ(names(fences.mNeeds),
-        (std::vector<std::string_view>{
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME }));
+    EXPECT_EQ(
+        names(fences.mNeeds),
+        (std::vector<std::string_view>{ VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME })
+    );
 
     // **And in the spelling before the promotion**, on the instance's half of the same, with the
     // promoted one's feature, whose structure is the same.
     const OptionalExtensions& fencesExt = options[static_cast<std::size_t>(DeviceOption::PresentFencesExt)];
     EXPECT_EQ(
-        names(fencesExt.mExtensions), (std::vector<std::string_view>{ VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME }));
-    EXPECT_EQ(names(fencesExt.mNeeds),
-        (std::vector<std::string_view>{
-            VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME }));
+        names(fencesExt.mExtensions), (std::vector<std::string_view>{ VK_EXT_SWAPCHAIN_MAINTENANCE_1_EXTENSION_NAME })
+    );
+    EXPECT_EQ(
+        names(fencesExt.mNeeds),
+        (std::vector<std::string_view>{ VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME })
+    );
     EXPECT_EQ(fencesExt.mFeature, fences.mFeature);
 
     // A present's id rests on a swapchain, and a wait for one on the id as well.
-    EXPECT_EQ(names(options[static_cast<std::size_t>(DeviceOption::PresentIds)].mNeeds),
-        (std::vector<std::string_view>{ VK_KHR_SWAPCHAIN_EXTENSION_NAME }));
-    EXPECT_EQ(names(options[static_cast<std::size_t>(DeviceOption::PresentWait)].mNeeds),
-        (std::vector<std::string_view>{ VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PRESENT_ID_EXTENSION_NAME }));
+    EXPECT_EQ(
+        names(options[static_cast<std::size_t>(DeviceOption::PresentIds)].mNeeds),
+        (std::vector<std::string_view>{ VK_KHR_SWAPCHAIN_EXTENSION_NAME })
+    );
+    EXPECT_EQ(
+        names(options[static_cast<std::size_t>(DeviceOption::PresentWait)].mNeeds),
+        (std::vector<std::string_view>{ VK_KHR_SWAPCHAIN_EXTENSION_NAME, VK_KHR_PRESENT_ID_EXTENSION_NAME })
+    );
 
     // Uncached markers rest on the markers.
-    EXPECT_EQ(names(options[static_cast<std::size_t>(DeviceOption::UncachedMarkers)].mNeeds),
-        (std::vector<std::string_view>{ VK_AMD_BUFFER_MARKER_EXTENSION_NAME }));
+    EXPECT_EQ(
+        names(options[static_cast<std::size_t>(DeviceOption::UncachedMarkers)].mNeeds),
+        (std::vector<std::string_view>{ VK_AMD_BUFFER_MARKER_EXTENSION_NAME })
+    );
 
     // Paging by priority rests on the priority.
     const OptionalExtensions& pageable = options[static_cast<std::size_t>(DeviceOption::PageableMemory)];
@@ -165,10 +174,13 @@ TEST(RtxRequirementsTest, theOptionsAreTheirExtensionsWholeAndStateWhatTheyRestO
     const std::span<const char* const> required = getRequiredDeviceExtensions();
     for (const OptionalExtensions& option : options) {
         for (const char* const name : option.mExtensions) {
-            EXPECT_EQ(std::find_if(required.begin(), required.end(),
-                          [&](const char* held) { return std::string_view(held) == name; }),
-                required.end())
-                << name << " is both required and optional";
+            EXPECT_EQ(
+                std::find_if(
+                    required.begin(), required.end(), [&](const char* held) { return std::string_view(held) == name; }
+                ),
+                required.end()
+            ) << name
+              << " is both required and optional";
         }
     }
 
@@ -183,23 +195,39 @@ TEST(RtxRequirementsTest, theOptionsAreTheirExtensionsWholeAndStateWhatTheyRestO
         EXPECT_EQ(&feature->mField(features), field) << static_cast<std::int32_t>(option);
         EXPECT_EQ(feature->mStructure(features).sType, type) << static_cast<std::int32_t>(option);
     };
-    reaches(DeviceOption::FaultReport, &features.mFault, &features.mFault.deviceFault,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT);
-    reaches(DeviceOption::MemoryPriority, &features.mPriority, &features.mPriority.memoryPriority,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT);
-    reaches(DeviceOption::PageableMemory, &features.mPageable, &features.mPageable.pageableDeviceLocalMemory,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT);
-    reaches(DeviceOption::PresentFences, &features.mPresentFences, &features.mPresentFences.swapchainMaintenance1,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR);
-    reaches(DeviceOption::PresentIds, &features.mPresentIds, &features.mPresentIds.presentId,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR);
-    reaches(DeviceOption::PresentWait, &features.mPresentWait, &features.mPresentWait.presentWait,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR);
-    reaches(DeviceOption::UncachedMarkers, &features.mCoherent, &features.mCoherent.deviceCoherentMemory,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD);
-    reaches(DeviceOption::PerformanceQuery, &features.mPerformanceQuery,
+    reaches(
+        DeviceOption::FaultReport, &features.mFault, &features.mFault.deviceFault,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FAULT_FEATURES_EXT
+    );
+    reaches(
+        DeviceOption::MemoryPriority, &features.mPriority, &features.mPriority.memoryPriority,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PRIORITY_FEATURES_EXT
+    );
+    reaches(
+        DeviceOption::PageableMemory, &features.mPageable, &features.mPageable.pageableDeviceLocalMemory,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PAGEABLE_DEVICE_LOCAL_MEMORY_FEATURES_EXT
+    );
+    reaches(
+        DeviceOption::PresentFences, &features.mPresentFences, &features.mPresentFences.swapchainMaintenance1,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SWAPCHAIN_MAINTENANCE_1_FEATURES_KHR
+    );
+    reaches(
+        DeviceOption::PresentIds, &features.mPresentIds, &features.mPresentIds.presentId,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_ID_FEATURES_KHR
+    );
+    reaches(
+        DeviceOption::PresentWait, &features.mPresentWait, &features.mPresentWait.presentWait,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PRESENT_WAIT_FEATURES_KHR
+    );
+    reaches(
+        DeviceOption::UncachedMarkers, &features.mCoherent, &features.mCoherent.deviceCoherentMemory,
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_COHERENT_MEMORY_FEATURES_AMD
+    );
+    reaches(
+        DeviceOption::PerformanceQuery, &features.mPerformanceQuery,
         &features.mPerformanceQuery.performanceCounterQueryPools,
-        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PERFORMANCE_QUERY_FEATURES_KHR);
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PERFORMANCE_QUERY_FEATURES_KHR
+    );
     for (const DeviceOption bare :
         { DeviceOption::MemoryBudget, DeviceOption::Checkpoints, DeviceOption::BufferMarkers }) {
         EXPECT_EQ(options[static_cast<std::size_t>(bare)].mFeature, nullptr) << static_cast<std::int32_t>(bare);
@@ -240,8 +268,9 @@ TEST(RtxRequirementsTest, anOptionFallsWithWhatItNeeds) {
     // **The wait falls with the id**, which a driver may offer without the wait.
     taken.fill(true);
     taken[index(DeviceOption::PresentIds)] = false;
-    settleOptions(
-        options, taken, [](const char* name) { return std::string_view(name) == VK_KHR_SWAPCHAIN_EXTENSION_NAME; });
+    settleOptions(options, taken, [](const char* name) {
+        return std::string_view(name) == VK_KHR_SWAPCHAIN_EXTENSION_NAME;
+    });
     EXPECT_FALSE(taken[index(DeviceOption::PresentWait)]);
 
     // **Uncached markers fall with the markers**, which a run that wants none leaves out.
@@ -326,8 +355,8 @@ TEST(RtxRequirementsTest, thePresentFencesAreTakenInTheSpellingBothSidesHave) {
     // Without the extended surface query, neither spelling may be enabled.
     EXPECT_TRUE(surfaceMaintenanceAmong(std::array{ offeredAs(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME) }).empty());
     EXPECT_TRUE(
-        surfaceMaintenanceAmong(std::array{ offeredAs(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) }).empty())
-        << "the query taken for nothing";
+        surfaceMaintenanceAmong(std::array{ offeredAs(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) }).empty()
+    ) << "the query taken for nothing";
 }
 
 /// The two directions of the table have to agree: what `requestRequiredFeatures` writes is

@@ -52,7 +52,10 @@ struct ComputePipelineSpec
 /// @param code where `spec`'s module was read, one read for the pipelines a pass makes of one module
 ///        under several constants.
 Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(
-    const Device& device, const ShaderCode& code, const ComputePipelineSpec& spec);
+    const Device& device,
+    const ShaderCode& code,
+    const ComputePipelineSpec& spec
+);
 
 /// The same, of a module read here: for a pass that makes one pipeline of it.
 Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, const ComputePipelineSpec& spec);
@@ -60,8 +63,11 @@ Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, c
 /// The layout of a compute pipeline pushed a `Constants`: `bindings` its own set, `shared` every other it
 /// reads.
 template <class Constants>
-PipelineLayout computeLayout(const Device& device, const std::span<const VkDescriptorSetLayoutBinding> bindings,
-    const SharedSetLayouts& shared = {}) {
+PipelineLayout computeLayout(
+    const Device& device,
+    const std::span<const VkDescriptorSetLayoutBinding> bindings,
+    const SharedSetLayouts& shared = {}
+) {
     return layoutAt<Constants>(device, VK_PIPELINE_BIND_POINT_COMPUTE, bindings, shared);
 }
 
@@ -72,7 +78,10 @@ class ComputePipeline : public TypedPipeline<Constants>
 public:
     ComputePipeline(const Device& device, const ShaderCode& code, const ComputePipelineSpec& spec)
         : TypedPipeline<Constants>(
-              spec.mLayout, makeComputePipeline(device, code, spec), VK_PIPELINE_BIND_POINT_COMPUTE) {}
+              spec.mLayout,
+              makeComputePipeline(device, code, spec),
+              VK_PIPELINE_BIND_POINT_COMPUTE
+          ) {}
 
     ComputePipeline(const Device& device, const ComputePipelineSpec& spec)
         : TypedPipeline<Constants>(spec.mLayout, makeComputePipeline(device, spec), VK_PIPELINE_BIND_POINT_COMPUTE) {}

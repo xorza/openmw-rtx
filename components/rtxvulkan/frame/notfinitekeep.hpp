@@ -33,7 +33,11 @@ public:
     /// and `sampleFrame` its sample number, which says how its fields lie. The direct channel's slot
     /// holds the composed frame, as the digest's does.
     void record(
-        VkCommandBuffer commands, const DigestImages& images, std::uint64_t frame, std::uint32_t sampleFrame) const;
+        VkCommandBuffer commands,
+        const DigestImages& images,
+        std::uint64_t frame,
+        std::uint32_t sampleFrame
+    ) const;
 
     /// What a frame `record` recorded kept since the last call, once every frame that could have kept it
     /// was waited out, and nothing where none has; the next frame that stores one is kept after it.

@@ -45,7 +45,10 @@ void CSMWorld::TouchCommand::undo() {
 }
 
 CSMWorld::ImportLandTexturesCommand::ImportLandTexturesCommand(
-    IdTable& landTable, IdTable& ltexTable, QUndoCommand* parent)
+    IdTable& landTable,
+    IdTable& ltexTable,
+    QUndoCommand* parent
+)
     : QUndoCommand(parent)
     , mLands(landTable)
     , mLtexs(ltexTable)
@@ -124,7 +127,12 @@ void CSMWorld::ImportLandTexturesCommand::undo() {
 }
 
 CSMWorld::CopyLandTexturesCommand::CopyLandTexturesCommand(
-    IdTable& landTable, IdTable& ltexTable, std::string origin, std::string dest, QUndoCommand* parent)
+    IdTable& landTable,
+    IdTable& ltexTable,
+    std::string origin,
+    std::string dest,
+    QUndoCommand* parent
+)
     : ImportLandTexturesCommand(landTable, ltexTable, parent)
     , mOriginId(std::move(origin))
     , mDestId(std::move(dest)) {}
@@ -138,7 +146,11 @@ const std::string& CSMWorld::CopyLandTexturesCommand::getDestinationId() const {
 }
 
 CSMWorld::TouchLandCommand::TouchLandCommand(
-    IdTable& landTable, IdTable& ltexTable, std::string id, QUndoCommand* parent)
+    IdTable& landTable,
+    IdTable& ltexTable,
+    std::string id,
+    QUndoCommand* parent
+)
     : ImportLandTexturesCommand(landTable, ltexTable, parent)
     , mId(std::move(id))
     , mOld(nullptr)
@@ -167,7 +179,11 @@ void CSMWorld::TouchLandCommand::onUndo() {
 }
 
 CSMWorld::ModifyCommand::ModifyCommand(
-    QAbstractItemModel& model, const QModelIndex& index, QVariant newValue, QUndoCommand* parent)
+    QAbstractItemModel& model,
+    const QModelIndex& index,
+    QVariant newValue,
+    QUndoCommand* parent
+)
     : QUndoCommand(parent)
     , mModel(&model)
     , mIndex(index)
@@ -184,9 +200,11 @@ CSMWorld::ModifyCommand::ModifyCommand(
 void CSMWorld::ModifyCommand::redo() {
     if (mIndex.parent().isValid()) {
         CSMWorld::IdTree* tree = &dynamic_cast<CSMWorld::IdTree&>(*mModel);
-        setText("Modify "
+        setText(
+            "Modify "
             + tree->nestedHeaderData(mIndex.parent().column(), mIndex.column(), Qt::Horizontal, Qt::DisplayRole)
-                .toString());
+                .toString()
+        );
     } else {
         setText("Modify " + mModel->headerData(mIndex.column(), Qt::Horizontal, Qt::DisplayRole).toString());
     }
@@ -241,7 +259,10 @@ void CSMWorld::CreateCommand::addValue(std::int32_t column, const QVariant& valu
 }
 
 void CSMWorld::CreateCommand::addNestedValue(
-    std::int32_t parentColumn, std::int32_t nestedColumn, const QVariant& value) {
+    std::int32_t parentColumn,
+    std::int32_t nestedColumn,
+    const QVariant& value
+) {
     mNestedValues[parentColumn] = std::make_pair(nestedColumn, value);
 }
 
@@ -286,7 +307,11 @@ void CSMWorld::RevertCommand::undo() {
 }
 
 CSMWorld::DeleteCommand::DeleteCommand(
-    IdTable& model, const std::string& id, CSMWorld::UniversalId::Type type, QUndoCommand* parent)
+    IdTable& model,
+    const std::string& id,
+    CSMWorld::UniversalId::Type type,
+    QUndoCommand* parent
+)
     : QUndoCommand(parent)
     , mModel(model)
     , mId(id)
@@ -315,7 +340,10 @@ void CSMWorld::DeleteCommand::undo() {
 }
 
 CSMWorld::ReorderRowsCommand::ReorderRowsCommand(
-    IdTable& model, std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder)
+    IdTable& model,
+    std::int32_t baseIndex,
+    const std::vector<std::int32_t>& newOrder
+)
     : mModel(model)
     , mBaseIndex(baseIndex)
     , mNewOrder(newOrder) {}
@@ -335,8 +363,13 @@ void CSMWorld::ReorderRowsCommand::undo() {
     mModel.reorderRows(mBaseIndex, reverse);
 }
 
-CSMWorld::CloneCommand::CloneCommand(CSMWorld::IdTable& model, const std::string& idOrigin,
-    const std::string& idDestination, const CSMWorld::UniversalId::Type type, QUndoCommand* parent)
+CSMWorld::CloneCommand::CloneCommand(
+    CSMWorld::IdTable& model,
+    const std::string& idOrigin,
+    const std::string& idDestination,
+    const CSMWorld::UniversalId::Type type,
+    QUndoCommand* parent
+)
     : CreateCommand(model, idDestination, parent)
     , mIdOrigin(idOrigin) {
     setType(type);
@@ -417,7 +450,12 @@ void CSMWorld::UpdateCellCommand::undo() {
 }
 
 CSMWorld::DeleteNestedCommand::DeleteNestedCommand(
-    IdTree& model, const std::string& id, std::int32_t nestedRow, std::int32_t parentColumn, QUndoCommand* parent)
+    IdTree& model,
+    const std::string& id,
+    std::int32_t nestedRow,
+    std::int32_t parentColumn,
+    QUndoCommand* parent
+)
     : QUndoCommand(parent)
     , NestedTableStoring(model, id, parentColumn)
     , mModel(model)
@@ -444,7 +482,12 @@ void CSMWorld::DeleteNestedCommand::undo() {
 }
 
 CSMWorld::AddNestedCommand::AddNestedCommand(
-    IdTree& model, const std::string& id, std::int32_t nestedRow, std::int32_t parentColumn, QUndoCommand* parent)
+    IdTree& model,
+    const std::string& id,
+    std::int32_t nestedRow,
+    std::int32_t parentColumn,
+    QUndoCommand* parent
+)
     : QUndoCommand(parent)
     , NestedTableStoring(model, id, parentColumn)
     , mModel(model)

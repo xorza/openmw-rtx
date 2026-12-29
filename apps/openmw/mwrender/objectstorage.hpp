@@ -61,8 +61,14 @@ public:
     /// script's word on them reaches (`MWScript::VisibilityGates`).
     static bool handsOver(std::int32_t type);
 
-    void collect(float size, const osg::Vec2i& startCell, ESM::RefId worldspace, Terrain::RefKinds kinds,
-        Terrain::RefCollector& collector, std::vector<Terrain::PagedCellRef>& into) const override;
+    void collect(
+        float size,
+        const osg::Vec2i& startCell,
+        ESM::RefId worldspace,
+        Terrain::RefKinds kinds,
+        Terrain::RefCollector& collector,
+        std::vector<Terrain::PagedCellRef>& into
+    ) const override;
 
     std::unique_ptr<Terrain::RefCollector> makeCollector() const override;
 

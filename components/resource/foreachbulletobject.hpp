@@ -40,7 +40,11 @@ struct BulletObject
     float mScale;
 };
 
-void forEachBulletObject(ESM::ReadersCache& readers, const VFS::Manager& vfs,
-    Resource::BulletShapeManager& bulletShapeManager, const EsmLoader::EsmData& esmData,
-    std::function<void(const ESM::Cell&, const BulletObject& object)> callback);
+void forEachBulletObject(
+    ESM::ReadersCache& readers,
+    const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager,
+    const EsmLoader::EsmData& esmData,
+    std::function<void(const ESM::Cell&, const BulletObject& object)> callback
+);
 } // namespace Resource

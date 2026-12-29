@@ -9,7 +9,10 @@
 namespace Resource
 {
 std::uint64_t CacheBudget::derive(
-    const std::optional<std::uint64_t> available, const std::uint64_t held, const std::uint64_t heapFree) {
+    const std::optional<std::uint64_t> available,
+    const std::uint64_t held,
+    const std::uint64_t heapFree
+) {
     if (!available.has_value()) {
         return sUnbounded;
     }

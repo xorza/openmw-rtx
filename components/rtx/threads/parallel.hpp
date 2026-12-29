@@ -41,8 +41,14 @@ enum class Hands : std::uint8_t
 ///        thread — how a backend files a validation message under the thread that asked for the work.
 ///        What it throws is kept as a body's is, and that hand takes no index.
 template <class Equip, class Body>
-void runInParallel(std::string_view name, const std::size_t count, const Hands hands, const std::stop_token& stop,
-    Equip equip, const Body& body) {
+void runInParallel(
+    std::string_view name,
+    const std::size_t count,
+    const Hands hands,
+    const std::stop_token& stop,
+    Equip equip,
+    const Body& body
+) {
     if (count == 0) {
         return;
     }
@@ -82,8 +88,9 @@ void runInParallel(std::string_view name, const std::size_t count, const Hands h
         std::vector<std::jthread> others;
         others.reserve(taken - 1);
         for (std::size_t at = 1; at < taken; ++at) {
-            others.push_back(
-                Platform::startThread(std::format("{} {}", name, at), [&hand, equip, body] { hand(equip, body); }));
+            others.push_back(Platform::startThread(std::format("{} {}", name, at), [&hand, equip, body] {
+                hand(equip, body);
+            }));
         }
 
         hand(equip, body);

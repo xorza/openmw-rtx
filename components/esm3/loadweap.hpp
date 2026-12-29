@@ -120,9 +120,18 @@ struct WeaponType
 
     WeaponType() = default;
 
-    WeaponType(RefId id, std::string shortGroup, std::string longGroup, const std::string& soundId,
-        std::string attachBone, std::string sheathingBone, ESM::RefId skill, Class weaponClass, ESM::RefId ammoType,
-        std::int32_t flags)
+    WeaponType(
+        RefId id,
+        std::string shortGroup,
+        std::string longGroup,
+        const std::string& soundId,
+        std::string attachBone,
+        std::string sheathingBone,
+        ESM::RefId skill,
+        Class weaponClass,
+        ESM::RefId ammoType,
+        std::int32_t flags
+    )
         : mId(id)
         , mShortGroup(std::move(shortGroup))
         , mLongGroup(std::move(longGroup))

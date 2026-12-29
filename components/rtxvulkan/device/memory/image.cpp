@@ -74,14 +74,23 @@ private:
 } // namespace
 
 Image::Image(
-    const MemoryUse use, const DeviceMakers makers, const ImageDescription& description, const std::string_view name)
+    const MemoryUse use,
+    const DeviceMakers makers,
+    const ImageDescription& description,
+    const std::string_view name
+)
     : Image(Unbound{}, makers.getGraveyard(), description, name) {
     mMemory = makers.getMemory().take(mHandle.get(), VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, use, name);
     bind(makers.getGraveyard(), mMemory.getHandle(), mMemory.getOffset(), name);
 }
 
-Image::Image(Graveyard& graveyard, const ImageDescription& description, const DeviceMemory& memory,
-    const VkDeviceSize offset, const std::string_view name)
+Image::Image(
+    Graveyard& graveyard,
+    const ImageDescription& description,
+    const DeviceMemory& memory,
+    const VkDeviceSize offset,
+    const std::string_view name
+)
     : Image(Unbound{}, graveyard, description, name) {
     bind(graveyard, memory.getHandle(), memory.getOffset() + offset, name);
 }
@@ -184,11 +193,16 @@ void Image::addTransition(Barriers& barriers, const ImageUse& from, const ImageU
 }
 
 void Image::clear(
-    VkCommandBuffer commands, const ImageUse& from, const VkClearColorValue& colour, const ImageUse& to) const {
+    VkCommandBuffer commands,
+    const ImageUse& from,
+    const VkClearColorValue& colour,
+    const ImageUse& to
+) const {
     assert(!isEmpty() && "a clear of an image nobody made");
 
     assert(
-        (mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written");
+        (mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written"
+    );
 
     transition(commands, from, Use::sClearWrite);
 
@@ -201,19 +215,26 @@ void Image::clear(
 void Image::clearInGeneral(VkCommandBuffer commands, const VkClearColorValue& colour) const {
     assert(!isEmpty() && "a clear of an image nobody made");
     assert(
-        (mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written");
+        (mDescription->mUsage & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0 && "a clear of an image not made to be written"
+    );
     const VkImageSubresourceRange whole{ VK_IMAGE_ASPECT_COLOR_BIT, 0, mDescription->mMipLevels, 0, 1 };
     vkCmdClearColorImage(commands, mHandle.get(), VK_IMAGE_LAYOUT_GENERAL, &colour, 1, &whole);
 }
 
-void Image::copyTo(VkCommandBuffer commands, const VkImageLayout layout, const Image& into,
-    const VkImageLayout intoLayout, const VkExtent2D extent) const {
+void Image::copyTo(
+    VkCommandBuffer commands,
+    const VkImageLayout layout,
+    const Image& into,
+    const VkImageLayout intoLayout,
+    const VkExtent2D extent
+) const {
     assert(!isEmpty() && "a copy out of an image nobody made");
 
     assert(extent.width <= mDescription->mWidth && "a copy of more than this image holds");
     assert(extent.height <= mDescription->mHeight && "a copy of more than this image holds");
     assert(
-        extent.width <= into.getWidth() && extent.height <= into.getHeight() && "a copy of more than the target holds");
+        extent.width <= into.getWidth() && extent.height <= into.getHeight() && "a copy of more than the target holds"
+    );
 
     const VkImageCopy region{
         .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 },
@@ -226,7 +247,11 @@ void Image::copyTo(VkCommandBuffer commands, const VkImageLayout layout, const I
 }
 
 VkImageMemoryBarrier2 Image::describeLevels(
-    std::uint32_t base, std::uint32_t count, const ImageUse& from, const ImageUse& to) const {
+    std::uint32_t base,
+    std::uint32_t count,
+    const ImageUse& from,
+    const ImageUse& to
+) const {
     assert(!isEmpty() && "a barrier on an image nobody made");
 
     // A barrier is the one thing every use in a command buffer records around itself, so

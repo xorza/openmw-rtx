@@ -35,11 +35,13 @@ protected:
         mInfos.addColumn(new FixedRecordTypeColumn<Info>(UniversalId::Type_TopicInfo));
         mInfos.addColumn(new ResponseColumn<Info>);
         mInfos.addColumn(new NestedParentColumn<Info>(
-            Columns::ColumnId_InfoList, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List));
+            Columns::ColumnId_InfoList, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List
+        ));
         const std::int32_t column = mInfos.getColumns() - 1;
         mInfos.addAdapter({ &mInfos.getColumn(column), new InfoListAdapter });
         mInfos.getNestableColumn(column)->addColumn(
-            new NestedChildColumn(Columns::ColumnId_ScriptText, ColumnBase::Display_ScriptLines));
+            new NestedChildColumn(Columns::ColumnId_ScriptText, ColumnBase::Display_ScriptLines)
+        );
 
         mInfos.addColumn(new NestedParentColumn<Info>(Columns::ColumnId_InfoCondition));
         const std::int32_t conditions = mInfos.getColumns() - 1;
@@ -130,7 +132,8 @@ TEST_P(SearchTest, replaces_script_and_supports_undo_redo) {
         EXPECT_EQ(search.replace(undoStack, &mModel, mId, iter->mHint, "Replacement"), !readOnly);
     }
     EXPECT_EQ(
-        mInfos.getRecord(0).get().mResultScript, readOnly ? original : "set Replacement to 1\nset Replacement to 2");
+        mInfos.getRecord(0).get().mResultScript, readOnly ? original : "set Replacement to 1\nset Replacement to 2"
+    );
     EXPECT_EQ(mInfos.getRecord(0).get().mResponse, "A response");
     EXPECT_EQ(searchRow(search).size(), readOnly ? 2 : 0);
     EXPECT_EQ(undoStack.count(), readOnly ? 0 : 2);
@@ -141,7 +144,8 @@ TEST_P(SearchTest, replaces_script_and_supports_undo_redo) {
     undoStack.redo();
     undoStack.redo();
     EXPECT_EQ(
-        mInfos.getRecord(0).get().mResultScript, readOnly ? original : "set Replacement to 1\nset Replacement to 2");
+        mInfos.getRecord(0).get().mResultScript, readOnly ? original : "set Replacement to 1\nset Replacement to 2"
+    );
 }
 
 TEST_P(SearchTest, replaces_script_using_utf16_offsets) {
@@ -231,8 +235,11 @@ TEST_P(SearchTest, preserves_record_state_search) {
     EXPECT_EQ(messages[0].mHint, "r: " + std::to_string(CSMWorld::Columns::ColumnId_Modification));
 }
 
-INSTANTIATE_TEST_SUITE_P(SearchModes, SearchTest,
-    ::testing::Values(Search::Type_Text, Search::Type_TextRegEx, Search::Type_Id, Search::Type_IdRegEx));
+INSTANTIATE_TEST_SUITE_P(
+    SearchModes,
+    SearchTest,
+    ::testing::Values(Search::Type_Text, Search::Type_TextRegEx, Search::Type_Id, Search::Type_IdRegEx)
+);
 
 TEST(Search, does_not_replace_nested_id_field_in_mixed_record_types) {
     using namespace CSMWorld;
@@ -305,9 +312,11 @@ TEST(Search, identifies_item_in_levelled_lists_with_duplicate_parent_column_ids)
     ASSERT_EQ(std::distance(messages.begin(), messages.end()), 1);
     const auto message = *messages.begin();
     EXPECT_EQ(message.mId, UniversalId(UniversalId::Type_ItemLevelledList, "item_list"));
-    EXPECT_EQ(message.mHint,
+    EXPECT_EQ(
+        message.mHint,
         "r: " + std::to_string(Columns::ColumnId_LevelledItemId) + " 0 12 "
-            + std::to_string(Columns::ColumnId_LevelledList) + " 0 " + std::to_string(itemColumn));
+            + std::to_string(Columns::ColumnId_LevelledList) + " 0 " + std::to_string(itemColumn)
+    );
 
     QUndoStack undoStack;
     EXPECT_FALSE(search.replace(undoStack, &model, message.mId, message.mHint, "Replacement"));
@@ -403,8 +412,10 @@ TEST(Search, skips_unavailable_nested_tables) {
         std::int32_t columnId = 0;
         ASSERT_TRUE(static_cast<bool>(stream >> type >> separator >> columnId));
         const std::int32_t column = model.findColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId));
-        EXPECT_NE(model.headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt(),
-            CSMWorld::ColumnBase::Display_NestedHeader);
+        EXPECT_NE(
+            model.headerData(column, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt(),
+            CSMWorld::ColumnBase::Display_NestedHeader
+        );
     }
 }
 } // namespace

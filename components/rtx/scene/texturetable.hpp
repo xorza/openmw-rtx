@@ -179,13 +179,21 @@ public:
     ///        which the upload stands in for and refuses.
     /// @param partner a converted slot's other file, `FileTexture::mPartner`, whose path `path`
     ///        names beside `image`'s.
-    TextureIndex add(VFS::Path::NormalizedView path, const osg::Image* image, TextureWrap wrap = TextureWrap::Repeat,
-        TextureEncoding encoding = TextureEncoding::Colour, const osg::Image* partner = nullptr);
+    TextureIndex add(
+        VFS::Path::NormalizedView path,
+        const osg::Image* image,
+        TextureWrap wrap = TextureWrap::Repeat,
+        TextureEncoding encoding = TextureEncoding::Colour,
+        const osg::Image* partner = nullptr
+    );
 
     /// The same with no image, for a caller that describes its textures to the backend itself,
     /// as a test does.
-    TextureIndex add(VFS::Path::NormalizedView path, TextureWrap wrap = TextureWrap::Repeat,
-        TextureEncoding encoding = TextureEncoding::Colour) {
+    TextureIndex add(
+        VFS::Path::NormalizedView path,
+        TextureWrap wrap = TextureWrap::Repeat,
+        TextureEncoding encoding = TextureEncoding::Colour
+    ) {
         return add(path, nullptr, wrap, encoding);
     }
 
@@ -250,9 +258,14 @@ private:
     /// The slot `image`, read from `path`, stands in under `wrap` and `encoding`, held for the
     /// caller until it drops it: what a surface, a sprite, a sky layer and a moon turn their
     /// image into. `sNoRow`, holding nothing, where `add` refuses it.
-    TextureIndex take(HoldTier tier, VFS::Path::NormalizedView path, const osg::Image& image,
-        TextureWrap wrap = TextureWrap::Repeat, TextureEncoding encoding = TextureEncoding::Colour,
-        const osg::Image* partner = nullptr);
+    TextureIndex take(
+        HoldTier tier,
+        VFS::Path::NormalizedView path,
+        const osg::Image& image,
+        TextureWrap wrap = TextureWrap::Repeat,
+        TextureEncoding encoding = TextureEncoding::Colour,
+        const osg::Image* partner = nullptr
+    );
 
     /// Takes and gives back one name on a slot. A slot this never hands out — `sNoRow`, and
     /// the neutral texel a layer names where the table had no room — is "none" and costs a

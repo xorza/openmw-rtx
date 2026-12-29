@@ -39,7 +39,11 @@ namespace
 /// An image of `format` laid as `levels` back to back, from `bytes`, as a file's loader hands
 /// one over.
 osg::ref_ptr<osg::Image> makeChained(
-    GLenum format, std::uint32_t side, const std::vector<std::size_t>& levels, const std::vector<std::uint8_t>& bytes) {
+    GLenum format,
+    std::uint32_t side,
+    const std::vector<std::size_t>& levels,
+    const std::vector<std::uint8_t>& bytes
+) {
     osg::Image::MipmapDataType offsets;
     std::size_t at = 0;
     for (std::size_t level = 0; level + 1 < levels.size(); ++level) {
@@ -50,13 +54,21 @@ osg::ref_ptr<osg::Image> makeChained(
 }
 
 TextureData describe(
-    const osg::Image& image, TextureEncoding encoding, std::vector<MipLevel>& levels, std::vector<std::byte>& texels) {
+    const osg::Image& image,
+    TextureEncoding encoding,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+) {
     return describeImage(image, encoding, levels, texels).value();
 }
 
 /// Adds one level to `texture`, painted from `bytes` or left blank where none are given.
-void addLevel(Testing::TestTexture& texture, std::uint32_t width, std::uint32_t height,
-    std::initializer_list<std::uint8_t> bytes = {}) {
+void addLevel(
+    Testing::TestTexture& texture,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::initializer_list<std::uint8_t> bytes = {}
+) {
     texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), width, height });
     if (!std::empty(bytes)) {
         texture.mBytes.insert(texture.mBytes.end(), bytes);
@@ -67,7 +79,12 @@ void addLevel(Testing::TestTexture& texture, std::uint32_t width, std::uint32_t 
 
 /// One channel of one texel of a built level.
 std::uint32_t channelAt(
-    const ChainBuild& chain, std::uint32_t level, std::uint32_t x, std::uint32_t y, std::size_t channel) {
+    const ChainBuild& chain,
+    std::uint32_t level,
+    std::uint32_t x,
+    std::uint32_t y,
+    std::size_t channel
+) {
     const MipLevel& which = chain.getLevel(level);
     return std::to_integer<std::uint32_t>(chain.getTexels(level)[(std::size_t{ y } * which.mWidth + x) * 4 + channel]);
 }
@@ -236,8 +253,11 @@ TEST(RtxChainBuildTest, aNormalMapsChainIsTheDirectionOfTheMeanOfItsUnitNormals)
     for (std::size_t block = 0; block < 2; ++block) {
         EXPECT_EQ(std::to_integer<std::uint32_t>(encoded[block * 16]) & 0x3fu, 0x20u) << "block " << block;
     }
-    EXPECT_TRUE(Testing::isNear(
-        Testing::firstTexelOf(TextureFormat::Bc7Unorm, std::span(encoded).subspan(16)), texelOf(1, 0), 2));
+    EXPECT_TRUE(
+        Testing::isNear(
+            Testing::firstTexelOf(TextureFormat::Bc7Unorm, std::span(encoded).subspan(16)), texelOf(1, 0), 2
+        )
+    );
 }
 
 /// **A normal map's chain is the same streamed through a ring of rows as built whole**: a 23x23
@@ -548,7 +568,8 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
             sixteen[byte] = byte % 4 == 3 ? std::uint8_t{ 255 } : static_cast<std::uint8_t>(colour);
         }
         rgbcx::encode_bc1(
-            18, madeOfEveryOrdering.data() + static_cast<std::size_t>(block * 8), sixteen.data(), true, true);
+            18, madeOfEveryOrdering.data() + static_cast<std::size_t>(block * 8), sixteen.data(), true, true
+        );
     }
     EXPECT_EQ(digestOf(madeOfEveryOrdering), (Misc::DigestWords{ 0xa430bd01b2b82b8b, 0xbdff5f35edcb5d2c }));
 
@@ -720,9 +741,11 @@ TEST(RtxChainBuildTest, aCutAndAFileOfOneTexelAreNotMadeAndAFileOfOneLevelIs) {
 TEST(RtxChainBuildTest, aLooseFilesOwnLevelsAreEncodedWholeInBc7WeighedByItsEncoding) {
     std::vector<std::uint8_t> bytes{ 30, 20, 10, 255 };
     for (std::uint32_t texel = 1; texel < 16; ++texel) {
-        bytes.insert(bytes.end(),
+        bytes.insert(
+            bytes.end(),
             { static_cast<std::uint8_t>(texel * 29 + 201), static_cast<std::uint8_t>(texel * 151 + 97),
-                static_cast<std::uint8_t>(texel * 73 + 11), 255 });
+                static_cast<std::uint8_t>(texel * 73 + 11), 255 }
+        );
     }
     for (std::int32_t texel = 0; texel < 4; ++texel) {
         bytes.insert(bytes.end(), { 60, 120, 180, 255 });
@@ -744,8 +767,11 @@ TEST(RtxChainBuildTest, aLooseFilesOwnLevelsAreEncodedWholeInBc7WeighedByItsEnco
     EXPECT_NE(Misc::ByteBuffer(colour.begin(), colour.begin() + 16), Misc::ByteBuffer(data.begin(), data.begin() + 16))
         << "the scatter weighed one way";
     for (const Misc::ByteBuffer* encoded : { &colour, &data }) {
-        EXPECT_TRUE(Testing::isNear(
-            Testing::firstTexelOf(TextureFormat::Bc7Srgb, std::span(*encoded).subspan(16)), { 180, 120, 60, 255 }, 2));
+        EXPECT_TRUE(
+            Testing::isNear(
+                Testing::firstTexelOf(TextureFormat::Bc7Srgb, std::span(*encoded).subspan(16)), { 180, 120, 60, 255 }, 2
+            )
+        );
     }
 }
 } // namespace

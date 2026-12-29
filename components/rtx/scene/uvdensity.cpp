@@ -12,8 +12,11 @@ namespace
 {
 /// The smallest ratio over the triangles of one set, `coords`, as `coneBaseOf` reads each: where either area is
 /// not greater than nought, the shader reads the finest level, which a ratio of nought states.
-float sparsestOf(const std::span<const osg::Vec3f> positions, const std::span<const osg::Vec2f> coords,
-    const std::span<const std::uint32_t> indices) {
+float sparsestOf(
+    const std::span<const osg::Vec3f> positions,
+    const std::span<const osg::Vec2f> coords,
+    const std::span<const std::uint32_t> indices
+) {
     if (indices.empty()) {
         return std::numeric_limits<float>::infinity();
     }
@@ -43,20 +46,27 @@ float sparsestOf(const std::span<const osg::Vec3f> positions, const std::span<co
 }
 } // namespace
 
-UvDensity uvDensityOf(const std::span<const osg::Vec3f> positions, const std::span<const osg::Vec2f> first,
-    const std::span<const osg::Vec2f> extra, const std::span<const std::uint32_t> indices) {
+UvDensity uvDensityOf(
+    const std::span<const osg::Vec3f> positions,
+    const std::span<const osg::Vec2f> first,
+    const std::span<const osg::Vec2f> extra,
+    const std::span<const std::uint32_t> indices
+) {
     const std::uint32_t sets = extraSetsOf(extra.size(), positions.size());
     assert(indices.size() % 3 == 0 && "indices that are not whole triangles");
     assert((first.empty() || first.size() == positions.size()) && "a first set apart from the positions");
     assert(extra.size() == std::size_t{ sets } * positions.size() && "extra sets apart from the positions");
-    assert(std::ranges::all_of(indices, [&](const std::uint32_t at) { return at < positions.size(); })
-        && "an index past the positions");
+    assert(std::ranges::all_of(indices, [&](const std::uint32_t at) {
+        return at < positions.size();
+    }) && "an index past the positions");
 
     // A mesh with no set past the first reads none of it, which every unit reads as the first.
     float extraLeast = sets == 0 ? sparsestOf(positions, {}, indices) : std::numeric_limits<float>::infinity();
     for (std::uint32_t set = 0; set < sets; ++set) {
-        extraLeast = std::min(extraLeast,
-            sparsestOf(positions, extra.subspan(std::size_t{ set } * positions.size(), positions.size()), indices));
+        extraLeast = std::min(
+            extraLeast,
+            sparsestOf(positions, extra.subspan(std::size_t{ set } * positions.size(), positions.size()), indices)
+        );
     }
     return UvDensity{ .mFirst = sparsestOf(positions, first, indices), .mExtra = extraLeast };
 }

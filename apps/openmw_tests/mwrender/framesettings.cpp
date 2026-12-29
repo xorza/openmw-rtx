@@ -97,7 +97,8 @@ TEST(RtxFrameSettingsTest, eachSettingNamedMovesItsOwnValueAlone) {
     held(appliedOf({ { "Video", "gamma" } }), upscale, indirect, rays, anisotropy, 1.5f);
     held(appliedOf({ { "RTX", "hdr" } }), upscale, indirect, rays, anisotropy, gamma, true);
     held(
-        appliedOf({ { "RTX", "upscaler" }, { "Video", "field of view" } }), upscale, indirect, rays, anisotropy, gamma);
+        appliedOf({ { "RTX", "upscaler" }, { "Video", "field of view" } }), upscale, indirect, rays, anisotropy, gamma
+    );
 }
 
 /// **The reach is the mirror's, handed back where either of its two settings moved** and nothing where neither

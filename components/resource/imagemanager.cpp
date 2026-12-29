@@ -146,14 +146,18 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
             newImage->setFileName(image->getFileName());
             newImage->setOrigin(image->getOrigin());
             newImage->allocateImage(
-                image->s(), image->t(), image->r(), image->isImageTranslucent() ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE);
+                image->s(), image->t(), image->r(), image->isImageTranslucent() ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE
+            );
             for (std::int32_t s = 0; s < image->s(); ++s) {
                 for (std::int32_t t = 0; t < image->t(); ++t) {
                     for (std::int32_t r = 0; r < image->r(); ++r) {
-                        newImage->setColor(image->getColor(static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
-                                               static_cast<std::uint32_t>(r)),
-                            static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
-                            static_cast<std::uint32_t>(r));
+                        newImage->setColor(
+                            image->getColor(
+                                static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
+                                static_cast<std::uint32_t>(r)
+                            ),
+                            static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r)
+                        );
                     }
                 }
             }
@@ -168,9 +172,12 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
         for (std::int32_t s = 0; s < image->s(); ++s) {
             for (std::int32_t t = 0; t < image->t(); ++t) {
                 for (std::int32_t r = 0; r < image->r(); ++r) {
-                    newImage->setColor(image->getColor(static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
-                                           static_cast<std::uint32_t>(r)),
-                        static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r));
+                    newImage->setColor(
+                        image->getColor(
+                            static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r)
+                        ),
+                        static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r)
+                    );
                 }
             }
         }
@@ -200,8 +207,10 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
 }
 
 void ImageManager::setModelImages(const ModelImages images, HeaderDeriver* const deriver) {
-    assert((images == ModelImages::Headers) == (deriver != nullptr)
-        && "headers come with what derives them, and texels with nothing");
+    assert(
+        (images == ModelImages::Headers) == (deriver != nullptr)
+        && "headers come with what derives them, and texels with nothing"
+    );
     mModelImages = images;
     mDeriver = deriver;
 }
@@ -227,7 +236,8 @@ osg::ref_ptr<osg::Image> ImageManager::getModelImage(VFS::Path::NormalizedView p
         }
         const HeaderShape shape = shapeOf(*pixels);
         osg::ref_ptr<const osg::Referenced> derived = mDeriver->derive(
-            HeaderDeriver::Read{ .mPath = path, .mStamp = lookup.mStamp, .mShape = shape, .mTexels = *pixels });
+            HeaderDeriver::Read{ .mPath = path, .mStamp = lookup.mStamp, .mShape = shape, .mTexels = *pixels }
+        );
         return Loaded<osg::ref_ptr<osg::Image>>{
             .mValue = new ImageHeader(shape, std::string(path.value()), *this, std::move(derived)), .mBytes = 0
         };

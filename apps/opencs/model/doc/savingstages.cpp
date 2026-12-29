@@ -79,9 +79,11 @@ void CSMDoc::WriteHeaderStage::perform(std::int32_t stage, Messages& messages) {
         mState.getWriter().setFormatVersion(ESM::DefaultFormatVersion);
     } else {
         mDocument.getData().getMetaData().save(mState.getWriter());
-        mState.getWriter().setRecordCount(mDocument.getData().count(CSMWorld::RecordBase::State_Modified)
+        mState.getWriter().setRecordCount(
+            mDocument.getData().count(CSMWorld::RecordBase::State_Modified)
             + mDocument.getData().count(CSMWorld::RecordBase::State_ModifiedOnly)
-            + mDocument.getData().count(CSMWorld::RecordBase::State_Deleted));
+            + mDocument.getData().count(CSMWorld::RecordBase::State_Deleted)
+        );
 
         /// \todo refine dependency list (at least remove redundant dependencies)
         std::vector<std::filesystem::path> dependencies = mDocument.getContentFiles();

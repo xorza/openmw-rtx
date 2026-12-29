@@ -49,6 +49,11 @@ void copyFrame(const TracedFrame& frame, RowOrder order, std::span<std::uint8_t>
 /// which is `gluScaleImage`, because there is no GL context on this path. Null where either
 /// extent is zero or `frame.mPixels` is shorter than the frame it claims to be, because a
 /// picture of part of a frame is worse than none.
-osg::ref_ptr<osg::Image> frameImage(const TracedFrame& frame, std::int32_t width, std::int32_t height, RowOrder order,
-    Channels channels = Channels::Rgba);
+osg::ref_ptr<osg::Image> frameImage(
+    const TracedFrame& frame,
+    std::int32_t width,
+    std::int32_t height,
+    RowOrder order,
+    Channels channels = Channels::Rgba
+);
 } // namespace Rtx

@@ -69,10 +69,12 @@ osg::Vec3f CSVRender::InstanceMode::quatToEuler(const osg::Quat& rot) const {
         z = 0;
     } else {
         x = static_cast<float>(
-            std::atan2(2 * (rot.w() * rot.x() - rot.y() * rot.z()), 1 - 2 * (rot.x() * rot.x() + rot.y() * rot.y())));
+            std::atan2(2 * (rot.w() * rot.x() - rot.y() * rot.z()), 1 - 2 * (rot.x() * rot.x() + rot.y() * rot.y()))
+        );
         y = std::asin(std::clamp(test, -1.0f, 1.0f));
         z = static_cast<float>(
-            std::atan2(2 * (rot.w() * rot.z() - rot.x() * rot.y()), 1 - 2 * (rot.y() * rot.y() + rot.z() * rot.z())));
+            std::atan2(2 * (rot.w() * rot.z() - rot.x() * rot.y()), 1 - 2 * (rot.y() * rot.y() + rot.z() * rot.z()))
+        );
     }
 
     return osg::Vec3f(-x, -y, -z);
@@ -93,8 +95,13 @@ float CSVRender::InstanceMode::roundFloatToMult(const float val, const double mu
     return static_cast<float>(round(val / mult) * mult);
 }
 
-osg::Vec3 CSVRender::InstanceMode::calculateSnapPositionRelativeToTarget(osg::Vec3 initalPosition,
-    osg::Vec3 targetPosition, osg::Vec3 targetRotation, osg::Vec3 translation, double snap) const {
+osg::Vec3 CSVRender::InstanceMode::calculateSnapPositionRelativeToTarget(
+    osg::Vec3 initalPosition,
+    osg::Vec3 targetPosition,
+    osg::Vec3 targetRotation,
+    osg::Vec3 translation,
+    double snap
+) const {
     auto quatTargetRotation
         = osg::Quat(targetRotation[0], osg::X_AXIS, targetRotation[1], osg::Y_AXIS, targetRotation[2], osg::Z_AXIS);
 
@@ -300,13 +307,22 @@ QString CSVRender::InstanceMode::getTooltip() {
         "respectively</li>"
         "<li>Use {scene-delete} to delete currently selected objects</li>"
         "<li>Use {scene-duplicate} to duplicate instances</li>"
-        "<li>Use {scene-instance-drop} to drop instances</li></ul>");
+        "<li>Use {scene-instance-drop} to drop instances</li></ul>"
+    );
 }
 
 CSVRender::InstanceMode::InstanceMode(
-    WorldspaceWidget* worldspaceWidget, osg::ref_ptr<osg::Group> parentNode, QWidget* parent)
-    : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-instance"),
-          Mask_Reference | Mask_Terrain, getTooltip(), parent)
+    WorldspaceWidget* worldspaceWidget,
+    osg::ref_ptr<osg::Group> parentNode,
+    QWidget* parent
+)
+    : EditMode(
+          worldspaceWidget,
+          Misc::ScalableIcon::load(":scenetoolbar/editing-instance"),
+          Mask_Reference | Mask_Terrain,
+          getTooltip(),
+          parent
+      )
     , mSubMode(nullptr)
     , mSubModeId("move")
     , mSelectionMode(nullptr)
@@ -316,7 +332,8 @@ CSVRender::InstanceMode::InstanceMode(
     , mUnitScaleDist(1)
     , mParentNode(std::move(parentNode)) {
     mSelectionGroups = dynamic_cast<CSMWorld::IdTable*>(
-        worldspaceWidget->getDocument().getData().getTableModel(CSMWorld::UniversalId::Type_SelectionGroup));
+        worldspaceWidget->getDocument().getData().getTableModel(CSMWorld::UniversalId::Type_SelectionGroup)
+    );
 
     connect(this, &InstanceMode::requestFocus, worldspaceWidget, &WorldspaceWidget::requestFocus);
 
@@ -326,29 +343,43 @@ CSVRender::InstanceMode::InstanceMode(
     auto* duplicateShortcut = new CSMPrefs::Shortcut("scene-duplicate", worldspaceWidget);
 
     connect(
-        duplicateShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &InstanceMode::cloneSelectedInstances);
+        duplicateShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &InstanceMode::cloneSelectedInstances
+    );
 
-    connect(new CSMPrefs::Shortcut("scene-instance-drop", worldspaceWidget),
-        qOverload<>(&CSMPrefs::Shortcut::activated), this, &InstanceMode::dropToCollision);
+    connect(
+        new CSMPrefs::Shortcut("scene-instance-drop", worldspaceWidget), qOverload<>(&CSMPrefs::Shortcut::activated),
+        this, &InstanceMode::dropToCollision
+    );
 
     for (std::int16_t i = 0; i <= 9; i++) {
-        connect(new CSMPrefs::Shortcut("scene-group-" + std::to_string(i), worldspaceWidget),
-            qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, i] { this->getSelectionGroup(i); });
-        connect(new CSMPrefs::Shortcut("scene-save-" + std::to_string(i), worldspaceWidget),
-            qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, i] { this->saveSelectionGroup(i); });
+        connect(
+            new CSMPrefs::Shortcut("scene-group-" + std::to_string(i), worldspaceWidget),
+            qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, i] { this->getSelectionGroup(i); }
+        );
+        connect(
+            new CSMPrefs::Shortcut("scene-save-" + std::to_string(i), worldspaceWidget),
+            qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, i] { this->saveSelectionGroup(i); }
+        );
     }
 
-    connect(new CSMPrefs::Shortcut("scene-submode-move", worldspaceWidget), qOverload<>(&CSMPrefs::Shortcut::activated),
-        this, [this] { mSubMode->setButton("move"); });
+    connect(
+        new CSMPrefs::Shortcut("scene-submode-move", worldspaceWidget), qOverload<>(&CSMPrefs::Shortcut::activated),
+        this, [this] { mSubMode->setButton("move"); }
+    );
 
-    connect(new CSMPrefs::Shortcut("scene-submode-scale", worldspaceWidget),
-        qOverload<>(&CSMPrefs::Shortcut::activated), this, [this] { mSubMode->setButton("scale"); });
+    connect(
+        new CSMPrefs::Shortcut("scene-submode-scale", worldspaceWidget), qOverload<>(&CSMPrefs::Shortcut::activated),
+        this, [this] { mSubMode->setButton("scale"); }
+    );
 
-    connect(new CSMPrefs::Shortcut("scene-submode-rotate", worldspaceWidget),
-        qOverload<>(&CSMPrefs::Shortcut::activated), this, [this] { mSubMode->setButton("rotate"); });
+    connect(
+        new CSMPrefs::Shortcut("scene-submode-rotate", worldspaceWidget), qOverload<>(&CSMPrefs::Shortcut::activated),
+        this, [this] { mSubMode->setButton("rotate"); }
+    );
 
     for (const char axis : { 'x', 'y', 'z' }) {
-        connect(new CSMPrefs::Shortcut(std::string("scene-axis-") + axis, worldspaceWidget),
+        connect(
+            new CSMPrefs::Shortcut(std::string("scene-axis-") + axis, worldspaceWidget),
             qOverload<>(&CSMPrefs::Shortcut::activated), this, [this, axis] {
                 this->setDragAxis(axis);
                 std::string axisStr(1, static_cast<char>(std::toupper(static_cast<std::uint8_t>(axis))));
@@ -373,7 +404,8 @@ CSVRender::InstanceMode::InstanceMode(
                 } else {
                     selectionMarker->resetMarkerHighlight();
                 }
-            });
+            }
+        );
     }
 }
 
@@ -381,18 +413,22 @@ void CSVRender::InstanceMode::activate(CSVWidget::SceneToolbar* toolbar) {
     if (!mSubMode) {
         mSubMode = new CSVWidget::SceneToolMode(toolbar, "Edit Sub-Mode");
         mSubMode->addButton(new InstanceMoveMode(this), "move");
-        mSubMode->addButton(":scenetoolbar/transform-rotate", "rotate",
+        mSubMode->addButton(
+            ":scenetoolbar/transform-rotate", "rotate",
             "Rotate selected instances"
             "<ul><li>Use {scene-edit-primary} to rotate instances freely</li>"
             "<li>Use {scene-edit-secondary} to rotate instances within the grid</li>"
             "<li>The center of the view acts as the axis of rotation</li>"
-            "</ul>");
-        mSubMode->addButton(":scenetoolbar/transform-scale", "scale",
+            "</ul>"
+        );
+        mSubMode->addButton(
+            ":scenetoolbar/transform-scale", "scale",
             "Scale selected instances"
             "<ul><li>Use {scene-edit-primary} to scale instances freely</li>"
             "<li>Use {scene-edit-secondary} to scale instances along the grid</li>"
             "<li>The scaling rate is based on how close the start of a drag is to the center of the screen</li>"
-            "</ul>");
+            "</ul>"
+        );
 
         mSubMode->setButton(mSubModeId);
 
@@ -852,9 +888,10 @@ void CSVRender::InstanceMode::drag(const QPoint& pos, std::int32_t diffX, std::i
                         osg::Vec3 translation(addToX, addToY, addToZ);
 
                         auto snapTargetPosition = snapTarget->mObject->getPosition();
-                        auto newPosition
-                            = calculateSnapPositionRelativeToTarget(mObjectsAtDragStart[static_cast<std::size_t>(i)],
-                                snapTargetPosition.asVec3(), snapTargetPosition.asRotationVec3(), translation, snap);
+                        auto newPosition = calculateSnapPositionRelativeToTarget(
+                            mObjectsAtDragStart[static_cast<std::size_t>(i)], snapTargetPosition.asVec3(),
+                            snapTargetPosition.asRotationVec3(), translation, snap
+                        );
 
                         position.pos[0] = newPosition[0];
                         position.pos[1] = newPosition[1];
@@ -929,7 +966,8 @@ void CSVRender::InstanceMode::drag(const QPoint& pos, std::int32_t diffX, std::i
 
                 if (mDragMode == DragMode_Scale_Snap) {
                     scale = CSVRender::InstanceMode::roundFloatToMult(
-                        scale, CSMPrefs::get()["3D Scene Editing"]["gridsnap-scale"].toDouble());
+                        scale, CSMPrefs::get()["3D Scene Editing"]["gridsnap-scale"].toDouble()
+                    );
                 }
 
                 objectTag->mObject->setScale(scale);
@@ -1055,11 +1093,14 @@ void CSVRender::InstanceMode::dragWheel(std::int32_t diff, double speedFactor) {
 
                     if (snapTarget) {
                         osg::Vec3 translation(
-                            static_cast<float>(snap), static_cast<float>(snap), static_cast<float>(snap));
+                            static_cast<float>(snap), static_cast<float>(snap), static_cast<float>(snap)
+                        );
 
                         auto snapTargetPosition = snapTarget->mObject->getPosition();
-                        auto newPosition = calculateSnapPositionRelativeToTarget(preMovedObjectPosition,
-                            snapTargetPosition.asVec3(), snapTargetPosition.asRotationVec3(), translation, snap);
+                        auto newPosition = calculateSnapPositionRelativeToTarget(
+                            preMovedObjectPosition, snapTargetPosition.asVec3(), snapTargetPosition.asRotationVec3(),
+                            translation, snap
+                        );
 
                         position.pos[0] = newPosition[0];
                         position.pos[1] = newPosition[1];
@@ -1074,7 +1115,8 @@ void CSVRender::InstanceMode::dragWheel(std::int32_t diff, double speedFactor) {
                 objectTag->mObject->setPosition(position.pos);
                 osg::Vec3f thisPoint(position.pos[0], position.pos[1], position.pos[2]);
                 mDragStart = getMousePlaneCoords(
-                    getWorldspaceWidget().mapFromGlobal(QCursor::pos()), getProjectionSpaceCoords(thisPoint));
+                    getWorldspaceWidget().mapFromGlobal(QCursor::pos()), getProjectionSpaceCoords(thisPoint)
+                );
                 mObjectsAtDragStart[static_cast<std::size_t>(j)] = thisPoint;
             }
         }
@@ -1152,7 +1194,8 @@ void CSVRender::InstanceMode::dropEvent(QDropEvent* event) {
         }
 
         CSMWorld::IdTable& referencesTable = dynamic_cast<CSMWorld::IdTable&>(
-            *document.getData().getTableModel(CSMWorld::UniversalId::Type_References));
+            *document.getData().getTableModel(CSMWorld::UniversalId::Type_References)
+        );
 
         bool dropped = false;
 
@@ -1162,18 +1205,25 @@ void CSVRender::InstanceMode::dropEvent(QDropEvent* event) {
             if (mime->isReferencable(universalId.getType())) {
                 // create reference
                 std::unique_ptr<CSMWorld::CreateCommand> createCommand(
-                    new CSMWorld::CreateCommand(referencesTable, document.getData().getReferences().getNewId()));
+                    new CSMWorld::CreateCommand(referencesTable, document.getData().getReferences().getNewId())
+                );
 
-                createCommand->addValue(referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_Cell),
-                    QString::fromUtf8(cellId.c_str()));
                 createCommand->addValue(
-                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_PositionXPos), hit.worldPos.x());
+                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_Cell), QString::fromUtf8(cellId.c_str())
+                );
                 createCommand->addValue(
-                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_PositionYPos), hit.worldPos.y());
+                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_PositionXPos), hit.worldPos.x()
+                );
                 createCommand->addValue(
-                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_PositionZPos), hit.worldPos.z());
-                createCommand->addValue(referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_ReferenceableId),
-                    QString::fromUtf8(universalId.getId().c_str()));
+                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_PositionYPos), hit.worldPos.y()
+                );
+                createCommand->addValue(
+                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_PositionZPos), hit.worldPos.z()
+                );
+                createCommand->addValue(
+                    referencesTable.findColumnIndex(CSMWorld::Columns::ColumnId_ReferenceableId),
+                    QString::fromUtf8(universalId.getId().c_str())
+                );
 
                 document.getUndoStack().push(createCommand.release());
 
@@ -1236,8 +1286,10 @@ void CSVRender::InstanceMode::cloneSelectedInstances() {
     CSMWorld::CommandMacro macro(undoStack, "Clone Instances");
     for (const osg::ref_ptr<TagBase>& tag : selection) {
         if (auto* objectTag = dynamic_cast<CSVRender::ObjectTag*>(tag.get())) {
-            macro.push(new CSMWorld::CloneCommand(referencesTable, objectTag->mObject->getReferenceId(),
-                document.getData().getReferences().getNewId(), CSMWorld::UniversalId::Type_Reference));
+            macro.push(new CSMWorld::CloneCommand(
+                referencesTable, objectTag->mObject->getReferenceId(), document.getData().getReferences().getNewId(),
+                CSMWorld::UniversalId::Type_Reference
+            ));
         }
     }
 }
@@ -1258,7 +1310,8 @@ float CSVRender::InstanceMode::calculateDropHeight(CSVRender::Object* object, fl
     end.z() = std::numeric_limits<float>::lowest();
 
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end));
+        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end)
+    );
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::NO_LIMIT);
     osgUtil::IntersectionVisitor visitor(intersector);
 

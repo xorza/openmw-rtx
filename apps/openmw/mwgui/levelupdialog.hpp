@@ -51,7 +51,10 @@ private:
     void setAttributeValues();
 
     std::string_view getLevelupClassImage(
-        const std::int32_t combatIncreases, const std::int32_t magicIncreases, const std::int32_t stealthIncreases);
+        const std::int32_t combatIncreases,
+        const std::int32_t magicIncreases,
+        const std::int32_t stealthIncreases
+    );
 
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
     std::vector<MyGUI::Button*> mAttributeButtons;

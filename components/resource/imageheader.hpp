@@ -61,8 +61,12 @@ class ImageHeader final : public osg::Image
 public:
     /// The header of the file `fileName`, of `shape`, whose texels `source` reads again, carrying what its
     /// manager's deriver made of them (`HeaderDeriver`).
-    ImageHeader(const HeaderShape& shape, const std::string& fileName, ImageManager& source,
-        osg::ref_ptr<const osg::Referenced> derived);
+    ImageHeader(
+        const HeaderShape& shape,
+        const std::string& fileName,
+        ImageManager& source,
+        osg::ref_ptr<const osg::Referenced> derived
+    );
 
     ImageHeader() = default;
 
@@ -87,8 +91,9 @@ public:
     template <class Derived>
     const Derived& derived() const {
         assert(mDerived != nullptr && "a header made with nothing derived");
-        assert(dynamic_cast<const Derived*>(mDerived.get()) != nullptr
-            && "a header asked for another kind than it carries");
+        assert(
+            dynamic_cast<const Derived*>(mDerived.get()) != nullptr && "a header asked for another kind than it carries"
+        );
         return static_cast<const Derived&>(*mDerived);
     }
 

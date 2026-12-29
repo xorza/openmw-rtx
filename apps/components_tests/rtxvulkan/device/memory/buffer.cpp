@@ -71,8 +71,10 @@ TEST_F(RtxBufferTest, uploadsLandWhereTheySay) {
     CommandPool& pool = getPool();
 
     constexpr std::size_t sWords = 12;
-    const Buffer written = Buffer::hostWritten(device.getMakers(), sWords * sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+    const Buffer written = Buffer::hostWritten(
+        device.getMakers(), sWords * sizeof(std::uint32_t),
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+    );
     pool.submitAndWait([&](VkCommandBuffer commands) { written.clear(commands); });
 
     constexpr std::array<std::uint32_t, 2> first{ 1, 2 };
@@ -92,7 +94,8 @@ TEST_F(RtxBufferTest, uploadsLandWhereTheySay) {
     });
 
     const Buffer read = Buffer::readBack(
-        device.getMakers(), sWords * sizeof(std::uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+        device.getMakers(), sWords * sizeof(std::uint32_t), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+    );
     pool.submitAndWait([&](VkCommandBuffer commands) {
         written.copyTo(commands, read, sWords * sizeof(std::uint32_t));
         read.orderForHostRead(commands);
@@ -106,8 +109,10 @@ TEST_F(RtxBufferTest, uploadsLandWhereTheySay) {
 /// beyond it. A test of its own, as the one after it is: a death is half a second of a process made again.
 TEST_F(RtxBufferTest, aRunPastItsSourceIsRefused) {
     CommandPool& pool = getPool();
-    const Buffer written = Buffer::hostWritten(mHarness.mDevice->getMakers(), 12 * sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+    const Buffer written = Buffer::hostWritten(
+        mHarness.mDevice->getMakers(), 12 * sizeof(std::uint32_t),
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+    );
     constexpr std::array<std::uint32_t, 4> source{ 10, 11, 12, 13 };
     Testing::expectAssertDies(
         [&] {
@@ -116,14 +121,17 @@ TEST_F(RtxBufferTest, aRunPastItsSourceIsRefused) {
             constexpr std::array<CopyRun, 1> beyond{ CopyRun{ .mFrom = 12, .mTo = 0, .mSize = 8 } };
             uploads.writeRuns(written, std::as_bytes(std::span(source)), beyond);
         },
-        "a run past the end of what it is written from");
+        "a run past the end of what it is written from"
+    );
 }
 
 /// **Staged writes nobody ordered ahead of what reads them are refused** where their batch ends.
 TEST_F(RtxBufferTest, stagedWritesNobodyOrderedAreRefused) {
     CommandPool& pool = getPool();
-    const Buffer written = Buffer::hostWritten(mHarness.mDevice->getMakers(), 12 * sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+    const Buffer written = Buffer::hostWritten(
+        mHarness.mDevice->getMakers(), 12 * sizeof(std::uint32_t),
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+    );
     constexpr std::array<std::uint32_t, 2> first{ 1, 2 };
     Testing::expectAssertDies(
         [&] {
@@ -131,7 +139,8 @@ TEST_F(RtxBufferTest, stagedWritesNobodyOrderedAreRefused) {
             Uploads uploads(unordered);
             uploads.write(written, 0, std::span<const std::uint32_t>(first));
         },
-        "staged writes nobody ordered ahead of what reads them");
+        "staged writes nobody ordered ahead of what reads them"
+    );
 }
 
 /// A buffer moved out of takes its mapping, size, address and stamp with it, and the husk is a default-made
@@ -143,7 +152,8 @@ TEST_F(RtxBufferTest, aMovedBufferTakesItsMappingWithIt) {
     const Device& device = *mHarness.mDevice;
 
     Buffer first = Buffer::readBack(
-        device.getMakers(), 64, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test");
+        device.getMakers(), 64, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test"
+    );
     void* const mapped = first.map();
     const VkDeviceAddress address = first.getDeviceAddress();
     ASSERT_NE(address, 0u);
@@ -214,7 +224,8 @@ TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule) {
             Rule{ GrowableBuffer::Within{ .mRoom = 48 }, &Step::mWithin } }) {
         SCOPED_TRACE(rule.mGrowth.index());
         GrowableBuffer grown(
-            device.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test", rule.mGrowth);
+            device.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test", rule.mGrowth
+        );
         EXPECT_TRUE(grown.get().isEmpty());
         for (const Step& step : steps) {
             const VkDeviceSize held = grown.get().getSize();
@@ -232,8 +243,10 @@ TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule) {
 /// place. The old buffer is the batch's to keep until then.
 TEST_F(RtxBufferTest, aTableGrownOnTheQueueKeepsWhatItHeld) {
     const Device& device = *mHarness.mDevice;
-    GrowableBuffer table(device.getMakers(), BufferKind::ReadBack,
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "kept");
+    GrowableBuffer table(
+        device.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+        "kept"
+    );
     ASSERT_TRUE(table.ensure(4 * sizeof(std::uint32_t)));
     const std::array<std::uint32_t, 4> held{ 1, 2, 3, 4 };
     table.get().write(std::span<const std::uint32_t>(held));
@@ -312,8 +325,10 @@ TEST_F(RtxBufferTest, aCopyNamesBothEndsAndAHostWriteWaitsForIt) {
     // build's writes travel: in place, a staged build's would land in memory the host cannot
     // reach, and a mapped one's would skip the idle check the uploads make.
     const Buffer written = Buffer::hostWritten(device.getMakers(), 64, copyable, "test");
-    Testing::expectAssertDies([&] { static_cast<void>(written.writable<std::uint32_t>(0, 1)); },
-        "a host-written buffer written past `Uploads`");
+    Testing::expectAssertDies(
+        [&] { static_cast<void>(written.writable<std::uint32_t>(0, 1)); },
+        "a host-written buffer written past `Uploads`"
+    );
 }
 
 /// **A fill, an inline update and a barrier each name their buffer**, as a copy does: each

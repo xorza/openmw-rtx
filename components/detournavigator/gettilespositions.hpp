@@ -20,16 +20,29 @@ namespace DetourNavigator
 struct RecastSettings;
 
 TilesPositionsRange makeTilesPositionsRange(
-    const osg::Vec2f& aabbMin, const osg::Vec2f& aabbMax, const RecastSettings& settings);
+    const osg::Vec2f& aabbMin,
+    const osg::Vec2f& aabbMax,
+    const RecastSettings& settings
+);
 
 TilesPositionsRange makeTilesPositionsRange(
-    const btCollisionShape& shape, const btTransform& transform, const RecastSettings& settings);
-
-TilesPositionsRange makeTilesPositionsRange(const btCollisionShape& shape, const btTransform& transform,
-    const TileBounds& bounds, const RecastSettings& settings);
+    const btCollisionShape& shape,
+    const btTransform& transform,
+    const RecastSettings& settings
+);
 
 TilesPositionsRange makeTilesPositionsRange(
-    const std::int32_t cellSize, const btVector3& shift, const RecastSettings& settings);
+    const btCollisionShape& shape,
+    const btTransform& transform,
+    const TileBounds& bounds,
+    const RecastSettings& settings
+);
+
+TilesPositionsRange makeTilesPositionsRange(
+    const std::int32_t cellSize,
+    const btVector3& shift,
+    const RecastSettings& settings
+);
 
 template <class Callback>
 inline void getTilesPositions(const TilesPositionsRange& range, Callback&& callback) {

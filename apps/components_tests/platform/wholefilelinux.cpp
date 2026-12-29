@@ -39,8 +39,10 @@ TEST(PlatformWholeFileLinuxTest, aReplacedFileKeepsItsPermissions) {
     std::filesystem::permissions(kept, std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
 
     ASSERT_TRUE(Platform::writeWhole(kept, std::string_view("new"), Platform::Durability::Synced).isOk());
-    EXPECT_EQ(std::filesystem::status(kept).permissions() & std::filesystem::perms::all,
-        std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+    EXPECT_EQ(
+        std::filesystem::status(kept).permissions() & std::filesystem::perms::all,
+        std::filesystem::perms::owner_read | std::filesystem::perms::owner_write
+    );
 }
 
 /// **A write through a link writes the file it names and keeps the link**, as a write in place

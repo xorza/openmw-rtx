@@ -33,16 +33,30 @@ std::vector<MeshIndex> everyMeshOf(const SceneDesc& scene) {
 }
 } // namespace
 
-DeviceScene::DeviceScene(const Device& device, Batch& batch, const ScenePasses& passes, TextureArrival& arrival,
-    const SceneDesc& scene, const std::uint32_t anisotropy, const SceneRoom& room)
+DeviceScene::DeviceScene(
+    const Device& device,
+    Batch& batch,
+    const ScenePasses& passes,
+    TextureArrival& arrival,
+    const SceneDesc& scene,
+    const std::uint32_t anisotropy,
+    const SceneRoom& room
+)
     : mPasses(passes)
     , mRecords(recordsOf(scene))
     , mEveryMesh(everyMeshOf(scene))
     , mAcceleration(device, batch, scene, mEveryMesh, sFrameSlots, room.mPlacements)
     , mBuffers(device, batch, scene, mEveryMesh, mRecords.rows(), sFrameSlots, room)
     , mSkinTables(device, batch, scene, mEveryMesh, sFrameSlots, room)
-    , mTextures(device, batch, passes.mTextureLayout, passes.mTextures, arrival,
-          static_cast<std::uint32_t>(scene.textures().getRows().size()), anisotropy) {
+    , mTextures(
+          device,
+          batch,
+          passes.mTextureLayout,
+          passes.mTextures,
+          arrival,
+          static_cast<std::uint32_t>(scene.textures().getRows().size()),
+          anisotropy
+      ) {
     // Posed before it is built: the structures are built over the first copy of the positions
     // and a skinned body's bind pose is not where the body is. Into every other copy as well,
     // which the trace reads a body's motion against, or every body would be thrown from its bind
@@ -91,7 +105,11 @@ void DeviceScene::describeTables(const FrameSlot slot, Shaders::GpuTables& table
 }
 
 bool DeviceScene::bakeGround(
-    const VkCommandBuffer commands, const FrameSlot slot, GpuTimer* const timer, Uploads& uploads) {
+    const VkCommandBuffer commands,
+    const FrameSlot slot,
+    GpuTimer* const timer,
+    Uploads& uploads
+) {
     // The tables the bake reads, written ahead of it.
     uploads.order();
 
@@ -126,12 +144,14 @@ void DeviceScene::extend(const Extending& extending, const SceneDesc& scene, std
 
     // Every slot the table took since draws the stand-in, and then residency's operations.
     mTextures.reserve(scene.textures().getRows().size());
-    mTextures.execute(TextureArray::Executing{ .mBatch = batch,
-                          .mPasses = mPasses.mTextures,
-                          .mArrival = extending.mArrival,
-                          .mArena = extending.mArena,
-                          .mTimer = timer },
-        ops);
+    mTextures.execute(
+        TextureArray::Executing{ .mBatch = batch,
+            .mPasses = mPasses.mTextures,
+            .mArrival = extending.mArrival,
+            .mArena = extending.mArena,
+            .mTimer = timer },
+        ops
+    );
 
     mBuiltStructure = scene.getStructureRevision();
 }

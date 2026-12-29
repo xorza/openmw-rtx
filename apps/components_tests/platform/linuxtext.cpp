@@ -17,8 +17,9 @@ using Cpus = std::optional<std::vector<std::uint32_t>>;
 /// anything else is not one: an empty list, an empty item, a range backwards, a sign, a number
 /// past the kernel's 8192.
 TEST(RtxPlatformLinuxTextTest, aCpuListNamesItsSingleCpusAndBothEndsOfItsRanges) {
-    EXPECT_EQ(Platform::LinuxText::parseCpuList("0-15\n"),
-        (Cpus{ { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 } }));
+    EXPECT_EQ(
+        Platform::LinuxText::parseCpuList("0-15\n"), (Cpus{ { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 } })
+    );
     EXPECT_EQ(Platform::LinuxText::parseCpuList("0-2,8,16-17"), (Cpus{ { 0, 1, 2, 8, 16, 17 } }));
     EXPECT_EQ(Platform::LinuxText::parseCpuList("3"), (Cpus{ { 3 } }));
     EXPECT_EQ(Platform::LinuxText::parseCpuList("5-5"), (Cpus{ { 5 } }));
@@ -53,8 +54,10 @@ TEST(RtxPlatformLinuxTextTest, theHugePageShareIsWhatTheKernelGaveOfTheAnonymous
 /// **The compaction stalls are the `compact_stall` counter's**, among the kernel's others: 42 where it
 /// says 42, and nothing where it names none or its value is not a number.
 TEST(RtxPlatformLinuxTextTest, theCompactionStallsAreTheKernelsCounter) {
-    EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_migrate_scanned 9\ncompact_stall 42\ncompact_fail 1\n"),
-        std::optional<std::uint64_t>(42));
+    EXPECT_EQ(
+        Platform::LinuxText::compactionStalls("compact_migrate_scanned 9\ncompact_stall 42\ncompact_fail 1\n"),
+        std::optional<std::uint64_t>(42)
+    );
     EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_stall 7"), std::optional<std::uint64_t>(7));
     EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_fail 1\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::compactionStalls("compact_stall many\n"), std::nullopt);
@@ -64,8 +67,10 @@ TEST(RtxPlatformLinuxTextTest, theCompactionStallsAreTheKernelsCounter) {
 /// where either is missing or no number.
 TEST(RtxPlatformLinuxTextTest, theSwappedPagesAreTheKernelsTwoCounters) {
     using Platform::LinuxText::SwappedPages;
-    EXPECT_EQ(Platform::LinuxText::swappedPages("pgpgout 5\npswpin 3\npswpout 7\npgfault 9\n"),
-        std::optional<SwappedPages>(SwappedPages{ .mIn = 3, .mOut = 7 }));
+    EXPECT_EQ(
+        Platform::LinuxText::swappedPages("pgpgout 5\npswpin 3\npswpout 7\npgfault 9\n"),
+        std::optional<SwappedPages>(SwappedPages{ .mIn = 3, .mOut = 7 })
+    );
     EXPECT_EQ(Platform::LinuxText::swappedPages("pswpin 3\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::swappedPages("pswpin 3\npswpout many\n"), std::nullopt);
 }
@@ -75,14 +80,19 @@ TEST(RtxPlatformLinuxTextTest, theSwappedPagesAreTheKernelsTwoCounters) {
 /// `full`, where a line states no total, or where one is no number.
 TEST(RtxPlatformLinuxTextTest, aPressureFilesStallsAreItsTwoTotalsInMicroseconds) {
     using Platform::LinuxText::PressureStalls;
-    EXPECT_EQ(Platform::LinuxText::pressureStalls("some avg10=0.00 avg60=1.25 avg300=0.40 total=23007920\n"
-                                                  "full avg10=0.00 avg60=0.00 avg300=0.00 total=22273338\n"),
+    EXPECT_EQ(
+        Platform::LinuxText::pressureStalls(
+            "some avg10=0.00 avg60=1.25 avg300=0.40 total=23007920\n"
+            "full avg10=0.00 avg60=0.00 avg300=0.00 total=22273338\n"
+        ),
         std::optional<PressureStalls>(PressureStalls{
-            .mSome = std::chrono::microseconds(23007920), .mFull = std::chrono::microseconds(22273338) }));
+            .mSome = std::chrono::microseconds(23007920), .mFull = std::chrono::microseconds(22273338) })
+    );
     EXPECT_EQ(Platform::LinuxText::pressureStalls("some avg10=0.00 avg60=0.00 avg300=0.00 total=5\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::pressureStalls("some avg10=0.00\nfull avg10=0.00 total=1\n"), std::nullopt);
     EXPECT_EQ(
-        Platform::LinuxText::pressureStalls("some avg10=0.00 total=many\nfull avg10=0.00 total=1\n"), std::nullopt);
+        Platform::LinuxText::pressureStalls("some avg10=0.00 total=many\nfull avg10=0.00 total=1\n"), std::nullopt
+    );
 }
 
 /// **A process's I/O counts are its calls' four fields and the storage's two, each apart**: 100 and 200 bytes in
@@ -94,23 +104,39 @@ TEST(RtxPlatformLinuxTextTest, aProcesssIoCountsAreItsCallsAndItsStorageEachApar
     using Platform::Process::Usage;
     constexpr Usage::Calls calls{ .mReadCalls = 3, .mWriteCalls = 4, .mReadBytes = 100, .mWrittenBytes = 200 };
     constexpr Usage::Storage storage{ .mReadBytes = 4096, .mWrittenBytes = 8192 };
-    EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
-                                            "write_bytes: 8192\ncancelled_write_bytes: 12288\n"),
-        (IoCounts{ .mCalls = calls, .mStorage = storage }));
-    EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
-                                            "cancelled_write_bytes: 12288\n"),
-        (IoCounts{ .mCalls = calls, .mStorage = std::nullopt }));
-    EXPECT_EQ(Platform::LinuxText::ioCounts("rchar: many\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
-                                            "write_bytes: 8192\n"),
-        (IoCounts{ .mCalls = std::nullopt, .mStorage = storage }));
+    EXPECT_EQ(
+        Platform::LinuxText::ioCounts(
+            "rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
+            "write_bytes: 8192\ncancelled_write_bytes: 12288\n"
+        ),
+        (IoCounts{ .mCalls = calls, .mStorage = storage })
+    );
+    EXPECT_EQ(
+        Platform::LinuxText::ioCounts(
+            "rchar: 100\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
+            "cancelled_write_bytes: 12288\n"
+        ),
+        (IoCounts{ .mCalls = calls, .mStorage = std::nullopt })
+    );
+    EXPECT_EQ(
+        Platform::LinuxText::ioCounts(
+            "rchar: many\nwchar: 200\nsyscr: 3\nsyscw: 4\nread_bytes: 4096\n"
+            "write_bytes: 8192\n"
+        ),
+        (IoCounts{ .mCalls = std::nullopt, .mStorage = storage })
+    );
 }
 
 /// **The available memory is `MemAvailable`, in bytes**: 2 kB is 2048 bytes among the other fields,
 /// and nothing where the field is missing, its value no number, or its unit not kilobytes.
 TEST(RtxPlatformLinuxTextTest, theAvailableMemoryIsMemAvailableInBytes) {
-    EXPECT_EQ(Platform::LinuxText::availableMemory("MemTotal:       65000000 kB\nMemFree:          100 kB\n"
-                                                   "MemAvailable:          2 kB\nBuffers:            1 kB\n"),
-        std::optional<std::uint64_t>(2048));
+    EXPECT_EQ(
+        Platform::LinuxText::availableMemory(
+            "MemTotal:       65000000 kB\nMemFree:          100 kB\n"
+            "MemAvailable:          2 kB\nBuffers:            1 kB\n"
+        ),
+        std::optional<std::uint64_t>(2048)
+    );
     EXPECT_EQ(Platform::LinuxText::availableMemory("MemTotal:       65000000 kB\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::availableMemory("MemAvailable: many kB\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::availableMemory("MemAvailable: 2 MB\n"), std::nullopt);
@@ -127,22 +153,30 @@ TEST(RtxPlatformLinuxTextTest, aDrmClientIsItsIdAndItsTotalAndResidentSizesInByt
           "drm-total-gtt:\t12304 KiB\ndrm-resident-gtt:\t26584 KiB\n"
           "drm-total-vram:\t2 MiB\ndrm-resident-vram:\t14372 KiB\n"
           "drm-memory-vram:\t14372 KiB\ndrm-memory-gtt: \t26584 KiB\n";
-    EXPECT_EQ(Platform::LinuxText::driverClient(handheld),
+    EXPECT_EQ(
+        Platform::LinuxText::driverClient(handheld),
         (Platform::LinuxText::DriverClient{ .mId = 224,
             .mMemory = Platform::Process::DriverMemory{ .mTotalVram = 2 * 1048576,
                 .mResidentVram = 14372 * 1024,
                 .mTotalGtt = 12304 * 1024,
                 .mResidentGtt = 26584 * 1024,
-                .mResidentCpu = 3 * 1024 } }));
-    EXPECT_EQ(Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\t7\ndrm-total-gtt:\t5\n"),
-        (Platform::LinuxText::DriverClient{ .mId = 7, .mMemory = Platform::Process::DriverMemory{ .mTotalGtt = 5 } }));
+                .mResidentCpu = 3 * 1024 } })
+    );
+    EXPECT_EQ(
+        Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\t7\ndrm-total-gtt:\t5\n"),
+        (Platform::LinuxText::DriverClient{ .mId = 7, .mMemory = Platform::Process::DriverMemory{ .mTotalGtt = 5 } })
+    );
     EXPECT_EQ(Platform::LinuxText::driverClient("pos:\t0\nflags:\t02\n"), std::nullopt) << "a socket's";
     EXPECT_EQ(Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-total-gtt:\t5\n"), std::nullopt) << "no id";
     EXPECT_EQ(Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\tx\n"), std::nullopt);
-    EXPECT_EQ(Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\t1\ndrm-total-gtt:\tmany\n"),
-        std::nullopt);
-    EXPECT_EQ(Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\t1\ndrm-total-gtt:\t5 GiB\n"),
-        std::nullopt);
+    EXPECT_EQ(
+        Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\t1\ndrm-total-gtt:\tmany\n"),
+        std::nullopt
+    );
+    EXPECT_EQ(
+        Platform::LinuxText::driverClient("drm-driver:\tamdgpu\ndrm-client-id:\t1\ndrm-total-gtt:\t5 GiB\n"),
+        std::nullopt
+    );
 }
 
 /// **What the system leaves a process is `MemAvailable` less its `VmSwap`**: 8 kB available with 3 kB of the
@@ -150,8 +184,10 @@ TEST(RtxPlatformLinuxTextTest, aDrmClientIsItsIdAndItsTotalAndResidentSizesInByt
 /// with no `MemAvailable`, nothing. The kernel counts what it freed by swapping the process out as available,
 /// which the process takes back.
 TEST(RtxPlatformLinuxTextTest, whatTheSystemLeavesAProcessIsItsRoomLessItsSwap) {
-    EXPECT_EQ(Platform::LinuxText::availableMemory("MemTotal:       65000000 kB\nMemAvailable:          8 kB\n"),
-        std::optional<std::uint64_t>(8192));
+    EXPECT_EQ(
+        Platform::LinuxText::availableMemory("MemTotal:       65000000 kB\nMemAvailable:          8 kB\n"),
+        std::optional<std::uint64_t>(8192)
+    );
     EXPECT_EQ(Platform::LinuxText::availableMemory("MemTotal: 1 kB\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::lessSwap(8192, "RssAnon:\t2 kB\nVmSwap:\t       3 kB\n"), 5120u);
     EXPECT_EQ(Platform::LinuxText::lessSwap(8192, "VmSwap:\t9 kB\n"), 0u);
@@ -164,28 +200,37 @@ TEST(RtxPlatformLinuxTextTest, whatTheSystemLeavesAProcessIsItsRoomLessItsSwap) 
 /// 9500 at the most; nothing where one is missing or not in kilobytes.
 TEST(RtxPlatformLinuxTextTest, theMemoryHeldIsFourFieldsOfTheStatusInBytes) {
     using Platform::Process::MemoryHeld;
-    EXPECT_EQ(Platform::LinuxText::memoryHeld("Name:\topenmw\nVmHWM:\t    9500 kB\nVmRSS:\t     9000 kB\n"
-                                              "RssAnon:\t       2 kB\nRssFile:\t     100 kB\nVmSwap:\t       3 "
-                                              "kB\n"),
+    EXPECT_EQ(
+        Platform::LinuxText::memoryHeld(
+            "Name:\topenmw\nVmHWM:\t    9500 kB\nVmRSS:\t     9000 kB\n"
+            "RssAnon:\t       2 kB\nRssFile:\t     100 kB\nVmSwap:\t       3 "
+            "kB\n"
+        ),
         (MemoryHeld{ .mAnonymousResident = 2048,
             .mAnonymousElsewhere = 3072,
             .mElsewhereIs = MemoryHeld::Elsewhere::SwappedOut,
             .mResident = 9000 * 1024,
-            .mResidentMost = 9500 * 1024 }));
+            .mResidentMost = 9500 * 1024 })
+    );
     EXPECT_EQ(Platform::LinuxText::memoryHeld("VmHWM:\t2 kB\nVmRSS:\t2 kB\nRssAnon:\t2 kB\n"), std::nullopt)
         << "no swap line";
     EXPECT_EQ(Platform::LinuxText::memoryHeld("VmRSS:\t2 kB\nRssAnon:\t2 kB\nVmSwap:\t3 kB\n"), std::nullopt)
         << "no line of the most";
     EXPECT_EQ(
-        Platform::LinuxText::memoryHeld("VmHWM:\t2 kB\nVmRSS:\t2 kB\nRssAnon:\t2 MB\nVmSwap:\t3 kB\n"), std::nullopt);
+        Platform::LinuxText::memoryHeld("VmHWM:\t2 kB\nVmRSS:\t2 kB\nRssAnon:\t2 MB\nVmSwap:\t3 kB\n"), std::nullopt
+    );
 }
 
 /// **The file cache is the files' pages on both lists, in bytes**: 5 kB active and 7 inactive are 12288 bytes,
 /// the anonymous lists left out; nothing where either is missing.
 TEST(RtxPlatformLinuxTextTest, theFileCacheIsTheFilesPagesOnBothLists) {
-    EXPECT_EQ(Platform::LinuxText::fileCache("Active(anon):     900 kB\nInactive(anon):   800 kB\n"
-                                             "Active(file):       5 kB\nInactive(file):     7 kB\n"),
-        std::optional<std::uint64_t>(12288));
+    EXPECT_EQ(
+        Platform::LinuxText::fileCache(
+            "Active(anon):     900 kB\nInactive(anon):   800 kB\n"
+            "Active(file):       5 kB\nInactive(file):     7 kB\n"
+        ),
+        std::optional<std::uint64_t>(12288)
+    );
     EXPECT_EQ(Platform::LinuxText::fileCache("Active(file):       5 kB\n"), std::nullopt);
 }
 
@@ -193,8 +238,10 @@ TEST(RtxPlatformLinuxTextTest, theFileCacheIsTheFilesPagesOnBothLists) {
 /// list with a v1 line before it, the root as `/`, and nothing where no `0::` line names a path; a
 /// limit of 1073741824 with its line break, nothing for `max`, an empty file or a word.
 TEST(RtxPlatformLinuxTextTest, theCgroupIsTheUnifiedLinesPathAndItsBytesANumber) {
-    EXPECT_EQ(Platform::LinuxText::unifiedCgroup("1:name=systemd:/x\n0::/user.slice/app\n"),
-        std::optional<std::string_view>("/user.slice/app"));
+    EXPECT_EQ(
+        Platform::LinuxText::unifiedCgroup("1:name=systemd:/x\n0::/user.slice/app\n"),
+        std::optional<std::string_view>("/user.slice/app")
+    );
     EXPECT_EQ(Platform::LinuxText::unifiedCgroup("0::/\n"), std::optional<std::string_view>("/"));
     EXPECT_EQ(Platform::LinuxText::unifiedCgroup("1:name=systemd:/x\n"), std::nullopt);
     EXPECT_EQ(Platform::LinuxText::unifiedCgroup("0::\n"), std::nullopt);
@@ -239,10 +286,14 @@ TEST(RtxPlatformLinuxTextTest, aCgroupsRoomIsItsLimitLessWhatItHoldsThatIsNotFil
 TEST(RtxPlatformLinuxTextTest, aProcessStatIsItsStateThreadsAndStartPastItsName) {
     constexpr std::string_view running
         = "4242 (a) S 9) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456 1000 50 0 0\n";
-    EXPECT_EQ(Platform::LinuxText::processStat(running),
-        (Platform::LinuxText::ProcessStat{ .mState = 'R', .mParent = 1, .mThreads = 7, .mStartTicks = 123456 }));
-    EXPECT_EQ(Platform::LinuxText::processStat("7 (zombie) Z 42 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99"),
-        (Platform::LinuxText::ProcessStat{ .mState = 'Z', .mParent = 42, .mThreads = 1, .mStartTicks = 99 }));
+    EXPECT_EQ(
+        Platform::LinuxText::processStat(running),
+        (Platform::LinuxText::ProcessStat{ .mState = 'R', .mParent = 1, .mThreads = 7, .mStartTicks = 123456 })
+    );
+    EXPECT_EQ(
+        Platform::LinuxText::processStat("7 (zombie) Z 42 7 7 0 -1 0 0 0 0 0 0 0 0 0 20 0 1 0 99"),
+        (Platform::LinuxText::ProcessStat{ .mState = 'Z', .mParent = 42, .mThreads = 1, .mStartTicks = 99 })
+    );
 
     for (const std::string_view text : { "", "4242 a R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456",
              "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0",

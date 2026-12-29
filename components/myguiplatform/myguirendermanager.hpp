@@ -58,7 +58,11 @@ class RenderManager : public GuiRenderManager, public MyGUI::IRenderTarget
 
 public:
     RenderManager(
-        osgViewer::Viewer* viewer, osg::Group* sceneroot, Resource::ImageManager* imageManager, float scalingFactor);
+        osgViewer::Viewer* viewer,
+        osg::Group* sceneroot,
+        Resource::ImageManager* imageManager,
+        float scalingFactor
+    );
     ~RenderManager() override;
 
     void initialise() override;
@@ -124,8 +128,11 @@ public:
 
     void setViewSize(std::int32_t width, std::int32_t height) override;
 
-    void registerShader(const std::string& shaderName, const std::string& vertexProgramFile,
-        const std::string& fragmentProgramFile) override;
+    void registerShader(
+        const std::string& shaderName,
+        const std::string& vertexProgramFile,
+        const std::string& fragmentProgramFile
+    ) override;
 
     /*internal:*/
 

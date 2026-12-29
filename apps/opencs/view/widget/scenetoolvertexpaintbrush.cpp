@@ -173,13 +173,18 @@ void CSVWidget::VertexPaintBrushWindow::setBrushShape() {
 }
 
 CSVWidget::SceneToolVertexPaintBrush::SceneToolVertexPaintBrush(
-    SceneToolbar* parent, QString toolTip, CSMDoc::Document& document)
+    SceneToolbar* parent,
+    QString toolTip,
+    CSMDoc::Document& document
+)
     : SceneTool(parent, Type_TopAction)
     , mToolTip(std::move(toolTip))
     , mDocument(document)
     , mVertexPaintBrushWindow(new VertexPaintBrushWindow(document, this)) {
-    connect(mVertexPaintBrushWindow, &VertexPaintBrushWindow::passBrushShape, this,
-        &SceneToolVertexPaintBrush::setButtonIcon);
+    connect(
+        mVertexPaintBrushWindow, &VertexPaintBrushWindow::passBrushShape, this,
+        &SceneToolVertexPaintBrush::setButtonIcon
+    );
     setButtonIcon(mVertexPaintBrushWindow->mBrushShape);
 }
 
@@ -220,9 +225,11 @@ void CSVWidget::SceneToolVertexPaintBrush::showPanel(const QPoint& position) {}
 void CSVWidget::SceneToolVertexPaintBrush::activate() {
     QPoint position = QCursor::pos();
     mVertexPaintBrushWindow->mSizeSliders->mBrushSizeSlider->setRange(
-        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
+        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt()
+    );
     mVertexPaintBrushWindow->mSizeSliders->mBrushSizeSpinBox->setRange(
-        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
+        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt()
+    );
     mVertexPaintBrushWindow->move(position);
     mVertexPaintBrushWindow->show();
 }

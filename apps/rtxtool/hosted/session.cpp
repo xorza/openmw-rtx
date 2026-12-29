@@ -48,7 +48,8 @@ Session::Session(SessionRequest request)
     }
 
     mRecord.begin(
-        mRequest, Counters::atStart(Platform::Process::machineStalls(), Platform::Process::compactionStalls()));
+        mRequest, Counters::atStart(Platform::Process::machineStalls(), Platform::Process::compactionStalls())
+    );
     // Where the stops are first known: here for a run that states them, so what an earlier run left at their
     // paths is gone before the engine starts, and where the world stands for a tour (`beginStop`).
     if (!mRequest.mPlanWhereTheWorldStands) {
@@ -152,8 +153,10 @@ std::string_view Session::describeTitle() {
         return note;
     }
 
-    const auto [end, length] = std::format_to_n(mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()),
-        "{} - {} findings - {}", stop->mPlace.mName, mWatch->getTable().getFindings().size(), note);
+    const auto [end, length] = std::format_to_n(
+        mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()), "{} - {} findings - {}", stop->mPlace.mName,
+        mWatch->getTable().getFindings().size(), note
+    );
     return std::string_view(mTitle.data(), std::min(static_cast<std::size_t>(length), mTitle.size()));
 }
 
@@ -208,9 +211,12 @@ void Session::beginStop() {
         mOwnTimeScale = MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sTimeScale);
         if (!(*mOwnTimeScale > 0.0f)) {
             abandon(
-                std::format("the world's timescale is {}, and a stopped clock has no speed of its own to "
-                            "cross a sky or run a film's clock at",
-                    *mOwnTimeScale));
+                std::format(
+                    "the world's timescale is {}, and a stopped clock has no speed of its own to "
+                    "cross a sky or run a film's clock at",
+                    *mOwnTimeScale
+                )
+            );
             return;
         }
     }
@@ -274,7 +280,8 @@ void Session::beginStop() {
     // player's game does under a script's `timescale`.
     if (stop.mSchedule.mClockTimes.has_value()) {
         MWBase::Environment::get().getWorld()->setGlobalFloat(
-            MWWorld::Globals::sTimeScale, *mOwnTimeScale * *stop.mSchedule.mClockTimes);
+            MWWorld::Globals::sTimeScale, *mOwnTimeScale * *stop.mSchedule.mClockTimes
+        );
     }
 
     mCamera.begin(stop, *mOwnTimeScale);
@@ -378,8 +385,12 @@ void Session::beforeFrame() {
     // every stop after this one is unreachable, so the run says so and stops. The player dying is what ends a
     // game here, which the stager turns god mode on to prevent; this is for whatever else might.
     if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Ended) {
-        abandon(std::format("the game ended during stop {} of {}, so no place after it can be reached",
-            mSequence.getAt() + 1, mStops.size()));
+        abandon(
+            std::format(
+                "the game ended during stop {} of {}, so no place after it can be reached", mSequence.getAt() + 1,
+                mStops.size()
+            )
+        );
         return;
     }
 
@@ -400,7 +411,8 @@ void Session::beforeFrame() {
             beginStop();
         } catch (const std::exception& failure) {
             abandon(
-                std::format("stop {} of {} could not begin: {}", mSequence.getAt() + 1, mStops.size(), failure.what()));
+                std::format("stop {} of {} could not begin: {}", mSequence.getAt() + 1, mStops.size(), failure.what())
+            );
         }
         return;
     }
@@ -526,7 +538,8 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
     }
 
     mRecord.add(
-        mMeasurer.finish(stop, context, report, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter));
+        mMeasurer.finish(stop, context, report, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter)
+    );
 
     // What the process holds and what the stop spent, at every stop's end: a run cut short still says it, where
     // the report is printed at the run's end.
@@ -534,10 +547,12 @@ void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, c
     Log(Debug::Info) << "After stop " << (mSequence.getAt() + 1) << ":\n"
                      << (ended.mHeld.mHost.has_value() ? describeHostMemory(*ended.mHeld.mHost) : std::string())
                      << describeCounted(
-                            "  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches)
-                     << std::format("  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
-                            std::chrono::duration<double, std::milli>(ended.mPeak.mSystemRead).count(),
-                            ended.mSampleMs);
+                            "  it spent", mRecord.spentAt(mRecord.getPlaces().size() - 1), ended.mHeld.mCaches
+                        )
+                     << std::format(
+                            "  the system's memory read in {:.2f} ms at the most, and the stop's end in {:.2f}",
+                            std::chrono::duration<double, std::milli>(ended.mPeak.mSystemRead).count(), ended.mSampleMs
+                        );
     if (mWatch.has_value()) {
         mWatch->endLeg(stop, mRecord.getPlaces().back(), mRecord.takeFailedChecks(), mWorldWatch);
         writeSoFar(stop);
@@ -591,7 +606,8 @@ void Session::finishIfDone() {
                 "Host memory at the session's end: private memory {:.1f} MiB in the heaps' regions, {:.1f} MiB in "
                 "{} other regions, the largest {:.1f} MiB, {} of them that large",
                 Rtx::mebibytes(held->mHeaps), Rtx::mebibytes(held->mOther), held->mOtherRegions,
-                Rtx::mebibytes(held->mLargestOther), held->mLargestOtherRegions);
+                Rtx::mebibytes(held->mLargestOther), held->mLargestOtherRegions
+            );
         }
     }
     finish();

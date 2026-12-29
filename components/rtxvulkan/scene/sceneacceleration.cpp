@@ -41,16 +41,19 @@ namespace
 /// the counts are kept as each row is written, and this recounts them from the rows. Every
 /// row read, so for the assert alone.
 [[maybe_unused]] bool blocksCountTheirRows(
-    std::span<const TopLevelPackPass::Row> rows, std::span<const std::uint32_t> placed) {
+    std::span<const TopLevelPackPass::Row> rows,
+    std::span<const std::uint32_t> placed
+) {
     if (placed.size() != groupsFor(static_cast<std::uint32_t>(rows.size()), Shaders::TOP_LEVEL_PACK_WORKGROUP)) {
         return false;
     }
     for (std::size_t block = 0; block < placed.size(); ++block) {
         const std::size_t first = block * Shaders::TOP_LEVEL_PACK_WORKGROUP;
         const std::size_t end = std::min<std::size_t>(first + Shaders::TOP_LEVEL_PACK_WORKGROUP, rows.size());
-        const auto counted = std::count_if(rows.begin() + static_cast<std::ptrdiff_t>(first),
-            rows.begin() + static_cast<std::ptrdiff_t>(end),
-            [](const TopLevelPackPass::Row& row) { return row.mInstance.accelerationStructureReference != 0; });
+        const auto counted = std::count_if(
+            rows.begin() + static_cast<std::ptrdiff_t>(first), rows.begin() + static_cast<std::ptrdiff_t>(end),
+            [](const TopLevelPackPass::Row& row) { return row.mInstance.accelerationStructureReference != 0; }
+        );
         if (std::cmp_not_equal(counted, placed[block])) {
             return false;
         }
@@ -70,25 +73,48 @@ VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform) {
     return result;
 }
 
-SceneAcceleration::SceneAcceleration(const Device& device, Batch& batch, const SceneDesc& scene,
-    std::span<const MeshIndex> everyMesh, const std::uint32_t slots, const std::uint32_t placementRoom)
+SceneAcceleration::SceneAcceleration(
+    const Device& device,
+    Batch& batch,
+    const SceneDesc& scene,
+    std::span<const MeshIndex> everyMesh,
+    const std::uint32_t slots,
+    const std::uint32_t placementRoom
+)
     : mDevice(device)
     , mPlacementRoom(placementRoom)
     , mPoses(device.getMakers(), slots, Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "poses")
     , mIndices(device.getMakers(), Shaders::INDEX_BLOCK, sizeof(std::uint32_t), sBuildInputUsage, "indices")
-    , mTopLevelStorage(device.getMakers(), BufferKind::DeviceLocal, sStructureStorageUsage, "top level storage",
-          GrowableBuffer::Exact{})
+    , mTopLevelStorage(
+          device.getMakers(),
+          BufferKind::DeviceLocal,
+          sStructureStorageUsage,
+          "top level storage",
+          GrowableBuffer::Exact{}
+      )
     , mRowTable(device.getMakers(), slots, sBuildInputUsage, "instances")
-    , mStarts(slots,
+    , mStarts(
+          slots,
           [&](FrameSlot) {
               return GrowableBuffer(device.getMakers(), BufferKind::HostWritten, sTableUsage, "instance block starts");
-          })
+          }
+      )
     , mPacked(device.getMakers(), BufferKind::DeviceLocal, sBuildInputUsage, "instances packed")
     , mBottomLevel(device)
-    , mRefitScratch(device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "refit scratch",
-          GrowableBuffer::Within{ sStructureBuildRoom })
+    , mRefitScratch(
+          device.getMakers(),
+          BufferKind::DeviceLocal,
+          sScratchUsage,
+          "refit scratch",
+          GrowableBuffer::Within{ sStructureBuildRoom }
+      )
     , mTopLevelScratch(
-          device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "top level scratch", GrowableBuffer::Exact{}) {
+          device.getMakers(),
+          BufferKind::DeviceLocal,
+          sScratchUsage,
+          "top level scratch",
+          GrowableBuffer::Exact{}
+      ) {
     mRowTable.reserve(placementRoom);
 
     // Reserved as the rows are, so the frame a crossing pushes the rows past the room it was
@@ -104,8 +130,13 @@ SceneAcceleration::SceneAcceleration(const Device& device, Batch& batch, const S
     writeGeometry(batch, scene, everyMesh);
 }
 
-void SceneAcceleration::build(Batch& batch, Uploads& uploads, const SceneDesc& scene,
-    RowSpan<const InstanceRecord, PlacementIndex> records, const TopLevelPackPass& pack) {
+void SceneAcceleration::build(
+    Batch& batch,
+    Uploads& uploads,
+    const SceneDesc& scene,
+    RowSpan<const InstanceRecord, PlacementIndex> records,
+    const TopLevelPackPass& pack
+) {
     assert(mTopLevel.isEmpty() && "a scene built twice");
     writeRows(records, {});
     prepareTopLevel(scene, FrameSlot{}, uploads);
@@ -154,8 +185,14 @@ void SceneAcceleration::extend(Batch& batch, const SceneDesc& scene) {
     writeGeometry(batch, scene, scene.meshes().getArrived());
 }
 
-void SceneAcceleration::standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene,
-    const BlockRun& positions, GpuTimer* const timer, const std::span<const ResidencyOp> ops) {
+void SceneAcceleration::standStructures(
+    Batch& batch,
+    const ContentArena& arena,
+    const SceneDesc& scene,
+    const BlockRun& positions,
+    GpuTimer* const timer,
+    const std::span<const ResidencyOp> ops
+) {
     if (ops.empty()) {
         return;
     }
@@ -164,14 +201,16 @@ void SceneAcceleration::standStructures(Batch& batch, const ContentArena& arena,
 
     // Noted as built on the next posed placement, which is the one that brings them: built whole here, nothing on
     // it builds them whole again.
-    mBottomLevel.execute(BottomLevelStore::Executing{ .mBatch = batch,
-                             .mArena = arena,
-                             .mPoses = mPoses.at(FrameSlot{}).getRun(),
-                             .mPositions = positions,
-                             .mIndices = mIndices.getRun(),
-                             .mPlacement = mPlacements + 1,
-                             .mTimer = timer },
-        scene, ops);
+    mBottomLevel.execute(
+        BottomLevelStore::Executing{ .mBatch = batch,
+            .mArena = arena,
+            .mPoses = mPoses.at(FrameSlot{}).getRun(),
+            .mPositions = positions,
+            .mIndices = mIndices.getRun(),
+            .mPlacement = mPlacements + 1,
+            .mTimer = timer },
+        scene, ops
+    );
     sizeRefitScratch();
 
     if (built) {
@@ -241,8 +280,10 @@ void SceneAcceleration::prepareRefit(const SceneDesc& scene, const FrameSlot slo
 
         // The same description the first build was given, which is what makes the structure
         // it produces the same size as the one already sitting at this mesh's offset.
-        mRefit.mGeometries[i] = describeTriangles(mesh, poses.addressOf(mesh.mDeformed.value().mBindOffset),
-            mIndices.getRun().addressOf(mesh.mIndices.mOffset));
+        mRefit.mGeometries[i] = describeTriangles(
+            mesh, poses.addressOf(mesh.mDeformed.value().mBindOffset),
+            mIndices.getRun().addressOf(mesh.mIndices.mOffset)
+        );
 
         mRefit.mRanges[i] = VkAccelerationStructureBuildRangeInfoKHR{
             .primitiveCount = mesh.getTriangleCount(), .primitiveOffset = 0, .firstVertex = 0, .transformOffset = 0
@@ -275,8 +316,9 @@ void SceneAcceleration::prepareRefit(const SceneDesc& scene, const FrameSlot slo
 
 void SceneAcceleration::recordRefit(VkCommandBuffer commands, GpuTimer* timer) {
     const GpuZone timed(timer, commands, FrameZone::Refit);
-    vkCmdBuildAccelerationStructuresKHR(commands, static_cast<std::uint32_t>(mRefit.mBuilds.size()),
-        mRefit.mBuilds.data(), mRefit.mRangePointers.data());
+    vkCmdBuildAccelerationStructuresKHR(
+        commands, static_cast<std::uint32_t>(mRefit.mBuilds.size()), mRefit.mBuilds.data(), mRefit.mRangePointers.data()
+    );
 
     // A barrier between the refit and the top level, and not a fence: the top level is built
     // over structures the refit has just rewritten, which is a dependency inside a command
@@ -284,8 +326,13 @@ void SceneAcceleration::recordRefit(VkCommandBuffer commands, GpuTimer* timer) {
     barrierAfterBuild(commands);
 }
 
-bool SceneAcceleration::place(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-    std::span<const PlacementIndex> changed, const TopLevelPackPass& pack, const Placing& placing) {
+bool SceneAcceleration::place(
+    const SceneDesc& scene,
+    RowSpan<const InstanceRecord, PlacementIndex> records,
+    std::span<const PlacementIndex> changed,
+    const TopLevelPackPass& pack,
+    const Placing& placing
+) {
     prepareRefit(scene, placing.mSlot);
 
     writeRows(records, changed);
@@ -315,8 +362,11 @@ bool SceneAcceleration::place(const SceneDesc& scene, RowSpan<const InstanceReco
     return true;
 }
 
-void SceneAcceleration::placeMeshes(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-    const std::span<const MeshIndex> meshes) {
+void SceneAcceleration::placeMeshes(
+    const SceneDesc& scene,
+    RowSpan<const InstanceRecord, PlacementIndex> records,
+    const std::span<const MeshIndex> meshes
+) {
     for (const MeshIndex mesh : meshes) {
         scene.placements().forEachPlacing(mesh, [&](const PlacementIndex slot) {
             assert(records[slot].mPlaced && "a record behind the scene it was made from");
@@ -327,7 +377,9 @@ void SceneAcceleration::placeMeshes(const SceneDesc& scene, RowSpan<const Instan
 }
 
 void SceneAcceleration::writeRows(
-    RowSpan<const InstanceRecord, PlacementIndex> records, std::span<const PlacementIndex> changed) {
+    RowSpan<const InstanceRecord, PlacementIndex> records,
+    std::span<const PlacementIndex> changed
+) {
     const std::size_t had = mRowTable.size();
     mRowTable.grow(records.size());
     mBlockPlaced.resize(groupsFor(static_cast<std::uint32_t>(mRowTable.size()), Shaders::TOP_LEVEL_PACK_WORKGROUP));
@@ -349,8 +401,10 @@ void SceneAcceleration::prepareTopLevel(const SceneDesc& scene, const FrameSlot 
     // Checked here rather than left to the driver: a scene that grew a mesh the hand-over did not extend
     // the structures by is a caller breaking a placement's contract, and the only other symptom is an
     // invalid handle inside `vkGetAccelerationStructureDeviceAddressKHR`.
-    Crash::contract(scene.meshes().getRows().size() == mBottomLevel.size(),
-        "the scene grew without being built again; a placement can only move what was stood or extended");
+    Crash::contract(
+        scene.meshes().getRows().size() == mBottomLevel.size(),
+        "the scene grew without being built again; a placement can only move what was stood or extended"
+    );
 
     mRowTable.sync(slot, uploads);
 
@@ -447,14 +501,17 @@ void SceneAcceleration::placeRow(const PlacementIndex slot, const InstanceRecord
         ++mShapes;
     }
     mRowTable.writeChanged(
-        slot, TopLevelPackPass::Row{ .mInstance = instance, .mTile = record.mAbout.getTile(), .mUnused = 0 });
+        slot, TopLevelPackPass::Row{ .mInstance = instance, .mTile = record.mAbout.getTile(), .mUnused = 0 }
+    );
     if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0) {
         ++placed;
     }
 }
 
 bool SceneAcceleration::changesShape(
-    const VkAccelerationStructureInstanceKHR& was, const VkAccelerationStructureInstanceKHR& row) {
+    const VkAccelerationStructureInstanceKHR& was,
+    const VkAccelerationStructureInstanceKHR& row
+) {
     return was.accelerationStructureReference != row.accelerationStructureReference
         || was.instanceCustomIndex != row.instanceCustomIndex || was.mask != row.mask
         || was.instanceShaderBindingTableRecordOffset != row.instanceShaderBindingTableRecordOffset
@@ -519,7 +576,11 @@ void SceneAcceleration::sizeTopLevel(const std::uint32_t slots) {
 }
 
 void SceneAcceleration::recordTopLevel(
-    VkCommandBuffer commands, const TopLevelPackPass& pack, const SceneOrigin& about, GpuTimer* timer) {
+    VkCommandBuffer commands,
+    const TopLevelPackPass& pack,
+    const SceneOrigin& about,
+    GpuTimer* timer
+) {
     // The rows that place an instance and no more: the packing writes exactly those, and the
     // structure is sized past every row there is.
     const auto rows = static_cast<std::uint32_t>(mRowTable.size());
@@ -544,16 +605,20 @@ void SceneAcceleration::recordTopLevel(
     mTopLevelBuild.srcAccelerationStructure = updated ? mTopLevel.getHandle() : VK_NULL_HANDLE;
 
     const GpuZone timed(timer, commands, FrameZone::Tlas);
-    pack.record(commands,
+    pack.record(
+        commands,
         TopLevelPackPass::Packing{ .mRows = mRowTable.addressFor(mPrepared),
             .mPacked = mPacked.get().addressFor(),
             .mStarts = mStarts.at(mPrepared).get().addressFor(),
             .mCount = rows,
-            .mAbout = about });
+            .mAbout = about }
+    );
     vkCmdBuildAccelerationStructuresKHR(commands, 1, &mTopLevelBuild, &ranges);
     barrierAfterBuild(commands);
-    mPlan.recorded(TopLevelPlan::Recorded{
-        .mWrites = mRowTable.getWrites(), .mAbout = about, .mShapes = mShapes, .mPlaced = mPlacedRows });
+    mPlan.recorded(
+        TopLevelPlan::Recorded{
+            .mWrites = mRowTable.getWrites(), .mAbout = about, .mShapes = mShapes, .mPlaced = mPlacedRows }
+    );
 }
 
 VkDeviceSize SceneAcceleration::getWorkBytes() const {

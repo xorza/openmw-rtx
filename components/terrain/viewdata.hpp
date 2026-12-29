@@ -105,7 +105,11 @@ public:
         , mWorldUpdateRevision(0) {}
 
     ViewData* getViewData(
-        osg::Object* viewer, const osg::Vec3f& viewPoint, const osg::Vec4i& activeGrid, bool& needsUpdate);
+        osg::Object* viewer,
+        const osg::Vec3f& viewPoint,
+        const osg::Vec4i& activeGrid,
+        bool& needsUpdate
+    );
 
     ViewData* createOrReuseView();
     std::unique_ptr<ViewData> createIndependentView() const;

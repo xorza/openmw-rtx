@@ -94,7 +94,10 @@ std::array<osg::Vec3f, 4> makeLid(float height, float from, float to, float half
 /// Puts `camera` under a sky of one radiance and nothing else, with air of `extinction` in it
 /// pooling at `level`.
 void litThroughFog(
-    Shaders::VisibilityConstants& camera, float extinction, float level = -std::numeric_limits<float>::infinity()) {
+    Shaders::VisibilityConstants& camera,
+    float extinction,
+    float level = -std::numeric_limits<float>::infinity()
+) {
     camera.mSkyHorizon = osg::Vec3f(sFoggySky, sFoggySky, sFoggySky);
     camera.mSkyZenith = camera.mSkyHorizon;
     camera.mAmbientFromSky = 1.0f;
@@ -123,7 +126,8 @@ TEST_F(RtxVisibilityTest, fogTakesWhatBeerLambertSaysOverThePathAndGivesItsOwnCo
 
     const auto look = [&](float thickness) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, thickness);
 
         const SceneDesc scene = makeWall(identities);
@@ -139,7 +143,8 @@ TEST_F(RtxVisibilityTest, fogTakesWhatBeerLambertSaysOverThePathAndGivesItsOwnCo
     constexpr float wall = 0.5f * sFoggySky;
     for (std::size_t channel = 0; channel < 3; ++channel) {
         const auto expected = static_cast<std::int32_t>(
-            encodeSrgb(wall * transmittance + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - transmittance)));
+            encodeSrgb(wall * transmittance + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - transmittance))
+        );
 
         EXPECT_NEAR(fogged[channel], expected, 1) << "channel " << channel;
     }
@@ -166,7 +171,8 @@ TEST_F(RtxVisibilityTest, fogTakesWhatBeerLambertSaysOverThePathAndGivesItsOwnCo
     constexpr float thin = 4.0e-5f;
     const auto lookFar = [&](float edge) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -far, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -far, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, thin);
         camera.mFogLift = 1.0e4f;
         camera.mFogEdge = edge;
@@ -178,7 +184,8 @@ TEST_F(RtxVisibilityTest, fogTakesWhatBeerLambertSaysOverThePathAndGivesItsOwnCo
     const auto expectedOver = [&](float span, std::size_t channel) {
         const float through = std::exp(-thin * span);
         return static_cast<std::int32_t>(
-            encodeSrgb(wall * through + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - through)));
+            encodeSrgb(wall * through + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - through))
+        );
     };
     const std::array<std::int32_t, 3> built = lookFar(1.0e6f);
     const std::array<std::int32_t, 3> whole = lookFar(0.0f);
@@ -193,7 +200,8 @@ TEST_F(RtxVisibilityTest, fogTakesWhatBeerLambertSaysOverThePathAndGivesItsOwnCo
     // `exp(-2)` = 0.1353 of the sky, and over the volume's reach where nothing is cut off, `exp(-1.2)`.
     const auto lookAway = [&](float edge) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -far, 0.0f), osg::Vec3f(0.0f, -2.0f * far, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -far, 0.0f), osg::Vec3f(0.0f, -2.0f * far, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, thin);
         camera.mFogLift = 1.0e4f;
         camera.mFogEdge = edge;
@@ -205,7 +213,8 @@ TEST_F(RtxVisibilityTest, fogTakesWhatBeerLambertSaysOverThePathAndGivesItsOwnCo
     const auto skyOver = [&](float span, std::size_t channel) {
         const float through = std::exp(-thin * span);
         return static_cast<std::int32_t>(
-            encodeSrgb(sFoggySky * through + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - through)));
+            encodeSrgb(sFoggySky * through + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - through))
+        );
     };
     const std::array<std::int32_t, 3> edged = lookAway(50000.0f);
     const std::array<std::int32_t, 3> open = lookAway(0.0f);
@@ -258,11 +267,15 @@ TEST_F(RtxVisibilityTest, whatTheWaterShowsFadesThroughTheAirItsRayCrosses) {
         SceneIdentities identities;
         const auto shown = [&](float extinction, float glow) {
             SceneDesc scene = makeOpenWater(identities, 4000.0f);
-            addQuad(scene, sheetAt(4000.0f, row.mCeiling),
-                scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(glow, glow, glow), .mTwoSided = true }));
+            addQuad(
+                scene, sheetAt(4000.0f, row.mCeiling),
+                scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(glow, glow, glow), .mTwoSided = true })
+            );
 
-            Shaders::VisibilityConstants camera = Testing::makeCamera(osg::Vec3f(0.0f, -0.01f, row.mEye),
-                osg::Vec3f(0.0f, 0.0f, row.mEye > 0.0f ? 0.0f : row.mCeiling), 60.0f, size, size, 100000.0f);
+            Shaders::VisibilityConstants camera = Testing::makeCamera(
+                osg::Vec3f(0.0f, -0.01f, row.mEye), osg::Vec3f(0.0f, 0.0f, row.mEye > 0.0f ? 0.0f : row.mCeiling),
+                60.0f, size, size, 100000.0f
+            );
             litThroughFog(camera, extinction, 0.0f);
             camera.mFogColour = camera.mSkyHorizon;
             camera.mFogLift = 1.0e4f;
@@ -295,7 +308,8 @@ TEST_F(RtxVisibilityTest, theFogLayerSitsOnTheWaterThinsAboveItAndStopsAtIt) {
     // is put under it and by nothing else.
     const auto look = [&](float level, float thickness) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, thickness, level);
 
         const SceneDesc scene = makeWall(identities);
@@ -314,8 +328,10 @@ TEST_F(RtxVisibilityTest, theFogLayerSitsOnTheWaterThinsAboveItAndStopsAtIt) {
     // over it.
     constexpr float clearOfTheBase = 600.0f;
     const auto lookAbove = [&](float level) {
-        Shaders::VisibilityConstants camera = Testing::makeCamera(osg::Vec3f(0.0f, -distance, clearOfTheBase),
-            osg::Vec3f(0.0f, 0.0f, clearOfTheBase), 60.0f, size, size, 100000.0f);
+        Shaders::VisibilityConstants camera = Testing::makeCamera(
+            osg::Vec3f(0.0f, -distance, clearOfTheBase), osg::Vec3f(0.0f, 0.0f, clearOfTheBase), 60.0f, size, size,
+            100000.0f
+        );
         litThroughFog(camera, extinction, level);
 
         // Stretched, because the ray runs six hundred units over the middle of the wall the
@@ -340,7 +356,8 @@ TEST_F(RtxVisibilityTest, theFogLayerSitsOnTheWaterThinsAboveItAndStopsAtIt) {
     const std::array<std::int32_t, 3> high = look(-below, extinction);
     for (std::size_t channel = 0; channel < 3; ++channel) {
         const auto expected = static_cast<std::int32_t>(encodeSrgb(
-            0.5f * sFoggySky * transmittance + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - transmittance)));
+            0.5f * sFoggySky * transmittance + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - transmittance)
+        ));
 
         EXPECT_NEAR(high[channel], expected, 1) << "channel " << channel << ", high over the layer";
     }
@@ -381,7 +398,8 @@ TEST_F(RtxVisibilityTest, theFogLayerSitsOnTheWaterThinsAboveItAndStopsAtIt) {
         = lookSloping(osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, climb));
     for (std::size_t channel = 0; channel < 3; ++channel) {
         const auto expected = static_cast<std::int32_t>(
-            encodeSrgb(0.5f * sFoggySky * climbing + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - climbing)));
+            encodeSrgb(0.5f * sFoggySky * climbing + sHaze[static_cast<std::int32_t>(channel)] * (1.0f - climbing))
+        );
 
         EXPECT_NEAR(up[channel], expected, 1) << "channel " << channel << ", climbing out of the layer";
     }
@@ -417,7 +435,8 @@ TEST_F(RtxVisibilityTest, theVolumesAirIsNotOverAnEyeUnderTheSurface) {
 
     const auto look = [&](float extinction) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1000.0f, -50.0f), osg::Vec3f(0.0f, 0.0f, -50.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1000.0f, -50.0f), osg::Vec3f(0.0f, 0.0f, -50.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, extinction, 0.0f);
         camera.mFogUniform = sVolumeOverEvenAir;
 
@@ -473,18 +492,21 @@ TEST_F(RtxVisibilityTest, aLampLightsTheAirItStandsInByTheFogsPhaseOfWhatItDeliv
         }
 
         for (const std::uint32_t traits : lamps) {
-            scene.addLight(Light{
-                .mPosition = lamp,
-                // Scaled so the lamp delivers exactly one unit of irradiance to the ray,
-                // which is what lets the expectation below be written without it.
-                .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f) / delivered,
-                .mReach = reach,
-                .mTraits = traits,
-            });
+            scene.addLight(
+                Light{
+                    .mPosition = lamp,
+                    // Scaled so the lamp delivers exactly one unit of irradiance to the ray,
+                    // which is what lets the expectation below be written without it.
+                    .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f) / delivered,
+                    .mReach = reach,
+                    .mTraits = traits,
+                }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, extinction);
         // The statics alone, which the wall is: the classes a lamp may hang under besides.
         camera.mRayMask = Shaders::MASK_STATIC;
@@ -602,15 +624,18 @@ TEST_F(RtxVisibilityTest, aLampBehindALidLightsNoneOfTheVolumesAirEither) {
         }
 
         if (lit) {
-            scene.addLight(Light{
-                .mPosition = Fixture::sLamp,
-                .mIntensity = Fixture::sIntensity,
-                .mReach = Fixture::sReach,
-            });
+            scene.addLight(
+                Light{
+                    .mPosition = Fixture::sLamp,
+                    .mIntensity = Fixture::sIntensity,
+                    .mReach = Fixture::sReach,
+                }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, Fixture::sExtinction);
         camera.mFogUniform = sVolumeOverEvenAir;
 
@@ -660,25 +685,32 @@ TEST_F(RtxVisibilityTest, aLampBehindTheWallTheEyeMeetsAddsNothingToTheAirASeenL
         // Wider than every column the volume traces, so no column sees past it, or the one wall the frame's
         // own edge stands just inside; black, so the pixel is the air's alone.
         SceneDesc scene(identities);
-        addQuad(scene, narrow ? sWallQuad : wallAt(0.0f),
-            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(), .mTwoSided = true }));
+        addQuad(
+            scene, narrow ? sWallQuad : wallAt(0.0f),
+            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(), .mTwoSided = true })
+        );
 
         // Beside the ray in front of the wall, lighting the froxels the hidden lamp reaches.
         if (seen) {
-            scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, -300.0f, Fixture::sLamp.z()),
-                .mIntensity = Fixture::sIntensity,
-                .mReach = Fixture::sReach });
+            scene.addLight(
+                Light{ .mPosition = osg::Vec3f(0.0f, -300.0f, Fixture::sLamp.z()),
+                    .mIntensity = Fixture::sIntensity,
+                    .mReach = Fixture::sReach }
+            );
         }
 
         // Twenty behind the wall on the eye's axis: straight ahead, where the fog's phase peaks.
         if (hidden > 0.0f) {
-            scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 20.0f, 0.0f),
-                .mIntensity = Fixture::sIntensity * hidden,
-                .mReach = Fixture::sReach });
+            scene.addLight(
+                Light{ .mPosition = osg::Vec3f(0.0f, 20.0f, 0.0f),
+                    .mIntensity = Fixture::sIntensity * hidden,
+                    .mReach = Fixture::sReach }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, Fixture::sExtinction);
         camera.mFogUniform = sVolumeOverEvenAir;
         camera.mFogColour = osg::Vec3f();
@@ -731,14 +763,17 @@ TEST_F(RtxSettlingTest, theVolumeSettlesTheAirUnderALampRatherThanFlickeringBloc
     // short of the lamp's own y and nothing beyond it.
     addQuad(scene, makeLid(Fixture::sLidHeight, -Fixture::sDistance, Fixture::sLamp.y(), 2000.0f));
 
-    scene.addLight(Light{
-        .mPosition = Fixture::sLamp,
-        .mIntensity = Fixture::sIntensity,
-        .mReach = Fixture::sReach,
-    });
+    scene.addLight(
+        Light{
+            .mPosition = Fixture::sLamp,
+            .mIntensity = Fixture::sIntensity,
+            .mReach = Fixture::sReach,
+        }
+    );
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f
+    );
     litThroughFog(camera, Fixture::sExtinction);
     camera.mFogUniform = sVolumeOverEvenAir;
 
@@ -751,10 +786,12 @@ TEST_F(RtxSettlingTest, theVolumeSettlesTheAirUnderALampRatherThanFlickeringBloc
     camera.mAmbientFromSky = 0.0f;
 
     std::vector<float> radiance;
-    shoot(scene, {}, camera, size,
+    shoot(
+        scene, {}, camera, size,
         Shot{ .mFrames = frames, .mAverage = false, .mLoss = HistoryLoss::Cut, .mEachFrame = [&](const Frame& each) {
                  radiance.push_back(each.at(centre * 4));
-             } });
+             } }
+    );
 
     double total = 0.0;
     double stepped = 0.0;
@@ -824,24 +861,30 @@ TEST_F(RtxSettlingTest, theLampLightBesideAnEdgeHoldsStillAndAsBrightAsOpenAir) 
         SceneDesc scene = makeWall(identities);
         if (withPosts) {
             for (const float side : { -1.0f, 1.0f }) {
-                addQuad(scene,
+                addQuad(
+                    scene,
                     std::array{ osg::Vec3f(side * slit, posts, -500.0f), osg::Vec3f(side * 500.0f, posts, -500.0f),
-                        osg::Vec3f(side * 500.0f, posts, 500.0f), osg::Vec3f(side * slit, posts, 500.0f) });
+                        osg::Vec3f(side * 500.0f, posts, 500.0f), osg::Vec3f(side * slit, posts, 500.0f) }
+                );
             }
         }
-        scene.addLight(Light{
-            .mPosition = lamp,
-            // Bright for the reason `LampInTheAir::sIrradiance` gives.
-            .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f) * (480.0f / lampDelivered(lamp.z(), reach)),
-            .mReach = reach,
-        });
+        scene.addLight(
+            Light{
+                .mPosition = lamp,
+                // Bright for the reason `LampInTheAir::sIrradiance` gives.
+                .mIntensity = osg::Vec3f(1.0f, 1.0f, 1.0f) * (480.0f / lampDelivered(lamp.z(), reach)),
+                .mReach = reach,
+            }
+        );
 
         std::vector<float> radiance;
-        shoot(scene, {}, camera, size,
+        shoot(
+            scene, {}, camera, size,
             Shot{
                 .mFrames = frames, .mAverage = false, .mLoss = HistoryLoss::Cut, .mEachFrame = [&](const Frame& each) {
                     radiance.push_back(each.at(centre * 4));
-                } });
+                } }
+        );
 
         Settled out;
         for (std::size_t frame = frames - settled; frame < frames; ++frame) {
@@ -872,14 +915,17 @@ TEST_F(RtxVisibilityTest, aFrameClosedUntracedLeavesTheAirsHistoryWhereTheLastTr
 
     constexpr std::uint32_t size = 17;
     SceneDesc scene = makeWall(identities);
-    scene.addLight(Light{
-        .mPosition = Fixture::sLamp,
-        .mIntensity = Fixture::sIntensity,
-        .mReach = Fixture::sReach,
-    });
+    scene.addLight(
+        Light{
+            .mPosition = Fixture::sLamp,
+            .mIntensity = Fixture::sIntensity,
+            .mReach = Fixture::sReach,
+        }
+    );
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -Fixture::sDistance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f
+    );
     litThroughFog(camera, Fixture::sExtinction);
     camera.mFogUniform = sVolumeOverEvenAir;
 
@@ -890,19 +936,19 @@ TEST_F(RtxVisibilityTest, aFrameClosedUntracedLeavesTheAirsHistoryWhereTheLastTr
         Lost,
     };
     const auto lastFrame = [&](const Between between) {
-        return shoot(scene, {}, camera, size,
+        return shoot(
+            scene, {}, camera, size,
             Shot{ .mFrames = 40,
                 .mAverage = false,
                 .mLoss = between == Between::Lost ? HistoryLoss::Cut : HistoryLoss::None,
                 .mLossAt = 20,
-                .mEachFrame =
-                    [&, at = 0](const Frame&) mutable {
-                        if (++at == 20 && between == Between::Untraced) {
-                            Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
-                            mRenderer.skipFrame();
-                        }
-                    } })
-            .mRadiance;
+                .mEachFrame = [&, at = 0](const Frame&) mutable {
+                    if (++at == 20 && between == Between::Untraced) {
+                        Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
+                        mRenderer.skipFrame();
+                    }
+                } }
+        ).mRadiance;
     };
 
     const std::vector<float> straight = lastFrame(Between::Nothing);
@@ -947,14 +993,17 @@ TEST_F(RtxSettlingTest, theVolumeLightsTheAirUpToASurfaceWhereverInASliceItStand
 
     const auto settle = [&](float distance, bool banked, bool fogged) {
         SceneDesc scene = makeWall(identities);
-        scene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, ahead - distance, Fixture::sLamp.z()),
-            .mIntensity = Fixture::sIntensity,
-            .mReach = Fixture::sReach,
-        });
+        scene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, ahead - distance, Fixture::sLamp.z()),
+                .mIntensity = Fixture::sIntensity,
+                .mReach = Fixture::sReach,
+            }
+        );
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -distance, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 10.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, fogged ? Fixture::sExtinction : 0.0f);
         camera.mFogUniform = banked ? sVolumeOverEvenAir : 1.0f;
 
@@ -970,20 +1019,24 @@ TEST_F(RtxSettlingTest, theVolumeLightsTheAirUpToASurfaceWhereverInASliceItStand
         const std::uint32_t drawn = fogged ? frames : settled;
         const bool lead = drawn > settled;
         if (lead) {
-            shoot(scene, {}, camera, size,
+            shoot(
+                scene, {}, camera, size,
                 Shot{ .mFrames = drawn - settled,
                     .mAverage = false,
                     .mFirstFrame = frames - drawn,
-                    .mLoss = HistoryLoss::Cut });
+                    .mLoss = HistoryLoss::Cut }
+            );
         }
         std::vector<float> radiance;
-        shoot(scene, {}, camera, size,
+        shoot(
+            scene, {}, camera, size,
             Shot{ .mFrames = settled,
                 .mAverage = false,
                 .mFirstFrame = frames - settled,
                 .mLoss = lead ? HistoryLoss::None : HistoryLoss::Cut,
                 .mSetScene = !lead,
-                .mEachFrame = [&](const Frame& each) { radiance.push_back(each.at(centre * 4)); } });
+                .mEachFrame = [&](const Frame& each) { radiance.push_back(each.at(centre * 4)); } }
+        );
 
         double total = 0.0;
         for (const float each : radiance) {
@@ -1040,7 +1093,8 @@ TEST_F(RtxVisibilityTest, theAirAStepUncoversBehindASurfaceIsThisFramesAir) {
 
     const auto eye = [&](float across, float up, const osg::Vec3f& colour) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(across, -distance, up), osg::Vec3f(across, 0.0f, up), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(across, -distance, up), osg::Vec3f(across, 0.0f, up), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, std::numbers::ln2_v<float> / distance);
         camera.mFogColour = colour;
         camera.mSkyHorizon = osg::Vec3f();
@@ -1053,15 +1107,23 @@ TEST_F(RtxVisibilityTest, theAirAStepUncoversBehindASurfaceIsThisFramesAir) {
         return osg::Vec3f(frame.at(centre * 4), frame.at(centre * 4 + 1), frame.at(centre * 4 + 2));
     };
 
-    const osg::Vec3f expected = air(shoot(scene, {}, eye(step, 0.0f, sHaze), size,
-        Shot{ .mFrames = settled + turned + 1, .mAverage = false, .mLoss = HistoryLoss::Cut }));
+    const osg::Vec3f expected = air(shoot(
+        scene, {}, eye(step, 0.0f, sHaze), size,
+        Shot{ .mFrames = settled + turned + 1, .mAverage = false, .mLoss = HistoryLoss::Cut }
+    ));
 
-    shoot(scene, {}, eye(0.0f, over, before), size,
-        Shot{ .mFrames = settled, .mAverage = false, .mLoss = HistoryLoss::Cut });
-    shoot(scene, {}, eye(0.0f, 0.0f, sHaze), size,
-        Shot{ .mFrames = turned, .mAverage = false, .mFirstFrame = settled, .mSetScene = false });
-    const osg::Vec3f seen = air(shoot(scene, {}, eye(step, 0.0f, sHaze), size,
-        Shot{ .mFrames = 1, .mAverage = false, .mFirstFrame = settled + turned, .mSetScene = false }));
+    shoot(
+        scene, {}, eye(0.0f, over, before), size,
+        Shot{ .mFrames = settled, .mAverage = false, .mLoss = HistoryLoss::Cut }
+    );
+    shoot(
+        scene, {}, eye(0.0f, 0.0f, sHaze), size,
+        Shot{ .mFrames = turned, .mAverage = false, .mFirstFrame = settled, .mSetScene = false }
+    );
+    const osg::Vec3f seen = air(shoot(
+        scene, {}, eye(step, 0.0f, sHaze), size,
+        Shot{ .mFrames = 1, .mAverage = false, .mFirstFrame = settled + turned, .mSetScene = false }
+    ));
 
     for (std::int32_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(expected[channel] / (0.5f * sHaze[channel]), 1.0f, 0.05f)
@@ -1089,7 +1151,8 @@ TEST_F(RtxVisibilityTest, theBankedFieldHoldsAsMuchAirAsAnEvenOne) {
 
     const auto air = [&](float uniform, float where) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(where, -50000.0f, 0.0f), osg::Vec3f(where, -60000.0f, 0.0f), 90.0f, size, size, 100000.0f);
+            osg::Vec3f(where, -50000.0f, 0.0f), osg::Vec3f(where, -60000.0f, 0.0f), 90.0f, size, size, 100000.0f
+        );
         camera.mFogUniform = uniform;
 
         const std::vector<float> luminance = airThrough(camera, size);
@@ -1124,7 +1187,8 @@ TEST_F(RtxVisibilityTest, theBankedFieldHoldsAsMuchAirAsAnEvenOne) {
 TEST_F(RtxVisibilityTest, aStoreThatIsNotFiniteIsCountedAgainstItsModule) {
     constexpr std::uint32_t size = 8 * Shaders::FOG_VOLUME_SCALE;
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -50000.0f, 0.0f), osg::Vec3f(0.0f, -60000.0f, 0.0f), 90.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -50000.0f, 0.0f), osg::Vec3f(0.0f, -60000.0f, 0.0f), 90.0f, size, size, 100000.0f
+    );
 
     camera.mFogColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
     camera.mFogExtinction = 3.0e-6f;
@@ -1290,7 +1354,8 @@ TEST_F(RtxVisibilityTest, theFogScattersTheSunForwardFarHarderThanBack) {
     // is what lets the two frames cancel to the phase function alone.
     const auto lookPast = [&](float towardsY) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         // The sun a quarter of the way up, ahead of the camera or behind it. Both carry the
         // same climb, so `fogBeamDepth` is the same for each and cancels.
@@ -1363,7 +1428,8 @@ TEST_F(RtxVisibilityTest, aLidOverTheMarchTakesTheSunOutOfTheAirBeneathIt) {
         addQuad(scene, sheetAt(40000.0f, lidded ? 500.0f : -500.0f), scene.addMaterial(Material{ .mTwoSided = true }));
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         // Ahead of the camera and well up, so the phase function has something to scatter
         // forward and every shadow ray still climbs into the lid.
@@ -1423,8 +1489,10 @@ TEST_F(RtxVisibilityTest, aPointUnderABanksTopIsLitThroughTheClearAirItsSlantCro
             const std::size_t side = fogFieldSideAt(level);
             const std::size_t slice = side * side * 2;
             for (std::size_t z = 0; z < side; ++z) {
-                std::fill_n(noise.begin() + static_cast<std::ptrdiff_t>(fogFieldOffsetAt(level) + z * slice), slice,
-                    !banked || 2 * z < side ? std::uint8_t{ 255 } : std::uint8_t{ 0 });
+                std::fill_n(
+                    noise.begin() + static_cast<std::ptrdiff_t>(fogFieldOffsetAt(level) + z * slice), slice,
+                    !banked || 2 * z < side ? std::uint8_t{ 255 } : std::uint8_t{ 0 }
+                );
             }
         }
         return noise;
@@ -1446,7 +1514,8 @@ TEST_F(RtxVisibilityTest, aPointUnderABanksTopIsLitThroughTheClearAirItsSlantCro
         mProbe.setFogField(FogField(field.data(), sFogFieldBytes));
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, 0.0f, eye), osg::Vec3f(0.0f, 1000.0f, eye), 10.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 0.0f, eye), osg::Vec3f(0.0f, 1000.0f, eye), 10.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -1463,8 +1532,10 @@ TEST_F(RtxVisibilityTest, aPointUnderABanksTopIsLitThroughTheClearAirItsSlantCro
         }
 
         SceneDesc scene(identities);
-        addQuad(scene, uprightQuadAt(2000.0f, 1000.0f, osg::Vec2f(0.0f, eye)),
-            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f() }));
+        addQuad(
+            scene, uprightQuadAt(2000.0f, 1000.0f, osg::Vec2f(0.0f, eye)),
+            scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f() })
+        );
         const Frame frame = shoot(scene, {}, camera, size, { .mFrames = 64, .mAverage = false });
         return frame.at(centre);
     };
@@ -1518,7 +1589,8 @@ TEST_F(RtxVisibilityTest, aSpriteFadesThroughTheWholeLayerAndNotOneSampleOfIt) {
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Add });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -height, height), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -height, height), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         // Nothing but the sprite in the pixel: black air adds no colour of its own, and an
         // unlit sky leaves the ray past the sprite carrying nothing.
@@ -1563,10 +1635,14 @@ TEST_F(RtxVisibilityTest, theAirBehindAPaneIsTheAirThatIsThere) {
     const auto look = [&](bool paned, float thickness) {
         SceneDesc scene(identities);
 
-        addQuad(scene, wallAt(0.0f),
-            scene.addMaterial(Material{
-                .mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-            }));
+        addQuad(
+            scene, wallAt(0.0f),
+            scene.addMaterial(
+                Material{
+                    .mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                }
+            )
+        );
 
         // A quarter of the way along the path, and wide enough to fill the middle of the
         // frame from there.
@@ -1575,7 +1651,8 @@ TEST_F(RtxVisibilityTest, theAirBehindAPaneIsTheAirThatIsThere) {
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -wallAway, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -wallAway, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, thickness);
 
         // Nothing in the pixel but the wall's own glow through the air: a black pane
@@ -1631,20 +1708,28 @@ TEST_F(RtxVisibilityTest, aPaneIsHazedOverItsOwnDistanceAndNotOverThePathBehindI
     const auto glow = [&](float paneAway, float thickness, bool behindAnother = false) {
         SceneDesc scene(identities);
 
-        addQuad(scene, wall,
-            scene.addMaterial(Material{
-                .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
-            }));
+        addQuad(
+            scene, wall,
+            scene.addMaterial(
+                Material{
+                    .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
+                }
+            )
+        );
 
         // Wide enough to fill the middle of the frame from the far end of the path, where
         // a sixty-degree frame covers 1732 units either side of the axis.
         const std::array<osg::Vec3f, 4> pane = uprightQuadAt(2400.0f, paneAway - wallAway);
-        addQuad(scene, pane,
-            scene.addMaterial(Material{
-                .mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-                .mOpacity = 0.5f,
-                .mAlphaMode = AlphaMode::Blend,
-            }));
+        addQuad(
+            scene, pane,
+            scene.addMaterial(
+                Material{
+                    .mEmissiveColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                    .mOpacity = 0.5f,
+                    .mAlphaMode = AlphaMode::Blend,
+                }
+            )
+        );
 
         // Half way to the glowing one at its nearest, and black, so what it puts into the
         // pixel is nothing and what it does to the pane behind it is a half.
@@ -1653,7 +1738,8 @@ TEST_F(RtxVisibilityTest, aPaneIsHazedOverItsOwnDistanceAndNotOverThePathBehindI
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -wallAway, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -wallAway, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         litThroughFog(camera, thickness);
 
         // Nothing in the pixel but the glass: black air scatters no colour of its own, and
@@ -1761,7 +1847,8 @@ TEST_F(RtxVisibilityTest, aMoonTooFaintForItsOwnShadowStillLightsTheAir) {
 
     const auto lit = [&](float irradiance) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1000.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         camera.mFogColour = haze;
         camera.mFogExtinction = 3.0e-4f;

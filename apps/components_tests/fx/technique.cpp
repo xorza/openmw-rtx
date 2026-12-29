@@ -149,23 +149,28 @@ struct TechniqueTest : Test
     std::unique_ptr<Technique> mTechnique;
 
     TechniqueTest()
-        : mVFS(TestingOpenMW::createTestVFS({
-              { techniquePropertiesPath, &techniqueProperties },
-              { rendertargetPropertiesPath, &rendertargetProperties },
-              { uniformPropertiesPath, &uniformProperties },
-              { missingSamplerSourcePath, &missingSamplerSource },
-              { repeatedSharedBlockPath, &repeatedSharedBlock },
-              { invalidNumberInfPath, &invalidNumberInf },
-              { invalidNumberNegativeInfPath, &invalidNumberNegativeInf },
-              { invalidNumberUnsignedLongPath, &invalidNumberUnsignedLong },
-              { invalidNumberHexFloatPath, &invalidNumberHexFloat },
-              { invalidNumberDoublePath, &invalidNumberDouble },
-          }))
+        : mVFS(
+              TestingOpenMW::createTestVFS(
+                  {
+                      { techniquePropertiesPath, &techniqueProperties },
+                      { rendertargetPropertiesPath, &rendertargetProperties },
+                      { uniformPropertiesPath, &uniformProperties },
+                      { missingSamplerSourcePath, &missingSamplerSource },
+                      { repeatedSharedBlockPath, &repeatedSharedBlock },
+                      { invalidNumberInfPath, &invalidNumberInf },
+                      { invalidNumberNegativeInfPath, &invalidNumberNegativeInf },
+                      { invalidNumberUnsignedLongPath, &invalidNumberUnsignedLong },
+                      { invalidNumberHexFloatPath, &invalidNumberHexFloat },
+                      { invalidNumberDoublePath, &invalidNumberDouble },
+                  }
+              )
+          )
         , mImageManager(mVFS.get(), mBudget) {}
 
     void compile(const std::string& name) {
         mTechnique = std::make_unique<Technique>(
-            *mVFS.get(), mImageManager, Technique::makeFileName(name), name, 1, 1, true, true);
+            *mVFS.get(), mImageManager, Technique::makeFileName(name), name, 1, 1, true, true
+        );
         mTechnique->compile();
     }
 

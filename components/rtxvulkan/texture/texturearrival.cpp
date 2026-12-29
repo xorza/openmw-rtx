@@ -25,9 +25,13 @@ namespace Rtx
 {
 TextureArrival::TextureArrival(const Device& device, const VkDeviceSize meansRoom)
     : mMeansRoom(meansRoom)
-    , mMeans(device.getMakers(), BufferKind::DeviceLocal,
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "normal spread means",
-          GrowableBuffer::Within{ meansRoom }) {}
+    , mMeans(
+          device.getMakers(),
+          BufferKind::DeviceLocal,
+          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+          "normal spread means",
+          GrowableBuffer::Within{ meansRoom }
+      ) {}
 
 VkDeviceSize TextureArrival::meansNeeded(const VkDeviceSize total, const VkDeviceSize largest) const {
     return std::min(total, std::max(mMeansRoom, largest));
@@ -40,12 +44,14 @@ void TextureArrival::upload(const StagingRun& staged, const Image& image, std::s
         mRegions.push_back(region);
     }
 
-    mUploads.push_back(Upload{
-        .mImage = &image,
-        .mStaged = staged,
-        .mFirst = first,
-        .mCount = static_cast<std::uint32_t>(regions.size()),
-    });
+    mUploads.push_back(
+        Upload{
+            .mImage = &image,
+            .mStaged = staged,
+            .mFirst = first,
+            .mCount = static_cast<std::uint32_t>(regions.size()),
+        }
+    );
 }
 
 void TextureArrival::spread(const Image& map, const Image& spread) {
@@ -110,8 +116,10 @@ void TextureArrival::recordWrites(const VkCommandBuffer commands, Barriers& barr
     barriers.flush();
 
     for (const Upload& upload : mUploads) {
-        vkCmdCopyBufferToImage(commands, upload.mStaged.mBuffer, upload.mImage->getHandle(),
-            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, upload.mCount, &mRegions[upload.mFirst]);
+        vkCmdCopyBufferToImage(
+            commands, upload.mStaged.mBuffer, upload.mImage->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            upload.mCount, &mRegions[upload.mFirst]
+        );
     }
     for (const Move& move : mMoves) {
         mMoveRegions.clear();
@@ -121,11 +129,14 @@ void TextureArrival::recordWrites(const VkCommandBuffer commands, Barriers& barr
                     .srcOffset = {},
                     .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
                     .dstOffset = {},
-                    .extent = { std::max(move.mTo->getWidth() >> level, 1u),
-                        std::max(move.mTo->getHeight() >> level, 1u), 1 } });
+                    .extent
+                    = { std::max(move.mTo->getWidth() >> level, 1u), std::max(move.mTo->getHeight() >> level, 1u), 1 } }
+            );
         }
-        vkCmdCopyImage(commands, move.mFrom->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, move.mTo->getHandle(),
-            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<std::uint32_t>(mMoveRegions.size()), mMoveRegions.data());
+        vkCmdCopyImage(
+            commands, move.mFrom->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, move.mTo->getHandle(),
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<std::uint32_t>(mMoveRegions.size()), mMoveRegions.data()
+        );
     }
 
     // What was written, as the textures they are, and what a dispatch writes next, out of
@@ -146,7 +157,11 @@ void TextureArrival::recordWrites(const VkCommandBuffer commands, Barriers& barr
 }
 
 void TextureArrival::recordSpreads(
-    const VkCommandBuffer commands, Barriers& barriers, const TexturePasses& passes, GpuTimer* const timer) {
+    const VkCommandBuffer commands,
+    Barriers& barriers,
+    const TexturePasses& passes,
+    GpuTimer* const timer
+) {
     if (mSpreads.empty()) {
         return;
     }
@@ -162,7 +177,8 @@ void TextureArrival::recordSpreads(
     const VkDeviceSize largestGroup = splitIntoRuns(
         mSpreads.size(), mMeansRoom,
         [&](const std::size_t at) { return std::optional<std::uint64_t>(bytesOf(mSpreads[at])); },
-        [](std::size_t, std::uint64_t) {}, mGroupEnds);
+        [](std::size_t, std::uint64_t) {}, mGroupEnds
+    );
     mMeans.ensure(largestGroup);
     const Buffer& means = mMeans.get();
 
@@ -205,7 +221,11 @@ void TextureArrival::recordSpreads(
 }
 
 void TextureArrival::recordBakes(
-    const VkCommandBuffer commands, Barriers& barriers, const TexturePasses& passes, GpuTimer* const timer) {
+    const VkCommandBuffer commands,
+    Barriers& barriers,
+    const TexturePasses& passes,
+    GpuTimer* const timer
+) {
     if (mBakes.empty()) {
         return;
     }

@@ -40,8 +40,10 @@ void ContentSelectorView::ContentSelector::buildGameFileView() {
     ui->gameFileView->addItem(tr("<No game file>"));
     ui->gameFileView->setVisible(true);
 
-    connect(ui->gameFileView, qOverload<std::int32_t>(&ComboBox::currentIndexChanged), this,
-        &ContentSelector::slotCurrentGameFileIndexChanged);
+    connect(
+        ui->gameFileView, qOverload<std::int32_t>(&ComboBox::currentIndexChanged), this,
+        &ContentSelector::slotCurrentGameFileIndexChanged
+    );
 
     ui->gameFileView->setCurrentIndex(0);
 }
@@ -101,8 +103,9 @@ void ContentSelectorView::ContentSelector::buildAddonView() {
     ui->addonView->setModel(mAddonProxyModel);
 
     connect(ui->addonView, &QTableView::activated, this, &ContentSelector::slotAddonTableItemActivated);
-    connect(mContentModel, &ContentSelectorModel::ContentModel::dataChanged, this,
-        &ContentSelector::signalAddonDataChanged);
+    connect(
+        mContentModel, &ContentSelectorModel::ContentModel::dataChanged, this, &ContentSelector::signalAddonDataChanged
+    );
     connect(mContentModel, &ContentSelectorModel::ContentModel::dataChanged, this, &ContentSelector::slotRowsMoved);
     buildContextMenu();
 }
@@ -122,7 +125,9 @@ void ContentSelectorView::ContentSelector::setNonUserContent(const QStringList& 
 }
 
 void ContentSelectorView::ContentSelector::setProfileContent(
-    const QStringList& enabledFiles, const QStringList& order) {
+    const QStringList& enabledFiles,
+    const QStringList& order
+) {
     clearCheckStates();
 
     for (const QString& filepath : enabledFiles) {
@@ -293,7 +298,8 @@ void ContentSelectorView::ContentSelector::setCheckStateForMultiSelectedItems(Qt
     const QModelIndexList selectedIndexes = ui->addonView->selectionModel()->selectedIndexes();
 
     QProgressDialog progressDialog(
-        "Updating content selection", {}, 0, static_cast<std::int32_t>(selectedIndexes.size()));
+        "Updating content selection", {}, 0, static_cast<std::int32_t>(selectedIndexes.size())
+    );
     progressDialog.setWindowModality(Qt::WindowModal);
     progressDialog.setValue(0);
 

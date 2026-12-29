@@ -44,7 +44,14 @@ AiFollow::AiFollow(ESM::RefNum actor, std::string_view cellId, float duration, f
 }
 
 AiFollow::AiFollow(
-    const ESM::RefId& actorId, std::string_view cellId, float duration, float x, float y, float z, bool repeat)
+    const ESM::RefId& actorId,
+    std::string_view cellId,
+    float duration,
+    float x,
+    float y,
+    float z,
+    bool repeat
+)
     : TypedAiPackage<AiFollow>(repeat)
     , mAlwaysFollow(false)
     , mDuration(duration)
@@ -74,7 +81,8 @@ AiFollow::AiFollow(const MWWorld::Ptr& actor, bool commanded)
 
 AiFollow::AiFollow(const ESM::AiSequence::AiFollow* follow)
     : TypedAiPackage<AiFollow>(
-          makeDefaultOptions().withShouldCancelPreviousAi(!follow->mCommanded).withRepeat(follow->mRepeat))
+          makeDefaultOptions().withShouldCancelPreviousAi(!follow->mCommanded).withRepeat(follow->mRepeat)
+      )
     , mAlwaysFollow(follow->mAlwaysFollow)
     , mDuration(follow->mData.mDuration)
     , mRemainingDuration(follow->mRemainingDuration)
@@ -89,7 +97,11 @@ AiFollow::AiFollow(const ESM::AiSequence::AiFollow* follow)
 }
 
 bool AiFollow::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     const MWWorld::Ptr target = getTarget();
 
     // Target is not here right now, wait for it to return
@@ -205,12 +217,14 @@ bool AiFollow::execute(
         // Check if you're far away
         if (targetDir.length2() > 450 * 450) {
             actor.getClass().getCreatureStats(actor).setMovementFlag(
-                MWMechanics::CreatureStats::Flag_Run, true); // Make NPC run
+                MWMechanics::CreatureStats::Flag_Run, true
+            ); // Make NPC run
         } else if (targetDir.length2()
             < 325 * 325) { // Have a bit of a dead zone, otherwise npc will constantly flip between running and not
                            // when right on the edge of the running threshold
             actor.getClass().getCreatureStats(actor).setMovementFlag(
-                MWMechanics::CreatureStats::Flag_Run, false); // make NPC walk
+                MWMechanics::CreatureStats::Flag_Run, false
+            ); // make NPC walk
         }
     }
 

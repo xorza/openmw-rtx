@@ -45,7 +45,8 @@ std::vector<double> radialPower(const std::vector<float>& field) {
     std::vector<std::complex<double>> roots(sExtent);
     for (std::size_t k = 0; k < sExtent; ++k) {
         roots[k] = std::polar(
-            1.0, -2.0 * std::numbers::pi_v<double> * static_cast<double>(k) / static_cast<double>(sExtent));
+            1.0, -2.0 * std::numbers::pi_v<double> * static_cast<double>(k) / static_cast<double>(sExtent)
+        );
     }
 
     std::vector<double> power(sExtent / 2 + 1, 0.0);
@@ -153,8 +154,9 @@ TEST(RtxBlueNoiseTest, theTileIsTheSameOnEveryToolchain) {
     for (std::size_t at = 0; at < pixels.size(); ++at) {
         for (std::uint32_t which = 0; which < Shaders::RANDOM_STREAMS; ++which) {
             EXPECT_EQ(
-                draw(pixels[at], which), (static_cast<float>(pinned[at][which]) + 0.5f) / static_cast<float>(sCount))
-                << "pixel " << pixels[at] << " channel " << which;
+                draw(pixels[at], which), (static_cast<float>(pinned[at][which]) + 0.5f) / static_cast<float>(sCount)
+            ) << "pixel "
+              << pixels[at] << " channel " << which;
         }
     }
 }

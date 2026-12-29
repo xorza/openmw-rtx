@@ -69,12 +69,18 @@ TEST_F(RtxImageArenaDeviceTest, imagesNeverInUseAtOnceShareMemoryAndHandOverThro
         EXPECT_EQ(&run.firstUseOf(0), &Use::sAliased);
 
         getPool().submitAndWait([&](VkCommandBuffer commands) {
-            arena.get(0).clear(commands, arena.firstUseOf(0),
-                VkClearColorValue{ .float32 = { 1.0f, 0.0f, 0.0f, 1.0f } }, Use::sComputeWrite);
-            arena.get(2).clear(commands, arena.firstUseOf(2),
-                VkClearColorValue{ .float32 = { 0.0f, 0.0f, 1.0f, 1.0f } }, Use::sComputeWrite);
-            arena.get(1).clear(commands, arena.firstUseOf(1),
-                VkClearColorValue{ .float32 = { 0.0f, 1.0f, 0.0f, 1.0f } }, Use::sComputeWrite);
+            arena.get(0).clear(
+                commands, arena.firstUseOf(0), VkClearColorValue{ .float32 = { 1.0f, 0.0f, 0.0f, 1.0f } },
+                Use::sComputeWrite
+            );
+            arena.get(2).clear(
+                commands, arena.firstUseOf(2), VkClearColorValue{ .float32 = { 0.0f, 0.0f, 1.0f, 1.0f } },
+                Use::sComputeWrite
+            );
+            arena.get(1).clear(
+                commands, arena.firstUseOf(1), VkClearColorValue{ .float32 = { 0.0f, 1.0f, 0.0f, 1.0f } },
+                Use::sComputeWrite
+            );
         });
 
         std::vector<std::uint8_t> second;

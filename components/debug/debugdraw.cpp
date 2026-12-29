@@ -42,7 +42,8 @@ void generateWireCube(osg::Geometry& geom, float dim) {
             = osg::Vec3(static_cast<float>(indexPos[i].x()) - 0.5f, static_cast<float>(indexPos[i].y()) - 0.5f, 0.5f);
         std::int32_t next = (i + 1) % 4;
         osg::Vec3 vert2 = osg::Vec3(
-            static_cast<float>(indexPos[next].x()) - 0.5f, static_cast<float>(indexPos[next].y()) - 0.5f, 0.5f);
+            static_cast<float>(indexPos[next].x()) - 0.5f, static_cast<float>(indexPos[next].y()) - 0.5f, 0.5f
+        );
 
         vertices->push_back(vert1 * dim);
         vertices->push_back(vert2 * dim);
@@ -402,7 +403,8 @@ void Debug::DebugDrawer::traverse(osg::NodeVisitor& nv) {
 
 void Debug::DebugDrawer::drawCube(osg::Vec3f mPosition, osg::Vec3f mDims, osg::Vec3f mColor) {
     mCustomDebugDrawer[static_cast<std::size_t>(getIndexBufferWriteFromFrame(mCurrentFrame))]->mShapesToDraw.push_back(
-        { mPosition, mDims, mColor, DrawShape::Cube });
+        { mPosition, mDims, mColor, DrawShape::Cube }
+    );
 }
 
 void Debug::DebugDrawer::drawCubeMinMax(osg::Vec3f min, osg::Vec3f max, osg::Vec3f color) {
@@ -413,12 +415,14 @@ void Debug::DebugDrawer::drawCubeMinMax(osg::Vec3f min, osg::Vec3f max, osg::Vec
 
 void Debug::DebugDrawer::drawSphere(osg::Vec3f position, float radius, osg::Vec3f color) {
     mCustomDebugDrawer[static_cast<std::size_t>(getIndexBufferWriteFromFrame(mCurrentFrame))]->mShapesToDraw.push_back(
-        { position, osg::Vec3f(radius, radius, radius) * 2, color, DrawShape::Sphere });
+        { position, osg::Vec3f(radius, radius, radius) * 2, color, DrawShape::Sphere }
+    );
 }
 
 void Debug::DebugDrawer::addDrawCall(const DrawCall& draw) {
     mCustomDebugDrawer[static_cast<std::size_t>(getIndexBufferWriteFromFrame(mCurrentFrame))]->mShapesToDraw.push_back(
-        draw);
+        draw
+    );
 }
 
 void Debug::DebugDrawer::addLine(const osg::Vec3& start, const osg::Vec3& end, const osg::Vec3 color) {

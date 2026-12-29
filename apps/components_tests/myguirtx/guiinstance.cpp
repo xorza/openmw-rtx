@@ -22,7 +22,8 @@ TEST(RtxGuiInstanceTest, aTextDrawsTwoTrianglesAGlyphAgainstItsFontsAtlas) {
     Rtx::Testing::GuiInstance gui;
 
     auto* const text = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>(
-        "SandText", MyGUI::IntCoord(10, 10, 200, 30), MyGUI::Align::Default, "Windows");
+        "SandText", MyGUI::IntCoord(10, 10, 200, 30), MyGUI::Align::Default, "Windows"
+    );
     text->setCaption("Abc");
 
     const Rtx::Testing::DrawnGui drawn = gui.draw();

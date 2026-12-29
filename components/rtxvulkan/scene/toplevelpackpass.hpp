@@ -56,12 +56,16 @@ private:
 /// A word of the rows the packing moves, a `uvec4` (`Shaders::TOP_LEVEL_ROW_WORDS`).
 inline constexpr std::size_t sTopLevelWordBytes = 16;
 
-static_assert(sizeof(TopLevelPackPass::Row) == std::size_t{ Shaders::TOP_LEVEL_SLOT_WORDS } * sTopLevelWordBytes,
-    "a row by slot is the words the packing reads");
+static_assert(
+    sizeof(TopLevelPackPass::Row) == std::size_t{ Shaders::TOP_LEVEL_SLOT_WORDS } * sTopLevelWordBytes,
+    "a row by slot is the words the packing reads"
+);
 static_assert(
     sizeof(VkAccelerationStructureInstanceKHR) == std::size_t{ Shaders::TOP_LEVEL_ROW_WORDS } * sTopLevelWordBytes,
-    "a row a build reads is the words the packing writes");
+    "a row a build reads is the words the packing writes"
+);
 static_assert(
     offsetof(TopLevelPackPass::Row, mTile) == std::size_t{ Shaders::TOP_LEVEL_ABOUT_WORD } * sTopLevelWordBytes,
-    "a row's corner where the packing reads it");
+    "a row's corner where the packing reads it"
+);
 } // namespace Rtx

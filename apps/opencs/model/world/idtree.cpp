@@ -41,7 +41,8 @@ QVariant CSMWorld::IdTree::data(const QModelIndex& index, std::int32_t role) con
 
     if (index.internalId() != 0) {
         std::pair<std::int32_t, std::int32_t> parentAddress(
-            unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId())));
+            unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId()))
+        );
         const NestableColumn* parentColumn = mNestedCollection->getNestableColumn(parentAddress.second);
 
         if (role == ColumnBase::Role_Display) {
@@ -67,7 +68,11 @@ QVariant CSMWorld::IdTree::data(const QModelIndex& index, std::int32_t role) con
 }
 
 QVariant CSMWorld::IdTree::nestedHeaderData(
-    std::int32_t section, std::int32_t subSection, Qt::Orientation orientation, std::int32_t role) const {
+    std::int32_t section,
+    std::int32_t subSection,
+    Qt::Orientation orientation,
+    std::int32_t role
+) const {
     if (section < 0 || section >= idCollection()->getColumns()) {
         return QVariant();
     }
@@ -101,10 +106,12 @@ bool CSMWorld::IdTree::setData(const QModelIndex& index, const QVariant& value, 
     if (index.internalId() != 0) {
         if (idCollection()->getColumn(parent(index).column()).isEditable() && role == Qt::EditRole) {
             const std::pair<std::int32_t, std::int32_t>& parentAddress(
-                unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId())));
+                unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId()))
+            );
 
             mNestedCollection->setNestedData(
-                parentAddress.first, parentAddress.second, value, index.row(), index.column());
+                parentAddress.first, parentAddress.second, value, index.row(), index.column()
+            );
 
             emit dataChanged(index, index);
 
@@ -149,7 +156,8 @@ Qt::ItemFlags CSMWorld::IdTree::flags(const QModelIndex& index) const {
 
     if (index.internalId() != 0) {
         std::pair<std::int32_t, std::int32_t> parentAddress(
-            unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId())));
+            unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId()))
+        );
 
         Qt::ItemFlags flags = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
 
@@ -173,8 +181,10 @@ bool CSMWorld::IdTree::removeRows(std::int32_t row, std::int32_t count, const QM
 
         endRemoveRows();
 
-        emit dataChanged(CSMWorld::IdTree::index(parent.row(), 0),
-            CSMWorld::IdTree::index(parent.row(), idCollection()->getColumns() - 1));
+        emit dataChanged(
+            CSMWorld::IdTree::index(parent.row(), 0),
+            CSMWorld::IdTree::index(parent.row(), idCollection()->getColumns() - 1)
+        );
 
         return true;
     } else {
@@ -256,8 +266,10 @@ std::pair<std::int32_t, std::int32_t> CSMWorld::IdTree::unfoldIndexAddress(std::
 //
 // Also see comments in refidadapter.hpp and refidadapterimp.hpp.
 bool CSMWorld::IdTree::hasChildren(const QModelIndex& index) const {
-    return (index.isValid() && index.internalId() == 0
-        && mNestedCollection->getNestableColumn(index.column())->hasChildren() && index.data().isValid());
+    return (
+        index.isValid() && index.internalId() == 0
+        && mNestedCollection->getNestableColumn(index.column())->hasChildren() && index.data().isValid()
+    );
 }
 
 void CSMWorld::IdTree::setNestedTable(const QModelIndex& index, const CSMWorld::NestedTableWrapperBase& nestedTable) {
@@ -273,8 +285,9 @@ void CSMWorld::IdTree::setNestedTable(const QModelIndex& index, const CSMWorld::
 
     mNestedCollection->setNestedTable(index.row(), index.column(), nestedTable);
 
-    emit dataChanged(CSMWorld::IdTree::index(index.row(), 0),
-        CSMWorld::IdTree::index(index.row(), idCollection()->getColumns() - 1));
+    emit dataChanged(
+        CSMWorld::IdTree::index(index.row(), 0), CSMWorld::IdTree::index(index.row(), idCollection()->getColumns() - 1)
+    );
 
     if (removeRowsMode) {
         emit resetEnd(this->index(index.row(), 0).data().toString());

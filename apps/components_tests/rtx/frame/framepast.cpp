@@ -68,7 +68,8 @@ TEST(RtxFramePastTest, aResetSaysItsCauseAndItsCost) {
     EXPECT_EQ(describe(FramePast::everything()), "a new world: the reprojection, the eye and the wake");
     EXPECT_EQ(describe(FramePast::afterEyeLost()), "an eye lost the frame before: the exposure");
     EXPECT_EQ(
-        describe(FramePast::of(HistoryLoss::Worldspace)), "another worldspace: the reprojection, the eye and the wake");
+        describe(FramePast::of(HistoryLoss::Worldspace)), "another worldspace: the reprojection, the eye and the wake"
+    );
     EXPECT_EQ(describe(FramePast{ .mEyeLost = true }), "a loss nobody named: the eye");
 }
 } // namespace

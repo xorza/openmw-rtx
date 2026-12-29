@@ -59,10 +59,12 @@ float climbOf(const Stand& stand) {
 std::string describeSpot(const Place& place) {
     const Misc::WorldPosition& eye = *place.mStand.mEye;
 
-    return std::format("# {} at {:.0f}, {:.0f}, {:.0f} — bearing {:.0f}°, climb {:.0f}° — day {}, {}, {}\n",
+    return std::format(
+        "# {} at {:.0f}, {:.0f}, {:.0f} — bearing {:.0f}°, climb {:.0f}° — day {}, {}, {}\n",
         place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), bearingOf(place.mStand), climbOf(place.mStand),
         place.mSky.mDay.value_or(0), describeHour(place.mSky.mHour.value_or(sDefaultHour)),
-        Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather)));
+        Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather))
+    );
 }
 
 std::string describeAir(const Rtx::AirClock& air) {
@@ -82,8 +84,10 @@ std::string describeBlock(const Place& place) {
 
     const Misc::WorldPosition& eye = *place.mStand.mEye;
     const Misc::WorldPosition look = place.mStand.getLook();
-    block += std::format("cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", place.mStand.mCell.getSpelling(), eye.x(),
-        eye.y(), eye.z(), look.x(), look.y(), look.z());
+    block += std::format(
+        "cell = {}\npos = {}, {}, {}\nlook = {}, {}, {}\n", place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(),
+        look.x(), look.y(), look.z()
+    );
 
     // Each condition only where the window was not at the file's own, because one written down fixes the place
     // under it: a block from a window flown at dawn in a storm has to bring both, and one from clear noon should
@@ -123,7 +127,8 @@ std::string describeCommand(const Place& place) {
         "# openmw-rtxtool view --cell=\"{}\" --pos={},{},{} --look={},{},{} --hour={} --day={} --weather={}",
         place.mStand.mCell.getSpelling(), eye.x(), eye.y(), eye.z(), look.x(), look.y(), look.z(),
         place.mSky.mHour.value_or(sDefaultHour), place.mSky.mDay.value_or(0),
-        Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather)));
+        Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather))
+    );
 
     if (place.mSky.mAir.has_value()) {
         command += std::format(" --air={}", describeAir(*place.mSky.mAir));
@@ -161,10 +166,14 @@ std::string_view writeSkyNote(const std::span<char> room, const SkyNote& note) {
     const auto percent = static_cast<std::int32_t>(note.mCrossed * 100.0f);
 
     const auto [end, length] = note.mArriving.empty()
-        ? std::format_to_n(room.data(), static_cast<std::ptrdiff_t>(room.size()), "{}, {:02}:{:02}", note.mWeather,
-              minutes / 60, minutes % 60)
-        : std::format_to_n(room.data(), static_cast<std::ptrdiff_t>(room.size()), "{} → {} {}%, {:02}:{:02}",
-              note.mWeather, note.mArriving, percent, minutes / 60, minutes % 60);
+        ? std::format_to_n(
+              room.data(), static_cast<std::ptrdiff_t>(room.size()), "{}, {:02}:{:02}", note.mWeather, minutes / 60,
+              minutes % 60
+          )
+        : std::format_to_n(
+              room.data(), static_cast<std::ptrdiff_t>(room.size()), "{} → {} {}%, {:02}:{:02}", note.mWeather,
+              note.mArriving, percent, minutes / 60, minutes % 60
+          );
 
     assert(static_cast<std::size_t>(length) <= room.size() && "the sky note outgrew its room");
     return std::string_view(room.data(), std::min(static_cast<std::size_t>(length), room.size()));

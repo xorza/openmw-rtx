@@ -62,8 +62,9 @@ protected:
 
     std::string run(const std::string& code) {
         std::string result;
-        mLuaState.protectedCall(
-            [&](LuaUtil::LuaView& view) { result = view.sol().safe_script(code).get<std::string>(); });
+        mLuaState.protectedCall([&](LuaUtil::LuaView& view) {
+            result = view.sol().safe_script(code).get<std::string>();
+        });
         return result;
     }
 };
@@ -91,19 +92,23 @@ TEST_F(SurfaceLightTest, aLightOnTargetIsThriceTheActorsGlowAQuarterOfItOffTheSu
 /// is the minimum and rolls nothing, as `roll` in `spelleffects.cpp` gives it. 7 is 462
 /// units, 115.5 off; 8 is 528, 132 off.
 TEST_F(SurfaceLightTest, anEmptyRangeIsItsMinimumAndRollsNothing) {
-    EXPECT_EQ(run("return describe(surfaceLight.lamps({ light(2, 7, 7, 4), light(2, 8, 3, 6) }, rollMax))"),
-        "462, 115.5 off, for 4; 528, 132 off, for 6");
+    EXPECT_EQ(
+        run("return describe(surfaceLight.lamps({ light(2, 7, 7, 4), light(2, 8, 3, 6) }, rollMax))"),
+        "462, 115.5 off, for 4; 528, 132 off, for 6"
+    );
     EXPECT_EQ(run("return table.concat(rolls, ' ')"), "");
 }
 
 /// **An effect of no magnitude or no duration lights nothing**, as on an actor, and every
 /// other Light on Target stands its own lamp, in the spell's order.
 TEST_F(SurfaceLightTest, onlyALightWithMagnitudeAndDurationStandsALamp) {
-    EXPECT_EQ(run(R"(
+    EXPECT_EQ(
+        run(R"(
                 return describe(surfaceLight.lamps(
                     { light(2, 0, 0, 30), light(2, 1, 1, 0), light(2, 1, 1, 2), light(2, 2, 2, 3) }, rollMax))
             )"),
-        "66, 16.5 off, for 2; 132, 33 off, for 3");
+        "66, 16.5 off, for 2; 132, 33 off, for 3"
+    );
     EXPECT_EQ(run("return describe(surfaceLight.lamps({}, rollMax))"), "");
 }
 

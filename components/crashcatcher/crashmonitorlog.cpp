@@ -43,8 +43,10 @@ std::string stamp(Debug::Level level) {
     const std::tm local = Platform::localTime(std::chrono::system_clock::to_time_t(now)).value_or(std::tm{});
     const auto milliseconds
         = std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() % 1000;
-    return std::format("[{:02}:{:02}:{:02}.{:03} {}] ", local.tm_hour, local.tm_min, local.tm_sec,
-        static_cast<std::int32_t>(milliseconds), letterOf(level));
+    return std::format(
+        "[{:02}:{:02}:{:02}.{:03} {}] ", local.tm_hour, local.tm_min, local.tm_sec,
+        static_cast<std::int32_t>(milliseconds), letterOf(level)
+    );
 }
 } // namespace
 
@@ -122,8 +124,9 @@ void MonitorLog::run() {
             const std::filesystem::path named = pathOf(mPage.getLogPath());
             return named.empty() ? mFallback : named;
         };
-        mWake.wait_for(lock, std::chrono::milliseconds(200),
-            [&] { return mEnds || (!mWaiting.empty() && !destination().empty()); });
+        mWake.wait_for(lock, std::chrono::milliseconds(200), [&] {
+            return mEnds || (!mWaiting.empty() && !destination().empty());
+        });
         const std::filesystem::path log = destination();
         if (mWaiting.empty() && mEnds) {
             return;

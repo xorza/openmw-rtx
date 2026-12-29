@@ -21,7 +21,11 @@ MWMechanics::AiAvoidDoor::AiAvoidDoor(const MWWorld::ConstPtr& doorPtr)
     , mDirection(0) {}
 
 bool MWMechanics::AiAvoidDoor::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
 
     ESM::Position pos = actor.getRefData().getPosition();
     if (mDuration == 1) { // If it just started, get the actor position as the stuck detection thing

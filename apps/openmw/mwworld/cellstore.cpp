@@ -195,8 +195,13 @@ void fixRestocking<>(const ESM::Container* base, ESM::ContainerState& state) {
 }
 
 template <typename T>
-void readReferenceCollection(ESM::ESMReader& reader, MWWorld::CellRefList<T>& collection, const ESM::CellRef& cref,
-    const MWWorld::ESMStore& esmStore, MWWorld::CellStore* cellstore) {
+void readReferenceCollection(
+    ESM::ESMReader& reader,
+    MWWorld::CellRefList<T>& collection,
+    const ESM::CellRef& cref,
+    const MWWorld::ESMStore& esmStore,
+    MWWorld::CellStore* cellstore
+) {
     using StateType = typename RecordToState<T>::StateType;
     StateType state;
     state.mRef = cref;
@@ -365,8 +370,9 @@ struct CellStoreImp
     static bool forEachInternal(Visitor& visitor, MWWorld::CellStore& cellStore, bool includeDeleted) {
         bool returnValue = true;
 
-        Misc::tupleForEach(cellStore.mCellStoreImp->mRefLists,
-            [&](auto& store) { returnValue = returnValue && forEachImp(visitor, store, cellStore, includeDeleted); });
+        Misc::tupleForEach(cellStore.mCellStoreImp->mRefLists, [&](auto& store) {
+            returnValue = returnValue && forEachImp(visitor, store, cellStore, includeDeleted);
+        });
 
         return returnValue;
     }
@@ -481,7 +487,8 @@ MWWorld::Ptr CellStore::moveTo(const Ptr& object, CellStore* cellToMoveTo) {
     // We assume that *this is in State_Loaded since we could hardly have reference to a live object otherwise.
     if (mState != State_Loaded) {
         throw std::runtime_error(
-            "moveTo: can't move object from a non-loaded cell (how did you get this object anyway?)");
+            "moveTo: can't move object from a non-loaded cell (how did you get this object anyway?)"
+        );
     }
 
     MWBase::Environment::get().getWorldModel()->registerPtr(MWWorld::Ptr(object.getBase(), cellToMoveTo));
@@ -516,9 +523,11 @@ namespace
 {
 struct MergeVisitor
 {
-    MergeVisitor(std::vector<LiveCellRefBase*>& mergeTo,
+    MergeVisitor(
+        std::vector<LiveCellRefBase*>& mergeTo,
         const std::map<LiveCellRefBase*, MWWorld::CellStore*>& movedHere,
-        const std::map<LiveCellRefBase*, MWWorld::CellStore*>& movedToAnotherCell)
+        const std::map<LiveCellRefBase*, MWWorld::CellStore*>& movedToAnotherCell
+    )
         : mMergeTo(mergeTo)
         , mMovedHere(movedHere)
         , mMovedToAnotherCell(movedToAnotherCell) {}
@@ -746,7 +755,8 @@ void CellStore::listRefs(const ESM::Cell& cell) {
             bool deleted = false;
             bool moved = false;
             while (ESM::Cell::getNextRef(
-                *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved)) {
+                *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved
+            )) {
                 if (deleted || moved) {
                     continue;
                 }
@@ -777,7 +787,11 @@ namespace
 {
 template <typename ReferenceInvocable>
 void visitCell4References(
-    const ESM4::Cell& cell, const ESMStore& esmStore, ESM::ReadersCache& readers, ReferenceInvocable&& invocable) {
+    const ESM4::Cell& cell,
+    const ESMStore& esmStore,
+    ESM::ReadersCache& readers,
+    ReferenceInvocable&& invocable
+) {
     for (const ESM4::Reference* ref : esmStore.get<ESM4::Reference>().getByCell(cell.mId)) {
         invocable(*ref);
     }
@@ -785,7 +799,11 @@ void visitCell4References(
 
 template <typename ReferenceInvocable>
 void visitCell4ActorReferences(
-    const ESM4::Cell& cell, const ESMStore& esmStore, ESM::ReadersCache& readers, ReferenceInvocable&& invocable) {
+    const ESM4::Cell& cell,
+    const ESMStore& esmStore,
+    ESM::ReadersCache& readers,
+    ReferenceInvocable&& invocable
+) {
     for (const ESM4::ActorCharacter* ref : esmStore.get<ESM4::ActorCharacter>().getByCell(cell.mId)) {
         invocable(*ref);
     }
@@ -797,8 +815,9 @@ void visitCell4ActorReferences(
 
 void CellStore::listRefs(const ESM4::Cell& cell) {
     visitCell4References(cell, mStore, mReaders, [&](const ESM4::Reference& ref) { mIds.push_back(ref.mBaseObj); });
-    visitCell4ActorReferences(
-        cell, mStore, mReaders, [&](const ESM4::ActorCharacter& ref) { mIds.push_back(ref.mBaseObj); });
+    visitCell4ActorReferences(cell, mStore, mReaders, [&](const ESM4::ActorCharacter& ref) {
+        mIds.push_back(ref.mBaseObj);
+    });
 }
 
 void CellStore::listRefs() {
@@ -825,7 +844,8 @@ void CellStore::loadRefs(const ESM::Cell& cell, std::map<ESM::RefNum, ESM::RefId
             bool deleted = false;
             bool moved = false;
             while (ESM::Cell::getNextRef(
-                *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved)) {
+                *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved
+            )) {
                 if (moved) {
                     continue;
                 }
@@ -934,13 +954,15 @@ void CellStore::loadRef(ESM::CellRef& ref, bool deleted, std::map<ESM::RefNum, E
     auto foundType = static_cast<ESM::RecNameInts>(store.find(ref.mRefID));
     bool handledType = false;
     if (foundType != 0) {
-        Misc::tupleForEach(this->mCellStoreImp->mRefLists,
+        Misc::tupleForEach(
+            this->mCellStoreImp->mRefLists,
             [&ref, &deleted, replaceExisting, &store, foundType, &handledType](auto& x) {
                 recNameSwitcher(x, foundType, [&ref, &deleted, replaceExisting, &store, &handledType](auto& storeIn) {
                     handledType = true;
                     storeIn.load(ref, deleted, replaceExisting, store);
                 });
-            });
+            }
+        );
     } else {
         Log(Debug::Error) << "Cell reference " << ref.mRefID << " is not found!";
         return;
@@ -987,8 +1009,9 @@ void CellStore::readFog(ESM::ESMReader& reader) {
 }
 
 void CellStore::writeReferences(ESM::ESMWriter& writer) const {
-    Misc::tupleForEach(this->mCellStoreImp->mRefLists,
-        [&writer](auto& cellRefList) { writeReferenceCollection(writer, cellRefList); });
+    Misc::tupleForEach(this->mCellStoreImp->mRefLists, [&writer](auto& cellRefList) {
+        writeReferenceCollection(writer, cellRefList);
+    });
 
     for (const auto& [base, store] : mMovedToAnotherCell) {
         ESM::RefNum refNum = base->mRef.getRefNum();
@@ -1028,12 +1051,15 @@ void CellStore::readReferences(ESM::ESMReader& reader, GetCellStoreCallback* cal
             bool foundCorrespondingStore = false;
             Misc::tupleForEach(
                 this->mCellStoreImp->mRefLists, [&reader, this, &cref, &foundCorrespondingStore, type](auto&& x) {
-                    recNameSwitcher(x, static_cast<ESM::RecNameInts>(type),
+                    recNameSwitcher(
+                        x, static_cast<ESM::RecNameInts>(type),
                         [&reader, this, &cref, &foundCorrespondingStore](auto& store) {
                             foundCorrespondingStore = true;
                             readReferenceCollection(reader, store, cref, mStore, this);
-                        });
-                });
+                        }
+                    );
+                }
+            );
 
             if (!foundCorrespondingStore) {
                 throw std::runtime_error("unknown type in cell reference section");
@@ -1264,7 +1290,8 @@ void MWWorld::CellStore::checkItem(const Ptr& ptr) {
     if (enchantment->mData.mType == ESM::Enchantment::WhenUsed
         || enchantment->mData.mType == ESM::Enchantment::WhenStrikes) {
         mRechargingItems.emplace_back(
-            ptr.getBase(), static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment)));
+            ptr.getBase(), static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment))
+        );
     }
 }
 

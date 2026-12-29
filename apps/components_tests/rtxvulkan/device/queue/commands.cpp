@@ -47,8 +47,10 @@ TEST_F(RtxBatchTest, oneBlockTakesUploadAfterUploadAndAnotherOnlyWhereOneWillNot
 
     // **Each run is counted under what it was staged for, by its own bytes** and not the sixteen its start
     // is rounded to: what the host handed the device, which is the one place every write of it passes.
-    EXPECT_EQ(getPool().getTraffic().since(before),
-        (DeviceTraffic{ .mBufferBytes = 100, .mImageBytes = 50, .mReadBackBytes = 0 }));
+    EXPECT_EQ(
+        getPool().getTraffic().since(before),
+        (DeviceTraffic{ .mBufferBytes = 100, .mImageBytes = 50, .mReadBackBytes = 0 })
+    );
 
     EXPECT_EQ(first.mOffset, 0u);
     EXPECT_EQ(second.mBuffer, first.mBuffer) << "a second upload took a buffer of its own";
@@ -94,8 +96,10 @@ TEST_F(RtxBatchTest, aBatchAbandonedByAnExceptionSubmitsNothing) {
         = Buffer::staging(getDevice().getMakers(), sizeof(value), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
     source.write(std::span(&value, 1));
 
-    const Buffer target = Buffer::readBack(getDevice().getMakers(), sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+    const Buffer target = Buffer::readBack(
+        getDevice().getMakers(), sizeof(std::uint32_t),
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+    );
     *static_cast<std::uint32_t*>(target.map()) = 0;
 
     struct Abandoned
@@ -115,7 +119,8 @@ TEST_F(RtxBatchTest, aBatchAbandonedByAnExceptionSubmitsNothing) {
             // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
             throw Abandoned{};
         },
-        Abandoned);
+        Abandoned
+    );
 
     // The pool is asked for a submit of its own, so anything the batch had left behind would
     // have run by the time this returns.
@@ -138,18 +143,20 @@ TEST_F(RtxBatchTest, aBatchAbandonedByAnExceptionSubmitsNothing) {
     // staging, and is the next buffer a one-off records into.
     const std::size_t blocks = getPool().getStaging().getBlockCount();
     VkCommandBuffer thrown = VK_NULL_HANDLE;
-    EXPECT_THROW(getPool().submitAndWait([&](VkCommandBuffer commands) {
-        thrown = commands;
-        vkCmdCopyBuffer(commands, source.getHandle(), target.getHandle(), 1, &whole);
-        // On a condition the compiler cannot decide, or MSVC calls the flush after the
-        // record unreachable, and its warning is an error.
-        if (commands != VK_NULL_HANDLE) {
-            // A plain value thrown on purpose.
-            // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
-            throw Abandoned{};
-        }
-    }),
-        Abandoned);
+    EXPECT_THROW(
+        getPool().submitAndWait([&](VkCommandBuffer commands) {
+            thrown = commands;
+            vkCmdCopyBuffer(commands, source.getHandle(), target.getHandle(), 1, &whole);
+            // On a condition the compiler cannot decide, or MSVC calls the flush after the
+            // record unreachable, and its warning is an error.
+            if (commands != VK_NULL_HANDLE) {
+                // A plain value thrown on purpose.
+                // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
+                throw Abandoned{};
+            }
+        }),
+        Abandoned
+    );
     VkCommandBuffer next = VK_NULL_HANDLE;
     getPool().submitAndWait([&](VkCommandBuffer commands) { next = commands; });
 
@@ -186,7 +193,8 @@ TEST_F(RtxBatchTest, anIdleCollectBesideAnOpenRecordingIsAContractBroken) {
     const LentCommands lent = getPool().lend(1);
     Recording open = getPool().begin(lent[0]);
     Testing::expectAssertDies(
-        [&] { getDevice().getPool().collectIdle(); }, "command buffers given back while a recording is open");
+        [&] { getDevice().getPool().collectIdle(); }, "command buffers given back while a recording is open"
+    );
     std::move(open).end();
 }
 
@@ -194,10 +202,14 @@ TEST_F(RtxBatchTest, anIdleCollectBesideAnOpenRecordingIsAContractBroken) {
 /// command buffer taken or a wait made from one dies where it is made, where it was a race on an externally
 /// synchronized pool and on what a wait left behind.
 TEST_F(RtxBatchTest, aCommandBufferTakenOrAWaitMadeOffTheDevicesThreadDies) {
-    Testing::expectAssertDies([&] { std::jthread([&] { static_cast<void>(getPool().lend(1)); }).join(); },
-        "a member touched from the wrong thread");
-    Testing::expectAssertDies([&] { std::jthread([&] { getDevice().getPool().waitIdle(); }).join(); },
-        "a member touched from the wrong thread");
+    Testing::expectAssertDies(
+        [&] { std::jthread([&] { static_cast<void>(getPool().lend(1)); }).join(); },
+        "a member touched from the wrong thread"
+    );
+    Testing::expectAssertDies(
+        [&] { std::jthread([&] { getDevice().getPool().waitIdle(); }).join(); },
+        "a member touched from the wrong thread"
+    );
 
     // And on the device's own, neither is anything.
     static_cast<void>(getPool().lend(1));
@@ -210,8 +222,10 @@ TEST_F(RtxBatchTest, aCommandBufferTakenOrAWaitMadeOffTheDevicesThreadDies) {
 /// first copy of the skin tables: a placement then writes that copy from the host, and unnamed,
 /// the staged copy and the host write would be two writers nobody had ordered.
 TEST_F(RtxBatchTest, aStagedWriteNamesItsDestination) {
-    const Buffer target = Buffer::readBack(getDevice().getMakers(), sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test");
+    const Buffer target = Buffer::readBack(
+        getDevice().getMakers(), sizeof(std::uint32_t),
+        VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test"
+    );
     *static_cast<std::uint32_t*>(target.map()) = 0;
 
     const std::uint32_t staged = 0xf00d;

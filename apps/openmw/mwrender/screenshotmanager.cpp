@@ -93,8 +93,10 @@ void ScreenshotManager::screenshot(osg::Image* image, std::int32_t w, std::int32
     osg::ref_ptr<osg::Drawable> tempDrw = new osg::Drawable;
     tempDrw->setDrawCallback(new ReadImageFromFramebufferCallback(image, w, h));
     tempDrw->setCullingActive(false);
-    tempDrw->getOrCreateStateSet()->setRenderBinDetails(100, "RenderBin",
-        osg::StateSet::USE_RENDERBIN_DETAILS); // so its after all scene bins but before POST_RENDER gui camera
+    tempDrw->getOrCreateStateSet()->setRenderBinDetails(
+        100, "RenderBin",
+        osg::StateSet::USE_RENDERBIN_DETAILS
+    ); // so its after all scene bins but before POST_RENDER gui camera
     camera->addChild(tempDrw);
 
     // Ref https://gitlab.com/OpenMW/openmw/-/issues/6013

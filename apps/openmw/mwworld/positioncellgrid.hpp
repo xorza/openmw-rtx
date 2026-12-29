@@ -19,6 +19,12 @@ struct PositionCellGrid
 constexpr float terrainPreloadMergeDistance = 128.f;
 
 /// @return Primary and detached camera positions.
-std::vector<PositionCellGrid> terrainPreloadPositions(const osg::Vec3f& primary, const osg::Vec3f& playerPos,
-    const osg::Vec3f& cameraPos, bool cameraDetached, const osg::Vec4i& grid, ESM::RefId worldspace);
+std::vector<PositionCellGrid> terrainPreloadPositions(
+    const osg::Vec3f& primary,
+    const osg::Vec3f& playerPos,
+    const osg::Vec3f& cameraPos,
+    bool cameraDetached,
+    const osg::Vec4i& grid,
+    ESM::RefId worldspace
+);
 } // namespace MWWorld

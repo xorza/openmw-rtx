@@ -45,12 +45,14 @@ GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
         return GuiSlot();
     }
 
-    Image image(MemoryUse::Essential, mDevice.getMakers(),
+    Image image(
+        MemoryUse::Essential, mDevice.getMakers(),
         ImageDescription{ .mWidth = width,
             .mHeight = height,
             .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
             .mUsage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT },
-        "gui texture");
+        "gui texture"
+    );
 
     // Cleared rather than left undefined. A slot is sampleable from the moment anything can
     // observe it, so a batch drawn before the first write shows nothing instead of whatever the
@@ -64,10 +66,14 @@ GuiSlot GuiTextures::add(std::uint32_t width, std::uint32_t height) {
         return GuiSlot(taken.at());
     }
 
-    mEntries.push_back(Entry{ .mImage = std::move(image),
-        .mForm = AlphaForm::Straight,
-        .mCopy = Copy{ .mBuffer = GrowableBuffer(mDevice.getMakers(), BufferKind::ReadBack,
-                           VK_BUFFER_USAGE_TRANSFER_DST_BIT, "gui read back", GrowableBuffer::Exact{}) } });
+    mEntries.push_back(
+        Entry{ .mImage = std::move(image),
+            .mForm = AlphaForm::Straight,
+            .mCopy = Copy{ .mBuffer = GrowableBuffer(
+                               mDevice.getMakers(), BufferKind::ReadBack, VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                               "gui read back", GrowableBuffer::Exact{}
+                           ) } }
+    );
     return GuiSlot(static_cast<std::uint32_t>(mEntries.size() - 1));
 }
 
@@ -116,7 +122,8 @@ void GuiTextures::send(const GuiSlot slot) {
         .imageExtent = { region.mWidth, region.mHeight, 1 },
     };
     vkCmdCopyBufferToImage(
-        commands, mLentRun.mBuffer, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy);
+        commands, mLentRun.mBuffer, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copy
+    );
 
     image.transition(commands, Use::sCopyWrite, Use::sFragmentSample);
 }

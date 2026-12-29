@@ -21,8 +21,9 @@ void CardTally::take(const std::uint32_t pid, const std::string_view name) {
 
     ++mOthers;
 
-    const auto known = std::find_if(
-        mHolders.begin(), mHolders.end(), [pid](const CardHolder& holder) { return holder.mPid == pid; });
+    const auto known = std::find_if(mHolders.begin(), mHolders.end(), [pid](const CardHolder& holder) {
+        return holder.mPid == pid;
+    });
     if (known != mHolders.end()) {
         ++known->mSamples;
         return;
@@ -156,7 +157,8 @@ void CardWatch::read() {
                 mTally.take(sample.mPid, mName);
             }
         },
-        mReader);
+        mReader
+    );
 }
 
 CardReading CardWatch::close() {
@@ -175,7 +177,8 @@ CardReading CardWatch::close() {
             reading.mShare.mViewed = false;
             reading.mShare.mWhyNot = reader.describeUnsampled();
         },
-        mReader);
+        mReader
+    );
 
     mClock = GpuClock{};
     mTally.clear();
@@ -199,7 +202,8 @@ std::string describeCard(const CardShare& share) {
     const char* const samples = share.mSamples == 1 ? "sample" : "samples";
     if (share.mOthers == 0) {
         return std::format(
-            "card ran no other process's work, {} {} over {:.1f} s", share.mSamples, samples, share.mSeconds);
+            "card ran no other process's work, {} {} over {:.1f} s", share.mSamples, samples, share.mSeconds
+        );
     }
 
     std::string named;
@@ -207,7 +211,9 @@ std::string describeCard(const CardShare& share) {
         named += std::format("{}{} {}", named.empty() ? "" : ", ", holder.mName, holder.mSamples);
     }
 
-    return std::format("card ran another process's work in {} of {} {} over {:.1f} s: {}", share.mOthers,
-        share.mSamples, samples, share.mSeconds, named);
+    return std::format(
+        "card ran another process's work in {} of {} {} over {:.1f} s: {}", share.mOthers, share.mSamples, samples,
+        share.mSeconds, named
+    );
 }
 } // namespace RtxTool

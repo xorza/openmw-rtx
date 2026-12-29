@@ -28,8 +28,12 @@ public:
 private:
     typedef std::map<std::string, std::string, std::less<>> ContainerType;
 
-    void loadData(ContainerType& container, std::string_view fileNameNoExtension, std::string_view extension,
-        const Files::Collections& dataFileCollections);
+    void loadData(
+        ContainerType& container,
+        std::string_view fileNameNoExtension,
+        std::string_view extension,
+        const Files::Collections& dataFileCollections
+    );
 
     void loadDataFromStream(ContainerType& container, std::istream& stream);
 

@@ -52,7 +52,12 @@ public:
     /// @param name kept, and named again on every buffer a growth makes, so it lives as long as
     ///        this does: a literal, which is what every caller passes.
     GrowableBuffer(
-        DeviceMakers makers, BufferKind kind, VkBufferUsageFlags usage, const char* name, Growth growth = Doubling{});
+        DeviceMakers makers,
+        BufferKind kind,
+        VkBufferUsageFlags usage,
+        const char* name,
+        Growth growth = Doubling{}
+    );
 
     /// **Makes room for `bytes`, by its own growth**, and never leaves the buffer holding nothing: an empty one
     /// is made whatever `bytes` is, at `bytes`. Keeps what it has where that is big enough. True where it was

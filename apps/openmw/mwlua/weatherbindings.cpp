@@ -52,7 +52,8 @@ auto overloadForActiveCell(Getter&& getter, bool requireExterior = true) {
                 return Result{};
             }
             return getter();
-        });
+        }
+    );
 }
 
 template <class T>
@@ -164,7 +165,8 @@ void setThunderFromTable(MWWorld::Weather& weather, const sol::object& value) {
         }
         for (std::size_t i = 0; i < length; ++i) {
             const ESM::RefId id = ESM::RefId::deserializeText(
-                table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))));
+                table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i)))
+            );
             weather.mThunderSoundID[i] = id;
         }
     }
@@ -219,14 +221,22 @@ void createFloatInterpolator(sol::state_view lua, std::string_view name) {
 
     auto interT = lua.new_usertype<T>(name);
 
-    interT["sunrise"] = sol::property([](const T& inter) { return RT::asRecord(inter).getSunriseValue(); },
-        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setSunriseValue(value); });
-    interT["sunset"] = sol::property([](const T& inter) { return RT::asRecord(inter).getSunsetValue(); },
-        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setSunsetValue(value); });
-    interT["day"] = sol::property([](const T& inter) { return RT::asRecord(inter).getDayValue(); },
-        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setDayValue(value); });
-    interT["night"] = sol::property([](const T& inter) { return RT::asRecord(inter).getNightValue(); },
-        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setNightValue(value); });
+    interT["sunrise"] = sol::property(
+        [](const T& inter) { return RT::asRecord(inter).getSunriseValue(); },
+        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setSunriseValue(value); }
+    );
+    interT["sunset"] = sol::property(
+        [](const T& inter) { return RT::asRecord(inter).getSunsetValue(); },
+        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setSunsetValue(value); }
+    );
+    interT["day"] = sol::property(
+        [](const T& inter) { return RT::asRecord(inter).getDayValue(); },
+        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setDayValue(value); }
+    );
+    interT["night"] = sol::property(
+        [](const T& inter) { return RT::asRecord(inter).getNightValue(); },
+        [](T& inter, FiniteFloat value) { RT::asRecord(inter).setNightValue(value); }
+    );
 }
 
 template <class T>
@@ -236,16 +246,22 @@ void createColorInterpolator(sol::state_view lua, std::string_view name) {
 
     auto interT = lua.new_usertype<T>(name);
 
-    interT["sunrise"]
-        = sol::property([](const T& inter) { return Color::fromVec(RT::asRecord(inter).getSunriseValue()); },
-            [](T& inter, const Color& value) { RT::asRecord(inter).setSunriseValue(value.toVec()); });
-    interT["sunset"]
-        = sol::property([](const T& inter) { return Color::fromVec(RT::asRecord(inter).getSunsetValue()); },
-            [](T& inter, const Color& value) { RT::asRecord(inter).setSunsetValue(value.toVec()); });
-    interT["day"] = sol::property([](const T& inter) { return Color::fromVec(RT::asRecord(inter).getDayValue()); },
-        [](T& inter, const Color& value) { RT::asRecord(inter).setDayValue(value.toVec()); });
-    interT["night"] = sol::property([](const T& inter) { return Color::fromVec(RT::asRecord(inter).getNightValue()); },
-        [](T& inter, const Color& value) { RT::asRecord(inter).setNightValue(value.toVec()); });
+    interT["sunrise"] = sol::property(
+        [](const T& inter) { return Color::fromVec(RT::asRecord(inter).getSunriseValue()); },
+        [](T& inter, const Color& value) { RT::asRecord(inter).setSunriseValue(value.toVec()); }
+    );
+    interT["sunset"] = sol::property(
+        [](const T& inter) { return Color::fromVec(RT::asRecord(inter).getSunsetValue()); },
+        [](T& inter, const Color& value) { RT::asRecord(inter).setSunsetValue(value.toVec()); }
+    );
+    interT["day"] = sol::property(
+        [](const T& inter) { return Color::fromVec(RT::asRecord(inter).getDayValue()); },
+        [](T& inter, const Color& value) { RT::asRecord(inter).setDayValue(value.toVec()); }
+    );
+    interT["night"] = sol::property(
+        [](const T& inter) { return Color::fromVec(RT::asRecord(inter).getNightValue()); },
+        [](T& inter, const Color& value) { RT::asRecord(inter).setNightValue(value.toVec()); }
+    );
 }
 
 template <class T>
@@ -265,40 +281,57 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
     using RT = Types::RecordType<T>;
 
-    record["windSpeed"] = sol::property([](const T& w) { return RT::asRecord(w).mWindSpeed; },
-        [](T& w, const FiniteFloat windSpeed) { RT::asRecord(w).mWindSpeed = windSpeed; });
-    record["cloudSpeed"] = sol::property([](const T& w) { return RT::asRecord(w).mCloudSpeed; },
-        [](T& w, const FiniteFloat cloudSpeed) { RT::asRecord(w).mCloudSpeed = cloudSpeed; });
-    record["cloudTexture"] = sol::property([](const T& w) -> std::string_view { return RT::asRecord(w).mCloudTexture; },
+    record["windSpeed"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mWindSpeed; },
+        [](T& w, const FiniteFloat windSpeed) { RT::asRecord(w).mWindSpeed = windSpeed; }
+    );
+    record["cloudSpeed"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mCloudSpeed; },
+        [](T& w, const FiniteFloat cloudSpeed) { RT::asRecord(w).mCloudSpeed = cloudSpeed; }
+    );
+    record["cloudTexture"] = sol::property(
+        [](const T& w) -> std::string_view { return RT::asRecord(w).mCloudTexture; },
         [vfs](T& w, std::string_view cloudTexture) {
             RT::asRecord(w).mCloudTexture
                 = Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(cloudTexture), *vfs);
-        });
-    record["cloudsMaximumPercent"] = sol::property([](const T& w) { return RT::asRecord(w).mCloudsMaximumPercent; },
+        }
+    );
+    record["cloudsMaximumPercent"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mCloudsMaximumPercent; },
         [](T& w, const FiniteFloat cloudsMaximumPercent) {
             if (cloudsMaximumPercent <= 0.f) {
                 throw std::runtime_error("Value must be greater than 0");
             }
             RT::asRecord(w).mCloudsMaximumPercent = cloudsMaximumPercent;
-        });
-    record["isStorm"] = sol::property([](const T& w) { return RT::asRecord(w).mIsStorm; },
-        [](T& w, bool isStorm) { RT::asRecord(w).mIsStorm = isStorm; });
-    record["stormDirection"]
-        = sol::property([](const T& w) { return Misc::Convert::toGlm(RT::asRecord(w).mStormDirection); },
-            [](T& w, const FiniteVec3f& stormDirection) {
-                RT::asRecord(w).mStormDirection = Misc::Convert::toOsg(stormDirection);
-            });
-    record["glareView"] = sol::property([](const T& w) { return RT::asRecord(w).mGlareView; },
-        [](T& w, const FiniteFloat glareView) { RT::asRecord(w).mGlareView = glareView; });
-    record["rainSpeed"] = sol::property([](const T& w) { return RT::asRecord(w).mRainSpeed; },
-        [](T& w, const FiniteFloat rainSpeed) { RT::asRecord(w).mRainSpeed = rainSpeed; });
-    record["rainEntranceSpeed"] = sol::property([](const T& w) { return RT::asRecord(w).mRainEntranceSpeed; },
+        }
+    );
+    record["isStorm"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mIsStorm; },
+        [](T& w, bool isStorm) { RT::asRecord(w).mIsStorm = isStorm; }
+    );
+    record["stormDirection"] = sol::property(
+        [](const T& w) { return Misc::Convert::toGlm(RT::asRecord(w).mStormDirection); },
+        [](T& w, const FiniteVec3f& stormDirection) {
+            RT::asRecord(w).mStormDirection = Misc::Convert::toOsg(stormDirection);
+        }
+    );
+    record["glareView"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mGlareView; },
+        [](T& w, const FiniteFloat glareView) { RT::asRecord(w).mGlareView = glareView; }
+    );
+    record["rainSpeed"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainSpeed; },
+        [](T& w, const FiniteFloat rainSpeed) { RT::asRecord(w).mRainSpeed = rainSpeed; }
+    );
+    record["rainEntranceSpeed"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainEntranceSpeed; },
         [](T& w, const FiniteFloat rainEntranceSpeed) {
             if (rainEntranceSpeed <= 0.f) {
                 throw std::runtime_error("Value must be greater than 0");
             }
             RT::asRecord(w).mRainEntranceSpeed = rainEntranceSpeed;
-        });
+        }
+    );
     record["rainEffect"] = sol::property(
         [](const T& w) -> std::optional<std::string_view> {
             if (RT::asRecord(w).mRainEffect.empty()) {
@@ -308,33 +341,48 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         },
         [](T& w, std::optional<std::string_view> rainEffect) {
             RT::asRecord(w).mRainEffect = VFS::Path::Normalized(rainEffect.value_or(std::string_view{}));
-        });
-    record["rainMaxRaindrops"] = sol::property([](const T& w) { return RT::asRecord(w).mRainMaxRaindrops; },
-        [](T& w, std::int32_t rainMaxRaindrops) { RT::asRecord(w).mRainMaxRaindrops = rainMaxRaindrops; });
-    record["rainDiameter"] = sol::property([](const T& w) { return RT::asRecord(w).mRainDiameter; },
-        [](T& w, const FiniteFloat rainDiameter) { RT::asRecord(w).mRainDiameter = rainDiameter; });
-    record["rainThreshold"] = sol::property([](const T& w) { return RT::asRecord(w).mRainThreshold; },
-        [](T& w, const FiniteFloat rainThreshold) { RT::asRecord(w).mRainThreshold = rainThreshold; });
-    record["rainMaxHeight"] = sol::property([](const T& w) { return RT::asRecord(w).mRainMaxHeight; },
-        [](T& w, const FiniteFloat rainMaxHeight) { RT::asRecord(w).mRainMaxHeight = rainMaxHeight; });
-    record["rainMinHeight"] = sol::property([](const T& w) { return RT::asRecord(w).mRainMinHeight; },
-        [](T& w, const FiniteFloat rainMinHeight) { RT::asRecord(w).mRainMinHeight = rainMinHeight; });
-    record["rainLoopSoundID"] = sol::property([](const T& w) -> ESM::RefId { return RT::asRecord(w).mRainLoopSoundID; },
+        }
+    );
+    record["rainMaxRaindrops"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainMaxRaindrops; },
+        [](T& w, std::int32_t rainMaxRaindrops) { RT::asRecord(w).mRainMaxRaindrops = rainMaxRaindrops; }
+    );
+    record["rainDiameter"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainDiameter; },
+        [](T& w, const FiniteFloat rainDiameter) { RT::asRecord(w).mRainDiameter = rainDiameter; }
+    );
+    record["rainThreshold"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainThreshold; },
+        [](T& w, const FiniteFloat rainThreshold) { RT::asRecord(w).mRainThreshold = rainThreshold; }
+    );
+    record["rainMaxHeight"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainMaxHeight; },
+        [](T& w, const FiniteFloat rainMaxHeight) { RT::asRecord(w).mRainMaxHeight = rainMaxHeight; }
+    );
+    record["rainMinHeight"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRainMinHeight; },
+        [](T& w, const FiniteFloat rainMinHeight) { RT::asRecord(w).mRainMinHeight = rainMinHeight; }
+    );
+    record["rainLoopSoundID"] = sol::property(
+        [](const T& w) -> ESM::RefId { return RT::asRecord(w).mRainLoopSoundID; },
         [](T& w, sol::optional<std::string_view> rainLoopSoundID) {
             RT::asRecord(w).mRainLoopSoundID
                 = ESM::RefId::deserializeText(rainLoopSoundID.value_or(std::string_view{}));
-        });
-    record["sunDiscSunsetColor"]
-        = sol::property([](const T& w) { return Misc::Color::fromVec(RT::asRecord(w).mSunDiscSunsetColor); },
-            [](T& w, const Misc::Color& sunDiscSunsetColor) {
-                RT::asRecord(w).mSunDiscSunsetColor = sunDiscSunsetColor.toVec();
-            });
-    record["ambientLoopSoundID"]
-        = sol::property([](const T& w) -> ESM::RefId { return RT::asRecord(w).mAmbientLoopSoundID; },
-            [](T& w, sol::optional<std::string_view> ambientLoopSoundId) {
-                RT::asRecord(w).mAmbientLoopSoundID
-                    = ESM::RefId::deserializeText(ambientLoopSoundId.value_or(std::string_view{}));
-            });
+        }
+    );
+    record["sunDiscSunsetColor"] = sol::property(
+        [](const T& w) { return Misc::Color::fromVec(RT::asRecord(w).mSunDiscSunsetColor); },
+        [](T& w, const Misc::Color& sunDiscSunsetColor) {
+            RT::asRecord(w).mSunDiscSunsetColor = sunDiscSunsetColor.toVec();
+        }
+    );
+    record["ambientLoopSoundID"] = sol::property(
+        [](const T& w) -> ESM::RefId { return RT::asRecord(w).mAmbientLoopSoundID; },
+        [](T& w, sol::optional<std::string_view> ambientLoopSoundId) {
+            RT::asRecord(w).mAmbientLoopSoundID
+                = ESM::RefId::deserializeText(ambientLoopSoundId.value_or(std::string_view{}));
+        }
+    );
     record["particleEffect"] = sol::property(
         [](const T& w) -> std::optional<std::string_view> {
             if (RT::asRecord(w).mParticleEffect.empty()) {
@@ -344,38 +392,60 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         },
         [](T& w, std::optional<std::string_view> particleEffect) {
             RT::asRecord(w).mParticleEffect = VFS::Path::Normalized(particleEffect.value_or(std::string_view{}));
-        });
-    record["distantLandFogFactor"] = sol::property([](const T& w) { return RT::asRecord(w).mDL.FogFactor; },
-        [](T& w, const FiniteFloat fogFactor) { RT::asRecord(w).mDL.FogFactor = fogFactor; });
-    record["distantLandFogOffset"] = sol::property([](const T& w) { return RT::asRecord(w).mDL.FogOffset; },
-        [](T& w, const FiniteFloat fogOffset) { RT::asRecord(w).mDL.FogOffset = fogOffset; });
+        }
+    );
+    record["distantLandFogFactor"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mDL.FogFactor; },
+        [](T& w, const FiniteFloat fogFactor) { RT::asRecord(w).mDL.FogFactor = fogFactor; }
+    );
+    record["distantLandFogOffset"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mDL.FogOffset; },
+        [](T& w, const FiniteFloat fogOffset) { RT::asRecord(w).mDL.FogOffset = fogOffset; }
+    );
 
-    record["transitionDelta"] = sol::property([](const T& w) { return RT::asRecord(w).mTransitionDelta; },
-        [](T& w, const FiniteFloat transitionDelta) { RT::asRecord(w).mTransitionDelta = transitionDelta; });
-    record["thunderFrequency"] = sol::property([](const T& w) { return RT::asRecord(w).mThunderFrequency; },
-        [](T& w, const FiniteFloat thunderFrequency) { RT::asRecord(w).mThunderFrequency = thunderFrequency; });
-    record["thunderThreshold"] = sol::property([](const T& w) { return RT::asRecord(w).mThunderThreshold; },
-        [](T& w, const FiniteFloat thunderThreshold) { RT::asRecord(w).mThunderThreshold = thunderThreshold; });
-    record["flashDecrement"] = sol::property([](const T& w) { return RT::asRecord(w).mFlashDecrement; },
-        [](T& w, const FiniteFloat flashDecrement) { RT::asRecord(w).mFlashDecrement = flashDecrement; });
-    record["stormParticleRotation"]
-        = sol::property([](const T& w) { return Misc::Convert::toGlm(RT::asRecord(w).mStormParticleRotation); },
-            [](T& w, const FiniteVec3f& stormParticleRotation) {
-                RT::asRecord(w).mStormParticleRotation = Misc::Convert::toOsg(stormParticleRotation);
-            });
-    record["hasRipples"] = sol::property([](const T& w) { return RT::asRecord(w).mRipplesEnabled; },
-        [](T& w, bool ripplesEnabled) { RT::asRecord(w).mRipplesEnabled = ripplesEnabled; });
-    record["canUseTorches"] = sol::property([](const T& w) { return RT::asRecord(w).mUseTorches; },
-        [](T& w, bool useTorches) { RT::asRecord(w).mUseTorches = useTorches; });
-    record["isOccluded"] = sol::property([](const T& w) { return RT::asRecord(w).mOcclusionEnabled; },
-        [](T& w, bool occlusionEnabled) { RT::asRecord(w).mOcclusionEnabled = occlusionEnabled; });
+    record["transitionDelta"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mTransitionDelta; },
+        [](T& w, const FiniteFloat transitionDelta) { RT::asRecord(w).mTransitionDelta = transitionDelta; }
+    );
+    record["thunderFrequency"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mThunderFrequency; },
+        [](T& w, const FiniteFloat thunderFrequency) { RT::asRecord(w).mThunderFrequency = thunderFrequency; }
+    );
+    record["thunderThreshold"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mThunderThreshold; },
+        [](T& w, const FiniteFloat thunderThreshold) { RT::asRecord(w).mThunderThreshold = thunderThreshold; }
+    );
+    record["flashDecrement"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mFlashDecrement; },
+        [](T& w, const FiniteFloat flashDecrement) { RT::asRecord(w).mFlashDecrement = flashDecrement; }
+    );
+    record["stormParticleRotation"] = sol::property(
+        [](const T& w) { return Misc::Convert::toGlm(RT::asRecord(w).mStormParticleRotation); },
+        [](T& w, const FiniteVec3f& stormParticleRotation) {
+            RT::asRecord(w).mStormParticleRotation = Misc::Convert::toOsg(stormParticleRotation);
+        }
+    );
+    record["hasRipples"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mRipplesEnabled; },
+        [](T& w, bool ripplesEnabled) { RT::asRecord(w).mRipplesEnabled = ripplesEnabled; }
+    );
+    record["canUseTorches"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mUseTorches; },
+        [](T& w, bool useTorches) { RT::asRecord(w).mUseTorches = useTorches; }
+    );
+    record["isOccluded"] = sol::property(
+        [](const T& w) { return RT::asRecord(w).mOcclusionEnabled; },
+        [](T& w, bool occlusionEnabled) { RT::asRecord(w).mOcclusionEnabled = occlusionEnabled; }
+    );
 
     if constexpr (RT::isMutable) {
-        record["thunderSoundID"] = sol::property([](const T& rec) { return ThunderSoundIds{ rec }; },
+        record["thunderSoundID"] = sol::property(
+            [](const T& rec) { return ThunderSoundIds{ rec }; },
             [](T& rec, const sol::object& value) {
                 MWWorld::Weather& weather = rec.find();
                 setThunderFromTable(weather, value);
-            });
+            }
+        );
         auto thunderT = lua.new_usertype<ThunderSoundIds>("BaseWeatherThunderSoundIds");
         thunderT[sol::meta_function::length] = [](const ThunderSoundIds& ids) { return ids.find().size(); };
         thunderT[sol::meta_function::index]
@@ -406,31 +476,36 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             [](T& rec, const sol::object& value) {
                 MWWorld::Weather& weather = rec.find();
                 setInterpolatorFromTable(weather.mAmbientColor, value);
-            });
+            }
+        );
         record["fogColor"] = sol::property(
             [](const T& w) { return BaseTimeOfDayInterpolator<osg::Vec4f>{ w, &MWWorld::Weather::mFogColor }; },
             [](T& rec, const sol::object& value) {
                 MWWorld::Weather& weather = rec.find();
                 setInterpolatorFromTable(weather.mFogColor, value);
-            });
+            }
+        );
         record["skyColor"] = sol::property(
             [](const T& w) { return BaseTimeOfDayInterpolator<osg::Vec4f>{ w, &MWWorld::Weather::mSkyColor }; },
             [](T& rec, const sol::object& value) {
                 MWWorld::Weather& weather = rec.find();
                 setInterpolatorFromTable(weather.mSkyColor, value);
-            });
+            }
+        );
         record["sunColor"] = sol::property(
             [](const T& w) { return BaseTimeOfDayInterpolator<osg::Vec4f>{ w, &MWWorld::Weather::mSunColor }; },
             [](T& rec, const sol::object& value) {
                 MWWorld::Weather& weather = rec.find();
                 setInterpolatorFromTable(weather.mSunColor, value);
-            });
+            }
+        );
         record["landFogDepth"] = sol::property(
             [](const T& w) { return BaseTimeOfDayInterpolator<float>{ w, &MWWorld::Weather::mLandFogDepth }; },
             [](T& rec, const sol::object& value) {
                 MWWorld::Weather& weather = rec.find();
                 setInterpolatorFromTable(weather.mLandFogDepth, value);
-            });
+            }
+        );
     } else {
         record["thunderSoundID"] = sol::readonly_property([lua](const MWWorld::Weather& w) {
             sol::table result(lua, sol::create);
@@ -468,16 +543,22 @@ sol::table initCoreWeatherBindings(const Context& context) {
     api["records"] = &MWBase::Environment::get().getWorld()->getAllWeather();
 
     using Phase = MWRender::MoonState::Phase;
-    api["MOON_PHASE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, Phase>(lua,
-        { { "Full", Phase::Full }, { "WaningGibbous", Phase::WaningGibbous }, { "ThirdQuarter", Phase::ThirdQuarter },
-            { "WaningCrescent", Phase::WaningCrescent }, { "New", Phase::New },
-            { "WaxingCrescent", Phase::WaxingCrescent }, { "FirstQuarter", Phase::FirstQuarter },
-            { "WaxingGibbous", Phase::WaxingGibbous } }));
+    api["MOON_PHASE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, Phase>(
+            lua,
+            { { "Full", Phase::Full }, { "WaningGibbous", Phase::WaningGibbous },
+                { "ThirdQuarter", Phase::ThirdQuarter }, { "WaningCrescent", Phase::WaningCrescent },
+                { "New", Phase::New }, { "WaxingCrescent", Phase::WaxingCrescent },
+                { "FirstQuarter", Phase::FirstQuarter }, { "WaxingGibbous", Phase::WaxingGibbous } }
+        )
+    );
 
-    api["getCurrent"] = overloadForActiveCell(
-        []() -> const MWWorld::Weather* { return MWBase::Environment::get().getWorld()->getCurrentWeather(); });
-    api["getNext"] = overloadForActiveCell(
-        []() -> const MWWorld::Weather* { return MWBase::Environment::get().getWorld()->getNextWeather(); });
+    api["getCurrent"] = overloadForActiveCell([]() -> const MWWorld::Weather* {
+        return MWBase::Environment::get().getWorld()->getCurrentWeather();
+    });
+    api["getNext"] = overloadForActiveCell([]() -> const MWWorld::Weather* {
+        return MWBase::Environment::get().getWorld()->getNextWeather();
+    });
     api["getTransition"] = overloadWeatherGetter(&MWBase::World::getWeatherTransition);
     api["getCurrentSunLightDirection"] = overloadForActiveCell(
         []() -> std::optional<glm::vec4> {
@@ -488,7 +569,8 @@ sol::table initCoreWeatherBindings(const Context& context) {
             // and invert it to get the direction of the sun light
             return Misc::Convert::toGlm(-sunPos);
         },
-        false);
+        false
+    );
     api["getCurrentSunVisibility"] = overloadWeatherGetter(&MWBase::World::getSunVisibility);
     api["getCurrentSunPercentage"] = overloadWeatherGetter(&MWBase::World::getSunPercentage);
     api["getCurrentWindSpeed"] = overloadWeatherGetter(&MWBase::World::getWindSpeed);

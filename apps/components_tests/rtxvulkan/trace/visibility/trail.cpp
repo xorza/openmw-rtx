@@ -92,19 +92,23 @@ protected:
         const auto profile = [&](std::uint32_t frames, std::uint32_t first, bool moves) {
             for (std::uint32_t at = 0; at < frames; ++at) {
                 if (moves && at >= still) {
-                    scene.placements().move(bar,
+                    scene.placements().move(
+                        bar,
                         WorldTransform(osg::Matrixf::translate(step * static_cast<float>(at + 1 - still), 0.0f, 0.0f)),
-                        Stander::Walk);
+                        Stander::Walk
+                    );
                     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
                     scene.placements().advance();
                 }
                 Shaders::VisibilityConstants sampled = camera;
                 sampled.mFrame = first + at;
-                mProbe.traceFrame(sampled,
+                mProbe.traceFrame(
+                    sampled,
                     FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                         .mReconstruction
                         = ReconstructionRequest{ .mDenoise = true, .mFilters = { .mAntilag = antilag } },
-                        .mExposure = FixedExposure{ 1.0f } });
+                        .mExposure = FixedExposure{ 1.0f } }
+                );
 
                 // **Two frames in flight, as the game keeps them**, and not each waited out:
                 // a frame here is a few dispatches at 96 pixels, so waiting each one out pays
@@ -127,7 +131,8 @@ protected:
         };
 
         scene.placements().move(
-            bar, WorldTransform(osg::Matrixf::translate(step * static_cast<float>(moving), 0.0f, 0.0f)), Stander::Walk);
+            bar, WorldTransform(osg::Matrixf::translate(step * static_cast<float>(moving), 0.0f, 0.0f)), Stander::Walk
+        );
         Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
         scene.placements().advance();
         const std::vector<float> standing = profile(48, 5000, false);
@@ -209,25 +214,34 @@ class RtxLampTrailTest : public RtxSettlingTest
 protected:
     /// The picture after `frames` frames with the lamp at `from`, moving from the 32nd where `moves`.
     std::vector<float> pictureOf(
-        std::uint32_t frames, std::uint32_t first, bool moves, float from, const FilterSwitches& filters) {
+        std::uint32_t frames,
+        std::uint32_t first,
+        bool moves,
+        float from,
+        const FilterSwitches& filters
+    ) {
         constexpr std::uint32_t still = 32;
         constexpr float step = 4.0f;
         std::vector<float> radiance;
         for (std::uint32_t at = 0; at < frames; ++at) {
             const float x = moves && at >= still ? from + step * static_cast<float>(at + 1 - still) : from;
             mScene->clearPlacement();
-            mScene->addLight(Light{ .mPosition = osg::Vec3f(x, 0.0f, 30.0f),
-                .mIntensity = osg::Vec3f(3000.0f, 3000.0f, 3000.0f),
-                .mReach = 150.0f });
+            mScene->addLight(
+                Light{ .mPosition = osg::Vec3f(x, 0.0f, 30.0f),
+                    .mIntensity = osg::Vec3f(3000.0f, 3000.0f, 3000.0f),
+                    .mReach = 150.0f }
+            );
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), *mScene);
             mScene->placements().advance();
 
             Shaders::VisibilityConstants sampled = mCamera;
             sampled.mFrame = first + at;
-            mProbe.traceFrame(sampled,
+            mProbe.traceFrame(
+                sampled,
                 FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                     .mReconstruction = ReconstructionRequest{ .mDenoise = true, .mFilters = filters },
-                    .mExposure = FixedExposure{ 1.0f } });
+                    .mExposure = FixedExposure{ 1.0f } }
+            );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
         }
         mProbe.readComposite(radiance);
@@ -281,12 +295,16 @@ protected:
 
         mScene.emplace(mIdentities);
         addQuad(*mScene, sheetAt(4000.0f, 0.0f));
-        addQuad(*mScene,
+        addQuad(
+            *mScene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(-4000.0f, 30.0f, 0.0f), osg::Vec3f(4000.0f, 30.0f, 0.0f),
-                osg::Vec3f(4000.0f, 30.0f, 200.0f), osg::Vec3f(-4000.0f, 30.0f, 200.0f) });
-        addQuad(*mScene,
+                osg::Vec3f(4000.0f, 30.0f, 200.0f), osg::Vec3f(-4000.0f, 30.0f, 200.0f) }
+        );
+        addQuad(
+            *mScene,
             std::array<osg::Vec3f, 4>{ osg::Vec3f(4000.0f, -30.0f, 0.0f), osg::Vec3f(-4000.0f, -30.0f, 0.0f),
-                osg::Vec3f(-4000.0f, -30.0f, 200.0f), osg::Vec3f(4000.0f, -30.0f, 200.0f) });
+                osg::Vec3f(-4000.0f, -30.0f, 200.0f), osg::Vec3f(4000.0f, -30.0f, 200.0f) }
+        );
         mRenderer.resize(sSize, sSize);
         Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), *mScene, {});
     }
@@ -327,8 +345,14 @@ protected:
 
     /// The floor's mean radiance in `channel` after each of `frames` frames under a sky of `sky`, filtered by
     /// `filters`.
-    std::vector<double> meansOf(const FilterSwitches& filters, std::uint32_t frames, std::uint32_t first,
-        const osg::Vec3f& sky, bool cut, std::size_t channel = 1) {
+    std::vector<double> meansOf(
+        const FilterSwitches& filters,
+        std::uint32_t frames,
+        std::uint32_t first,
+        const osg::Vec3f& sky,
+        bool cut,
+        std::size_t channel = 1
+    ) {
         Shaders::VisibilityConstants camera = overheadSun(sFloorSize);
         camera.mSun.mIrradiance = osg::Vec3f();
         camera.mSkyHorizon = sky;
@@ -340,10 +364,12 @@ protected:
         for (std::uint32_t at = 0; at < frames; ++at) {
             Shaders::VisibilityConstants sampled = camera;
             sampled.mFrame = first + at;
-            mProbe.traceFrame(sampled,
+            mProbe.traceFrame(
+                sampled,
                 FrameOptions{ .mLoss = cut && at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                     .mReconstruction = ReconstructionRequest{ .mDenoise = true, .mFilters = filters },
-                    .mExposure = FixedExposure{ 1.0f } });
+                    .mExposure = FixedExposure{ 1.0f } }
+            );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
             mProbe.readComposite(radiance);
 

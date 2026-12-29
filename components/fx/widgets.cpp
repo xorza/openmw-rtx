@@ -9,14 +9,18 @@ namespace
 {
 template <class T, class WidgetT>
 void createVectorWidget(
-    const std::shared_ptr<Fx::Types::UniformBase>& uniform, MyGUI::Widget* client, Fx::Widgets::UniformBase* base) {
+    const std::shared_ptr<Fx::Types::UniformBase>& uniform,
+    MyGUI::Widget* client,
+    Fx::Widgets::UniformBase* base
+) {
     std::int32_t height = client->getHeight();
     base->setSize(base->getSize().width, (base->getSize().height - height) + (height * T::num_components));
     client->setSize(client->getSize().width, height * T::num_components);
 
     for (std::int32_t i = 0; i < T::num_components; ++i) {
         auto* widget = client->createWidget<WidgetT>(
-            "MW_ValueEditNumber", { 0, height * i, client->getWidth(), height }, MyGUI::Align::Default);
+            "MW_ValueEditNumber", { 0, height * i, client->getWidth(), height }, MyGUI::Align::Default
+        );
         widget->setData(uniform, static_cast<Fx::Widgets::Index>(i));
         base->addItem(widget);
     }
@@ -74,7 +78,8 @@ void EditChoice::notifyComboBoxChanged(MyGUI::ComboBox* sender, std::size_t pos)
             using T = typename std::decay_t<decltype(data)>::value_type;
             setValue<T>(*sender->getItemDataAt<T>(pos));
         },
-        mUniform->mData);
+        mUniform->mData
+    );
 }
 
 void EditChoice::setValueFromUniform() {
@@ -94,7 +99,8 @@ void EditChoice::setValueFromUniform() {
 
             setValue(mUniform->template getValue<T>());
         },
-        mUniform->mData);
+        mUniform->mData
+    );
 }
 
 void EditChoice::toDefault() {
@@ -103,7 +109,8 @@ void EditChoice::toDefault() {
             using T = typename std::decay_t<decltype(data)>::value_type;
             setValue(mUniform->template getDefault<T>());
         },
-        mUniform->mData);
+        mUniform->mData
+    );
 }
 
 void EditChoice::initialiseOverride() {
@@ -135,7 +142,8 @@ void UniformBase::init(const std::shared_ptr<Fx::Types::UniformBase>& uniform) {
 
             if (arg.mChoices.size() > 0) {
                 auto* widget = mClient->createWidget<EditChoice>(
-                    "MW_ValueEditChoice", { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch);
+                    "MW_ValueEditChoice", { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch
+                );
                 widget->setData(uniform);
                 mBases.emplace_back(widget);
             } else {
@@ -146,18 +154,21 @@ void UniformBase::init(const std::shared_ptr<Fx::Types::UniformBase>& uniform) {
                 } else if constexpr (std::is_same_v<osg::Vec2f, T>) {
                     createVectorWidget<T, EditNumberFloat2>(uniform, mClient, this);
                 } else if constexpr (std::is_same_v<T, float>) {
-                    auto* widget = mClient->createWidget<EditNumberFloat>("MW_ValueEditNumber",
-                        { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch);
+                    auto* widget = mClient->createWidget<EditNumberFloat>(
+                        "MW_ValueEditNumber", { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch
+                    );
                     widget->setData(uniform);
                     mBases.emplace_back(widget);
                 } else if constexpr (std::is_same_v<T, std::int32_t>) {
-                    auto* widget = mClient->createWidget<EditNumberInt>("MW_ValueEditNumber",
-                        { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch);
+                    auto* widget = mClient->createWidget<EditNumberInt>(
+                        "MW_ValueEditNumber", { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch
+                    );
                     widget->setData(uniform);
                     mBases.emplace_back(widget);
                 } else if constexpr (std::is_same_v<T, bool>) {
                     auto* widget = mClient->createWidget<EditBool>(
-                        "MW_ValueEditBool", { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch);
+                        "MW_ValueEditBool", { 0, 0, mClient->getWidth(), mClient->getHeight() }, MyGUI::Align::Stretch
+                    );
                     widget->setData(uniform);
                     mBases.emplace_back(widget);
                 }
@@ -169,7 +180,8 @@ void UniformBase::init(const std::shared_ptr<Fx::Types::UniformBase>& uniform) {
                 base->setValueFromUniform();
             }
         },
-        uniform->mData);
+        uniform->mData
+    );
 }
 
 void UniformBase::addItem(EditBase* item) {

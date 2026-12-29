@@ -78,7 +78,8 @@ namespace
 /// other caller asks it (`MWRender::RenderSupport::declinedSetting`).
 std::string_view declinedChain() {
     return MWBase::Environment::get().getWorld()->getRenderingManager()->getRenderer().support().declinedSetting(
-        "Post Processing", "enabled");
+        "Post Processing", "enabled"
+    );
 }
 
 // Lua vectors are glm; shader uniforms are still osg.
@@ -122,9 +123,11 @@ auto getSetter(const Context& context) {
         context.mLuaManager->addAction(
             [=] {
                 MWBase::Environment::get().getWorld()->getPostProcessor()->setUniform(
-                    shader.mShader, name, toUniform(value));
+                    shader.mShader, name, toUniform(value)
+                );
             },
-            "SetUniformShaderAction");
+            "SetUniformShaderAction"
+        );
     };
 }
 
@@ -144,7 +147,8 @@ auto getArraySetter(const Context& context) {
 
         if (*targetSize != table.size()) {
             throw std::runtime_error(
-                std::format("Mismatching uniform array size, got {} expected {}", table.size(), *targetSize));
+                std::format("Mismatching uniform array size, got {} expected {}", table.size(), *targetSize)
+            );
         }
 
         std::vector<typename UniformType<T>::Type> values;
@@ -162,7 +166,8 @@ auto getArraySetter(const Context& context) {
             [shader, name, values = std::move(values)] {
                 MWBase::Environment::get().getWorld()->getPostProcessor()->setUniform(shader.mShader, name, values);
             },
-            "SetUniformShaderAction");
+            "SetUniformShaderAction"
+        );
     };
 }
 } // namespace

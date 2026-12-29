@@ -554,7 +554,9 @@ bool CSMWorld::ConstInfoSelectWrapper::rangeContains(T1 value, std::pair<T2, T2>
 
 template <typename T1, typename T2>
 bool CSMWorld::ConstInfoSelectWrapper::rangeFullyContains(
-    std::pair<T1, T1> containingRange, std::pair<T2, T2> testRange) const {
+    std::pair<T1, T1> containingRange,
+    std::pair<T2, T2> testRange
+) const {
     using Common = std::common_type_t<T1, T2>;
     return static_cast<Common>(containingRange.first) <= static_cast<Common>(testRange.first)
         && static_cast<Common>(testRange.second) <= static_cast<Common>(containingRange.second);
@@ -579,7 +581,9 @@ bool CSMWorld::ConstInfoSelectWrapper::rangesMatch(std::pair<T1, T1> range1, std
 
 template <typename T1, typename T2>
 bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue(
-    std::pair<T1, T1> conditionRange, std::pair<T2, T2> validRange) const {
+    std::pair<T1, T1> conditionRange,
+    std::pair<T2, T2> validRange
+) const {
     switch (getRelationType()) {
         case ESM::DialogueCondition::Comp_Eq:
             return false;
@@ -602,7 +606,9 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue(
 
 template <typename T1, typename T2>
 bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue(
-    std::pair<T1, T1> conditionRange, std::pair<T2, T2> validRange) const {
+    std::pair<T1, T1> conditionRange,
+    std::pair<T2, T2> validRange
+) const {
     switch (getRelationType()) {
         case ESM::DialogueCondition::Comp_Eq:
             return !rangeContains(conditionRange.first, validRange);

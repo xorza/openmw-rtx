@@ -122,7 +122,8 @@ public:
         }
         if (auto* scripts = getLocalScripts(actor)) {
             scripts->onAnimationEnded(
-                event.mGroupname, event.mStartKey, event.mStopKey, event.mTime, event.mCompletion);
+                event.mGroupname, event.mStartKey, event.mStopKey, event.mTime, event.mCompletion
+            );
         }
     }
 

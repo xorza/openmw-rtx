@@ -89,7 +89,11 @@ struct RowRun
 /// The runs of land in the row centred at `centre`, `radius` cells either side, split where more than
 /// `spacing` columns of sea lie between two.
 std::vector<RowRun> runsOf(
-    const LandGrid& grid, const std::int32_t centre, const std::int32_t radius, const std::int32_t spacing) {
+    const LandGrid& grid,
+    const std::int32_t centre,
+    const std::int32_t radius,
+    const std::int32_t spacing
+) {
     std::set<std::int32_t> columns;
     for (const auto& [cell, highest] : grid.mHighest) {
         if (std::abs(cell.second - centre) <= radius) {
@@ -114,9 +118,11 @@ void timeFlight(std::vector<KeyTiming>& keys, const CameraPath& path, const Crui
     std::vector<CruiseLeg> legs;
     legs.reserve(path.getSegments());
     for (std::size_t segment = 0; segment < path.getSegments(); ++segment) {
-        legs.push_back(CruiseLeg{ .mLength = path.getLength(segment),
-            .mFromRest = path.restsAt(segment),
-            .mToRest = path.restsAt(segment + 1) });
+        legs.push_back(
+            CruiseLeg{ .mLength = path.getLength(segment),
+                .mFromRest = path.restsAt(segment),
+                .mToRest = path.restsAt(segment + 1) }
+        );
     }
 
     double time = 0.0;
@@ -145,8 +151,13 @@ struct LegKeys
 
 /// The keys of a land leg along the row centred at `centre`, from column `from` to `to` either way, one at
 /// each edge between two columns and at both ends, each a clearance over the highest ground beside it.
-LegKeys landKeys(const LandGrid& grid, const TourPacing& pacing, const std::int32_t centre, const std::int32_t from,
-    const std::int32_t to) {
+LegKeys landKeys(
+    const LandGrid& grid,
+    const TourPacing& pacing,
+    const std::int32_t centre,
+    const std::int32_t from,
+    const std::int32_t to
+) {
     const std::int32_t step = to >= from ? 1 : -1;
     const osg::Vec3d direction(step, 0.0, 0.0);
     const std::int32_t radius = pacing.mGridRadius;
@@ -159,8 +170,11 @@ LegKeys landKeys(const LandGrid& grid, const TourPacing& pacing, const std::int3
         // The ground of the two columns either side of the edge and one past each, so the spline between two
         // keys does not dip into a rise it was not told of.
         const float ground = grid.highestIn(edge - 2, edge + 1, centre - radius, centre + radius);
-        keys.mPoints.push_back(PathPoint{ .mEye = Misc::WorldPosition(edge * sCellSize, (centre + 0.5) * sCellSize,
-                                              double{ ground + pacing.mClearance }) });
+        keys.mPoints.push_back(
+            PathPoint{ .mEye = Misc::WorldPosition(
+                           edge * sCellSize, (centre + 0.5) * sCellSize, double{ ground + pacing.mClearance }
+                       ) }
+        );
         keys.mTimings.push_back(KeyTiming{ .mRotation = facingAlong(direction, pacing.mPitch) });
         if (edge == lastEdge) {
             break;
@@ -179,8 +193,10 @@ LegKeys roomKeys(const TourPacing& pacing, const Misc::WorldPosition& eye) {
     LegKeys keys;
     for (std::size_t quarter = 0; quarter <= quarters; ++quarter) {
         keys.mPoints.push_back(PathPoint{ .mEye = eye, .mRests = quarter == 0 || quarter == quarters });
-        keys.mTimings.push_back(KeyTiming{ .mFrame = each * static_cast<double>(quarter),
-            .mRotation = osg::Vec3f(0.0f, 0.0f, static_cast<float>(osg::PI_2 * static_cast<double>(quarter))) });
+        keys.mTimings.push_back(
+            KeyTiming{ .mFrame = each * static_cast<double>(quarter),
+                .mRotation = osg::Vec3f(0.0f, 0.0f, static_cast<float>(osg::PI_2 * static_cast<double>(quarter))) }
+        );
     }
     return keys;
 }
@@ -201,7 +217,11 @@ struct VisitedRoom
 /// The rooms of `file` visited, by references and at most `pacing.mRoomsASettlement` a settlement: `visits`
 /// of them, fewer only where the settlements' bound or the rooms with a place to stand leave too few.
 std::vector<VisitedRoom> roomsOf(
-    const WorldMap& map, const std::uint32_t file, const std::uint32_t visits, const TourPacing& pacing) {
+    const WorldMap& map,
+    const std::uint32_t file,
+    const std::uint32_t visits,
+    const TourPacing& pacing
+) {
     std::vector<std::uint32_t> rooms;
     for (std::uint32_t at = 0; at < map.mRooms.size(); ++at) {
         if (map.mRooms[at].mFile == file) {
@@ -304,7 +324,10 @@ std::vector<Rtx::Weather> weatherCircuit() {
 }
 
 std::vector<std::uint32_t> shareRooms(
-    const std::vector<std::uint32_t>& rooms, const std::uint32_t total, const std::uint32_t least) {
+    const std::vector<std::uint32_t>& rooms,
+    const std::uint32_t total,
+    const std::uint32_t least
+) {
     std::uint64_t all = 0;
     for (const std::uint32_t count : rooms) {
         all += count;
@@ -316,7 +339,8 @@ std::vector<std::uint32_t> shareRooms(
         const auto share = all == 0
             ? std::uint32_t{ 0 }
             : static_cast<std::uint32_t>(
-                  std::lround(static_cast<double>(total) * static_cast<double>(count) / static_cast<double>(all)));
+                  std::lround(static_cast<double>(total) * static_cast<double>(count) / static_cast<double>(all))
+              );
         shares.push_back(std::min(std::max(share, least), count));
     }
     return shares;
@@ -405,8 +429,10 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
             continue;
         }
         const std::vector<VisitedRoom> chosen = roomsOf(map, file, shares[file], pacing);
-        plan.mVisits.push_back(FileVisits{
-            .mFile = file, .mRooms = roomsAFile[file], .mVisits = static_cast<std::uint32_t>(chosen.size()) });
+        plan.mVisits.push_back(
+            FileVisits{
+                .mFile = file, .mRooms = roomsAFile[file], .mVisits = static_cast<std::uint32_t>(chosen.size()) }
+        );
         visited.insert(visited.end(), chosen.begin(), chosen.end());
     }
     for (const std::string& named : pacing.mNamedRooms) {
@@ -476,13 +502,18 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
         }
     }
 
-    text += std::format("tour: {} land cells across {} x {}, rows every {} cells at {:.0f} units a second, {} up\n",
-        plan.mLandCells, plan.mExtent.x(), plan.mExtent.y(), 2 * pacing.mGridRadius + 1, pacing.mSpeed,
-        pacing.mClearance);
-    text += std::format("  {} legs: {} cells flown, {} rooms, the first leg flown again at the end\n",
-        plan.mLegs.size(), cellsFlown, rooms);
-    text += std::format("  the sky through {} crossings of {:g} s, round again; the clock at {:g} times its own\n",
-        plan.mCircuit.size(), pacing.mCrossingSeconds, pacing.mClock);
+    text += std::format(
+        "tour: {} land cells across {} x {}, rows every {} cells at {:.0f} units a second, {} up\n", plan.mLandCells,
+        plan.mExtent.x(), plan.mExtent.y(), 2 * pacing.mGridRadius + 1, pacing.mSpeed, pacing.mClearance
+    );
+    text += std::format(
+        "  {} legs: {} cells flown, {} rooms, the first leg flown again at the end\n", plan.mLegs.size(), cellsFlown,
+        rooms
+    );
+    text += std::format(
+        "  the sky through {} crossings of {:g} s, round again; the clock at {:g} times its own\n",
+        plan.mCircuit.size(), pacing.mCrossingSeconds, pacing.mClock
+    );
     if (legs.size() < plan.mLegs.size()) {
         text += std::format("  {} of them flown, as --legs and --every pick\n", legs.size());
     }
@@ -496,8 +527,10 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
         sky.turnAt(leg.mFirstFrame, start);
         const std::string skyText = start.mWeather == start.mNextWeather
             ? std::string(Rtx::nameOf(start.mWeather))
-            : std::format("{} to {} {:.0f}%", Rtx::nameOf(start.mWeather), Rtx::nameOf(start.mNextWeather),
-                  100.0f * start.mCrossed);
+            : std::format(
+                  "{} to {} {:.0f}%", Rtx::nameOf(start.mWeather), Rtx::nameOf(start.mNextWeather),
+                  100.0f * start.mCrossed
+              );
         std::string what;
         switch (leg.mKind) {
             case LegKind::Land:
@@ -511,8 +544,10 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
                 break;
         }
 
-        text += std::format("  {:>4} {:<9} {:>6} frames  day {} {}  {}  {}{}\n", number + 1, leg.mCell.getSpelling(),
-            leg.getFrames(), leg.mDay + 1, describeHour(leg.mHour), skyText, what, leg.mContinues ? ", flown on" : "");
+        text += std::format(
+            "  {:>4} {:<9} {:>6} frames  day {} {}  {}  {}{}\n", number + 1, leg.mCell.getSpelling(), leg.getFrames(),
+            leg.mDay + 1, describeHour(leg.mHour), skyText, what, leg.mContinues ? ", flown on" : ""
+        );
     }
 
     if (!plan.mVisits.empty()) {
@@ -526,8 +561,10 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
         text += std::format("  {} rooms no door leads into left out\n", plan.mRoomsNoDoorEnters);
     }
 
-    text += std::format("  {} frames, {:.1f} min at {:g} ms a frame before the loads\n", frames,
-        static_cast<double>(frames) * double{ frameMs } / 60000.0, frameMs);
+    text += std::format(
+        "  {} frames, {:.1f} min at {:g} ms a frame before the loads\n", frames,
+        static_cast<double>(frames) * double{ frameMs } / 60000.0, frameMs
+    );
     return text;
 }
 
@@ -557,9 +594,10 @@ std::vector<Stop> stopsFor(const TourPlan& plan, const std::span<const std::size
         // A cut's, which a flight that goes on drops (`MeasureWindow`) and one whose stop before failed runs.
         stop.mSchedule.mSpec.mWarm = BenchSpan::frames(sHistoryFrames);
         stop.mSchedule.mSpec.mRun = BenchSpan::frames(leg.getFrames());
-        stop.mSchedule.mMotion.emplace<CameraTrack>(leg.mPath, leg.mTimings,
-            Cruise{ .mEase = double{ plan.mPacing.mEase } / double{ plan.mPacing.mStep } },
-            plan.skyRunFrom(leg.mFirstFrame));
+        stop.mSchedule.mMotion.emplace<CameraTrack>(
+            leg.mPath, leg.mTimings, Cruise{ .mEase = double{ plan.mPacing.mEase } / double{ plan.mPacing.mStep } },
+            plan.skyRunFrom(leg.mFirstFrame)
+        );
         stop.mActions.mCovers = leg.mCells;
         if (leg.mKind == LegKind::Closing) {
             stop.mActions.mSoak = Actions::Soak::Again;

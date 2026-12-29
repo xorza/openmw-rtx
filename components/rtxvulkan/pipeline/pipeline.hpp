@@ -51,8 +51,12 @@ constexpr VkShaderStageFlags pushStagesOf(const VkPipelineBindPoint point) {
 /// The layout of a pipeline bound at `point` and pushed a `Constants`: `bindings` its own set, `shared`
 /// every other it reads.
 template <class Constants>
-PipelineLayout layoutAt(const Device& device, const VkPipelineBindPoint point,
-    const std::span<const VkDescriptorSetLayoutBinding> bindings, const SharedSetLayouts& shared) {
+PipelineLayout layoutAt(
+    const Device& device,
+    const VkPipelineBindPoint point,
+    const std::span<const VkDescriptorSetLayoutBinding> bindings,
+    const SharedSetLayouts& shared
+) {
     return PipelineLayout(device, bindings, pushRangeOf<Constants>(pushStagesOf(point)), shared);
 }
 
@@ -160,13 +164,20 @@ public:
 
 protected:
     TypedPipeline(
-        const PipelineLayout& layout, Owned<VkPipeline, vkDestroyPipeline>&& handle, VkPipelineBindPoint bindPoint)
+        const PipelineLayout& layout,
+        Owned<VkPipeline, vkDestroyPipeline>&& handle,
+        VkPipelineBindPoint bindPoint
+    )
         : Pipeline(layout, std::move(handle), bindPoint) {
-        assert(layout.getPushRange().size == pushRangeOf<Constants>(pushStagesOf(bindPoint)).size
-            && "a pipeline made against a layout of another push block");
+        assert(
+            layout.getPushRange().size == pushRangeOf<Constants>(pushStagesOf(bindPoint)).size
+            && "a pipeline made against a layout of another push block"
+        );
         if (layout.getPushRange().size > 0) {
-            assert(layout.getPushRange().stageFlags == pushStagesOf(bindPoint)
-                && "a layout whose push range names other stages");
+            assert(
+                layout.getPushRange().stageFlags == pushStagesOf(bindPoint)
+                && "a layout whose push range names other stages"
+            );
         }
     }
 };
@@ -200,7 +211,8 @@ inline void bindSets(VkCommandBuffer commands, const BindTarget& target, const S
     }
 
     vkCmdBindDescriptorSets(
-        commands, target.mPoint, target.mLayout.getHandle(), first, count - first, sets.data() + first, 0, nullptr);
+        commands, target.mPoint, target.mLayout.getHandle(), first, count - first, sets.data() + first, 0, nullptr
+    );
 }
 
 /// The same where `pipeline` reads them.

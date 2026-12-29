@@ -27,8 +27,10 @@ std::vector<DisplayResolution> displayResolutions(SDL_DisplayID display) {
     resolutions.reserve(static_cast<std::size_t>(count));
     for (std::int32_t i = 0; i < count; ++i) {
         const SDL_DisplayMode& mode = *modes[i];
-        resolutions.push_back({ .mWidth = displayPixels(mode.w, mode.pixel_density),
-            .mHeight = displayPixels(mode.h, mode.pixel_density) });
+        resolutions.push_back(
+            { .mWidth = displayPixels(mode.w, mode.pixel_density),
+                .mHeight = displayPixels(mode.h, mode.pixel_density) }
+        );
     }
     SDL_free(static_cast<void*>(modes));
 

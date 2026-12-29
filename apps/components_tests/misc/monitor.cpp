@@ -50,7 +50,8 @@ struct Served
                 [&](std::stop_token turn) {
                     mTurn(took, std::move(turn));
                     mMonitor.hand([&] { mDone.push_back(took); });
-                });
+                }
+            );
         });
     }
 
@@ -113,7 +114,8 @@ TEST(MonitorTest, aTurnThatThrowsEndsTheProcessNamingWhatItThrew) {
             served.give(4);
             served.awaitDone(1);
         },
-        "turn 4");
+        "turn 4"
+    );
 }
 
 /// A stop drops what is still queued rather than taking one more turn nobody collects.
@@ -204,9 +206,10 @@ TEST(MonitorTest, aWaitOutlastsAWorkersTurn) {
 
     std::this_thread::sleep_for(std::chrono::milliseconds(250));
     EXPECT_FALSE(answered) << "the wait ended while the worker was in its turn";
-    EXPECT_EQ(served.mMonitor.awaitFor(std::chrono::milliseconds(1), [&] { return !served.mDone.empty(); }),
-        Monitor::Awaited::StillWaiting)
-        << "a patience that passed with the worker in its turn";
+    EXPECT_EQ(
+        served.mMonitor.awaitFor(std::chrono::milliseconds(1), [&] { return !served.mDone.empty(); }),
+        Monitor::Awaited::StillWaiting
+    ) << "a patience that passed with the worker in its turn";
 
     release = true;
     waiter.join();

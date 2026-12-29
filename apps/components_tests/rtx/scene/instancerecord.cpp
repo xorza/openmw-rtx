@@ -101,9 +101,11 @@ void expectSame(const Records& kept, const SceneDesc& scene, const char* when) {
         const MeshInstance& placed = scene.placements().getRows()[slot].mInstance;
         const osg::BoundingBoxf& box = scene.meshes().getRows()[placed.mMesh].mBounds;
         for (std::uint32_t corner = 0; corner < 8; ++corner) {
-            EXPECT_LE((box.corner(corner) * scene.getOrigin().about(placed.mTransform) - spheres[at].mCentre).length(),
-                spheres[at].mRadius * (1.0f + 1e-6f))
-                << when << ": slot " << slot.at() << " corner " << corner;
+            EXPECT_LE(
+                (box.corner(corner) * scene.getOrigin().about(placed.mTransform) - spheres[at].mCentre).length(),
+                spheres[at].mRadius * (1.0f + 1e-6f)
+            ) << when
+              << ": slot " << slot.at() << " corner " << corner;
         }
     }
 }
@@ -122,28 +124,38 @@ TEST(RtxInstanceRecordTest, rowsKeptAcrossFramesAreTheRowsBuiltFromNothing) {
     SceneDesc scene(identities);
     const MeshIndex mesh = Testing::addQuadMesh(scene);
 
-    const MaterialIndex cutout = scene.addMaterial(Material{
-        .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("textures/leaf.dds")),
-        .mAlphaTest = { .mReference = 0.5f },
-        .mAlphaMode = AlphaMode::Cutout,
-    });
-    const MaterialIndex glass = scene.addMaterial(Material{
-        .mOpacity = 0.5f,
-        .mAlphaMode = AlphaMode::Blend,
-    });
+    const MaterialIndex cutout = scene.addMaterial(
+        Material{
+            .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("textures/leaf.dds")),
+            .mAlphaTest = { .mReference = 0.5f },
+            .mAlphaMode = AlphaMode::Cutout,
+        }
+    );
+    const MaterialIndex glass = scene.addMaterial(
+        Material{
+            .mOpacity = 0.5f,
+            .mAlphaMode = AlphaMode::Blend,
+        }
+    );
     const MaterialIndex sea = scene.addMaterial(Material{ .mKind = MaterialKind::Water });
     const MaterialIndex ground = scene.addMaterial(Material{ .mKind = MaterialKind::Terrain });
 
-    const PlacementIndex leaf
-        = scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(1.0f, 0.0f, 0.0f)),
+    const PlacementIndex leaf = scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(1.0f, 0.0f, 0.0f)),
             .mMesh = mesh,
             .mMaterial = cutout,
-            .mKey = 7u });
-    const PlacementIndex pane = scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixf::translate(2.0f, 0.0f, 0.0f)), .mMesh = mesh, .mMaterial = glass });
+            .mKey = 7u }
+    );
+    const PlacementIndex pane = scene.addInstance(
+        MeshInstance{
+            .mTransform = WorldTransform(osg::Matrixf::translate(2.0f, 0.0f, 0.0f)), .mMesh = mesh, .mMaterial = glass }
+    );
     const PlacementIndex water = scene.addInstance(MeshInstance{ .mMesh = mesh, .mMaterial = sea });
-    const PlacementIndex chunk = scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixf::translate(3.0f, 0.0f, 0.0f)), .mMesh = mesh, .mMaterial = ground });
+    const PlacementIndex chunk = scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(3.0f, 0.0f, 0.0f)),
+            .mMesh = mesh,
+            .mMaterial = ground }
+    );
 
     // And the two a walk along the eye's ray looks for, scaled and turned so a sphere about
     // the box is not the box's own: a cloud's shell and a magic effect's sheet.
@@ -151,15 +163,19 @@ TEST(RtxInstanceRecordTest, rowsKeptAcrossFramesAreTheRowsBuiltFromNothing) {
     shell.mDiffuseAlpha = DiffuseAlpha::NeverSolid;
     Material sheet{ .mAlphaMode = AlphaMode::Blend };
     sheet.mBlend = BlendKind::Add;
-    const PlacementIndex cloud = scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixf::scale(4.0f, 1.0f, 2.0f)
-            * osg::Matrixf::rotate(0.7f, osg::Vec3f(0, 0, 1)) * osg::Matrixf::translate(0.0f, 9.0f, 1.0f)),
-        .mMesh = mesh,
-        .mMaterial = scene.addMaterial(shell) });
-    const PlacementIndex glow
-        = scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(-4.0f, 0.0f, 2.0f)),
+    const PlacementIndex cloud = scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(
+                          osg::Matrixf::scale(4.0f, 1.0f, 2.0f) * osg::Matrixf::rotate(0.7f, osg::Vec3f(0, 0, 1))
+                          * osg::Matrixf::translate(0.0f, 9.0f, 1.0f)
+                      ),
             .mMesh = mesh,
-            .mMaterial = scene.addMaterial(sheet) });
+            .mMaterial = scene.addMaterial(shell) }
+    );
+    const PlacementIndex glow = scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(-4.0f, 0.0f, 2.0f)),
+            .mMesh = mesh,
+            .mMaterial = scene.addMaterial(sheet) }
+    );
 
     Records kept;
     std::vector<PlacementIndex> changed;
@@ -220,9 +236,10 @@ TEST(RtxInstanceRecordTest, rowsKeptAcrossFramesAreTheRowsBuiltFromNothing) {
 
     // **A placement shrunk to nothing has no motion to report**: a scale of nought has no
     // inverse, and the one OpenSceneGraph gives it is NaN.
-    scene.placements().move(chunk,
-        WorldTransform(osg::Matrixf::scale(0.0f, 0.0f, 0.0f) * osg::Matrixf::translate(3.0f, 0.0f, 0.0f)),
-        Stander::Walk);
+    scene.placements().move(
+        chunk, WorldTransform(osg::Matrixf::scale(0.0f, 0.0f, 0.0f) * osg::Matrixf::translate(3.0f, 0.0f, 0.0f)),
+        Stander::Walk
+    );
     updateInstanceRecords(scene, kept, changed);
     expectSame(kept, scene, "shrunk to nothing");
     EXPECT_TRUE(kept[chunk].mMotion == still) << "a vanished placement carried a motion";
@@ -273,10 +290,14 @@ TEST(RtxInstanceRecordTest, rowsKeptAcrossFramesAreTheRowsBuiltFromNothing) {
     EXPECT_EQ(scene.placements().getPresent().size(), 1u) << "the cloud alone";
     scene.placements().advance();
 
-    ASSERT_EQ(scene.addInstance(MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 3.0f, 0.0f)),
-                  .mMesh = mesh,
-                  .mMaterial = cutout }),
-        pane);
+    ASSERT_EQ(
+        scene.addInstance(
+            MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 3.0f, 0.0f)),
+                .mMesh = mesh,
+                .mMaterial = cutout }
+        ),
+        pane
+    );
     const PlacementIndex more = scene.addInstance(MeshInstance{ .mMesh = mesh });
     updateInstanceRecords(scene, kept, changed);
     expectSame(kept, scene, "taken over and grown");
@@ -297,15 +318,18 @@ TEST(RtxInstanceRecordTest, aTurnedPlacementFarOutMovesByItsStepAlone) {
     const MeshIndex mesh = Testing::addQuadMesh(scene);
     osg::Matrixf turn;
     turn.set(0.6f, 0.8f, 0.0f, 0.0f, -0.8f, 0.6f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
-    const PlacementIndex far = scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(turn * osg::Matrixf::translate(150000.0f, -120000.0f, 30.0f)), .mMesh = mesh });
+    const PlacementIndex far = scene.addInstance(
+        MeshInstance{
+            .mTransform = WorldTransform(turn * osg::Matrixf::translate(150000.0f, -120000.0f, 30.0f)), .mMesh = mesh }
+    );
 
     Records kept;
     std::vector<PlacementIndex> changed;
     makeInstanceRecords(scene, kept);
     scene.placements().advance();
     scene.placements().move(
-        far, WorldTransform(turn * osg::Matrixf::translate(150000.25f, -120000.0f, 30.0f)), Stander::Walk);
+        far, WorldTransform(turn * osg::Matrixf::translate(150000.25f, -120000.0f, 30.0f)), Stander::Walk
+    );
     updateInstanceRecords(scene, kept, changed);
 
     const Transform3x4 expected = toTransform3x4(osg::Matrixf::translate(-0.25f, 0.0f, 0.0f));
@@ -379,10 +403,12 @@ TEST(RtxInstanceRecordTest, aRowIsLaidAboutTheCornerNearestItsOwnPlace) {
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MeshIndex mesh = Testing::addQuadMesh(scene);
-    const PlacementIndex placed = scene.addInstance(MeshInstance{
-        .mTransform = WorldTransform(osg::Matrixd(turn) * osg::Matrixd::translate(place)), .mMesh = mesh });
+    const PlacementIndex placed = scene.addInstance(
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixd(turn) * osg::Matrixd::translate(place)), .mMesh = mesh }
+    );
     const PlacementIndex out = scene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixd::translate(5000.25, 100.0, 0.0)), .mMesh = mesh });
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixd::translate(5000.25, 100.0, 0.0)), .mMesh = mesh }
+    );
     Records kept;
     std::vector<PlacementIndex> changed;
     makeInstanceRecords(scene, kept);
@@ -416,7 +442,8 @@ TEST(RtxInstanceRecordTest, aTurnWhereItStandsIsMotionAboutTheRowsCorner) {
     SceneDesc scene(identities);
     const MeshIndex mesh = Testing::addQuadMesh(scene);
     const PlacementIndex placed = scene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixd::translate(stands)), .mMesh = mesh });
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixd::translate(stands)), .mMesh = mesh }
+    );
 
     Records kept;
     std::vector<PlacementIndex> changed;
@@ -427,7 +454,8 @@ TEST(RtxInstanceRecordTest, aTurnWhereItStandsIsMotionAboutTheRowsCorner) {
     updateInstanceRecords(scene, kept, changed);
 
     const osg::Matrixf expected(
-        0.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 700.0f, 900.0f, 0.0f, 1.0f);
+        0.0f, -1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 700.0f, 900.0f, 0.0f, 1.0f
+    );
     EXPECT_TRUE(kept[placed].mMotion == toTransform3x4(expected));
     expectSame(kept, scene, "turned where it stands");
 }
@@ -447,12 +475,14 @@ TEST(RtxInstanceRecordTest, aRowSaysWhichFacesItIsDrawnFrom) {
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MeshIndex plain = Testing::addQuadMesh(scene);
-    const MeshIndex doubled
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
-            FoldedShape{ .mSheet = true, .mFolded = true });
-    const MeshIndex hemmed
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
-            FoldedShape{ .mFolded = true });
+    const MeshIndex doubled = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
+        FoldedShape{ .mSheet = true, .mFolded = true }
+    );
+    const MeshIndex hemmed = Testing::addMesh(
+        scene, MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
+        FoldedShape{ .mFolded = true }
+    );
 
     const MaterialIndex opaque = scene.addMaterial(Material{});
     const MaterialIndex bothFaces = scene.addMaterial(Material{ .mTwoSided = true });
@@ -472,8 +502,10 @@ TEST(RtxInstanceRecordTest, aRowSaysWhichFacesItIsDrawnFrom) {
     const osg::Matrixf mirror = osg::Matrixf::scale(-1.0f, 1.0f, 1.0f);
     const osg::Matrixf halfTurn = osg::Matrixf::rotate(osg::PIf, osg::Vec3f(0.0f, 0.0f, 1.0f));
     const auto place = [&](const osg::Matrixf& transform, bool clockwise) {
-        return scene.addInstance(MeshInstance{
-            .mTransform = WorldTransform(transform), .mMesh = plain, .mMaterial = opaque, .mClockwise = clockwise });
+        return scene.addInstance(
+            MeshInstance{
+                .mTransform = WorldTransform(transform), .mMesh = plain, .mMaterial = opaque, .mClockwise = clockwise }
+        );
     };
     const PlacementIndex mirrored = place(mirror, false);
     const PlacementIndex stencilled = place(osg::Matrixf::identity(), true);

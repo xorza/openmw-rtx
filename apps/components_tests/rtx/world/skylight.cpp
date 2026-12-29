@@ -89,20 +89,24 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
 
     // A weather that hides the sun paints a paler disc, and says nothing about whether there
     // is one: the glare reaches only the colour.
-    const Skylight overcast = makeSkylight(SkyReading{ .mSunPosition = up,
-        .mSunShare = 1.0f,
-        .mSunColour = blue,
-        .mAmbient = room,
-        .mDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-        .mGlare = 0.25f });
+    const Skylight overcast = makeSkylight(
+        SkyReading{ .mSunPosition = up,
+            .mSunShare = 1.0f,
+            .mSunColour = blue,
+            .mAmbient = room,
+            .mDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mGlare = 0.25f }
+    );
     EXPECT_EQ(overcast.mSun.mDiscColour, osg::Vec3f(0.25f, 0.25f, 0.25f));
     EXPECT_EQ(overcast.mSun.mIrradiance, blue * Rtx::Shaders::DAYLIGHT) << "and lights the same";
 
     // **The same weather read twice, at two shares.** A cloud deck stands above the ground's
     // horizon and keeps the sun after it has set down here, so it takes the same sun at its
     // own share — the same place, the same colour, and only the quantity apart.
-    const Skylight dusk = makeSkylight(SkyReading{
-        .mSunPosition = up, .mSunShare = 0.0f, .mSunShareAloft = 0.25f, .mSunColour = blue, .mAmbient = room });
+    const Skylight dusk = makeSkylight(
+        SkyReading{
+            .mSunPosition = up, .mSunShare = 0.0f, .mSunShareAloft = 0.25f, .mSunColour = blue, .mAmbient = room }
+    );
 
     EXPECT_EQ(dusk.mSun.mIrradiance, osg::Vec3f()) << "the ground has lost it";
     EXPECT_EQ(dusk.mSunAloft.mIrradiance, blue * (0.25f * Rtx::Shaders::DAYLIGHT));
@@ -123,14 +127,18 @@ TEST(RtxSkylightTest, aSunBelowTheHorizonLightsNothingInEitherTerm) {
     EXPECT_FLOAT_EQ(at(0.5f).mDaylightGain, std::sqrt(gain));
     EXPECT_NE(at(0.5f).mDaylightGain, at(0.25f).mDaylightGain) << "the share made no difference";
     EXPECT_EQ(dusk.mDaylightGain, 1.0f) << "the layer's sun lifted the ground's day";
-    EXPECT_FLOAT_EQ(at(1.0f).mExposureBias,
+    EXPECT_FLOAT_EQ(
+        at(1.0f).mExposureBias,
         exposureBias(at(1.0f).mSun.mIrradiance, room) * std::pow(gain, Rtx::Shaders::EXPOSURE_ADAPTATION - 1.0f)
-            * std::exp2(Rtx::Shaders::EXPOSURE_LIT_STOPS));
+            * std::exp2(Rtx::Shaders::EXPOSURE_LIT_STOPS)
+    );
     // A half share takes half the stops: `2^(-0.5 * 0.5)`, and `sqrt(gain)` for the gain.
-    EXPECT_FLOAT_EQ(at(0.5f).mExposureBias,
+    EXPECT_FLOAT_EQ(
+        at(0.5f).mExposureBias,
         exposureBias(at(0.5f).mSun.mIrradiance, at(0.5f).mAmbient)
             * std::pow(std::sqrt(gain), Rtx::Shaders::EXPOSURE_ADAPTATION - 1.0f)
-            * std::exp2(Rtx::Shaders::EXPOSURE_LIT_STOPS * 0.5f));
+            * std::exp2(Rtx::Shaders::EXPOSURE_LIT_STOPS * 0.5f)
+    );
     EXPECT_EQ(at(0.0f).mExposureBias, exposureBias(osg::Vec3f(), room)) << "a night's bias is the hour's alone";
     EXPECT_EQ(at(0.5f).mSurfaceAmbient, at(0.5f).mAmbient) << "out of doors the surface's ambient is the sky";
     EXPECT_EQ(at(0.5f).mWaterAmbient, at(0.5f).mAmbient) << "and the water's";
@@ -311,10 +319,12 @@ TEST(RtxSkylightTest, aNightsSkyLightsWithMoreThanItIsDrawnWith) {
 TEST(RtxSkylightTest, theSkySettlesItsBiasAfterTheDuskSpreadRatherThanBefore) {
     const osg::Vec3f recorded(0.05f, 0.05f, 0.05f);
 
-    const Skylight dusk = makeSkylight(SkyReading{ .mSunPosition = osg::Vec3f(0.0f, 0.0f, 1.0f),
-        .mSunShare = 0.5f,
-        .mSunColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-        .mAmbient = recorded });
+    const Skylight dusk = makeSkylight(
+        SkyReading{ .mSunPosition = osg::Vec3f(0.0f, 0.0f, 1.0f),
+            .mSunShare = 0.5f,
+            .mSunColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+            .mAmbient = recorded }
+    );
 
     ASSERT_GT(dusk.mAmbient.x(), recorded.x()) << "the spread moved nothing, so the order decides nothing";
 

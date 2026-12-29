@@ -24,9 +24,14 @@
 
 namespace MWInput
 {
-InputManager::InputManager(MWRender::Renderer& renderer, std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
-    const std::filesystem::path& userFile, bool userFileExists, const std::filesystem::path& userControllerBindingsFile,
-    const std::filesystem::path& controllerBindingsFile)
+InputManager::InputManager(
+    MWRender::Renderer& renderer,
+    std::unique_ptr<SDLUtil::InputWrapper> inputWrapper,
+    const std::filesystem::path& userFile,
+    bool userFileExists,
+    const std::filesystem::path& userControllerBindingsFile,
+    const std::filesystem::path& controllerBindingsFile
+)
     : mControlsDisabled(false)
     , mInputWrapper(std::move(inputWrapper))
     , mBindingsManager(std::make_unique<BindingsManager>(userFile, userFileExists))
@@ -34,8 +39,15 @@ InputManager::InputManager(MWRender::Renderer& renderer, std::unique_ptr<SDLUtil
     , mActionManager(std::make_unique<ActionManager>(mBindingsManager.get(), renderer))
     , mKeyboardManager(std::make_unique<KeyboardManager>(mBindingsManager.get(), renderer.getWindow()))
     , mMouseManager(std::make_unique<MouseManager>(mBindingsManager.get(), mInputWrapper.get(), renderer))
-    , mControllerManager(std::make_unique<ControllerManager>(mBindingsManager.get(), mMouseManager.get(),
-          renderer.getWindow(), userControllerBindingsFile, controllerBindingsFile))
+    , mControllerManager(
+          std::make_unique<ControllerManager>(
+              mBindingsManager.get(),
+              mMouseManager.get(),
+              renderer.getWindow(),
+              userControllerBindingsFile,
+              controllerBindingsFile
+          )
+      )
     , mSensorManager(std::make_unique<SensorManager>(renderer.getWindow()))
     , mGyroManager(std::make_unique<GyroManager>()) {
     mInputWrapper->setWindowEventCallback(MWBase::Environment::get().getWindowManager());
@@ -78,7 +90,8 @@ void InputManager::update(float dt, bool disableControls, bool disableEvents) {
         bool sensorAvailable = mSensorManager->isGyroAvailable();
         if (controllerAvailable || sensorAvailable) {
             mGyroManager->update(
-                dt, controllerAvailable ? mControllerManager->getGyroValues() : mSensorManager->getGyroValues());
+                dt, controllerAvailable ? mControllerManager->getGyroValues() : mSensorManager->getGyroValues()
+            );
         }
     }
 }

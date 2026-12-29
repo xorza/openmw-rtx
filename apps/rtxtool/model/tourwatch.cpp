@@ -78,7 +78,11 @@ void TourWatch::note(std::optional<Met>& met, const std::uint32_t count, Finding
 }
 
 void TourWatch::add(
-    const FindingKind kind, const std::string_view detail, FindingPlaces& places, const FindingMet& met) {
+    const FindingKind kind,
+    const std::string_view detail,
+    FindingPlaces& places,
+    const FindingMet& met
+) {
     if (mTable.takesPlace(kind, detail, met.mMs)) {
         mTable.add(kind, detail, places.read(mLeg, mFrame, mAir), met);
     } else {
@@ -93,8 +97,10 @@ void TourWatch::addHitch(const HitchMet& hitch, FindingPlaces& places) {
         mTable.count(FindingKind::Hitch, mHitch, frameMs);
         return;
     }
-    mTable.add(FindingKind::Hitch, mHitch, places.read(mLeg, mFrame, mAir),
-        FindingMet{ .mMs = frameMs, .mNote = describeHitch(hitch) });
+    mTable.add(
+        FindingKind::Hitch, mHitch, places.read(mLeg, mFrame, mAir),
+        FindingMet{ .mMs = frameMs, .mNote = describeHitch(hitch) }
+    );
 }
 
 void TourWatch::frame(const WatchFrame& frame, FindingPlaces& places) {
@@ -210,22 +216,29 @@ void TourWatch::frame(const WatchFrame& frame, FindingPlaces& places) {
                     .mLoaded = loaded,
                     .mHeldMs = frame.mHeldAtCrossing.has_value() ? std::optional<double>(frame.mHeldAtCrossing->mMs)
                                                                  : std::nullopt },
-                places);
+                places
+            );
         }
     }
     mLastMs = frameMs;
 }
 
 void TourWatch::endLeg(
-    const Stop& stop, const BenchPlace& place, const std::span<const Check> failed, FindingPlaces& places) {
+    const Stop& stop,
+    const BenchPlace& place,
+    const std::span<const Check> failed,
+    FindingPlaces& places
+) {
     drainLog();
     if (stop.mActions.mSoak == Actions::Soak::First) {
         mFirstPass = SoakFigures::of(place);
     }
     if (stop.mActions.mSoak == Actions::Soak::Again && mFirstPass.has_value()) {
         if (const std::optional<std::string> growth = describeGrowth(*mFirstPass, SoakFigures::of(place))) {
-            mTable.add(FindingKind::Growth, "the closing leg against the first", places.read(mLeg, mFrame, mAir),
-                FindingMet{ .mNote = *growth });
+            mTable.add(
+                FindingKind::Growth, "the closing leg against the first", places.read(mLeg, mFrame, mAir),
+                FindingMet{ .mNote = *growth }
+            );
         }
     }
 
@@ -236,46 +249,68 @@ void TourWatch::endLeg(
     const ResidencyMost& residency = place.mPeak.mResidency;
     if (residency.mStarvedTextures + residency.mStarvedStructures > 0) {
         add(FindingKind::Starved,
-            std::format("{}: {} textures and {} meshes fitted nowhere at their floors, at the most", mLeg,
-                residency.mStarvedTextures, residency.mStarvedStructures),
+            std::format(
+                "{}: {} textures and {} meshes fitted nowhere at their floors, at the most", mLeg,
+                residency.mStarvedTextures, residency.mStarvedStructures
+            ),
             places);
     }
     if (mStandInFrames > 0 && mStandInFirst.has_value()) {
-        mTable.add(FindingKind::StandInDrawn, mLeg, *mStandInFirst,
-            FindingMet{ .mNote = std::format("{} of {} measured frames drew a stand-in, {} textures at the most",
-                            mStandInFrames, mMeasured, mStandInsMost) });
+        mTable.add(
+            FindingKind::StandInDrawn, mLeg, *mStandInFirst,
+            FindingMet{ .mNote = std::format(
+                            "{} of {} measured frames drew a stand-in, {} textures at the most", mStandInFrames,
+                            mMeasured, mStandInsMost
+                        ) }
+        );
     }
     if (mBelowWantLongest > sBelowWantFramesMost && mBelowWantAt.has_value()) {
-        mTable.add(FindingKind::BelowWant, mLeg, *mBelowWantAt,
+        mTable.add(
+            FindingKind::BelowWant, mLeg, *mBelowWantAt,
             FindingMet{ .mNote
-                = std::format("a shown texture below its want for {} measured frames on end", mBelowWantLongest) });
+                = std::format("a shown texture below its want for {} measured frames on end", mBelowWantLongest) }
+        );
     }
 
     if (mPops.has_value()) {
-        mTable.add(FindingKind::Pop, mLeg, mPops->mFirst,
+        mTable.add(
+            FindingKind::Pop, mLeg, mPops->mFirst,
             FindingMet{ .mNote
-                = std::format("{} cells adopted inside the drawn reach after the leg stood whole", mPops->mCount) });
+                = std::format("{} cells adopted inside the drawn reach after the leg stood whole", mPops->mCount) }
+        );
     }
     if (mLateStands.has_value()) {
-        mTable.add(FindingKind::LateStand, mLeg, mLateStands->mFirst,
-            FindingMet{ .mNote = std::format("{} of {} measured frames drew a placement whose mesh stood nothing",
-                            mLateStands->mCount, mMeasured) });
+        mTable.add(
+            FindingKind::LateStand, mLeg, mLateStands->mFirst,
+            FindingMet{
+                .mNote = std::format(
+                    "{} of {} measured frames drew a placement whose mesh stood nothing", mLateStands->mCount, mMeasured
+                ) }
+        );
     }
     if (mLevelSteps.has_value()) {
-        mTable.add(FindingKind::LevelStep, mLeg, mLevelSteps->mFirst,
+        mTable.add(
+            FindingKind::LevelStep, mLeg, mLevelSteps->mFirst,
             FindingMet{ .mNote
-                = std::format("{} textures raised a level in view over the measured frames", mLevelSteps->mCount) });
+                = std::format("{} textures raised a level in view over the measured frames", mLevelSteps->mCount) }
+        );
     }
     if (mHeld.has_value()) {
-        mTable.add(FindingKind::HeldAtCrossing, mLeg, mHeld->mWorst,
+        mTable.add(
+            FindingKind::HeldAtCrossing, mLeg, mHeld->mWorst,
             FindingMet{ .mMs = mHeld->mWorstHold.mMs,
-                .mNote = std::format("{} crossings held for their band, {:.0f} ms in all; the longest lacked {} over "
-                                     "{} covered frames; {} of them {:.0f} ms for what is near{}",
+                .mNote = std::format(
+                    "{} crossings held for their band, {:.0f} ms in all; the longest lacked {} over "
+                    "{} covered frames; {} of them {:.0f} ms for what is near{}",
                     mHeld->mCount, mHeld->mTotalMs, describeUnstood(mHeld->mWorstHold.mLacked),
                     mHeld->mWorstHold.mCovers, mHeld->mNearCount, mHeld->mNearMs,
                     mHeld->mNearCount == 0 ? std::string()
-                                           : std::format(", the longest {:.1f} ms for {}", mHeld->mWorstNear.mNearMs,
-                                                 describeUnstood(mHeld->mWorstNear.mNearLacked))) });
+                                           : std::format(
+                                                 ", the longest {:.1f} ms for {}", mHeld->mWorstNear.mNearMs,
+                                                 describeUnstood(mHeld->mWorstNear.mNearLacked)
+                                             )
+                ) }
+        );
     }
 
     if (!mPaced && mSlow > 0 && mSlowWorst.has_value()) {
@@ -317,7 +352,8 @@ std::string TourWatch::ColumnSeen::describe() const {
     return std::format(
         "{} frames in its column, each lacking something: cells on {}, content on {}, and content "
         "arriving on {}; at the most {}",
-        mFrames, mCellFrames, mMissingFrames, mArrivalFrames, describeUnstood(lacked));
+        mFrames, mCellFrames, mMissingFrames, mArrivalFrames, describeUnstood(lacked)
+    );
 }
 
 void TourWatch::failLeg(const Stop& stop, const std::string_view why, FindingPlaces& places) {

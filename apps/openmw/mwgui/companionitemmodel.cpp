@@ -26,8 +26,10 @@ CompanionItemModel::CompanionItemModel(const MWWorld::Ptr& actor)
 
 MWWorld::Ptr CompanionItemModel::addItem(const ItemStack& item, std::size_t count, bool allowAutoEquip) {
     if (hasProfit(mActor)) {
-        modifyProfit(mActor,
-            static_cast<std::int32_t>(static_cast<std::size_t>(item.mBase.getClass().getValue(item.mBase)) * count));
+        modifyProfit(
+            mActor,
+            static_cast<std::int32_t>(static_cast<std::size_t>(item.mBase.getClass().getValue(item.mBase)) * count)
+        );
     }
 
     return InventoryItemModel::addItem(item, count, allowAutoEquip);
@@ -35,8 +37,10 @@ MWWorld::Ptr CompanionItemModel::addItem(const ItemStack& item, std::size_t coun
 
 MWWorld::Ptr CompanionItemModel::copyItem(const ItemStack& item, std::size_t count, bool allowAutoEquip) {
     if (hasProfit(mActor)) {
-        modifyProfit(mActor,
-            static_cast<std::int32_t>(static_cast<std::size_t>(item.mBase.getClass().getValue(item.mBase)) * count));
+        modifyProfit(
+            mActor,
+            static_cast<std::int32_t>(static_cast<std::size_t>(item.mBase.getClass().getValue(item.mBase)) * count)
+        );
     }
 
     return InventoryItemModel::copyItem(item, count, allowAutoEquip);
@@ -44,8 +48,10 @@ MWWorld::Ptr CompanionItemModel::copyItem(const ItemStack& item, std::size_t cou
 
 void CompanionItemModel::removeItem(const ItemStack& item, std::size_t count) {
     if (hasProfit(mActor)) {
-        modifyProfit(mActor,
-            -static_cast<std::int32_t>(static_cast<std::size_t>(item.mBase.getClass().getValue(item.mBase)) * count));
+        modifyProfit(
+            mActor,
+            -static_cast<std::int32_t>(static_cast<std::size_t>(item.mBase.getClass().getValue(item.mBase)) * count)
+        );
     }
 
     InventoryItemModel::removeItem(item, count);

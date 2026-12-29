@@ -51,8 +51,12 @@ public:
     /// Records the one dispatch, whose mean the history clamp then holds to its fast means
     /// (`HistoryClampPass`, at `getRow().mClampLayer`). `buffer` must have been handed over, and
     /// `DenoiseHistory::discard` has readied the images.
-    void record(VkCommandBuffer commands, const DenoiseHistory::LayerImages& images, const GBuffer& buffer,
-        const DenoiseFrame& frame) const;
+    void record(
+        VkCommandBuffer commands,
+        const DenoiseHistory::LayerImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
     const TemporalLayerRow& getRow() const { return mRow; }
 

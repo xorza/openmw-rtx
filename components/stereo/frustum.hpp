@@ -51,7 +51,10 @@ public:
     void setShadowTechnique(SceneUtil::MWShadowTechnique* shadowTechnique);
 
     void customFrustumCallback(
-        osgUtil::CullVisitor& cv, osg::BoundingBoxd& customClipSpace, osgUtil::CullVisitor*& sharedFrustumHint);
+        osgUtil::CullVisitor& cv,
+        osg::BoundingBoxd& customClipSpace,
+        osgUtil::CullVisitor*& sharedFrustumHint
+    );
 
 private:
     osg::ref_ptr<osg::Camera> mCamera;

@@ -26,14 +26,16 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::COMPOSITE_BINDINGS> 
     = computeBindings<Shaders::COMPOSITE_BINDINGS>(VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
 
 ComputePipeline<Shaders::CompositeConstants> makeComposite(
-    const Device& device, const PipelineLayout& layout, const UpscaleMasks masks) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const UpscaleMasks masks
+) {
     std::array<std::uint32_t, Shaders::COMPOSITE_SPEC_COUNT> specialization{};
     specialization[Shaders::COMPOSITE_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::CompositeConstants>(device,
-        { .mLayout = layout,
-            .mModule = "composite.comp.spv",
-            .mName = "composite",
-            .mSpecialization = specialization });
+    return ComputePipeline<Shaders::CompositeConstants>(
+        device,
+        { .mLayout = layout, .mModule = "composite.comp.spv", .mName = "composite", .mSpecialization = specialization }
+    );
 }
 } // namespace
 
@@ -42,10 +44,18 @@ CompositePass::CompositePass(const Device& device, const UpscaleMasks masks)
     , mPipeline(makeComposite(device, mLayout, masks))
     , mNoSum(makeStandIn(device.getPool(), toVulkanFormat(COMPOSITE_SUM_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no-sum"))
     , mNoShadow(
-          makeStandIn(device.getPool(), toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow")) {}
+          makeStandIn(device.getPool(), toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow")
+      ) {}
 
-void CompositePass::record(VkCommandBuffer commands, const GBuffer& buffer, const Denoised& denoised, const Image* sum,
-    Shaders::CompositeConstants constants, const Image& composed, GpuTimer* timer) const {
+void CompositePass::record(
+    VkCommandBuffer commands,
+    const GBuffer& buffer,
+    const Denoised& denoised,
+    const Image* sum,
+    Shaders::CompositeConstants constants,
+    const Image& composed,
+    GpuTimer* timer
+) const {
     const GpuZone timed(timer, commands, FrameZone::Composite);
 
     assert(constants.mShadowed == 0 && "the shadow is the denoiser's to say, and not the caller's");
@@ -105,7 +115,9 @@ void CompositePass::record(VkCommandBuffer commands, const GBuffer& buffer, cons
     writes.image(Shaders::COMPOSITE_BIND_LAMPED_SHARE, buffer.get(Channel::LampedShare).describeStorage());
     writes.image(Shaders::COMPOSITE_BIND_LIFT, buffer.get(Channel::Lift).describeStorage());
 
-    dispatch(commands, mPipeline, writes, constants,
-        Groups::covering(constants.mWidth, constants.mHeight, Shaders::COMPOSITE_WORKGROUP));
+    dispatch(
+        commands, mPipeline, writes, constants,
+        Groups::covering(constants.mWidth, constants.mHeight, Shaders::COMPOSITE_WORKGROUP)
+    );
 }
 } // namespace Rtx

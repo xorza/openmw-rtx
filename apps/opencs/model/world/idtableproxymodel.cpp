@@ -37,8 +37,11 @@ void CSMWorld::IdTableProxyModel::updateColumnMap() {
     if (mFilter) {
         std::vector<std::int32_t> columns = mFilter->getReferencedColumns();
         for (const auto& columnId : columns) {
-            mColumnMap.insert(std::make_pair(
-                columnId, mSourceModel->searchColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId))));
+            mColumnMap.insert(
+                std::make_pair(
+                    columnId, mSourceModel->searchColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId))
+                )
+            );
         }
     }
 }
@@ -71,8 +74,9 @@ CSMWorld::IdTableProxyModel::IdTableProxyModel(QObject* parent)
     std::int32_t intervalSetting = CSMPrefs::State::get()["ID Tables"]["filter-delay"].toInt();
     mFilterTimer.setInterval(intervalSetting);
 
-    connect(&CSMPrefs::State::get(), &CSMPrefs::State::settingChanged, this,
-        [this](const CSMPrefs::Setting* setting) { this->settingChanged(setting); });
+    connect(&CSMPrefs::State::get(), &CSMPrefs::State::settingChanged, this, [this](const CSMPrefs::Setting* setting) {
+        this->settingChanged(setting);
+    });
     connect(&mFilterTimer, &QTimer::timeout, this, [this]() { this->timerTimeout(); });
 }
 
@@ -137,14 +141,17 @@ void CSMWorld::IdTableProxyModel::settingChanged(const CSMPrefs::Setting* settin
 }
 
 void CSMWorld::IdTableProxyModel::sourceRowsInserted(
-    const QModelIndex& parent, std::int32_t /*start*/, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t /*start*/,
+    std::int32_t end
+) {
     if (!parent.isValid()) {
         emit rowAdded(getRecordId(end).toUtf8().constData());
     }
 }
 
-void CSMWorld::IdTableProxyModel::sourceRowsRemoved(
-    const QModelIndex& /*parent*/, std::int32_t /*start*/, std::int32_t /*end*/) {}
+void CSMWorld::IdTableProxyModel::
+    sourceRowsRemoved(const QModelIndex& /*parent*/, std::int32_t /*start*/, std::int32_t /*end*/) {}
 
-void CSMWorld::IdTableProxyModel::sourceDataChanged(
-    const QModelIndex& /*topLeft*/, const QModelIndex& /*bottomRight*/) {}
+void CSMWorld::IdTableProxyModel::
+    sourceDataChanged(const QModelIndex& /*topLeft*/, const QModelIndex& /*bottomRight*/) {}

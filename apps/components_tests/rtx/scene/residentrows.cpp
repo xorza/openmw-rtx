@@ -103,7 +103,8 @@ TEST(RtxResidentRowsTest, rowsRestInBatchesBySlotAndWakeFromAnywhere) {
 
     rows.freeRow(again);
     Testing::expectAssertDies(
-        [&] { rows.setStanding(again, true); }, "a row said to stand that the table holds no more");
+        [&] { rows.setStanding(again, true); }, "a row said to stand that the table holds no more"
+    );
 }
 } // namespace
 } // namespace Rtx

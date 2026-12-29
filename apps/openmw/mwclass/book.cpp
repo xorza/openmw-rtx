@@ -35,7 +35,10 @@ Book::Book()
     : MWWorld::RegisteredClass<Book>(ESM::Book::sRecordId) {}
 
 void Book::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -118,7 +121,11 @@ ESM::RefId Book::getEnchantment(const MWWorld::ConstPtr& ptr) const {
 }
 
 const ESM::RefId& Book::applyEnchantment(
-    const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge, const std::string& newName) const {
+    const MWWorld::ConstPtr& ptr,
+    const ESM::RefId& enchId,
+    std::int32_t enchCharge,
+    const std::string& newName
+) const {
     const MWWorld::LiveCellRef<ESM::Book>* ref = ptr.get<ESM::Book>();
 
     ESM::Book newItem = *ref->mBase;

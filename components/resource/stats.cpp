@@ -169,8 +169,10 @@ void setupStatCollection() {
     while (kwBegin != kwList.end()) {
         auto kwEnd = std::find(kwBegin, kwList.end(), ';');
 
-        const auto kw = kwList.substr(static_cast<std::size_t>(std::distance(kwList.begin(), kwBegin)),
-            static_cast<std::size_t>(std::distance(kwBegin, kwEnd)));
+        const auto kw = kwList.substr(
+            static_cast<std::size_t>(std::distance(kwList.begin(), kwBegin)),
+            static_cast<std::size_t>(std::distance(kwBegin, kwEnd))
+        );
 
         if (kw == "gpu") {
             collectStatGPU = true;
@@ -208,7 +210,11 @@ void setupStatCollection() {
 }
 
 osg::ref_ptr<osg::Geometry> createBackgroundRectangle(
-    const osg::Vec3& pos, const float width, const float height, const osg::Vec4& color) {
+    const osg::Vec3& pos,
+    const float width,
+    const float height,
+    const osg::Vec4& color
+) {
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
 
     geometry->setUseDisplayList(false);
@@ -375,11 +381,18 @@ void StatsHandler::setWindowSize(std::int32_t width, std::int32_t height) {
     mCamera->setViewport(0, 0, width, height);
     if (std::abs(static_cast<float>(height) * statsWidth) <= std::abs(static_cast<float>(width) * statsHeight)) {
         mCamera->setProjectionMatrix(
-            osg::Matrix::ortho2D(statsWidth - static_cast<float>(width) * statsHeight / static_cast<float>(height),
-                statsWidth, 0.0, statsHeight));
+            osg::Matrix::ortho2D(
+                statsWidth - static_cast<float>(width) * statsHeight / static_cast<float>(height), statsWidth, 0.0,
+                statsHeight
+            )
+        );
     } else {
-        mCamera->setProjectionMatrix(osg::Matrix::ortho2D(0.0, statsWidth,
-            statsHeight - static_cast<float>(height) * statsWidth / static_cast<float>(width), statsHeight));
+        mCamera->setProjectionMatrix(
+            osg::Matrix::ortho2D(
+                0.0, statsWidth, statsHeight - static_cast<float>(height) * statsWidth / static_cast<float>(width),
+                statsHeight
+            )
+        );
     }
 }
 
@@ -509,8 +522,10 @@ void StatsHandler::setUpScene(osgViewer::ViewerBase& viewer) {
     const osg::Vec4 staticTextColor(1.0f, 1.0f, 0.0f, 1.0f);
     const osg::Vec4 dynamicTextColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-    const auto longest = std::max_element(mStatNames.begin(), mStatNames.end(),
-        [](const std::string& lhs, const std::string& rhs) { return lhs.size() < rhs.size(); });
+    const auto longest
+        = std::max_element(mStatNames.begin(), mStatNames.end(), [](const std::string& lhs, const std::string& rhs) {
+              return lhs.size() < rhs.size();
+          });
     const std::size_t longestSize = longest->size();
     const float statNamesWidth = static_cast<float>(longestSize) * characterSize * 0.6f + 2 * backgroundMargin;
     const float statTextWidth = 7 * characterSize + 2 * backgroundMargin;
@@ -526,9 +541,10 @@ void StatsHandler::setUpScene(osgViewer::ViewerBase& viewer) {
         std::span<const std::string> currentStatNames(mStatNames.data() + offset, count);
         osg::Vec3 pos(statsWidth - width, statHeight - characterSize, 0.0f);
 
-        group->addChild(
-            createBackgroundRectangle(pos + osg::Vec3(-backgroundMargin, backgroundMargin + characterSize, 0),
-                statNamesWidth, statHeight, backgroundColor));
+        group->addChild(createBackgroundRectangle(
+            pos + osg::Vec3(-backgroundMargin, backgroundMargin + characterSize, 0), statNamesWidth, statHeight,
+            backgroundColor
+        ));
 
         osg::ref_ptr<osgText::Text> staticText = new osgText::Text;
         group->addChild(staticText.get());
@@ -548,9 +564,10 @@ void StatsHandler::setUpScene(osgViewer::ViewerBase& viewer) {
 
         pos.x() += statNamesWidth + backgroundSpacing;
 
-        group->addChild(
-            createBackgroundRectangle(pos + osg::Vec3(-backgroundMargin, backgroundMargin + characterSize, 0),
-                statTextWidth, statHeight, backgroundColor));
+        group->addChild(createBackgroundRectangle(
+            pos + osg::Vec3(-backgroundMargin, backgroundMargin + characterSize, 0), statTextWidth, statHeight,
+            backgroundColor
+        ));
 
         osg::ref_ptr<osgText::Text> statsText = new osgText::Text;
         group->addChild(statsText.get());

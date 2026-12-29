@@ -111,7 +111,8 @@ std::uint64_t keysInOneOf(const osgAnimation::KeyframeContainer& keys) {
 /// its block alone.
 std::uint64_t containerBytes(const osgAnimation::KeyframeContainer& keys) {
     return blockOf(&keys)
-        + keysInOneOf<osgAnimation::FloatKeyframeContainer, osgAnimation::DoubleKeyframeContainer,
+        + keysInOneOf<
+            osgAnimation::FloatKeyframeContainer, osgAnimation::DoubleKeyframeContainer,
             osgAnimation::Vec2KeyframeContainer, osgAnimation::Vec3KeyframeContainer,
             osgAnimation::Vec3usKeyframeContainer, osgAnimation::Vec4KeyframeContainer,
             osgAnimation::QuatKeyframeContainer, osgAnimation::MatrixKeyframeContainer,
@@ -333,8 +334,10 @@ std::uint64_t collisionBytes(btCollisionShape& shape) {
                 std::int32_t indexStride = 0;
                 std::int32_t triangleCount = 0;
                 PHY_ScalarType indexType{};
-                mesh.getLockedReadOnlyVertexIndexBase(&vertices, vertexCount, vertexType, vertexStride, &indices,
-                    indexStride, triangleCount, indexType, part);
+                mesh.getLockedReadOnlyVertexIndexBase(
+                    &vertices, vertexCount, vertexType, vertexStride, &indices, indexStride, triangleCount, indexType,
+                    part
+                );
                 bytes += static_cast<std::uint64_t>(vertexCount) * static_cast<std::uint64_t>(vertexStride)
                     + static_cast<std::uint64_t>(triangleCount) * static_cast<std::uint64_t>(indexStride);
                 mesh.unLockReadOnlyVertexBase(part);

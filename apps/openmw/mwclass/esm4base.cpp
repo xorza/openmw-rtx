@@ -31,7 +31,10 @@ bool isSpeedTree(VFS::Path::NormalizedView model) {
 } // namespace
 
 void ESM4Impl::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
         ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Static);
@@ -39,7 +42,11 @@ void ESM4Impl::insertObjectRendering(
 }
 
 void ESM4Impl::insertObjectPhysics(
-    const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation, MWPhysics::PhysicsSystem& physics) {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) {
     physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
 }
 

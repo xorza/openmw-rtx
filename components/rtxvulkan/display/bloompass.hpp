@@ -63,8 +63,14 @@ private:
 
     /// One dispatch: `source` sampled, `target` written, over `target`'s own extent, and a
     /// halving's `exposure` bound.
-    void run(VkCommandBuffer commands, const ComputePipeline<Shaders::BloomConstants>& pipeline, const Image& source,
-        const Image& target, const Buffer* exposure, float mix) const;
+    void run(
+        VkCommandBuffer commands,
+        const ComputePipeline<Shaders::BloomConstants>& pipeline,
+        const Image& source,
+        const Image& target,
+        const Buffer* exposure,
+        float mix
+    ) const;
 
     const Device& mDevice;
 

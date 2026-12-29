@@ -51,7 +51,8 @@ void PingPongCull::operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         renderStage->setFrameBufferObject(mPostProcessor->getFbo(PostProcessor::FBO_Primary, frameId));
     } else {
         renderStage->setMultisampleResolveFramebufferObject(
-            mPostProcessor->getFbo(PostProcessor::FBO_Primary, frameId));
+            mPostProcessor->getFbo(PostProcessor::FBO_Primary, frameId)
+        );
         renderStage->setFrameBufferObject(mPostProcessor->getFbo(PostProcessor::FBO_Multisample, frameId));
 
         // The MultiView patch has a bug where it does not update resolve layers if the resolve framebuffer is

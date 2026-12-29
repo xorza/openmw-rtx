@@ -19,13 +19,16 @@ TEST(RtxHeapDescriptionTest, theArenasAreSaidMostFreeFirstAndATieInTheirOrder) {
     EXPECT_EQ(describeHeap(heap), "the heap took 300.0 MiB, 50.0 MiB of it free");
 
     heap.mArenas = { { .mTaken = 20 * sMiB, .mFree = 5 * sMiB }, { .mTaken = 30 * sMiB, .mFree = 5 * sMiB } };
-    EXPECT_EQ(describeHeap(heap),
+    EXPECT_EQ(
+        describeHeap(heap),
         "the heap took 300.0 MiB, 50.0 MiB of it free, in 2 arenas, the most free 5.0 of 20.0 MiB, 5.0 of 30.0 "
-        "MiB");
+        "MiB"
+    );
 
     heap.mArenas = { { .mTaken = 300 * sMiB, .mFree = 50 * sMiB } };
-    EXPECT_EQ(describeHeap(heap),
-        "the heap took 300.0 MiB, 50.0 MiB of it free, in 1 arena, the most free 50.0 of 300.0 MiB");
+    EXPECT_EQ(
+        describeHeap(heap), "the heap took 300.0 MiB, 50.0 MiB of it free, in 1 arena, the most free 50.0 of 300.0 MiB"
+    );
 }
 } // namespace
 } // namespace RtxTool

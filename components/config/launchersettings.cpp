@@ -80,7 +80,10 @@ bool parseInt(const QString& value, std::int32_t& out) {
 }
 
 bool parseProfilePart(
-    const QString& key, const QString& value, std::map<QString, LauncherSettings::Profile>& profiles) {
+    const QString& key,
+    const QString& value,
+    std::map<QString, LauncherSettings::Profile>& profiles
+) {
     const auto separator = static_cast<std::int32_t>(key.lastIndexOf('/'));
     if (separator == -1) {
         return false;
@@ -271,9 +274,12 @@ QStringList Config::LauncherSettings::getContentLists() {
 void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) {
     // obtain content list from game settings (if present)
     QList<SettingValue> dirs(gameSettings.getDataDirs());
-    dirs.erase(std::remove_if(
-                   dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return !gameSettings.isUserSetting(dir); }),
-        dirs.end());
+    dirs.erase(
+        std::remove_if(
+            dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return !gameSettings.isUserSetting(dir); }
+        ),
+        dirs.end()
+    );
     // archives and content files aren't preprocessed, so we don't need to track their original form
     const QList<SettingValue> archivesOriginal(gameSettings.getArchiveList());
     QStringList archives;
@@ -300,10 +306,12 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
     const auto dataLocal = gameSettings.getDataLocal();
     dirs.erase(
         std::remove_if(dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return dir.value == resourcesVfs; }),
-        dirs.end());
+        dirs.end()
+    );
     dirs.erase(
         std::remove_if(dirs.begin(), dirs.end(), [&](const SettingValue& dir) { return dir.value == dataLocal; }),
-        dirs.end());
+        dirs.end()
+    );
 
     // if any existing profile in launcher matches the content list, make that profile the default
     for (const QString& listName : getContentLists()) {
@@ -338,8 +346,13 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
     setContentList(newContentListName, newListDirs, archives, files, {});
 }
 
-void Config::LauncherSettings::setContentList(const QString& contentListName, const QStringList& dirNames,
-    const QStringList& archiveNames, const QStringList& fileNames, const QStringList& userFilesInOrder) {
+void Config::LauncherSettings::setContentList(
+    const QString& contentListName,
+    const QStringList& dirNames,
+    const QStringList& archiveNames,
+    const QStringList& fileNames,
+    const QStringList& userFilesInOrder
+) {
     Profile& profile = mProfiles.mValues[contentListName];
     profile.mData = dirNames;
     profile.mArchives = archiveNames;
@@ -477,7 +490,8 @@ QString Config::languageForEncoding(const QStringList& languages, const QString&
     if (languages.contains(stored) && encodingOfLanguage(stored) == encoding) {
         return stored;
     }
-    const auto reads = std::find_if(languages.begin(), languages.end(),
-        [&](const QString& language) { return encodingOfLanguage(language) == encoding; });
+    const auto reads = std::find_if(languages.begin(), languages.end(), [&](const QString& language) {
+        return encodingOfLanguage(language) == encoding;
+    });
     return reads != languages.end() ? *reads : stored;
 }

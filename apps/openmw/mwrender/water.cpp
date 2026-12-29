@@ -136,7 +136,8 @@ public:
 
         mClipNode->getClipPlaneList().clear();
         mClipNode->addClipPlane(
-            new osg::ClipPlane(0, osg::Plane(mPlane.getNormal(), 0))); // mPlane.d() applied in FlipCallback
+            new osg::ClipPlane(0, osg::Plane(mPlane.getNormal(), 0))
+        ); // mPlane.d() applied in FlipCallback
         mClipNode->setStateSetModes(*getOrCreateStateSet(), osg::StateAttribute::ON);
         mClipNode->setCullingActive(false);
     }
@@ -331,8 +332,12 @@ public:
 };
 } // namespace
 
-Water::Water(osg::Group* parent, osg::Group* sceneRoot, Resource::ResourceSystem* resourceSystem,
-    osgUtil::IncrementalCompileOperation* ico)
+Water::Water(
+    osg::Group* parent,
+    osg::Group* sceneRoot,
+    Resource::ResourceSystem* resourceSystem,
+    osgUtil::IncrementalCompileOperation* ico
+)
     : mRainSettingsUpdater(nullptr)
     , mParent(parent)
     , mSceneRoot(sceneRoot)
@@ -492,8 +497,14 @@ namespace
 class ShaderWaterStateSetUpdater : public SceneUtil::StateSetUpdater
 {
 public:
-    ShaderWaterStateSetUpdater(Water* water, Resource::ResourceSystem* resourceSystem, Reflection* reflection,
-        Ripples* ripples, osg::ref_ptr<osg::Program> program, osg::ref_ptr<osg::Texture2D> normalMap)
+    ShaderWaterStateSetUpdater(
+        Water* water,
+        Resource::ResourceSystem* resourceSystem,
+        Reflection* reflection,
+        Ripples* ripples,
+        osg::ref_ptr<osg::Program> program,
+        osg::ref_ptr<osg::Texture2D> normalMap
+    )
         : mWater(water)
         , mReflection(reflection)
         , mRipples(ripples)
@@ -501,9 +512,11 @@ public:
         , mNormalMap(std::move(normalMap))
         , mResourceSystem(resourceSystem)
         , mOpaqueDepthTextureUnit(resourceSystem->getSceneManager()->getShaderManager().reserveGlobalTextureUnits(
-              Shader::ShaderManager::Slot::OpaqueDepthTexture))
+              Shader::ShaderManager::Slot::OpaqueDepthTexture
+          ))
         , mOpaqueColorTextureUnit(resourceSystem->getSceneManager()->getShaderManager().reserveGlobalTextureUnits(
-              Shader::ShaderManager::Slot::OpaqueColorTexture)) {}
+              Shader::ShaderManager::Slot::OpaqueColorTexture
+          )) {}
 
     void setDefaults(osg::StateSet* stateset) override {
         stateset->addUniform(new osg::Uniform("normalMap", 0));
@@ -531,10 +544,14 @@ public:
     void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override {
         auto* cv = static_cast<osgUtil::CullVisitor*>(nv);
         stateset->setTextureAttribute(1, mReflection->getColorTexture(cv), osg::StateAttribute::ON);
-        stateset->setTextureAttribute(static_cast<std::uint32_t>(mOpaqueColorTextureUnit),
-            mResourceSystem->getSceneManager()->getOpaqueColorTex(cv->getTraversalNumber()), osg::StateAttribute::ON);
-        stateset->setTextureAttribute(static_cast<std::uint32_t>(mOpaqueDepthTextureUnit),
-            mResourceSystem->getSceneManager()->getOpaqueDepthTex(cv->getTraversalNumber()), osg::StateAttribute::ON);
+        stateset->setTextureAttribute(
+            static_cast<std::uint32_t>(mOpaqueColorTextureUnit),
+            mResourceSystem->getSceneManager()->getOpaqueColorTex(cv->getTraversalNumber()), osg::StateAttribute::ON
+        );
+        stateset->setTextureAttribute(
+            static_cast<std::uint32_t>(mOpaqueDepthTextureUnit),
+            mResourceSystem->getSceneManager()->getOpaqueDepthTex(cv->getTraversalNumber()), osg::StateAttribute::ON
+        );
 
         if (mRipples) {
             stateset->setTextureAttribute(4, mRipples->getColorTexture(), osg::StateAttribute::ON);
@@ -572,7 +589,8 @@ void Water::createShaderWaterStateSet(osg::Node* node) {
 
     constexpr VFS::Path::NormalizedView waterImage("textures/omw/water_nm.png");
     osg::ref_ptr<osg::Texture2D> normalMap(
-        new osg::Texture2D(mResourceSystem->getImageManager()->getImage(waterImage)));
+        new osg::Texture2D(mResourceSystem->getImageManager()->getImage(waterImage))
+    );
     normalMap->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);
     normalMap->setWrap(osg::Texture::WRAP_T, osg::Texture::REPEAT);
     mResourceSystem->getSceneManager()->applyFilterSettings(normalMap);
@@ -581,7 +599,8 @@ void Water::createShaderWaterStateSet(osg::Node* node) {
     node->setUpdateCallback(mRainSettingsUpdater);
 
     mShaderWaterStateSetUpdater = new ShaderWaterStateSetUpdater(
-        this, mResourceSystem, mReflection, mRipples, std::move(program), std::move(normalMap));
+        this, mResourceSystem, mReflection, mRipples, std::move(program), std::move(normalMap)
+    );
     node->addCullCallback(mShaderWaterStateSetUpdater);
 }
 
@@ -685,12 +704,14 @@ bool Water::isUnderwater(const osg::Vec3f& pos) const {
 }
 
 osg::Vec3f Water::getSceneNodeCoordinates(std::int32_t gridX, std::int32_t gridY) {
-    // A whole-number division on purpose.
-    // NOLINTNEXTLINE(bugprone-integer-division)
-    return osg::Vec3f(static_cast<float>(gridX * Constants::CellSizeInUnits + (Constants::CellSizeInUnits / 2)),
+    return osg::Vec3f(
         // A whole-number division on purpose.
         // NOLINTNEXTLINE(bugprone-integer-division)
-        static_cast<float>(gridY * Constants::CellSizeInUnits + (Constants::CellSizeInUnits / 2)), mTop);
+        static_cast<float>(gridX * Constants::CellSizeInUnits + (Constants::CellSizeInUnits / 2)),
+        // A whole-number division on purpose.
+        // NOLINTNEXTLINE(bugprone-integer-division)
+        static_cast<float>(gridY * Constants::CellSizeInUnits + (Constants::CellSizeInUnits / 2)), mTop
+    );
 }
 
 void Water::addEmitter(const MWWorld::Ptr& ptr, float scale, float force) {

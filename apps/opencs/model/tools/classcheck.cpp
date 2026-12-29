@@ -79,8 +79,9 @@ void CSMTools::ClassCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
 
     for (auto& skill : skills) {
         if (skill.second > 1) {
-            messages.add(id, "Skill " + skill.first.toString() + " is listed more than once", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Skill " + skill.first.toString() + " is listed more than once", "", CSMDoc::Message::Severity_Error
+            );
         }
     }
 }

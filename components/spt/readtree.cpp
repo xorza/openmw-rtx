@@ -44,7 +44,8 @@ Curve parseCurve(SPTStream& stream) {
         ss >> cp.mPosX >> cp.mPosY >> cp.mTanX >> cp.mTanY >> cp.mTanLen;
         if (!ss) {
             throw std::runtime_error(
-                std::format("Invalid curve data: truncated at control point {} of {}", i, numPoints));
+                std::format("Invalid curve data: truncated at control point {} of {}", i, numPoints)
+            );
         }
         curve.mPoints.push_back(cp);
     }

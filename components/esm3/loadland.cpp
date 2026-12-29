@@ -45,7 +45,12 @@ void transposeTextureData(const std::uint16_t* in, std::uint16_t* out) {
 // Loads data and marks it as loaded. Return true if data is actually loaded from reader, false otherwise
 // including the case when data is already loaded.
 bool condLoad(
-    ESMReader& reader, std::int32_t dataTypes, std::int32_t& targetDataTypes, std::int32_t dataFlag, auto& in) {
+    ESMReader& reader,
+    std::int32_t dataTypes,
+    std::int32_t& targetDataTypes,
+    std::int32_t dataFlag,
+    auto& in
+) {
     if ((targetDataTypes & dataFlag) == 0 && (dataTypes & dataFlag) != 0) {
         if constexpr (std::is_same_v<std::remove_cvref_t<decltype(in)>, VHGT>) {
             reader.getSubComposite(in);
@@ -338,15 +343,17 @@ void loadLandRecordData(std::int32_t dataTypes, ESMReader& reader, LandRecordDat
     }
 }
 
-void generateWnam(const std::array<float, LandRecordData::sLandNumVerts>& heights,
-    std::array<std::int8_t, Land::sGlobalMapLodSize>& wnam) {
+void generateWnam(
+    const std::array<float, LandRecordData::sLandNumVerts>& heights,
+    std::array<std::int8_t, Land::sGlobalMapLodSize>& wnam
+) {
     constexpr float max = std::numeric_limits<std::int8_t>::max();
     constexpr float min = std::numeric_limits<std::int8_t>::min();
     constexpr float vertMult = static_cast<float>(LandRecordData::sLandSize - 1) / Land::sGlobalMapLodSizeSqrt;
     for (std::size_t row = 0; row < Land::sGlobalMapLodSizeSqrt; ++row) {
         for (std::size_t col = 0; col < Land::sGlobalMapLodSizeSqrt; ++col) {
-            float height
-                = heights[static_cast<std::size_t>(static_cast<float>(row) * vertMult) * LandRecordData::sLandSize
+            float height = heights
+                [static_cast<std::size_t>(static_cast<float>(row) * vertMult) * LandRecordData::sLandSize
                     + static_cast<std::size_t>(static_cast<float>(col) * vertMult)];
             height /= height > 0 ? 128.f : 16.f;
             height = std::clamp(height, min, max);

@@ -26,13 +26,19 @@ struct AnimBlendStateData
 class AnimBlendController : public SceneUtil::Controller
 {
 public:
-    AnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
-        const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules);
+    AnimBlendController(
+        const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
+        const AnimBlendStateData& newState,
+        const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+    );
 
     AnimBlendController();
 
-    void setKeyframeTrack(const osg::ref_ptr<SceneUtil::KeyframeController>& kft, const AnimBlendStateData& newState,
-        const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules);
+    void setKeyframeTrack(
+        const osg::ref_ptr<SceneUtil::KeyframeController>& kft,
+        const AnimBlendStateData& newState,
+        const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+    );
 
     bool getBlendTrigger() const { return mBlendTrigger; }
 
@@ -59,8 +65,11 @@ class NifAnimBlendController : public SceneUtil::NodeCallback<NifAnimBlendContro
                                public AnimBlendController
 {
 public:
-    NifAnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
-        const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules);
+    NifAnimBlendController(
+        const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
+        const AnimBlendStateData& newState,
+        const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+    );
 
     NifAnimBlendController() {}
 
@@ -83,8 +92,11 @@ class BoneAnimBlendController : public SceneUtil::NodeCallback<BoneAnimBlendCont
                                 public AnimBlendController
 {
 public:
-    BoneAnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
-        const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules);
+    BoneAnimBlendController(
+        const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
+        const AnimBlendStateData& newState,
+        const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+    );
 
     BoneAnimBlendController() {}
 

@@ -105,8 +105,10 @@ inline glm::vec3 getVectorToLine(const glm::vec3& position, const glm::vec3& a, 
 }
 
 inline osg::Vec3f getVectorToLine(const osg::Vec3f& position, const osg::Vec3f& a, const osg::Vec3f& b) {
-    const glm::vec3 result = getVectorToLine(glm::vec3(position.x(), position.y(), position.z()),
-        glm::vec3(a.x(), a.y(), a.z()), glm::vec3(b.x(), b.y(), b.z()));
+    const glm::vec3 result = getVectorToLine(
+        glm::vec3(position.x(), position.y(), position.z()), glm::vec3(a.x(), a.y(), a.z()),
+        glm::vec3(b.x(), b.y(), b.z())
+    );
     return osg::Vec3f(result.x, result.y, result.z);
 }
 } // namespace Misc

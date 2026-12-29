@@ -53,8 +53,12 @@ public:
     /// **The operations that stand `textures` in `slot`'s scene**, and drop what stood of `freed`, valid until the
     /// next call, for a caller that executes them itself (`TextureArray::execute`); `handedOver` then says the
     /// epoch they rode.
-    std::span<const ResidencyOp> operationsFor(ResidencyDevice& device, SceneSlot slot,
-        std::span<const TextureData> textures, std::span<const TextureIndex> freed = {});
+    std::span<const ResidencyOp> operationsFor(
+        ResidencyDevice& device,
+        SceneSlot slot,
+        std::span<const TextureData> textures,
+        std::span<const TextureIndex> freed = {}
+    );
     void handedOver(DeviceEpoch epoch);
 
 private:
@@ -91,7 +95,12 @@ private:
     /// A slot of `of` reserved, asking the device for a block and waiting for it where none has room.
     Slot reserveSlot(ResidencyDevice& device, ClassIndex of);
     Slot reserve(
-        ResidencyDevice& device, ClassIndex of, SceneSlot scene, TextureIndex texture, const ImageShape& shape);
+        ResidencyDevice& device,
+        ClassIndex of,
+        SceneSlot scene,
+        TextureIndex texture,
+        const ImageShape& shape
+    );
 
     /// One hand-over of what `extendScene` queued, dropping what stood of `freed`.
     void handOver(SceneHolder& holder, SceneSlot slot, const SceneDesc& scene, std::span<const TextureIndex> freed);

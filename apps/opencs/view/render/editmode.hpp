@@ -35,8 +35,13 @@ protected:
     const WorldspaceWidget& getWorldspaceWidget() const;
 
 public:
-    EditMode(WorldspaceWidget* worldspaceWidget, const QIcon& icon, std::uint32_t mask, const QString& tooltip = "",
-        QWidget* parent = nullptr);
+    EditMode(
+        WorldspaceWidget* worldspaceWidget,
+        const QIcon& icon,
+        std::uint32_t mask,
+        const QString& tooltip = "",
+        QWidget* parent = nullptr
+    );
 
     std::uint32_t getInteractionMask() const;
 

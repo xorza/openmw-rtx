@@ -293,19 +293,35 @@ protected:
     bool mRechargingItemsUpToDate = false;
 
     virtual void storeEquipmentState(
-        const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const;
+        const MWWorld::LiveCellRefBase& ref,
+        std::size_t index,
+        ESM::InventoryState& inventory
+    ) const;
 
     virtual void readEquipmentState(
-        const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory);
+        const MWWorld::ContainerStoreIterator& iter,
+        std::size_t index,
+        const ESM::InventoryState& inventory
+    );
 
     std::ptrdiff_t index(const ContainerStoreIterator& iter) const;
 
 private:
     ContainerStoreIterator addImp(const ConstPtr& ptr, std::int32_t count, bool markModified = true);
-    void addInitialItem(const ESM::RefId& id, const ESM::RefId& owner, std::int32_t count, Misc::Rng::Generator* prng,
-        bool topLevel = true);
-    void addInitialItemImp(const MWWorld::Ptr& ptr, const ESM::RefId& owner, std::int32_t count,
-        Misc::Rng::Generator* prng, bool topLevel = true);
+    void addInitialItem(
+        const ESM::RefId& id,
+        const ESM::RefId& owner,
+        std::int32_t count,
+        Misc::Rng::Generator* prng,
+        bool topLevel = true
+    );
+    void addInitialItemImp(
+        const MWWorld::Ptr& ptr,
+        const ESM::RefId& owner,
+        std::int32_t count,
+        Misc::Rng::Generator* prng,
+        bool topLevel = true
+    );
 
     template <typename T>
     ContainerStoreIterator getState(CellRefList<T>& collection, const ESM::ObjectState& state);
@@ -314,8 +330,12 @@ private:
     void storeState(const LiveCellRef<T>& ref, ESM::ObjectState& state) const;
 
     template <typename T>
-    void storeStates(const CellRefList<T>& collection, ESM::InventoryState& inventory, std::size_t& index,
-        bool equipable = false) const;
+    void storeStates(
+        const CellRefList<T>& collection,
+        ESM::InventoryState& inventory,
+        std::size_t& index,
+        bool equipable = false
+    ) const;
 
     void updateRechargingItems();
 
@@ -350,7 +370,11 @@ public:
     bool hasVisibleItems() const;
 
     virtual ContainerStoreIterator add(
-        const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip = true, bool resolve = true);
+        const ConstPtr& itemPtr,
+        std::int32_t count,
+        bool allowAutoEquip = true,
+        bool resolve = true
+    );
     ///< Add the item pointed to by \a ptr to this container. (Stacks automatically if needed)
     ///
     /// \note The item pointed to is not required to exist beyond this function call.

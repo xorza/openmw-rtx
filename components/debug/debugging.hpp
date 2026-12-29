@@ -39,6 +39,10 @@ Level getRecastMaxLogLevel();
 /// read, and every program that reads one sends its reports where the configuration says, as its saves and logs.
 void setupLogging(const std::filesystem::path& logDir, const std::filesystem::path& userData, std::string_view appName);
 
-std::int32_t wrapApplication(std::int32_t (*innerApplication)(std::int32_t argc, char* argv[]), std::int32_t argc,
-    char* argv[], std::string_view appName);
+std::int32_t wrapApplication(
+    std::int32_t (*innerApplication)(std::int32_t argc, char* argv[]),
+    std::int32_t argc,
+    char* argv[],
+    std::string_view appName
+);
 } // namespace Debug

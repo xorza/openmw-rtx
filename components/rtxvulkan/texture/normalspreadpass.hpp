@@ -33,8 +33,14 @@ public:
     /// level the map has below its first, is met where a dispatch writes it. The means are carried in `means` from
     /// the texel `meansAt` (`meansTexels`). The caller orders the means of the level before against this one, which
     /// `TextureArrival` does for a level of every spread of a group at once.
-    void recordLevel(VkCommandBuffer commands, const Image& map, const Image& spread, std::uint32_t level,
-        const Buffer& means, std::uint32_t meansAt) const;
+    void recordLevel(
+        VkCommandBuffer commands,
+        const Image& map,
+        const Image& spread,
+        std::uint32_t level,
+        const Buffer& means,
+        std::uint32_t meansAt
+    ) const;
 
     /// How many texels of means a spread shaped as `spread` is carried through: one for each
     /// texel of each of its levels.

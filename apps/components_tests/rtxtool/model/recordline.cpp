@@ -221,7 +221,8 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     residency.mSlots.mBytesInSlots = 60;
     residency.mCapBytes = 92;
     place.mPeak.mResidency.take(
-        residency, Rtx::SceneLack{ .mShown = { .mAsked = 85, .mMeshes = 86 }, .mDeferredTextures = 8 });
+        residency, Rtx::SceneLack{ .mShown = { .mAsked = 85, .mMeshes = 86 }, .mDeferredTextures = 8 }
+    );
     place.mPeak.mSystemRead = std::chrono::microseconds(2500);
     place.mSampleMs = 1.25;
     place.mHeld.mGame = GameHeld{ .mLoadedCells = 63, .mPreloadedCells = 64 };
@@ -327,53 +328,61 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
           R"("verticesStanding": 60}, {"placements": 0,)";
     EXPECT_NE(json.find(scene), std::string::npos) << json;
     EXPECT_NE(json.find(memory), std::string::npos) << json;
-    EXPECT_NE(json.find(R"(, "driver": {"totalVram": 71, "residentVram": 72, "totalGtt": 73, "residentGtt": 74, )"
-                        R"("residentCpu": 75}, "content": )"),
-        std::string::npos)
-        << json;
+    EXPECT_NE(
+        json.find(
+            R"(, "driver": {"totalVram": 71, "residentVram": 72, "totalGtt": 73, "residentGtt": 74, )"
+            R"("residentCpu": 75}, "content": )"
+        ),
+        std::string::npos
+    ) << json;
     EXPECT_NE(json.find(content), std::string::npos) << json;
     // **The three groups, each figure under the group it is of**: what stood, the most, and what was spent.
     EXPECT_NE(json.find(R"("weather": "", "held": {"scene": {)"), std::string::npos) << json;
-    EXPECT_NE(json.find(R"(, "game": {"loadedCells": 63, "preloadedCells": 64}, "caches": {"resources": [{"name": )"
-                        R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorUsedTiles": 124, )"
-                        R"("navigatorKeptTiles": 125, "budgetHeld": 126, "budgetBytes": 127}, "host": )"
-                        R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"
-                        R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "machine": {"available": 128, )"
-                        R"("fileCache": 129}}, "peak": {"residency": {"frames": 1, "opsIssued": 81, )"
-                        R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 93, )"
-                        R"("deferredTextures": 8, )"
-                        R"("meshesMissing": 86, "starvedTextures": 87, "starvedStructures": 88, "slotsLive": 89, )"
-                        R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31}, )"
-                        R"("systemReadMs": 2.500, "hostResidentSinceStart": 131}, "spent": {"process": )"
-                        R"({"livedSeconds": 1.500, )"
-                        R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, "majorFaults": 106, )"
-                        R"("readCalls": 107, "writeCalls": 108, "readBytes": 109, "writtenBytes": 110, )"
-                        R"("storageReadBytes": 111, "storageWrittenBytes": 112, "voluntarySwitches": 113, )"
-                        R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
-                        R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
-                        R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
-                        R"("compactionStalls": 177, "texelReads": {"file": 47, "fileBytes": 51, )"
-                        R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
-                        R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 141, )"
-                        R"("opsIssued": 142, "bytesUploaded": 143, "bytesUploadedAgain": 144, "bytesCopied": 145, )"
-                        R"("trianglesBuilt": 146, "tightCopies": 147, "blocksRefused": 148, )"
-                        R"("drainsAbandoned": 149, "drainWaitFrames": 150}, "device": {"bufferBytes": 151, )"
-                        R"("imageBytes": 152, "readBackBytes": 153}, "store": {"found": 154, "readBytes": 155, )"
-                        R"("missed": 156, "held": 157, "unheld": 158, "refused": 159, "adopted": 176, "written": 160, )"
-                        R"("writtenBytes": 161, "dropped": 162, "superseded": 173, "stale": 174, "outdated": 175}, )"
-                        R"("caches": {"resources": [{"name": "Node", )"
-                        R"("asks": 163, "hits": 164, "loaded": 165, "loadedAgain": 166, "waited": 167, )"
-                        R"("expired": 168}], "navigatorAsks": 169, "navigatorHits": 170, )"
-                        R"("navigatorStoreReads": 171, "navigatorStoreWrites": 172, "starvedLooks": 65}}, )"
-                        R"("sampleMs": 1.250, "frames": )"),
-        std::string::npos)
-        << json;
+    EXPECT_NE(
+        json.find(
+            R"(, "game": {"loadedCells": 63, "preloadedCells": 64}, "caches": {"resources": [{"name": )"
+            R"("Node", "entries": 121, "bytes": 122}], "navigatorBytes": 123, "navigatorUsedTiles": 124, )"
+            R"("navigatorKeptTiles": 125, "budgetHeld": 126, "budgetBytes": 127}, "host": )"
+            R"({"anonymousResident": 101, "swapped": 102, "committedNotResident": null, "resident": 130, )"
+            R"("heap": {"taken": 103, "inUse": 104, "arenas": 2}}, "machine": {"available": 128, )"
+            R"("fileCache": 129}}, "peak": {"residency": {"frames": 1, "opsIssued": 81, )"
+            R"("bytesUploaded": 82, "bytesCopied": 83, "belowWant": 84, "standIns": 93, )"
+            R"("deferredTextures": 8, )"
+            R"("meshesMissing": 86, "starvedTextures": 87, "starvedStructures": 88, "slotsLive": 89, )"
+            R"("slotsRetiring": 90, "bytesHeld": 91, "capBytesLeast": 92, "bytesUnusedAtMost": 31}, )"
+            R"("systemReadMs": 2.500, "hostResidentSinceStart": 131}, "spent": {"process": )"
+            R"({"livedSeconds": 1.500, )"
+            R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, "majorFaults": 106, )"
+            R"("readCalls": 107, "writeCalls": 108, "readBytes": 109, "writtenBytes": 110, )"
+            R"("storageReadBytes": 111, "storageWrittenBytes": 112, "voluntarySwitches": 113, )"
+            R"("involuntarySwitches": 114}, "machine": {"memorySomeSeconds": 0.000115, )"
+            R"("memoryFullSeconds": 0.000116, "storageSomeSeconds": 0.000117, )"
+            R"("storageFullSeconds": 0.000118, "swappedInBytes": 119, "swappedOutBytes": 120}, )"
+            R"("compactionStalls": 177, "texelReads": {"file": 47, "fileBytes": 51, )"
+            R"("partner": 48, "partnerBytes": 52, "preparation": 49, "preparationBytes": 53, )"
+            R"("chainsFoundWhole": 54, "cancelled": 66}, "residency": {"frames": 141, )"
+            R"("opsIssued": 142, "bytesUploaded": 143, "bytesUploadedAgain": 144, "bytesCopied": 145, )"
+            R"("trianglesBuilt": 146, "tightCopies": 147, "blocksRefused": 148, )"
+            R"("drainsAbandoned": 149, "drainWaitFrames": 150}, "device": {"bufferBytes": 151, )"
+            R"("imageBytes": 152, "readBackBytes": 153}, "store": {"found": 154, "readBytes": 155, )"
+            R"("missed": 156, "held": 157, "unheld": 158, "refused": 159, "adopted": 176, "written": 160, )"
+            R"("writtenBytes": 161, "dropped": 162, "superseded": 173, "stale": 174, "outdated": 175}, )"
+            R"("caches": {"resources": [{"name": "Node", )"
+            R"("asks": 163, "hits": 164, "loaded": 165, "loadedAgain": 166, "waited": 167, )"
+            R"("expired": 168}], "navigatorAsks": 169, "navigatorHits": 170, )"
+            R"("navigatorStoreReads": 171, "navigatorStoreWrites": 172, "starvedLooks": 65}}, )"
+            R"("sampleMs": 1.250, "frames": )"
+        ),
+        std::string::npos
+    ) << json;
 
     // **A system that keeps what is not resident committed says so under its own key**, the other null.
     place.mHeld.mHost->mMemory.mElsewhereIs = Platform::Process::MemoryHeld::Elsewhere::CommittedNotResident;
-    EXPECT_NE(recordPlaceLine(place, place.mCounted)
-                  .find(R"("anonymousResident": 101, "swapped": null, "committedNotResident": 102, )"),
-        std::string::npos);
+    EXPECT_NE(
+        recordPlaceLine(place, place.mCounted)
+            .find(R"("anonymousResident": 101, "swapped": null, "committedNotResident": 102, )"),
+        std::string::npos
+    );
 
     // **A system that says none of it writes nulls**, and one that tells no call, storage, major fault or
     // switch apart a null for each.
@@ -388,17 +397,22 @@ TEST(RtxRecordLineTest, theRecordWritesThePlacesSceneMemoryAndContentWhole) {
     const std::string without = recordPlaceLine(place, place.mCounted);
     EXPECT_NE(without.find(R"("host": null, "machine": {"available": null, "fileCache": null}}, )"), std::string::npos)
         << without;
-    EXPECT_NE(without.find(R"("hostResidentSinceStart": null}, "spent": {"process": {"livedSeconds": 1.500, )"
-                           R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, )"
-                           R"("majorFaults": null, "readCalls": null, "writeCalls": null, "readBytes": null, )"
-                           R"("writtenBytes": null, "storageReadBytes": null, "storageWrittenBytes": null, )"
-                           R"("voluntarySwitches": null, "involuntarySwitches": null}, "machine": null, )"),
-        std::string::npos)
-        << without;
+    EXPECT_NE(
+        without.find(
+            R"("hostResidentSinceStart": null}, "spent": {"process": {"livedSeconds": 1.500, )"
+            R"("userSeconds": 0.250, "systemSeconds": 0.125, "faults": 105, )"
+            R"("majorFaults": null, "readCalls": null, "writeCalls": null, "readBytes": null, )"
+            R"("writtenBytes": null, "storageReadBytes": null, "storageWrittenBytes": null, )"
+            R"("voluntarySwitches": null, "involuntarySwitches": null}, "machine": null, )"
+        ),
+        std::string::npos
+    ) << without;
     EXPECT_NE(without.find(R"("store": null, "caches": )"), std::string::npos) << without;
     place.mCounted.mProcess.reset();
-    EXPECT_NE(recordPlaceLine(place, place.mCounted).find(R"("spent": {"process": null, "machine": null, )"),
-        std::string::npos);
+    EXPECT_NE(
+        recordPlaceLine(place, place.mCounted).find(R"("spent": {"process": null, "machine": null, )"),
+        std::string::npos
+    );
 }
 } // namespace
 } // namespace RtxTool

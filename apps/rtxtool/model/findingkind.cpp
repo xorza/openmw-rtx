@@ -50,7 +50,8 @@ static_assert(
         }
         return true;
     }(),
-    "a finding kind out of the enum's order");
+    "a finding kind out of the enum's order"
+);
 
 const KindRow& rowOf(const FindingKind kind) {
     assert(kind != FindingKind::Count);

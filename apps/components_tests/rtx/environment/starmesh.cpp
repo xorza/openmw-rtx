@@ -66,7 +66,10 @@ osg::ref_ptr<osg::Geometry> patchAround(const osg::Vec3f& towards, const osg::Ve
 /// A state set binding a sheet of `file` on the first unit: four grey texels, which the
 /// upload takes.
 osg::ref_ptr<osg::StateSet> binding(
-    const std::string& file, std::uint32_t flags = osg::StateAttribute::ON, const std::uint8_t solidest = 128) {
+    const std::string& file,
+    std::uint32_t flags = osg::StateAttribute::ON,
+    const std::uint8_t solidest = 128
+) {
     osg::ref_ptr<osg::Image> image = Testing::makeImage("", 2, 2);
     for (std::int32_t at = 0; at < 16; ++at) {
         image->data()[at] = 128;
@@ -165,14 +168,17 @@ TEST(RtxNightSkyTest, aSheetLiesWhereTheMeshsCoordinatesLayIt) {
     };
     const auto towards = [](const float azimuth, const float elevation) {
         return osg::Vec3f(
-            std::cos(elevation) * std::cos(azimuth), std::cos(elevation) * std::sin(azimuth), std::sin(elevation));
+            std::cos(elevation) * std::cos(azimuth), std::cos(elevation) * std::sin(azimuth), std::sin(elevation)
+        );
     };
 
     std::vector<Corner> horizon;
     for (const float across : { -0.6f, 0.0f, 0.6f }) {
         for (const float elevation : { 0.4f, 0.75f, 1.1f }) {
-            horizon.push_back(Corner{ .mTowards = towards(osg::PIf + across, elevation),
-                .mUv = osg::Vec2f(0.5f + across / 0.8f, 0.5f - (elevation - 0.75f) / 0.5f) });
+            horizon.push_back(
+                Corner{ .mTowards = towards(osg::PIf + across, elevation),
+                    .mUv = osg::Vec2f(0.5f + across / 0.8f, 0.5f - (elevation - 0.75f) / 0.5f) }
+            );
         }
     }
 
@@ -181,9 +187,13 @@ TEST(RtxNightSkyTest, aSheetLiesWhereTheMeshsCoordinatesLayIt) {
     std::vector<Corner> overhead;
     for (const float x : { -0.3f, 0.0f, 0.3f }) {
         for (const float y : { -0.3f, 0.0f, 0.3f }) {
-            overhead.push_back(Corner{ .mTowards = towards(std::atan2(y, x), osg::PI_2f - std::hypot(x, y)),
-                .mUv = osg::Vec2f(0.4f + (x * std::cos(0.7f) + y * std::sin(0.7f)) * 1.5f,
-                    0.6f + (y * std::cos(0.7f) - x * std::sin(0.7f)) * 1.5f) });
+            overhead.push_back(
+                Corner{ .mTowards = towards(std::atan2(y, x), osg::PI_2f - std::hypot(x, y)),
+                    .mUv = osg::Vec2f(
+                        0.4f + (x * std::cos(0.7f) + y * std::sin(0.7f)) * 1.5f,
+                        0.6f + (y * std::cos(0.7f) - x * std::sin(0.7f)) * 1.5f
+                    ) }
+            );
         }
     }
 
@@ -302,9 +312,13 @@ TEST(RtxNightSkyTest, aFieldsTileIsAWholeNumberOfThemAroundTheSky) {
     for (std::int32_t column = 0; column <= columns; ++column) {
         for (const float elevation : { 0.1f, 1.4f }) {
             const float azimuth = 2.0f * osg::PIf * static_cast<float>(column) / columns;
-            vertices->push_back(osg::Vec3f(std::cos(elevation) * std::cos(azimuth),
-                                    std::cos(elevation) * std::sin(azimuth), std::sin(elevation))
-                * 1000.0f);
+            vertices->push_back(
+                osg::Vec3f(
+                    std::cos(elevation) * std::cos(azimuth), std::cos(elevation) * std::sin(azimuth),
+                    std::sin(elevation)
+                )
+                * 1000.0f
+            );
             coords->push_back(osg::Vec2f(azimuth, osg::PI_2f - elevation) * rate);
         }
     }

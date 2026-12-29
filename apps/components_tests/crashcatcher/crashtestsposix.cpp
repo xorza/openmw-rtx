@@ -59,97 +59,119 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
     // Under an AppImage's keeper: a crash, whose package the run outlasts; a termination the
     // keeper is sent and passes on; and a process from outside the image, which neither the
     // keeper waits for nor the monitor, though it inherits what the application lets it.
-    into.push_back({ .mName = "kept-abort",
-        .mHeadline = "Crash: ",
-        .mRaised = { "SIGABRT" },
-        .mFollows = "crash-tests kept",
-        .mMarked = crashed,
-        .mEndsBy = SIGABRT,
-        .mKept = true });
-    into.push_back({ .mName = "kept-end",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "crash-tests kept",
-        .mReports = false,
-        .mEndsBy = SIGTERM,
-        .mKept = true });
+    into.push_back(
+        { .mName = "kept-abort",
+            .mHeadline = "Crash: ",
+            .mRaised = { "SIGABRT" },
+            .mFollows = "crash-tests kept",
+            .mMarked = crashed,
+            .mEndsBy = SIGABRT,
+            .mKept = true }
+    );
+    into.push_back(
+        { .mName = "kept-end",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests kept",
+            .mReports = false,
+            .mEndsBy = SIGTERM,
+            .mKept = true }
+    );
     // Started with `SIGCHLD` ignored, as a launcher may start it: the keeper still hears its
     // application end, and ends as it did.
-    into.push_back({ .mName = "kept-ignoring-children",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "crash-tests lived on",
-        .mReports = false,
-        .mKept = true });
+    into.push_back(
+        { .mName = "kept-ignoring-children",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false,
+            .mKept = true }
+    );
     // Under an image with the catcher turned off: nothing is kept, because no monitor starts.
     into.push_back({ "unkept-disabled", "", {}, "crash-tests lived on", false });
     // **Reports where the configuration says**, with no folder named and the default one moved under the mode's,
     // so the run writes nothing into the user's own.
-    into.push_back({ .mName = "configured-folder",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "crash-tests lived on",
-        .mReports = false,
-        .mConfigured = true });
-    into.push_back({ .mName = "kept-leaves",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "crash-tests lived on",
-        .mReports = false,
-        .mKept = true });
+    into.push_back(
+        { .mName = "configured-folder",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false,
+            .mConfigured = true }
+    );
+    into.push_back(
+        { .mName = "kept-leaves",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false,
+            .mKept = true }
+    );
     // **A report folder that takes no report**, whose catcher refuses to start and says why:
     // one that Crashpad cannot open, and one that opens and takes no new report.
-    into.push_back({ .mName = "folder-unopened",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "crash-tests lived on",
-        .mReports = false,
-        .mRefusal = "its report folder could not be opened" });
-    into.push_back({ .mName = "report-unwritable",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "crash-tests lived on",
-        .mReports = false,
-        .mRefusal = "its report folder takes no new report" });
+    into.push_back(
+        { .mName = "folder-unopened",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false,
+            .mRefusal = "its report folder could not be opened" }
+    );
+    into.push_back(
+        { .mName = "report-unwritable",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "crash-tests lived on",
+            .mReports = false,
+            .mRefusal = "its report folder takes no new report" }
+    );
     // **Stopped past the limit by somebody else**, as a shell's Ctrl+Z or a debugger stops it:
     // no frame for twice the limit, and no hang, because the game was not what stood still.
     into.push_back({ "stopped-past-limit", "", {}, "crash-tests lived on", false });
     // **Ended by its monitor**: End answered at once, after the hang's dump, which has to be there.
     // POSIX alone, where the end is a signal the run says.
-    into.push_back({ .mName = "ended-at-once",
-        .mHeadline = "Hang: no frame for",
-        .mRaised = {},
-        .mFollows = "crash-tests stood still",
-        .mMarked = ", which draws",
-        .mEndsBy = SIGKILL });
+    into.push_back(
+        { .mName = "ended-at-once",
+            .mHeadline = "Hang: no frame for",
+            .mRaised = {},
+            .mFollows = "crash-tests stood still",
+            .mMarked = ", which draws",
+            .mEndsBy = SIGKILL }
+    );
     // **A crash whose dump could not be written**: the database's folder for new reports refused
     // it. The session is packaged all the same, with the log alone, which says so. It ends by any
     // failure: a sanitizer reports a crash its handler passed on as one of its own.
-    into.push_back({ .mName = "dump-unwritten",
-        .mHeadline = "Crash: ",
-        .mRaised = {},
-        .mFollows = "Crash: the game crashed, and no dump of it could be written",
-        .mReports = false,
-        .mLogAlone = true });
+    into.push_back(
+        { .mName = "dump-unwritten",
+            .mHeadline = "Crash: ",
+            .mRaised = {},
+            .mFollows = "Crash: the game crashed, and no dump of it could be written",
+            .mReports = false,
+            .mLogAlone = true }
+    );
     // **A monitor gone before the crash**: the crash ends the game at once and says it goes
     // unreported, where Crashpad would hand it to no one; by any failure, as the one above.
-    into.push_back({ .mName = "monitor-killed",
-        .mHeadline = "Crash: ",
-        .mRaised = {},
-        .mFollows = "Crash: the crash catcher's monitor has ended, and this crash goes unreported: crash-tests "
-                    "gave up alone",
-        .mReports = false });
+    into.push_back(
+        { .mName = "monitor-killed",
+            .mHeadline = "Crash: ",
+            .mRaised = {},
+            .mFollows = "Crash: the crash catcher's monitor has ended, and this crash goes unreported: crash-tests "
+                        "gave up alone",
+            .mReports = false }
+    );
     // **A handler another installs after the catcher is said**: the renderer's start logs each
     // hook `Crash::lostHooks` names, and one that names none, or another, fails the mode.
     into.push_back({ "hook-lost", "", {}, "crash-tests lost SIGSEGV alone", false });
     // **Ended from outside**, past every handler, as an out-of-memory kill ends it: only the
     // missing end word says so.
-    into.push_back({ .mName = "killed-from-outside",
-        .mHeadline = "",
-        .mRaised = {},
-        .mFollows = "The game ended without reaching its end and left no report",
-        .mReports = false,
-        .mEndsBy = SIGKILL });
+    into.push_back(
+        { .mName = "killed-from-outside",
+            .mHeadline = "",
+            .mRaised = {},
+            .mFollows = "The game ended without reaching its end and left no report",
+            .mReports = false,
+            .mEndsBy = SIGKILL }
+    );
 }
 
 void prepareModeOfThisSystem(std::string_view mode) {
@@ -169,8 +191,9 @@ void prepareModeOfThisSystem(std::string_view mode) {
         const std::filesystem::path locked = mode == "folder-unopened" ? reports : reports / "new";
         std::filesystem::create_directories(locked);
         using std::filesystem::perms;
-        std::filesystem::permissions(locked, perms::owner_write | perms::group_write | perms::others_write,
-            std::filesystem::perm_options::remove);
+        std::filesystem::permissions(
+            locked, perms::owner_write | perms::group_write | perms::others_write, std::filesystem::perm_options::remove
+        );
     }
     if (mode == "unkept-disabled") {
         Platform::Process::setEnvironment("APPIMAGE", "crash-tests: no image, and no catcher to keep one for");
@@ -230,8 +253,9 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
         // After the monitor probed it, which it must pass to watch at all.
         const std::filesystem::path fresh = std::filesystem::path(std::getenv("OPENMW_CRASH_REPORTS")) / "new";
         using std::filesystem::perms;
-        std::filesystem::permissions(fresh, perms::owner_write | perms::group_write | perms::others_write,
-            std::filesystem::perm_options::remove);
+        std::filesystem::permissions(
+            fresh, perms::owner_write | perms::group_write | perms::others_write, std::filesystem::perm_options::remove
+        );
         static_cast<void>(raise(SIGSEGV));
         return 3;
     }
@@ -240,7 +264,8 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
         // signal and the wait reach it and never a process that took its id after: gone once its
         // last thread has ended, and with it the monitor's end of the connection.
         const std::optional<std::string> log = contentsOf(
-            std::filesystem::path(std::getenv("OPENMW_CRASH_REPORTS")).parent_path().parent_path() / "crash-tests.log");
+            std::filesystem::path(std::getenv("OPENMW_CRASH_REPORTS")).parent_path().parent_path() / "crash-tests.log"
+        );
         if (!log.has_value()) {
             return 3;
         }

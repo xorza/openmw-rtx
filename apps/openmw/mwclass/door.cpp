@@ -49,15 +49,22 @@ Door::Door()
     : MWWorld::RegisteredClass<Door>(ESM::Door::sRecordId) {}
 
 void Door::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
         ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Static);
     }
 }
 
-void Door::insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Door::insertObject(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     insertObjectPhysics(ptr, model, rotation, physics);
 
     // Resume the door's opening/closing animation if it wasn't finished
@@ -69,8 +76,12 @@ void Door::insertObject(const MWWorld::Ptr& ptr, const std::string& model, const
     }
 }
 
-void Door::insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Door::insertObjectPhysics(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_Door);
 }
 
@@ -114,8 +125,10 @@ std::unique_ptr<MWWorld::Action> Door::activate(const MWWorld::Ptr& ptr, const M
             const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
             const ESM::MagicEffect* effect = store.get<ESM::MagicEffect>().find(ESM::MagicEffect::Telekinesis);
 
-            animation->addSpellCastGlow(effect->getColor(),
-                1); // 1 second glow to match the time taken for a door opening or closing
+            animation->addSpellCastGlow(
+                effect->getColor(),
+                1
+            ); // 1 second glow to match the time taken for a door opening or closing
         }
     }
 
@@ -143,7 +156,8 @@ std::unique_ptr<MWWorld::Action> Door::activate(const MWWorld::Ptr& ptr, const M
         if (isTrapped) {
             ptr.getCellRef().setTrap(ESM::RefId());
             MWBase::Environment::get().getSoundManager()->playSound3D(
-                ptr, ESM::RefId::stringRefId("Disarm Trap"), 1.0f, 1.0f);
+                ptr, ESM::RefId::stringRefId("Disarm Trap"), 1.0f, 1.0f
+            );
             isTrapped = false;
         }
     }
@@ -165,7 +179,8 @@ std::unique_ptr<MWWorld::Action> Door::activate(const MWWorld::Ptr& ptr, const M
                 return std::make_unique<MWWorld::FailedAction>();
             } else {
                 std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionTeleport>(
-                    ptr.getCellRef().getDestCell(), ptr.getCellRef().getDoorDest(), true);
+                    ptr.getCellRef().getDestCell(), ptr.getCellRef().getDoorDest(), true
+                );
                 action->setSound(openSound);
                 return action;
             }

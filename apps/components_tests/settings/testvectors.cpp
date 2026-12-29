@@ -62,10 +62,14 @@ TEST_F(SettingsVectorsTest, getVector2ShouldParseSpaceSeparatedComponents) {
 
 TEST_F(SettingsVectorsTest, getVector3ShouldParseSpaceSeparatedComponents) {
     setUser("29.27999496459961 28.479997634887695 66.5");
-    EXPECT_EQ(components(Manager::getVector3("setting", "Category")),
-        (std::array{ 29.27999496459961f, 28.479997634887695f, 66.5f }));
-    EXPECT_EQ(components(Manager::get<Vec3>("setting", "Category")),
-        (std::array{ 29.27999496459961f, 28.479997634887695f, 66.5f }));
+    EXPECT_EQ(
+        components(Manager::getVector3("setting", "Category")),
+        (std::array{ 29.27999496459961f, 28.479997634887695f, 66.5f })
+    );
+    EXPECT_EQ(
+        components(Manager::get<Vec3>("setting", "Category")),
+        (std::array{ 29.27999496459961f, 28.479997634887695f, 66.5f })
+    );
 }
 
 TEST_F(SettingsVectorsTest, getVectorShouldAcceptScientificNotation) {
@@ -181,9 +185,11 @@ struct SettingsVectorDefaultsTest : SettingsVectorsTest
 {
     SettingsVectorDefaultsTest() {
         SettingsFileParser parser;
-        parser.loadSettingsFile(std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
+        parser.loadSettingsFile(
+            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files"
                 / Misc::StringUtils::stringToU8String("settings-default.cfg"),
-            Manager::mDefaultSettings);
+            Manager::mDefaultSettings
+        );
     }
 };
 
@@ -196,8 +202,10 @@ TEST_F(SettingsVectorDefaultsTest, skyRttResolutionShouldLoadDefault) {
 TEST_F(SettingsVectorDefaultsTest, defaultActorPathfindHalfExtentsShouldLoadDefault) {
     Index index;
     Values values(index);
-    EXPECT_EQ(components(values.mGame.mDefaultActorPathfindHalfExtents.get()),
-        (std::array{ 29.27999496459961f, 28.479997634887695f, 66.5f }));
+    EXPECT_EQ(
+        components(values.mGame.mDefaultActorPathfindHalfExtents.get()),
+        (std::array{ 29.27999496459961f, 28.479997634887695f, 66.5f })
+    );
 }
 
 TEST_F(SettingsVectorDefaultsTest, defaultActorPathfindHalfExtentsShouldBeSanitized) {

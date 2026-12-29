@@ -79,9 +79,17 @@ struct AttachedMaps
 ///        same file, and is not added.
 /// @param writable the state set to add to, or null to take `getWritableStateSet(node)` at the
 ///        first map found.
-AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& images, const osg::Texture& diffuseMap,
-    const osg::Texture* normalMap, const osg::Texture* specularMap, const osg::Texture* bumpMap,
-    const osg::StateSet::TextureAttributeList& units, osg::StateSet*& writable, osg::Node& node);
+AttachedMaps attachAutoMaps(
+    const AutoMapRules& rules,
+    Resource::ImageManager& images,
+    const osg::Texture& diffuseMap,
+    const osg::Texture* normalMap,
+    const osg::Texture* specularMap,
+    const osg::Texture* bumpMap,
+    const osg::StateSet::TextureAttributeList& units,
+    osg::StateSet*& writable,
+    osg::Node& node
+);
 
 /// Runs `adjust` on the geometry a skinned or morphed `drawable` is drawn from, and sets that
 /// geometry again where `adjust` answers that it changed it: the copies the drawable draws from

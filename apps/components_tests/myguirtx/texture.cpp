@@ -44,9 +44,12 @@ TEST(RtxGuiTextureTest, aRefusedSizeIsFilledAndDrawsNothing) {
 
     Texture unmade("unmade", renderer, nullptr);
     Rtx::Testing::expectAssertDies(
-        [&] { unmade.lock(MyGUI::TextureUsage::Write); }, "a texture locked before it was created");
-    Rtx::Testing::expectAssertDies([&] { std::ignore = unmade.lock(MyGUI::TextureUsage::Read); },
-        "a texture locked to be read, which only writing is");
+        [&] { unmade.lock(MyGUI::TextureUsage::Write); }, "a texture locked before it was created"
+    );
+    Rtx::Testing::expectAssertDies(
+        [&] { std::ignore = unmade.lock(MyGUI::TextureUsage::Read); },
+        "a texture locked to be read, which only writing is"
+    );
     Rtx::Testing::expectAssertDies([&] { unmade.unlock(); }, "a texture unlocked that was not locked");
 }
 
@@ -72,10 +75,12 @@ TEST(RtxGuiTextureTest, aNarrowTextureIsWidenedToFourChannelsAtItsUnlock) {
     };
 
     EXPECT_EQ(widened(MyGUI::PixelFormat::L8, { 7 }), (std::vector<std::uint8_t>{ 7, 7, 7, 255, 7, 7, 7, 255 }));
-    EXPECT_EQ(widened(MyGUI::PixelFormat::L8A8, { 10, 200 }),
-        (std::vector<std::uint8_t>{ 10, 10, 10, 200, 10, 10, 10, 200 }));
     EXPECT_EQ(
-        widened(MyGUI::PixelFormat::R8G8B8, { 1, 2, 3 }), (std::vector<std::uint8_t>{ 1, 2, 3, 255, 1, 2, 3, 255 }));
+        widened(MyGUI::PixelFormat::L8A8, { 10, 200 }), (std::vector<std::uint8_t>{ 10, 10, 10, 200, 10, 10, 10, 200 })
+    );
+    EXPECT_EQ(
+        widened(MyGUI::PixelFormat::R8G8B8, { 1, 2, 3 }), (std::vector<std::uint8_t>{ 1, 2, 3, 255, 1, 2, 3, 255 })
+    );
     EXPECT_EQ(renderer.mGuiSent, 6u) << "two fills a texture, each sent";
 }
 } // namespace

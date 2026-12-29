@@ -48,13 +48,19 @@ bool CSMDoc::DocumentManager::isEmpty() {
 }
 
 void CSMDoc::DocumentManager::addDocument(
-    const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew) {
+    const std::vector<std::filesystem::path>& files,
+    const std::filesystem::path& savePath,
+    bool isNew
+) {
     Document* document = makeDocument(files, savePath, isNew);
     insertDocument(document);
 }
 
 CSMDoc::Document* CSMDoc::DocumentManager::makeDocument(
-    const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew) {
+    const std::vector<std::filesystem::path>& files,
+    const std::filesystem::path& savePath,
+    bool isNew
+) {
     return new Document(mConfiguration, files, isNew, savePath, mResDir, mEncoding, mDataPaths, mArchives);
 }
 
@@ -107,7 +113,9 @@ void CSMDoc::DocumentManager::documentNotLoaded(Document* document, const std::s
 }
 
 void CSMDoc::DocumentManager::setFileData(
-    const Files::PathContainer& dataPaths, const std::vector<std::string>& archives) {
+    const Files::PathContainer& dataPaths,
+    const std::vector<std::string>& archives
+) {
     mDataPaths = dataPaths;
     mArchives = archives;
 }

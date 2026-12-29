@@ -99,9 +99,12 @@ public:
 
         mUniformBuffers[frameId]->setElement(static_cast<std::uint32_t>(i + 0), light->getPosition());
         mUniformBuffers[frameId]->setElement(static_cast<std::uint32_t>(i + 1), light->getDiffuse());
-        mUniformBuffers[frameId]->setElement(static_cast<std::uint32_t>(i + 2),
-            osg::Vec4f(light->getConstantAttenuation(), light->getLinearAttenuation(), light->getQuadraticAttenuation(),
-                radius));
+        mUniformBuffers[frameId]->setElement(
+            static_cast<std::uint32_t>(i + 2),
+            osg::Vec4f(
+                light->getConstantAttenuation(), light->getLinearAttenuation(), light->getQuadraticAttenuation(), radius
+            )
+        );
 
         mIndex[frameId]++;
     }
@@ -240,7 +243,9 @@ public:
     META_Node(SceneUtil, LightManager)
 
     explicit LightManager(
-        const LightSettings& settings = LightSettings{}, Resource::ResourceSystem* resourceSystem = nullptr);
+        const LightSettings& settings = LightSettings{},
+        Resource::ResourceSystem* resourceSystem = nullptr
+    );
 
     LightManager(const LightManager& copy, const osg::CopyOp& copyop);
 
@@ -258,10 +263,16 @@ public:
     void addLight(LightSource* lightSource, const osg::Matrixf& worldMat, std::size_t frameNum);
 
     const std::vector<LightSourceViewBound>& getLightsInViewSpace(
-        osgUtil::CullVisitor* cv, const osg::RefMatrix* viewMatrix, std::size_t frameNum);
+        osgUtil::CullVisitor* cv,
+        const osg::RefMatrix* viewMatrix,
+        std::size_t frameNum
+    );
 
     osg::ref_ptr<osg::StateSet> getLightListStateSet(
-        const LightList& lightList, std::size_t frameNum, const osg::RefMatrix* viewMatrix);
+        const LightList& lightList,
+        std::size_t frameNum,
+        const osg::RefMatrix* viewMatrix
+    );
 
     void setSunlight(std::shared_ptr<Light> sun);
     const std::shared_ptr<Light>& getSunlight() const;
@@ -406,8 +417,11 @@ private:
     std::set<SceneUtil::LightSource*> mIgnoredLightSources;
 };
 
-void configureStateSetSunOverride(const Light* light, osg::StateSet* stateset,
-    std::int32_t mode = osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+void configureStateSetSunOverride(
+    const Light* light,
+    osg::StateSet* stateset,
+    std::int32_t mode = osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE
+);
 
 void configureSunAmbientOverride(const osg::Vec4f& ambient, osg::StateSet* stateset);
 } // namespace SceneUtil

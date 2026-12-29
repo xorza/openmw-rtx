@@ -132,9 +132,10 @@ struct ThreadCounters::Events
                     attr.read_format
                         = PERF_FORMAT_GROUP | PERF_FORMAT_TOTAL_TIME_ENABLED | PERF_FORMAT_TOTAL_TIME_RUNNING;
                 }
-                // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Linux's syscall
-                group.mFds[at] = static_cast<std::int32_t>(syscall(
-                    SYS_perf_event_open, &attr, mThread, -1, at == 0 ? -1 : group.mFds[0], PERF_FLAG_FD_CLOEXEC));
+                group.mFds[at] = static_cast<std::int32_t>(
+                    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Linux's syscall
+                    syscall(SYS_perf_event_open, &attr, mThread, -1, at == 0 ? -1 : group.mFds[0], PERF_FLAG_FD_CLOEXEC)
+                );
                 if (group.mFds[at] < 0) {
                     mRefusal = errno;
                     closeAll();

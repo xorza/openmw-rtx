@@ -94,19 +94,30 @@ void Container::respawn(const MWWorld::Ptr& ptr) const {
 }
 
 void Container::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
 }
 
-void Container::insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Container::insertObject(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     insertObjectPhysics(ptr, model, rotation, physics);
 }
 
-void Container::insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Container::insertObjectPhysics(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
 }
 
@@ -152,7 +163,8 @@ std::unique_ptr<MWWorld::Action> Container::activate(const MWWorld::Ptr& ptr, co
         if (isTrapped) {
             ptr.getCellRef().setTrap(ESM::RefId());
             MWBase::Environment::get().getSoundManager()->playSound3D(
-                ptr, ESM::RefId::stringRefId("Disarm Trap"), 1.0f, 1.0f);
+                ptr, ESM::RefId::stringRefId("Disarm Trap"), 1.0f, 1.0f
+            );
             isTrapped = false;
         }
     }
@@ -253,7 +265,10 @@ bool Container::canLock(const MWWorld::ConstPtr& ptr) const {
 }
 
 void Container::modifyBaseInventory(
-    const ESM::RefId& containerId, const ESM::RefId& itemId, std::int32_t amount) const {
+    const ESM::RefId& containerId,
+    const ESM::RefId& itemId,
+    std::int32_t amount
+) const {
     MWMechanics::modifyBaseInventory<ESM::Container>(containerId, itemId, amount);
 }
 

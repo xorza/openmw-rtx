@@ -35,7 +35,8 @@ struct NifOsgPathInterpolatorTest : testing::Test
         mPath.mKeyList->mKeys.clear();
         for (std::size_t i = 0; i < points.size(); ++i) {
             mPath.mKeyList->mKeys.push_back(
-                { static_cast<float>(i) / static_cast<float>(points.size() - 1), { points[i], {}, {} } });
+                { static_cast<float>(i) / static_cast<float>(points.size() - 1), { points[i], {}, {} } }
+            );
         }
     }
 

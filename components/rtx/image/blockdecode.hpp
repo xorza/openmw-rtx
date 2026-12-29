@@ -40,6 +40,11 @@ void decodeBc3Alpha(std::span<const std::byte, 8> alpha, BlockAlpha& into);
 /// `width` by `height` covers, the blocks past its edge cut off. BC2's and BC3's colour is four colours whatever
 /// the endpoints' order, and their alpha the two readers' above. False, writing nothing, for any
 /// other format, a level of no texels, or blocks short of the level.
-bool decodeBlocks(TextureFormat format, std::span<const std::byte> blocks, std::uint32_t width, std::uint32_t height,
-    std::span<std::uint8_t> into);
+bool decodeBlocks(
+    TextureFormat format,
+    std::span<const std::byte> blocks,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::span<std::uint8_t> into
+);
 } // namespace Rtx

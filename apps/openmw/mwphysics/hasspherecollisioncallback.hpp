@@ -11,17 +11,28 @@ namespace MWPhysics
 {
 // https://developer.mozilla.org/en-US/docs/Games/Techniques/3D_collision_detection
 inline bool testAabbAgainstSphere(
-    const btVector3& aabbMin, const btVector3& aabbMax, const btVector3& position, const btScalar radius) {
-    const btVector3 nearest(std::clamp(position.x(), aabbMin.x(), aabbMax.x()),
-        std::clamp(position.y(), aabbMin.y(), aabbMax.y()), std::clamp(position.z(), aabbMin.z(), aabbMax.z()));
+    const btVector3& aabbMin,
+    const btVector3& aabbMax,
+    const btVector3& position,
+    const btScalar radius
+) {
+    const btVector3 nearest(
+        std::clamp(position.x(), aabbMin.x(), aabbMax.x()), std::clamp(position.y(), aabbMin.y(), aabbMax.y()),
+        std::clamp(position.z(), aabbMin.z(), aabbMax.z())
+    );
     return nearest.distance(position) < radius;
 }
 
 class HasSphereCollisionCallback final : public btBroadphaseAabbCallback
 {
 public:
-    explicit HasSphereCollisionCallback(const btVector3& position, const btScalar radius, const std::int32_t mask,
-        const std::int32_t group, const btCollisionObject* ignore)
+    explicit HasSphereCollisionCallback(
+        const btVector3& position,
+        const btScalar radius,
+        const std::int32_t mask,
+        const std::int32_t group,
+        const btCollisionObject* ignore
+    )
         : mPosition(position)
         , mRadius(radius)
         , mIgnore(ignore)

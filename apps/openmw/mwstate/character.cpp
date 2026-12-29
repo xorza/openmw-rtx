@@ -81,7 +81,8 @@ void MWState::Character::addSlot(const ESM::SavedGame& profile) {
         auto c = description.consume();
         if (c <= 0x7F
             && std::isalnum(
-                static_cast<std::int32_t>(c))) { // Ignore multibyte characters and non alphanumeric characters
+                static_cast<std::int32_t>(c)
+            )) { // Ignore multibyte characters and non alphanumeric characters
             stream << static_cast<char>(c);
         } else {
             stream << '_';

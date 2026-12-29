@@ -68,7 +68,11 @@ sol::optional<T> parseValue(const sol::object& table, std::string_view field, st
 
 template <typename T>
 T parseProperty(
-    const sol::object& props, const sol::object& templateProps, std::string_view field, const T& defaultValue) {
+    const sol::object& props,
+    const sol::object& templateProps,
+    std::string_view field,
+    const T& defaultValue
+) {
     auto propOptional = parseValue<T>(props, field, "Property");
     auto templateOptional = parseValue<T>(templateProps, field, "Template property");
 

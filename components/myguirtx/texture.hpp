@@ -34,7 +34,11 @@ public:
     Texture(std::string name, Rtx::GuiRenderer& renderer, Resource::ImageManager* imageManager);
 
     void createManual(
-        std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format) override;
+        std::int32_t width,
+        std::int32_t height,
+        MyGUI::TextureUsage usage,
+        MyGUI::PixelFormat format
+    ) override;
     void loadFromFile(const std::string& fname) override;
 
     void destroy() override;

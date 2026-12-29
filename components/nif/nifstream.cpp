@@ -59,7 +59,8 @@ std::string NIFStream::getSizedString(std::size_t length) {
     mStream->read(str.data(), static_cast<std::streamsize>(length));
     if (mStream->fail()) {
         throw std::runtime_error(
-            std::format("Failed to read sized string of {} chars: {}", length, std::generic_category().message(errno)));
+            std::format("Failed to read sized string of {} chars: {}", length, std::generic_category().message(errno))
+        );
     }
     std::size_t end = str.find('\0');
     if (end != std::string::npos) {
@@ -84,7 +85,8 @@ std::string NIFStream::getVersionString() {
     std::getline(*mStream, result);
     if (mStream->fail()) {
         throw std::runtime_error(
-            std::format("Failed to read version string: {}", std::generic_category().message(errno)));
+            std::format("Failed to read version string: {}", std::generic_category().message(errno))
+        );
     }
     return result;
 }
@@ -96,7 +98,8 @@ std::string NIFStream::getStringPalette() {
     mStream->read(str.data(), static_cast<std::streamsize>(size));
     if (mStream->fail()) {
         throw std::runtime_error(
-            std::format("Failed to read string palette of {} chars: {}", size, std::generic_category().message(errno)));
+            std::format("Failed to read string palette of {} chars: {}", size, std::generic_category().message(errno))
+        );
     }
     return str;
 }

@@ -133,8 +133,10 @@ CSMTools::Search CSVTools::SearchBox::getSearch() const {
         case CSMTools::Search::Type_TextRegEx:
         case CSMTools::Search::Type_IdRegEx:
 
-            return CSMTools::Search(type, caseSensitive,
-                QRegularExpression(mText.text().toUtf8().data(), QRegularExpression::CaseInsensitiveOption));
+            return CSMTools::Search(
+                type, caseSensitive,
+                QRegularExpression(mText.text().toUtf8().data(), QRegularExpression::CaseInsensitiveOption)
+            );
 
         case CSMTools::Search::Type_RecordState:
 

@@ -192,7 +192,8 @@ std::string shellWord(std::string_view text) {
     // another. A lone `%` is no name and stays, which is what a frame pattern's `%05d` is.
     if (text.find('"') != std::string_view::npos || std::ranges::count(text, '%') > 1) {
         throw std::invalid_argument(
-            "\"" + std::string(text) + "\" holds a \" or two %, which cmd cannot take as one word");
+            "\"" + std::string(text) + "\" holds a \" or two %, which cmd cannot take as one word"
+        );
     }
 
     // **A trailing run of backslashes doubled**, as a program that parses its line by the
@@ -223,7 +224,8 @@ std::optional<DesktopSession> desktopSession() {
     LPWSTR answer = nullptr;
     DWORD size = 0;
     if (WTSQuerySessionInformationW(
-            WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSClientProtocolType, &answer, &size)
+            WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTSClientProtocolType, &answer, &size
+        )
         == 0) {
         return std::nullopt;
     }
@@ -264,7 +266,8 @@ std::optional<MemoryHeld> memoryHeld() {
     counters.cb = sizeof(counters);
     // The `EX2` layout is the call's own, asked for by its size, which the call reads through the base type.
     if (!GetProcessMemoryInfo(
-            GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters))) {
+            GetCurrentProcess(), reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters), sizeof(counters)
+        )) {
         return std::nullopt;
     }
     const std::uint64_t resident = counters.PrivateWorkingSetSize;
@@ -353,7 +356,8 @@ std::size_t keepToPerformanceCores() {
     std::vector<std::byte> buffer(length);
     if (length == 0
         || !GetSystemCpuSetInformation(
-            reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data()), length, &length, process, 0)) {
+            reinterpret_cast<PSYSTEM_CPU_SET_INFORMATION>(buffer.data()), length, &length, process, 0
+        )) {
         return 0;
     }
 

@@ -130,7 +130,8 @@ void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength, flo
 
         MWWorld::Ptr weaponPtr = *weapon;
         MWBase::Environment::get().getWorld()->launchProjectile(
-            actor, weaponPtr, launchPos, orient, weaponPtr, speed, attackStrength, attackWindUp);
+            actor, weaponPtr, launchPos, orient, weaponPtr, speed, attackStrength, attackWindUp
+        );
 
         showWeapon(false);
 
@@ -160,15 +161,19 @@ void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength, flo
         MWWorld::Ptr weaponPtr = *weapon;
         MWWorld::Ptr ammoPtr = *ammo;
         MWBase::Environment::get().getWorld()->launchProjectile(
-            actor, ammoPtr, launchPos, orient, weaponPtr, speed, attackStrength, attackWindUp);
+            actor, ammoPtr, launchPos, orient, weaponPtr, speed, attackStrength, attackWindUp
+        );
 
         inv.remove(ammoPtr, 1);
         mAmmunition.reset();
     }
 }
 
-void WeaponAnimation::addControllers(const Animation::NodeMap& nodes,
-    std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<osg::Callback>>>& map, osg::Node* objectRoot) {
+void WeaponAnimation::addControllers(
+    const Animation::NodeMap& nodes,
+    std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<osg::Callback>>>& map,
+    osg::Node* objectRoot
+) {
     for (std::int32_t i = 0; i < 2; ++i) {
         mSpineControllers[i] = nullptr;
 

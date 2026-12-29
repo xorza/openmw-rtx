@@ -20,8 +20,12 @@
 namespace MWWorld
 {
 
-EsmLoader::EsmLoader(MWWorld::ESMStore& store, ESM::ReadersCache& readers, ToUTF8::Utf8Encoder* encoder,
-    std::vector<ESM::GameFormat>& gameFormats)
+EsmLoader::EsmLoader(
+    MWWorld::ESMStore& store,
+    ESM::ReadersCache& readers,
+    ToUTF8::Utf8Encoder* encoder,
+    std::vector<ESM::GameFormat>& gameFormats
+)
     : mReaders(readers)
     , mStore(store)
     , mEncoder(encoder)
@@ -66,8 +70,10 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
             break;
         }
         case ESM::Format::Tes4: {
-            ESM4::Reader reader(std::move(stream), filepath, MWBase::Environment::get().getResourceSystem()->getVFS(),
-                mEncoder != nullptr ? &mEncoder->getStatelessEncoder() : nullptr);
+            ESM4::Reader reader(
+                std::move(stream), filepath, MWBase::Environment::get().getResourceSystem()->getVFS(),
+                mEncoder != nullptr ? &mEncoder->getStatelessEncoder() : nullptr
+            );
             reader.setModIndex(static_cast<std::uint32_t>(index));
             reader.updateModIndices(mNameToIndex);
 
@@ -75,11 +81,15 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
             std::vector<ESM::GameFormat> masterFormats;
             for (const ESM::MasterData& master : reader.getGameFiles()) {
                 masterFormats.push_back(
-                    mGameFormats[static_cast<std::size_t>(mNameToIndex.at(Misc::StringUtils::lowerCase(master.name)))]);
+                    mGameFormats[static_cast<std::size_t>(mNameToIndex.at(Misc::StringUtils::lowerCase(master.name)))]
+                );
             }
 
-            reader.setGameFormat(ESM::getGameFormat(
-                reader.esmVersion(), reader.headerFormVersion(), reader.getGameFiles(), masterFormats));
+            reader.setGameFormat(
+                ESM::getGameFormat(
+                    reader.esmVersion(), reader.headerFormVersion(), reader.getGameFiles(), masterFormats
+                )
+            );
             mGameFormats[static_cast<std::size_t>(index)] = reader.gameFormat();
             mStore.loadESM4(reader, listener);
             break;

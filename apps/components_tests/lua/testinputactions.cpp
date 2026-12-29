@@ -33,15 +33,20 @@ TEST(LuaInputActionsTest, MultiTree) {
 TEST(LuaInputActionsTest, Registry) {
     sol::state lua;
     LuaUtil::InputAction::Registry registry;
-    LuaUtil::InputAction::Info a({ "a", LuaUtil::InputAction::Type::Boolean, "test", "a_name", "a_description",
-        sol::make_object(lua, false), false });
+    LuaUtil::InputAction::Info a(
+        { "a", LuaUtil::InputAction::Type::Boolean, "test", "a_name", "a_description", sol::make_object(lua, false),
+            false }
+    );
     registry.insert(a);
-    LuaUtil::InputAction::Info b({ "b", LuaUtil::InputAction::Type::Boolean, "test", "b_name", "b_description",
-        sol::make_object(lua, false), false });
+    LuaUtil::InputAction::Info b(
+        { "b", LuaUtil::InputAction::Type::Boolean, "test", "b_name", "b_description", sol::make_object(lua, false),
+            false }
+    );
     registry.insert(b);
     LuaUtil::Callback bindA({ lua.load("return function() return true end")(), sol::table(lua, sol::create) });
     LuaUtil::Callback bindBToA(
-        { lua.load("return function(_, _, aValue) return aValue end")(), sol::table(lua, sol::create) });
+        { lua.load("return function(_, _, aValue) return aValue end")(), sol::table(lua, sol::create) }
+    );
     EXPECT_TRUE(registry.bind("a", bindA, {}));
     EXPECT_TRUE(registry.bind("b", bindBToA, { "a" }));
     registry.update(1.0);

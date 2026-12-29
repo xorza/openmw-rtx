@@ -83,18 +83,35 @@ private:
 
     NpcType getNpcType() const;
 
-    PartHolderPtr insertBoundedPart(VFS::Path::NormalizedView model, std::string_view bonename,
-        std::string_view bonefilter, bool enchantedGlow, osg::Vec4f* glowColor, bool isLight);
+    PartHolderPtr insertBoundedPart(
+        VFS::Path::NormalizedView model,
+        std::string_view bonename,
+        std::string_view bonefilter,
+        bool enchantedGlow,
+        osg::Vec4f* glowColor,
+        bool isLight
+    );
 
     void removeIndividualPart(ESM::PartReferenceType type);
     void reserveIndividualPart(ESM::PartReferenceType type, std::int32_t group, std::int32_t priority);
 
-    bool addOrReplaceIndividualPart(ESM::PartReferenceType type, std::int32_t group, std::int32_t priority,
-        VFS::Path::NormalizedView mesh, bool enchantedGlow = false, osg::Vec4f* glowColor = nullptr,
-        bool isLight = false);
+    bool addOrReplaceIndividualPart(
+        ESM::PartReferenceType type,
+        std::int32_t group,
+        std::int32_t priority,
+        VFS::Path::NormalizedView mesh,
+        bool enchantedGlow = false,
+        osg::Vec4f* glowColor = nullptr,
+        bool isLight = false
+    );
     void removePartGroup(std::int32_t group);
-    void addPartGroup(std::int32_t group, std::int32_t priority, const std::vector<ESM::PartReference>& parts,
-        bool enchantedGlow = false, osg::Vec4f* glowColor = nullptr);
+    void addPartGroup(
+        std::int32_t group,
+        std::int32_t priority,
+        const std::vector<ESM::PartReference>& parts,
+        bool enchantedGlow = false,
+        osg::Vec4f* glowColor = nullptr
+    );
 
     void setRenderBin();
 
@@ -118,8 +135,14 @@ public:
      * @param disableSounds    Same as \a disableListener but for playing items sounds
      * @param viewMode
      */
-    NpcAnimation(const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem,
-        bool disableSounds = false, ViewMode viewMode = VM_Normal, float firstPersonFieldOfView = 55.f);
+    NpcAnimation(
+        const MWWorld::Ptr& ptr,
+        osg::ref_ptr<osg::Group> parentNode,
+        Resource::ResourceSystem* resourceSystem,
+        bool disableSounds = false,
+        ViewMode viewMode = VM_Normal,
+        float firstPersonFieldOfView = 55.f
+    );
     ~NpcAnimation() override;
 
     void enableHeadAnimation(bool enable) override;
@@ -177,7 +200,11 @@ public:
     /// @note This is a fixed size list, one list item for each ESM::PartReferenceType, may contain nullptr body
     /// parts.
     static const std::vector<const ESM::BodyPart*>& getBodyParts(
-        const ESM::RefId& raceId, bool female, bool firstperson, bool werewolf);
+        const ESM::RefId& raceId,
+        bool female,
+        bool firstperson,
+        bool werewolf
+    );
 };
 
 } // namespace MWRender

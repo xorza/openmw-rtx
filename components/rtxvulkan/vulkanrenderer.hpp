@@ -136,7 +136,11 @@ public:
     void dropGuiTexture(GuiSlot texture) override;
     void drawGui(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches) override;
     bool traceGuiTexture(
-        GuiSlot texture, SceneSlot scene, const Viewpoint& view, const GuiTraceOptions& options) override;
+        GuiSlot texture,
+        SceneSlot scene,
+        const Viewpoint& view,
+        const GuiTraceOptions& options
+    ) override;
     bool takeGuiCopy(GuiSlot texture, std::span<std::uint8_t> into) override;
     void finishGuiTraces() override;
     void readPixels(std::vector<std::uint8_t>& pixels) override;
@@ -152,12 +156,19 @@ private:
     /// the world, and what a test of one field traces directly. Every field `sampleFrame` writes is
     /// left at nought.
     void traceFrame(
-        const Shaders::VisibilityConstants& camera, const FrameOptions& options, const WorldOptions& described = {});
+        const Shaders::VisibilityConstants& camera,
+        const FrameOptions& options,
+        const WorldOptions& described = {}
+    );
 
     /// The same, for a picture inside the interface, from a block the viewpoint's
     /// `traceGuiTexture` lays its options over.
     bool tracePicture(
-        GuiSlot texture, SceneSlot scene, const Shaders::VisibilityConstants& camera, const GuiTraceOptions& options);
+        GuiSlot texture,
+        SceneSlot scene,
+        const Shaders::VisibilityConstants& camera,
+        const GuiTraceOptions& options
+    );
 
     /// @param width, height what the frame is presented at. What it is traced at is the
     ///        upscaler's answer for the mode, `Upscaler::extentsFor`.

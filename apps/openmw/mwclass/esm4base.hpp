@@ -31,9 +31,16 @@ namespace MWClass
 namespace ESM4Impl
 {
 void insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface);
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+);
 void insertObjectPhysics(
-    const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation, MWPhysics::PhysicsSystem& physics);
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+);
 MWGui::ToolTipInfo getToolTipInfo(std::string_view name, std::int32_t count);
 
 // A SpeedTree model is drawn as a unit-sized billboard that the tree's billboard size scales
@@ -121,19 +128,30 @@ protected:
         : MWWorld::Class(type) {}
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override {
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override {
         ESM4Impl::insertObjectRendering(ptr, model, renderingInterface);
     }
 
-    void insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override {
+    void insertObject(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override {
         insertObjectPhysics(ptr, model, rotation, physics);
         ESM4Impl::playLoopingSound(ptr, ESM4Impl::getLoopingSound(*ptr.get<Record>()->mBase));
     }
 
-    void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override {
+    void insertObjectPhysics(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override {
         ESM4Impl::insertObjectPhysics(ptr, model, rotation, physics);
     }
 

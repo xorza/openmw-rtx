@@ -68,10 +68,12 @@ bool rechargeItem(const MWWorld::Ptr& item, const MWWorld::Ptr& gem) {
         float restored = static_cast<float>(creature->mData.mSoul) * (static_cast<float>(roll) / x);
 
         const ESM::Enchantment* enchantment = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(
-            item.getClass().getEnchantment(item));
+            item.getClass().getEnchantment(item)
+        );
         const std::int32_t maxCharge = MWMechanics::getEnchantmentCharge(*enchantment);
         item.getCellRef().setEnchantmentCharge(
-            std::min(item.getCellRef().getEnchantmentCharge() + restored, static_cast<float>(maxCharge)));
+            std::min(item.getCellRef().getEnchantmentCharge() + restored, static_cast<float>(maxCharge))
+        );
 
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Enchant Success"));
 

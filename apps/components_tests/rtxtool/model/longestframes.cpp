@@ -40,9 +40,13 @@ TEST(RtxLongestFramesTest, theLongestAreKeptLongestFirstWithTheSecondEachEnded) 
     const std::string longer = frames.describe();
     EXPECT_EQ(longer.find("     9.0 ms"), std::string::npos) << "the least two let go of";
     EXPECT_EQ(longer.find("    10.0 ms"), std::string::npos);
-    EXPECT_EQ(longer.find("\nlongest frames, each ending at a second of the monotonic clock:\n"
-                          "     250.0 ms  leg-3 frame 7, ended 12.000000034: update 200.0"),
-        0u);
+    EXPECT_EQ(
+        longer.find(
+            "\nlongest frames, each ending at a second of the monotonic clock:\n"
+            "     250.0 ms  leg-3 frame 7, ended 12.000000034: update 200.0"
+        ),
+        0u
+    );
     EXPECT_LT(longer.find("leg-3 frame 7,"), longer.find("leg-3 frame 8,"));
 }
 } // namespace

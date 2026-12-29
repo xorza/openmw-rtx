@@ -46,8 +46,11 @@ class Creature : public MWWorld::RegisteredClass<Creature, Actor>
     static const GMST& getGmst();
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
@@ -64,11 +67,24 @@ public:
 
     bool evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::Vec3f& hitPosition) const override;
 
-    void hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp, std::int32_t type,
-        const MWWorld::Ptr& victim, const osg::Vec3f& hitPosition, bool success) const override;
+    void hit(
+        const MWWorld::Ptr& ptr,
+        float attackStrength,
+        float attackWindUp,
+        std::int32_t type,
+        const MWWorld::Ptr& victim,
+        const osg::Vec3f& hitPosition,
+        bool success
+    ) const override;
 
-    void onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object,
-        const MWWorld::Ptr& attacker, bool successful, const MWMechanics::DamageSourceType sourceType) const override;
+    void onHit(
+        const MWWorld::Ptr& ptr,
+        const std::map<std::string, float>& damages,
+        ESM::RefId object,
+        const MWWorld::Ptr& attacker,
+        bool successful,
+        const MWMechanics::DamageSourceType sourceType
+    ) const override;
 
     std::string_view getWerewolfRefusalSoundId() const override { return "WolfCreature"; }
 
@@ -110,7 +126,9 @@ public:
     VFS::Path::NormalizedView getModel(const MWWorld::ConstPtr& ptr) const override;
 
     void getModelsToPreload(
-        const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const override;
+        const MWWorld::ConstPtr& ptr,
+        std::vector<VFS::Path::NormalizedView>& models
+    ) const override;
     ///< Get a list of models to preload that this object may use (directly or indirectly). default implementation:
     ///< list getModel().
 

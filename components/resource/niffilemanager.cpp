@@ -13,7 +13,10 @@ namespace Resource
 {
 
 NifFileManager::NifFileManager(
-    const VFS::Manager* vfs, CacheBudget& budget, const ToUTF8::StatelessUtf8Encoder* encoder)
+    const VFS::Manager* vfs,
+    CacheBudget& budget,
+    const ToUTF8::StatelessUtf8Encoder* encoder
+)
     : ResourceManager(vfs, budget)
     , mEncoder(encoder) {}
 

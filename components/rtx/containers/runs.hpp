@@ -22,8 +22,13 @@ namespace Rtx
 /// `ends` is refilled with where each run ends, nothing where no item takes part, and what is answered is the
 /// largest run's bytes, which the room is grown to.
 template <class BytesOf, class Place>
-std::uint64_t splitIntoRuns(const std::size_t count, const std::uint64_t room, BytesOf&& bytesOf, Place&& place,
-    std::vector<std::size_t>& ends) {
+std::uint64_t splitIntoRuns(
+    const std::size_t count,
+    const std::uint64_t room,
+    BytesOf&& bytesOf,
+    Place&& place,
+    std::vector<std::size_t>& ends
+) {
     ends.clear();
     std::uint64_t run = 0;
     std::uint64_t most = 0;

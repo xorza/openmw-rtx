@@ -66,8 +66,10 @@ void LuaTextEdit::updateChildren() {
 MyGUI::IntSize LuaTextEdit::calculateSize() const {
     MyGUI::IntSize normalSize = WidgetExtension::calculateSize();
     if (mAutoSize) {
-        const MyGUI::IntSize contentSize(std::max(0, normalSize.width - (mPadding.mLeft + mPadding.mRight)),
-            std::max(0, normalSize.height - (mPadding.mTop + mPadding.mBottom)));
+        const MyGUI::IntSize contentSize(
+            std::max(0, normalSize.width - (mPadding.mLeft + mPadding.mRight)),
+            std::max(0, normalSize.height - (mPadding.mTop + mPadding.mBottom))
+        );
         mEditBox->setSize(contentSize);
         std::int32_t targetHeight = mMultiline ? mEditBox->getTextSize().height : mEditBox->getFontHeight();
         normalSize.height = std::max(normalSize.height, targetHeight + mPadding.mTop + mPadding.mBottom);

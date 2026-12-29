@@ -47,14 +47,17 @@ TEST(MWClassPreloadModelsTest, anUnmetNpcListsThePartsItsRecordWears) {
     ESM::Clothing shirt;
     shirt.blank();
     shirt.mId = ESM::RefId::stringRefId("shirt");
-    shirt.mParts.mParts.push_back(ESM::PartReference{
-        .mPart = 8, .mMale = ESM::RefId::stringRefId("shirt_m"), .mFemale = ESM::RefId::stringRefId("shirt_f") });
+    shirt.mParts.mParts.push_back(
+        ESM::PartReference{
+            .mPart = 8, .mMale = ESM::RefId::stringRefId("shirt_m"), .mFemale = ESM::RefId::stringRefId("shirt_f") }
+    );
     store.insertStatic(shirt);
     ESM::Armor cuirass;
     cuirass.blank();
     cuirass.mId = ESM::RefId::stringRefId("cuirass");
     cuirass.mParts.mParts.push_back(
-        ESM::PartReference{ .mPart = 1, .mMale = ESM::RefId::stringRefId("cuirass_m"), .mFemale = {} });
+        ESM::PartReference{ .mPart = 1, .mMale = ESM::RefId::stringRefId("cuirass_m"), .mFemale = {} }
+    );
     store.insertStatic(cuirass);
 
     ESM::NPC npc;

@@ -182,7 +182,8 @@ void addIconProperty(sol::usertype<T>& type) {
             [](T& mutRec, std::string_view path) {
                 auto& recordValue = mutRec.find();
                 recordValue.mIcon = path;
-            });
+            }
+        );
     } else {
         type["icon"] = sol::readonly_property([vfs](const T& rec) -> std::string {
             return Misc::ResourceHelpers::correctIconPath(rec.mIcon.getNormalized(), *vfs);

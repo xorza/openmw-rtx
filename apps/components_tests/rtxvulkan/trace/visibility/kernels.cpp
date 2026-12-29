@@ -45,8 +45,13 @@ namespace
 struct SpecializedKernels
 {
     explicit SpecializedKernels(const Instance& instance)
-        : mDevice(instance, PhysicalDevice::select(instance.getHandle(), {}), Testing::getShippedShaders(),
-              Testing::getPipelineCacheSpec(), DeviceReport{})
+        : mDevice(
+              instance,
+              PhysicalDevice::select(instance.getHandle(), {}),
+              Testing::getShippedShaders(),
+              Testing::getPipelineCacheSpec(),
+              DeviceReport{}
+          )
         , mTextures(TextureArray::describeLayout(mDevice))
         , mChannels(GBuffer::describeLayout(mDevice))
         , mVolume(FogVolume::describeLayout(mDevice))
@@ -72,8 +77,9 @@ struct SpecializedKernels
 Testing::Once<SpecializedKernels> sSpecialized;
 
 const SpecializedKernels& specialized() {
-    return sSpecialized.get(
-        [] { return std::make_unique<SpecializedKernels>(*Testing::getUnvalidatedHarness().mInstance); });
+    return sSpecialized.get([] {
+        return std::make_unique<SpecializedKernels>(*Testing::getUnvalidatedHarness().mInstance);
+    });
 }
 
 /// The three layouts every kernel of the pass names, which the renderer would own.
@@ -183,8 +189,9 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
 
         std::ptrdiff_t named() const {
             const std::array constants{ mSea, mMaps, mRelief };
-            return std::ranges::count_if(
-                constants, [](const std::optional<bool> constant) { return constant.has_value(); });
+            return std::ranges::count_if(constants, [](const std::optional<bool> constant) {
+                return constant.has_value();
+            });
         }
     };
     struct Ceiling
@@ -422,7 +429,8 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
         const std::string& name = names[at];
 
         const CompiledUse use = table.mDevice.getPipelineReport().compiledUseOf(
-            kernel.mPipeline->getHandle(), kernel.mPipeline->getBindPoint());
+            kernel.mPipeline->getHandle(), kernel.mPipeline->getBindPoint()
+        );
         // A launch's stack is its scratch on RADV, a lane's stack a lane: held as its stack.
         if (use.mScratchBytes.has_value() && !use.mStackBytes.has_value()) {
             EXPECT_LE(*use.mScratchBytes, ceiling.mScratch) << "the scratch of `" << name << "`";
@@ -466,8 +474,9 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
 TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline) {
     const std::vector<NamedKernel>& kernels = specialized().mKernels;
     const auto of = [&](std::string_view name, TraceTuple tuple) {
-        const auto found = std::ranges::find_if(
-            kernels, [&](const NamedKernel& kernel) { return kernel.mName == name && kernel.mTuple == tuple.index(); });
+        const auto found = std::ranges::find_if(kernels, [&](const NamedKernel& kernel) {
+            return kernel.mName == name && kernel.mTuple == tuple.index();
+        });
         return found != kernels.end() ? found->mPipeline : nullptr;
     };
 
@@ -500,7 +509,8 @@ TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline) {
 TEST_F(RtxVisibilityKernelsTest, aKernelThatCannotBeMadeIsThrownToEveryAsk) {
     const Instance& instance = *mHarness.mInstance;
     const Device empty(
-        instance, PhysicalDevice::select(instance.getHandle(), {}), ShaderSet{}, PipelineCacheSpec{}, DeviceReport{});
+        instance, PhysicalDevice::select(instance.getHandle(), {}), ShaderSet{}, PipelineCacheSpec{}, DeviceReport{}
+    );
     const SetLayout textures = TextureArray::describeLayout(empty);
     const SetLayout channels = GBuffer::describeLayout(empty);
     const SetLayout volume = FogVolume::describeLayout(empty);

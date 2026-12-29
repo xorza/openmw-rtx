@@ -367,7 +367,10 @@ const CSMWorld::RefIdDataContainer<ESM::Static>& CSMWorld::RefIdData::getStatics
 }
 
 void CSMWorld::RefIdData::insertRecord(
-    std::unique_ptr<CSMWorld::RecordBase> record, CSMWorld::UniversalId::Type type, const ESM::RefId& id) {
+    std::unique_ptr<CSMWorld::RecordBase> record,
+    CSMWorld::UniversalId::Type type,
+    const ESM::RefId& id
+) {
     auto iter = mRecordContainers.find(type);
 
     if (iter == mRecordContainers.end()) {
@@ -387,5 +390,6 @@ void CSMWorld::RefIdData::copyTo(std::int32_t index, RefIdData& target) const {
     RefIdDataContainerBase* source = foundIndex->second;
 
     target.insertRecord(
-        source->getRecord(localIndex.first).modifiedCopy(), localIndex.second, source->getId(localIndex.first));
+        source->getRecord(localIndex.first).modifiedCopy(), localIndex.second, source->getId(localIndex.first)
+    );
 }

@@ -33,8 +33,13 @@ class InterfaceFonts
 {
 public:
     /// @param exportFonts export the converted fonts (Images and XML with glyph metrics) to files?
-    InterfaceFonts(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUIPlatform::DataManager& data,
-        const FontFit& fit, bool exportFonts);
+    InterfaceFonts(
+        ToUTF8::FromType encoding,
+        const VFS::Manager* vfs,
+        MyGUIPlatform::DataManager& data,
+        const FontFit& fit,
+        bool exportFonts
+    );
 
     InterfaceFonts(const InterfaceFonts&) = delete;
     InterfaceFonts& operator=(const InterfaceFonts&) = delete;

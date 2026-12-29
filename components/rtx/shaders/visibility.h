@@ -487,9 +487,11 @@ inline bool skySourceLights(const VisibilityConstants& frame) {
 // Pinned for the reason `scene.h` gives: the side that writes these bytes and the side that reads
 // them are different compilers.
 static_assert(offsetof(VisibilityConstants, mTables) == 1720, "GpuTables must land eight-aligned and last");
-static_assert(offsetof(VisibilityConstants, mTables)
+static_assert(
+    offsetof(VisibilityConstants, mTables)
         == offsetof(VisibilityConstants, mPreviousJitter) + sizeof(VisibilityConstants::mPreviousJitter),
-    "no implicit pad before GpuTables: name one, so a copy carries it and a comparison reads it");
+    "no implicit pad before GpuTables: name one, so a copy carries it and a comparison reads it"
+);
 static_assert(sizeof(VisibilityConstants) == 1960, "VisibilityConstants must be scalar-packed on every side");
 static_assert(sizeof(PuffConstants) == 152, "PuffConstants must be scalar-packed on every side");
 #endif

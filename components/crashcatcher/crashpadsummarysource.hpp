@@ -73,16 +73,22 @@ public:
 
     /// A crash's summary, which the session counts as its report.
     std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> ProduceStreamData(
-        crashpad::ProcessSnapshot* snapshot) override;
+        crashpad::ProcessSnapshot* snapshot
+    ) override;
 
     /// A hang's summary, for a game that drew no frame for `stalledFor` seconds. The caller counts
     /// the report once its dump is written.
     std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> produceHang(
-        const crashpad::ProcessSnapshot& snapshot, std::uint32_t stalledFor);
+        const crashpad::ProcessSnapshot& snapshot,
+        std::uint32_t stalledFor
+    );
 
 private:
     std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> produce(
-        const crashpad::ProcessSnapshot& snapshot, ReportKind kind, std::uint32_t stalledFor);
+        const crashpad::ProcessSnapshot& snapshot,
+        ReportKind kind,
+        std::uint32_t stalledFor
+    );
 
     /// Fills `facts` from `process`, hands the player's summary to the log, keeps the public one
     /// for the issue, and answers the summary the dump carries, whose file is `dump`.

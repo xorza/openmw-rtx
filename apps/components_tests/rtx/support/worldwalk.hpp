@@ -11,7 +11,11 @@ namespace Rtx::Testing
 {
 /// The world's walk with its ring collected inside it, as `MWRender::WorldMirror::mirror` makes it.
 inline ExtractionStats walkWorld(
-    SceneExtractor& extractor, const osg::Node& root, const WalkTold& told, CellStreamer& ring) {
+    SceneExtractor& extractor,
+    const osg::Node& root,
+    const WalkTold& told,
+    CellStreamer& ring
+) {
     SceneExtractor::WorldWalk walk(extractor, root, 0, told);
     ring.collect(told.mFrame, told.mEye);
     return walk.close();

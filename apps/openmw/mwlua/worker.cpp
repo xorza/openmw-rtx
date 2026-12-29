@@ -26,8 +26,9 @@ Worker::Worker(LuaManager& manager)
 
 Worker::~Worker() {
     if (mThread && mThread->joinable()) {
-        Log(Debug::Error)
-            << "Unexpected destruction of LuaWorker; likely there is an unhandled exception in the main thread.";
+        Log(
+            Debug::Error
+        ) << "Unexpected destruction of LuaWorker; likely there is an unhandled exception in the main thread.";
         join();
     }
 }

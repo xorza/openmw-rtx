@@ -55,18 +55,24 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_for_new_object
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    EXPECT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    EXPECT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_for_existing_object_should_return_false) {
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
-    EXPECT_FALSE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
+    EXPECT_FALSE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_should_add_tiles) {
@@ -74,8 +80,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_should_add_til
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     for (std::int32_t x = -1; x < 1; ++x) {
         for (std::int32_t y = -1; y < 1; ++y) {
             ASSERT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr);
@@ -92,8 +100,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_should_return_
         .mEnd = TilePosition(1, 1),
     };
     manager.setRange(range, nullptr);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::add)));
 }
 
@@ -101,7 +111,8 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, update_object_for_changed
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const btTransform transform(
-        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0));
+        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0)
+    );
     const CollisionShape shape(mInstance, boxShape);
     const TilesPositionsRange range{
         .mBegin = TilePosition(-1, -1),
@@ -109,15 +120,21 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, update_object_for_changed
     };
     manager.setRange(range, nullptr);
     manager.addObject(
-        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr);
+        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr
+    );
     manager.takeChangedTiles(nullptr);
     EXPECT_TRUE(
-        manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr));
+        manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr)
+    );
     letRest(manager);
-    EXPECT_THAT(manager.takeChangedTiles(nullptr),
-        ElementsAre(std::pair(TilePosition(-1, -1), ChangeType::add), std::pair(TilePosition(-1, 0), ChangeType::add),
+    EXPECT_THAT(
+        manager.takeChangedTiles(nullptr),
+        ElementsAre(
+            std::pair(TilePosition(-1, -1), ChangeType::add), std::pair(TilePosition(-1, 0), ChangeType::add),
             std::pair(TilePosition(0, -1), ChangeType::update), std::pair(TilePosition(0, 0), ChangeType::update),
-            std::pair(TilePosition(1, -1), ChangeType::remove), std::pair(TilePosition(1, 0), ChangeType::remove)));
+            std::pair(TilePosition(1, -1), ChangeType::remove), std::pair(TilePosition(1, 0), ChangeType::remove)
+        )
+    );
 }
 
 /// **The mesh holds an object where it last rested**: a box in a tile of its own, one that stands two tiles on
@@ -141,7 +158,8 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, the_mesh_holds_an_object_
     const auto add = [&](TileCachedRecastMeshManager& to, const btBoxShape& box, const btTransform& transform,
                          const ObjectPlacement placement) {
         to.addObject(
-            ObjectId(&box), CollisionShape(mInstance, box), transform, AreaType::AreaType_ground, placement, nullptr);
+            ObjectId(&box), CollisionShape(mInstance, box), transform, AreaType::AreaType_ground, placement, nullptr
+        );
     };
     const auto tell = [&](const btBoxShape& box, const btTransform& transform) {
         return manager.updateObject(ObjectId(&box), transform, AreaType::AreaType_ground, nullptr);
@@ -222,8 +240,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, a_mesh_is_built_from_the_
     compound.addChildShape(btTransform::getIdentity(), &part);
     const float tile = getTileSize(mSettings) / mSettings.mRecastScaleFactor;
     const btTransform pose(btQuaternion(btVector3(0, 0, 1), SIMD_HALF_PI), btVector3(tile / 2, tile / 2, 0));
-    manager.addObject(ObjectId(&compound), CollisionShape(mInstance, compound), pose, AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&compound), CollisionShape(mInstance, compound), pose, AreaType::AreaType_ground,
+        ObjectPlacement::Placed, nullptr
+    );
     const auto held = [&] { return manager.getNewMesh(mWorldspace, TilePosition(0, 0))->getMesh().getVertices(); };
     const auto standing = [&] {
         RecastMeshBuilder builder(makeRealTileBoundsWithBorder(mSettings, TilePosition(0, 0)));
@@ -254,10 +274,14 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, object_removals_report_ty
     };
     manager.setRange(range, nullptr);
     manager.addWater(osg::Vec2i(0, 0), std::numeric_limits<std::int32_t>::max(), 0.0f, nullptr);
-    manager.addObject(ObjectId(&boxShape1), shape1, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
-    manager.addObject(ObjectId(&boxShape2), shape2, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape1), shape1, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
+    manager.addObject(
+        ObjectId(&boxShape2), shape2, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::add)));
     manager.removeObject(ObjectId(&boxShape1), nullptr);
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::update)));
@@ -276,24 +300,33 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, pending_remove_reports_ad
         .mEnd = TilePosition(1, 1),
     };
     manager.setRange(range, nullptr);
-    manager.addObject(ObjectId(&boxShape1), shape1, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
-    manager.addObject(ObjectId(&boxShape2), shape2, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape1), shape1, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
+    manager.addObject(
+        ObjectId(&boxShape2), shape2, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     manager.removeObject(ObjectId(&boxShape1), nullptr);
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::add)));
 }
 
 TEST_F(
-    DetourNavigatorTileCachedRecastMeshManagerTest, update_object_for_not_changed_object_should_not_add_changed_tiles) {
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    update_object_for_not_changed_object_should_not_add_changed_tiles
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     manager.takeChangedTiles(nullptr);
     EXPECT_FALSE(
-        manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr));
+        manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr)
+    );
     EXPECT_THAT(manager.takeChangedTiles(nullptr), IsEmpty());
 }
 
@@ -306,21 +339,27 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_object_should_retu
         .mEnd = TilePosition(1, 1),
     };
     manager.setRange(range, nullptr);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     manager.takeChangedTiles(nullptr);
     manager.removeObject(ObjectId(&boxShape), nullptr);
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::remove)));
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_mesh_after_add_object_should_return_recast_mesh_for_each_used_tile) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_mesh_after_add_object_should_return_recast_mesh_for_each_used_tile
+) {
     TileCachedRecastMeshManager manager(mSettings);
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, -1)), nullptr);
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, -1)), nullptr);
@@ -328,18 +367,24 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
 }
 
 TEST_F(
-    DetourNavigatorTileCachedRecastMeshManagerTest, get_mesh_after_add_object_should_return_nullptr_for_unused_tile) {
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_mesh_after_add_object_should_return_nullptr_for_unused_tile
+) {
     TileCachedRecastMeshManager manager(mSettings);
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(1, 0)), nullptr);
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_mesh_for_moved_object_should_return_recast_mesh_for_each_used_tile) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_mesh_for_moved_object_should_return_recast_mesh_for_each_used_tile
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const TilesPositionsRange range{
         .mBegin = TilePosition(-1, -1),
@@ -350,11 +395,13 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
 
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const btTransform transform(
-        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0));
+        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0)
+    );
     const CollisionShape shape(mInstance, boxShape);
 
     manager.addObject(
-        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr);
+        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr
+    );
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, -1)), nullptr);
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, 0)), nullptr);
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(1, 0)), nullptr);
@@ -369,17 +416,21 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
 }
 
 TEST_F(
-    DetourNavigatorTileCachedRecastMeshManagerTest, get_mesh_for_moved_object_should_return_nullptr_for_unused_tile) {
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_mesh_for_moved_object_should_return_nullptr_for_unused_tile
+) {
     TileCachedRecastMeshManager manager(mSettings);
     manager.setWorldspace(mWorldspace, nullptr);
 
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const btTransform transform(
-        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0));
+        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0)
+    );
     const CollisionShape shape(mInstance, boxShape);
 
     manager.addObject(
-        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr);
+        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr
+    );
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(-1, -1)), nullptr);
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
 
@@ -389,14 +440,18 @@ TEST_F(
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(1, -1)), nullptr);
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_mesh_for_removed_object_should_return_nullptr_for_all_previously_used_tiles) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_mesh_for_removed_object_should_return_nullptr_for_all_previously_used_tiles
+) {
     TileCachedRecastMeshManager manager(mSettings);
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     manager.removeObject(ObjectId(&boxShape), nullptr);
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(-1, -1)), nullptr);
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
@@ -404,15 +459,19 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
     EXPECT_EQ(manager.getMesh(mWorldspace, TilePosition(0, 0)), nullptr);
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_mesh_for_not_changed_object_after_update_should_return_recast_mesh_for_same_tiles) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_mesh_for_not_changed_object_after_update_should_return_recast_mesh_for_same_tiles
+) {
     TileCachedRecastMeshManager manager(mSettings);
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
 
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, -1)), nullptr);
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(-1, 0)), nullptr);
     EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(0, -1)), nullptr);
@@ -427,72 +486,96 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
 }
 
 TEST_F(
-    DetourNavigatorTileCachedRecastMeshManagerTest, get_revision_after_add_object_new_should_return_incremented_value) {
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_revision_after_add_object_new_should_return_incremented_value
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const auto initialRevision = manager.getRevision();
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     EXPECT_EQ(manager.getRevision(), initialRevision + 1);
 }
 
 TEST_F(
-    DetourNavigatorTileCachedRecastMeshManagerTest, get_revision_after_add_object_existing_should_return_same_value) {
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_revision_after_add_object_existing_should_return_same_value
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     const auto beforeAddRevision = manager.getRevision();
-    EXPECT_FALSE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    EXPECT_FALSE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     EXPECT_EQ(manager.getRevision(), beforeAddRevision);
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_revision_after_update_moved_object_should_return_incremented_value) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_revision_after_update_moved_object_should_return_incremented_value
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const btTransform transform(
-        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0));
+        btMatrix3x3::getIdentity(), btVector3(getTileSize(mSettings) / mSettings.mRecastScaleFactor, 0, 0)
+    );
     const CollisionShape shape(mInstance, boxShape);
     manager.addObject(
-        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr);
+        ObjectId(&boxShape), shape, transform, AreaType::AreaType_ground, ObjectPlacement::Placed, nullptr
+    );
     const auto beforeUpdateRevision = manager.getRevision();
     manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
     letRest(manager);
     EXPECT_EQ(manager.getRevision(), beforeUpdateRevision + 1);
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_revision_after_update_not_changed_object_should_return_same_value) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_revision_after_update_not_changed_object_should_return_same_value
+) {
     TileCachedRecastMeshManager manager(mSettings);
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     const auto beforeUpdateRevision = manager.getRevision();
     manager.updateObject(ObjectId(&boxShape), btTransform::getIdentity(), AreaType::AreaType_ground, nullptr);
     letRest(manager);
     EXPECT_EQ(manager.getRevision(), beforeUpdateRevision);
 }
 
-TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest,
-    get_revision_after_remove_existing_object_should_return_incremented_value) {
+TEST_F(
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_revision_after_remove_existing_object_should_return_incremented_value
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     const auto beforeRemoveRevision = manager.getRevision();
     manager.removeObject(ObjectId(&boxShape), nullptr);
     EXPECT_EQ(manager.getRevision(), beforeRemoveRevision + 1);
 }
 
 TEST_F(
-    DetourNavigatorTileCachedRecastMeshManagerTest, get_revision_after_remove_absent_object_should_return_same_value) {
+    DetourNavigatorTileCachedRecastMeshManagerTest,
+    get_revision_after_remove_absent_object_should_return_same_value
+) {
     TileCachedRecastMeshManager manager(mSettings);
     const auto beforeRemoveRevision = manager.getRevision();
     manager.removeObject(ObjectId(&manager), nullptr);
@@ -530,15 +613,18 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_for_max_int_sho
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     const osg::Vec2i cellPosition(0, 0);
     const std::int32_t cellSize = std::numeric_limits<std::int32_t>::max();
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
     for (std::int32_t x = -6; x < 6; ++x) {
         for (std::int32_t y = -6; y < 6; ++y) {
             ASSERT_EQ(
-                manager.getMesh(mWorldspace, TilePosition(x, y)) != nullptr, -1 <= x && x <= 0 && -1 <= y && y <= 0);
+                manager.getMesh(mWorldspace, TilePosition(x, y)) != nullptr, -1 <= x && x <= 0 && -1 <= y && y <= 0
+            );
         }
     }
 }
@@ -568,8 +654,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, water_removal_reports_typ
     TileCachedRecastMeshManager manager(mSettings);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     const osg::Vec2i cellPosition(0, 0);
     const std::int32_t cellSize = 8192;
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
@@ -602,8 +690,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_existing
     manager.setWorldspace(mWorldspace, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     const osg::Vec2i cellPosition(0, 0);
     const std::int32_t cellSize = 8192;
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
@@ -611,7 +701,8 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_existing
     for (std::int32_t x = -6; x < 6; ++x) {
         for (std::int32_t y = -6; y < 6; ++y) {
             ASSERT_EQ(
-                manager.getMesh(mWorldspace, TilePosition(x, y)) != nullptr, -1 <= x && x <= 0 && -1 <= y && y <= 0);
+                manager.getMesh(mWorldspace, TilePosition(x, y)) != nullptr, -1 <= x && x <= 0 && -1 <= y && y <= 0
+            );
         }
     }
 }
@@ -623,8 +714,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_object_should_not_
     const std::int32_t cellSize = 8192;
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(mInstance, boxShape);
-    ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
     manager.removeObject(ObjectId(&boxShape), nullptr);
     for (std::int32_t x = -1; x < 12; ++x) {
@@ -644,14 +737,18 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, set_new_worldspace_should
     manager.setRange(range, nullptr);
     const btBoxShape boxShape(btVector3(20, 20, 100));
     const CollisionShape shape(nullptr, boxShape);
-    ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::add)));
     const ESM::RefId otherWorldspace(ESM::FormId::fromUint32(0x1));
     manager.setWorldspace(otherWorldspace, nullptr);
     ASSERT_EQ(manager.getMesh(otherWorldspace, TilePosition(0, 0)), nullptr);
-    ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr));
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    ));
     EXPECT_THAT(manager.takeChangedTiles(nullptr), ElementsAre(std::pair(TilePosition(0, 0), ChangeType::add)));
 }
 
@@ -664,17 +761,20 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, set_range_should_add_chan
         .mEnd = TilePosition(1, 1),
     };
     manager.setRange(range1, nullptr);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
     const TilesPositionsRange range2{
         .mBegin = TilePosition(-1, -1),
         .mEnd = TilePosition(0, 0),
     };
     manager.takeChangedTiles(nullptr);
     manager.setRange(range2, nullptr);
-    EXPECT_THAT(manager.takeChangedTiles(nullptr),
-        ElementsAre(
-            std::pair(TilePosition(-1, -1), ChangeType::add), std::pair(TilePosition(0, 0), ChangeType::remove)));
+    EXPECT_THAT(
+        manager.takeChangedTiles(nullptr),
+        ElementsAre(std::pair(TilePosition(-1, -1), ChangeType::add), std::pair(TilePosition(0, 0), ChangeType::remove))
+    );
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, set_range_should_remove_cached_recast_meshes_outside_range) {
@@ -689,8 +789,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, set_range_should_remove_c
         .mEnd = TilePosition(1, 1),
     };
     manager.setRange(range1, nullptr);
-    manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground, ObjectPlacement::Placed,
+        nullptr
+    );
 
     const TilePosition tilePosition(0, 0);
 

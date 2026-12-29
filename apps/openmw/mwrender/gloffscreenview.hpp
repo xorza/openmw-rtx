@@ -67,7 +67,11 @@ protected:
     /// @param node the subclass's, parented under `parent` here and unparented in the destructor
     /// @param blend what the widget draws the picture with, or null for the widget's own
     GlOffscreenView(
-        SceneUtil::RTTNode& node, osg::Group& parent, const osg::FrameStamp& frameStamp, osg::StateSet* blend);
+        SceneUtil::RTTNode& node,
+        osg::Group& parent,
+        const osg::FrameStamp& frameStamp,
+        osg::StateSet* blend
+    );
 
     /// The traversal number of the last draw, nought before the first.
     virtual std::uint32_t getDrawnFrame() const = 0;
@@ -91,8 +95,12 @@ private:
 class GlDollView final : public GlOffscreenView<SubjectView>
 {
 public:
-    GlDollView(const OffscreenViewSpec& spec, osg::Group& parent, const osg::FrameStamp& frameStamp,
-        Resource::ResourceSystem& resources);
+    GlDollView(
+        const OffscreenViewSpec& spec,
+        osg::Group& parent,
+        const osg::FrameStamp& frameStamp,
+        Resource::ResourceSystem& resources
+    );
     ~GlDollView() override;
 
     void setView(const osg::Matrixd& view) override;
@@ -106,8 +114,13 @@ protected:
     bool isPending() const override;
 
 private:
-    GlDollView(const OffscreenViewSpec& spec, CharacterPreviewRTTNode& node, osg::Group& parent,
-        const osg::FrameStamp& frameStamp, Resource::ResourceSystem& resources);
+    GlDollView(
+        const OffscreenViewSpec& spec,
+        CharacterPreviewRTTNode& node,
+        osg::Group& parent,
+        const osg::FrameStamp& frameStamp,
+        Resource::ResourceSystem& resources
+    );
 
     /// The base owns the node; this is the same node by its own type.
     CharacterPreviewRTTNode& mDoll;

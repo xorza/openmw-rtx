@@ -235,7 +235,8 @@ void PostProcessorHud::layout() {
     constexpr std::int32_t padding = 12;
     constexpr std::int32_t padding2 = padding * 2;
     mShaderInfo->setCoord(
-        padding, padding, mConfigLayout->getSize().width - padding2 - padding, mShaderInfo->getTextSize().height);
+        padding, padding, mConfigLayout->getSize().width - padding2 - padding, mShaderInfo->getTextSize().height
+    );
 
     std::int32_t totalHeight = mShaderInfo->getTop() + mShaderInfo->getTextSize().height + padding;
 
@@ -244,8 +245,9 @@ void PostProcessorHud::layout() {
     std::int32_t childHeights = 0;
     MyGUI::EnumeratorWidgetPtr enumerator = mConfigArea->getEnumerator();
     while (enumerator.next()) {
-        enumerator.current()->setCoord(padding, childHeights + padding, mShaderInfo->getSize().width - padding2,
-            enumerator.current()->getHeight());
+        enumerator.current()->setCoord(
+            padding, childHeights + padding, mShaderInfo->getSize().width - padding2, enumerator.current()->getHeight()
+        );
         childHeights += enumerator.current()->getHeight() + padding;
     }
     totalHeight += childHeights;
@@ -369,13 +371,15 @@ void PostProcessorHud::updateConfigView(VFS::Path::NormalizedView path) {
 
             if (!uniform->mHeader.empty()) {
                 auto* divider = mConfigArea->createWidget<Gui::AutoSizedTextBox>(
-                    "MW_UniformGroup", { 0, 0, 0, 34 }, MyGUI::Align::Default);
+                    "MW_UniformGroup", { 0, 0, 0, 34 }, MyGUI::Align::Default
+                );
                 divider->setNeedMouseFocus(false);
                 divider->setCaptionWithReplacing(uniform->mHeader);
             }
 
             auto* uwidget = mConfigArea->createWidget<Fx::Widgets::UniformBase>(
-                "MW_UniformEdit", { 0, 0, 0, 22 }, MyGUI::Align::Default);
+                "MW_UniformEdit", { 0, 0, 0, 22 }, MyGUI::Align::Default
+            );
             uwidget->init(uniform);
             uwidget->getLabel()->eventMouseWheel += MyGUI::newDelegate(this, &PostProcessorHud::notifyMouseWheel);
         }

@@ -56,7 +56,9 @@ struct MorphConstants
 
 #ifdef RTX_HOST
 static_assert(
-    offsetof(SkinConstants, mCount) + sizeof(uint) == 76, "SkinConstants must be scalar-packed on every side");
+    offsetof(SkinConstants, mCount) + sizeof(uint) == 76,
+    "SkinConstants must be scalar-packed on every side"
+);
 static_assert(sizeof(MorphConstants) == 40, "MorphConstants must be scalar-packed on every side");
 }
 #endif

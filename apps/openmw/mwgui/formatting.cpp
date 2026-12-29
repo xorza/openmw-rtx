@@ -30,7 +30,8 @@ BookTextParser::BookTextParser(std::string text, bool shrinkTextAtLastTag)
     , mIgnoreLineEndings(true)
     , mClosingTag(false) {
     MWScript::InterpreterContext interpreterContext(
-        nullptr, MWWorld::Ptr()); // empty arguments, because there is no locals or actor
+        nullptr, MWWorld::Ptr()
+    ); // empty arguments, because there is no locals or actor
     mText = Interpreter::fixDefinesBook(mText, interpreterContext);
 
     Misc::StringUtils::replaceAll(mText, "\r", {});
@@ -205,8 +206,13 @@ void BookTextParser::parseTag(std::string tag) {
 }
 
 /* BookFormatter */
-Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std::string& markup,
-    const std::int32_t pageWidth, const std::int32_t pageHeight, bool shrinkTextAtLastTag) {
+Paginator::Pages BookFormatter::markupToWidget(
+    MyGUI::Widget* parent,
+    const std::string& markup,
+    const std::int32_t pageWidth,
+    const std::int32_t pageHeight,
+    bool shrinkTextAtLastTag
+) {
     Paginator pag(pageWidth, pageHeight);
 
     while (parent->getChildCount()) {
@@ -216,8 +222,9 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
     mTextStyle = TextStyle();
     mBlockStyle = BlockStyle();
 
-    auto* paper = parent->createWidget<MyGUI::Widget>("Widget",
-        MyGUI::IntCoord(0, 0, pag.getPageWidth(), pag.getPageHeight()), MyGUI::Align::Left | MyGUI::Align::Top);
+    auto* paper = parent->createWidget<MyGUI::Widget>(
+        "Widget", MyGUI::IntCoord(0, 0, pag.getPageWidth(), pag.getPageHeight()), MyGUI::Align::Left | MyGUI::Align::Top
+    );
     paper->setNeedMouseFocus(false);
 
     BookTextParser parser(markup, shrinkTextAtLastTag);
@@ -366,7 +373,10 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
 }
 
 Paginator::Pages BookFormatter::markupToWidget(
-    MyGUI::Widget* parent, const std::string& markup, bool shrinkTextAtLastTag) {
+    MyGUI::Widget* parent,
+    const std::string& markup,
+    bool shrinkTextAtLastTag
+) {
     return markupToWidget(parent, markup, parent->getWidth(), parent->getHeight(), shrinkTextAtLastTag);
 }
 
@@ -398,8 +408,10 @@ void BookFormatter::handleFont(const BookTextParser::Attributes& attr) {
         std::uint32_t color = 0;
         std::from_chars(colorString.data(), colorString.data() + colorString.size(), color, 16);
 
-        mTextStyle.mColour = MyGUI::Colour(static_cast<float>((color >> 16 & 0xFF)) / 255.f,
-            static_cast<float>((color >> 8 & 0xFF)) / 255.f, static_cast<float>((color & 0xFF)) / 255.f);
+        mTextStyle.mColour = MyGUI::Colour(
+            static_cast<float>((color >> 16 & 0xFF)) / 255.f, static_cast<float>((color >> 8 & 0xFF)) / 255.f,
+            static_cast<float>((color & 0xFF)) / 255.f
+        );
     }
     it = attr.find("face");
     if (it != attr.end()) {
@@ -436,12 +448,18 @@ std::int32_t GraphicElement::pageSplit() {
 
 /* TextElement */
 TextElement::TextElement(
-    MyGUI::Widget* parent, Paginator& pag, const BlockStyle& blockStyle, TextStyle textStyle, const std::string& text)
+    MyGUI::Widget* parent,
+    Paginator& pag,
+    const BlockStyle& blockStyle,
+    TextStyle textStyle,
+    const std::string& text
+)
     : GraphicElement(parent, pag, blockStyle)
     , mTextStyle(std::move(textStyle)) {
-    auto* box = parent->createWidget<Gui::EditBox>("NormalText",
-        MyGUI::IntCoord(0, pag.getCurrentTop(), pag.getPageWidth(), 0), MyGUI::Align::Left | MyGUI::Align::Top,
-        parent->getName() + MyGUI::utility::toString(parent->getChildCount()));
+    auto* box = parent->createWidget<Gui::EditBox>(
+        "NormalText", MyGUI::IntCoord(0, pag.getCurrentTop(), pag.getPageWidth(), 0),
+        MyGUI::Align::Left | MyGUI::Align::Top, parent->getName() + MyGUI::utility::toString(parent->getChildCount())
+    );
     box->setEditStatic(true);
     box->setEditMultiLine(true);
     box->setEditWordWrap(true);
@@ -464,12 +482,14 @@ std::int32_t TextElement::pageSplit() {
     // split lines
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize();
     std::uint32_t lastLine = (static_cast<std::uint32_t>(
-        mPaginator.getStartTop() + mPaginator.getPageHeight() - mPaginator.getCurrentTop()));
+        mPaginator.getStartTop() + mPaginator.getPageHeight() - mPaginator.getCurrentTop()
+    ));
     if (lineHeight > 0) {
         lastLine /= static_cast<std::uint32_t>(lineHeight);
     }
     auto ret = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(mPaginator.getCurrentTop()) + lastLine * static_cast<std::uint32_t>(lineHeight));
+        static_cast<std::uint32_t>(mPaginator.getCurrentTop()) + lastLine * static_cast<std::uint32_t>(lineHeight)
+    );
 
     // first empty lines that would go to the next page should be ignored
     mPaginator.setIgnoreLeadingEmptyLines(true);
@@ -487,8 +507,14 @@ std::int32_t TextElement::pageSplit() {
 }
 
 /* ImageElement */
-ImageElement::ImageElement(MyGUI::Widget* parent, Paginator& pag, const BlockStyle& blockStyle, const std::string& src,
-    std::int32_t width, std::int32_t height)
+ImageElement::ImageElement(
+    MyGUI::Widget* parent,
+    Paginator& pag,
+    const BlockStyle& blockStyle,
+    const std::string& src,
+    std::int32_t width,
+    std::int32_t height
+)
     : GraphicElement(parent, pag, blockStyle)
     , mImageHeight(height) {
     std::int32_t left = 0;
@@ -500,9 +526,10 @@ ImageElement::ImageElement(MyGUI::Widget* parent, Paginator& pag, const BlockSty
         left += pag.getPageWidth() - width;
     }
 
-    mImageBox = parent->createWidget<MyGUI::ImageBox>("ImageBox",
-        MyGUI::IntCoord(left, pag.getCurrentTop(), width, mImageHeight), MyGUI::Align::Left | MyGUI::Align::Top,
-        parent->getName() + MyGUI::utility::toString(parent->getChildCount()));
+    mImageBox = parent->createWidget<MyGUI::ImageBox>(
+        "ImageBox", MyGUI::IntCoord(left, pag.getCurrentTop(), width, mImageHeight),
+        MyGUI::Align::Left | MyGUI::Align::Top, parent->getName() + MyGUI::utility::toString(parent->getChildCount())
+    );
 
     mImageBox->setImageTexture(src);
     mImageBox->setProperty("NeedMouse", "false");

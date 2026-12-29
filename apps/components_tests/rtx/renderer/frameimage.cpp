@@ -97,9 +97,11 @@ TEST(RtxFrameImageTest, aFramesRowsAreCopiedInTheOrderAsked) {
 
     std::vector<std::uint8_t> bottom(pixels.size());
     copyFrame(frame, RowOrder::BottomFirst, bottom);
-    EXPECT_EQ(bottom,
+    EXPECT_EQ(
+        bottom,
         (std::vector<std::uint8_t>{
-            0, 1, 0, 255, 1, 1, 0, 255, 2, 1, 0, 255, 0, 0, 0, 255, 1, 0, 0, 255, 2, 0, 0, 255 }));
+            0, 1, 0, 255, 1, 1, 0, 255, 2, 1, 0, 255, 0, 0, 0, 255, 1, 0, 0, 255, 2, 0, 0, 255 })
+    );
 }
 
 /// A thumbnail averages the texels each of its pixels covers, and which texels those are is
@@ -151,10 +153,12 @@ TEST(RtxFrameImageTest, aThumbnailAveragesWhatEachPixelCoversAndIsTheSizeItWasAs
         for (std::int32_t y = 0; y < 4; ++y) {
             for (std::int32_t x = 0; x < 4; ++x) {
                 const std::int32_t row = order == RowOrder::BottomFirst ? 3 - y : y;
-                EXPECT_EQ(at(*whole, x, y),
+                EXPECT_EQ(
+                    at(*whole, x, y),
                     (std::pair<std::uint8_t, std::uint8_t>{
-                        static_cast<std::uint8_t>(10 * x), static_cast<std::uint8_t>(10 * row) }))
-                    << "texel " << x << ", " << y;
+                        static_cast<std::uint8_t>(10 * x), static_cast<std::uint8_t>(10 * row) })
+                ) << "texel "
+                  << x << ", " << y;
                 EXPECT_EQ(whole->data(0, static_cast<std::uint32_t>(y))[x * 3 + 2], 0)
                     << "blue of texel " << x << ", " << y;
             }
@@ -182,10 +186,12 @@ TEST(RtxFrameImageTest, aFrameThatIsNotThereIsRefusedRatherThanPartlyDrawn) {
 
     EXPECT_EQ(frameImage(TracedFrame{}, 2, 2, RowOrder::TopFirst), nullptr) << "no frame at all";
 
-    EXPECT_EQ(frameImage(TracedFrame{ .mWidth = 2, .mHeight = 2, .mPixels = std::span(pixels).first(4) }, 2, 2,
-                  RowOrder::TopFirst),
-        nullptr)
-        << "one texel standing in for four";
+    EXPECT_EQ(
+        frameImage(
+            TracedFrame{ .mWidth = 2, .mHeight = 2, .mPixels = std::span(pixels).first(4) }, 2, 2, RowOrder::TopFirst
+        ),
+        nullptr
+    ) << "one texel standing in for four";
 
     const TracedFrame whole{ .mWidth = 2, .mHeight = 2, .mPixels = pixels };
     EXPECT_EQ(frameImage(whole, 0, 2, RowOrder::TopFirst), nullptr) << "asked for no width";
@@ -229,7 +235,8 @@ TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps) {
     EXPECT_LT(16773118u, 1u << 24);
     EXPECT_EQ(packSurfaceNormal(osg::Vec3f(0.0f, 0.0f, 1.0f)), 8386559.0f);
     static_assert(
-        2u * Shaders::SURFACE_NORMAL_STEPS <= Shaders::SURFACE_NORMAL_AXIS_MASK, "an axis's top step past its field");
+        2u * Shaders::SURFACE_NORMAL_STEPS <= Shaders::SURFACE_NORMAL_AXIS_MASK, "an axis's top step past its field"
+    );
 
     const float bound = std::sqrt(4.5f) / 2047.0f + 1e-6f;
     for (std::int32_t x = -3; x <= 3; ++x) {

@@ -33,8 +33,11 @@ WorldWatch::WorldWatch(StandingNote& note)
     mActive.reserve(sActiveMost);
 }
 
-WatchFrame WorldWatch::frameOf(const MWRender::FrameContext& context, const MWRender::FrameReport& report,
-    const std::optional<ClosedSpan>& measured) {
+WatchFrame WorldWatch::frameOf(
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    const std::optional<ClosedSpan>& measured
+) {
     const MWWorld::Scene::CellStoreCollection& active = MWBase::Environment::get().getWorldScene()->getActiveCells();
     mActive.assign(active.begin(), active.end());
 

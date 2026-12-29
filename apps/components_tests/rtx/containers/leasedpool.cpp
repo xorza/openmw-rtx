@@ -63,15 +63,18 @@ TEST(RtxLeasedPoolTest, aLeaseGivesItsPlaceBackHoweverItEnds) {
                 EXPECT_EQ(held->mNumber, at) << "a worker a throw unwound past, lent again";
                 throw std::runtime_error("the work failed");
             },
-            std::runtime_error);
+            std::runtime_error
+        );
     }
     EXPECT_EQ(counted.mMade, 3u);
 
     LeasedPool<Worker> unmade(1);
     for (std::uint32_t at = 0; at < 3; ++at) {
-        EXPECT_THROW(std::ignore
+        EXPECT_THROW(
+            std::ignore
             = unmade.take([]() -> std::unique_ptr<Worker> { throw std::runtime_error("no worker could be made"); }),
-            std::runtime_error);
+            std::runtime_error
+        );
     }
     EXPECT_EQ(unmade.take([] { return std::make_unique<Worker>(Worker{ .mNumber = 7 }); })->mNumber, 7u);
 }

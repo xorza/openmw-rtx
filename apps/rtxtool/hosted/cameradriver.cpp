@@ -90,8 +90,10 @@ void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> mea
             const MWWorld::TimeStamp now = world.getTimeStamp();
             const double behind
                 = mClockFrom + pose.mHoursOn - (now.getDay() * 24.0 + static_cast<double>(now.getHour()));
-            world.setGlobalFloat(MWWorld::Globals::sTimeScale,
-                static_cast<float>(std::max(0.0, behind) * 3600.0 / static_cast<double>(seconds)));
+            world.setGlobalFloat(
+                MWWorld::Globals::sTimeScale,
+                static_cast<float>(std::max(0.0, behind) * 3600.0 / static_cast<double>(seconds))
+            );
         }
         return;
     }
@@ -156,8 +158,10 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
     mDelta = transitionDeltaOf(chosen);
 
     const std::string_view how = atOnce ? "at once" : stopped ? "at once under the stopped clock" : "arriving";
-    Log(Debug::Info) << std::format("Ray tracing session: {} {}, {} of {} the region rolls, {}%", Rtx::nameOf(chosen),
-        how, at + 1, rolled.size(), chanceOf(*record, chosen));
+    Log(Debug::Info) << std::format(
+        "Ray tracing session: {} {}, {} of {} the region rolls, {}%", Rtx::nameOf(chosen), how, at + 1, rolled.size(),
+        chanceOf(*record, chosen)
+    );
 }
 
 void CameraDriver::beginSky(const Stop& stop) {
@@ -189,16 +193,19 @@ void CameraDriver::crossSky(const Stop& stop, const float seconds) {
     // clock does, because its asks come on the same schedule.
     const MWWorld::DateTimeManager& clock = *MWBase::Environment::get().getWorld()->getTimeManager();
     const float simulated = seconds * clock.getSimulationTimeScale();
-    mSky->advance(stop.mSchedule.mTurnThrough.empty()
+    mSky->advance(
+        stop.mSchedule.mTurnThrough.empty()
             ? SkyCrossing::shareOf(simulated, mDelta, clock.getGameTimeScale(), mOwnTimeScale)
-            : simulated / sTurnSeconds);
+            : simulated / sTurnSeconds
+    );
 
     holdSky(mSky->getWeather(), mSky->getNextWeather(), mSky->getCrossed());
 }
 
 void CameraDriver::holdSky(const Rtx::Weather weather, const Rtx::Weather next, const float crossed) {
-    MWBase::Environment::get().getWorld()->holdWeather(ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather)),
-        ESM::Weather::indexToRefId(Rtx::scriptIdOf(next)), crossed);
+    MWBase::Environment::get().getWorld()->holdWeather(
+        ESM::Weather::indexToRefId(Rtx::scriptIdOf(weather)), ESM::Weather::indexToRefId(Rtx::scriptIdOf(next)), crossed
+    );
 }
 
 SkyCrossing& CameraDriver::takeSky() {

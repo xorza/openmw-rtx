@@ -34,8 +34,13 @@ public:
     /// `DIGEST_LANES` words from `i * DIGEST_LANES`, and the words follow (`lanesOf`). Each is a storage
     /// image in `GENERAL`; the denoiser's are ordered here behind the passes that wrote them. `frame` is
     /// the frame's sample number, which says how its fields lie.
-    void record(VkCommandBuffer commands, const DigestImages& images, std::uint32_t frame, const Buffer& into,
-        GpuTimer* timer) const;
+    void record(
+        VkCommandBuffer commands,
+        const DigestImages& images,
+        std::uint32_t frame,
+        const Buffer& into,
+        GpuTimer* timer
+    ) const;
 
     /// The words `record` copied into `lanes`, into `into`: the channels', and the denoiser's
     /// where `into.mDenoiserTaken` says it took them.

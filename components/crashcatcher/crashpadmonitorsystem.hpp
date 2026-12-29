@@ -46,8 +46,11 @@ std::optional<std::uint32_t> exitCode(const Platform::ProcessHold& game);
 /// stamped with `stamp`: what a hang's dump is written from, as Crashpad's `generate_dump` writes
 /// one. Through ptrace on Linux, and on Windows with the process suspended. False where the game
 /// could not be read, or `use` said it failed; Crashpad has logged why.
-bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
-    const std::function<bool(const crashpad::ProcessSnapshot&)>& use);
+bool readWhole(
+    const Platform::ProcessHold& game,
+    const SnapshotStamp& stamp,
+    const std::function<bool(const crashpad::ProcessSnapshot&)>& use
+);
 
 /// What the monitor's handler needs beside its command line.
 struct HandlerParts

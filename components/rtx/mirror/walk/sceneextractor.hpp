@@ -204,7 +204,11 @@ public:
     ///        pass zero.
     /// @param told what the walk is told of its frame (`WalkTold`), read at this call and kept past it by nothing.
     ExtractionStats extract(
-        const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, const WalkTold& told = {});
+        const osg::Node& node,
+        const osg::Matrixd& transform,
+        std::size_t anchor,
+        const WalkTold& told = {}
+    );
 
     /// The walk that is the whole world, open for what the graph does not parent: below.
     class WorldWalk;
@@ -223,7 +227,11 @@ public:
     /// @param anchor as `extract` takes it: the rain and the driven effect are two roots the walk cannot tell apart
     ///        by structure.
     ExtractionStats extractPrecipitation(
-        const osg::Node* fall, const Misc::WorldPosition& eye, std::size_t anchor, const WalkTold& told = {});
+        const osg::Node* fall,
+        const Misc::WorldPosition& eye,
+        std::size_t anchor,
+        const WalkTold& told = {}
+    );
 
     /// Opens the letting go of everything the walks stood and the ring held, for a world that is detached: the
     /// ring, already told of no world, gives its holds back between this and `closeDetach`. The epoch moves on
@@ -307,8 +315,11 @@ private:
         mPhase.expect(Phase::Walking);
         return mMeshes.adopt(drawable, reading);
     }
-    MaterialResolver::Resolved adoptMaterial(const MaterialReading& reading,
-        std::span<const osg::StateSet* const> chain, std::span<const FlippedMap> flipped) override;
+    MaterialResolver::Resolved adoptMaterial(
+        const MaterialReading& reading,
+        std::span<const osg::StateSet* const> chain,
+        std::span<const FlippedMap> flipped
+    ) override;
     void releaseMesh(const osg::Drawable& drawable) override { mMeshes.release(drawable); }
     void releaseMaterial(const osg::StateSet* key) override { mMaterials.release(key); }
     SceneDesc& getScene() override { return mScene; }
@@ -335,8 +346,14 @@ private:
     /// @param glows what the walk is inside, whose glow the light takes the place of.
     /// @param owner the class of the placement the light hangs under, which a view hides it with.
     /// @param glowRadius how wide the glowing part of the light's model stands in the world, where it says.
-    void addLight(const SceneUtil::LightSource& source, const osg::Matrixd& place, double simulationTime,
-        WalkGlows& glows, InstanceClass owner, std::optional<float> glowRadius);
+    void addLight(
+        const SceneUtil::LightSource& source,
+        const osg::Matrixd& place,
+        double simulationTime,
+        WalkGlows& glows,
+        InstanceClass owner,
+        std::optional<float> glowRadius
+    );
 
     /// Opens the glow of a magic effect the walk has entered (`Rtx::Glow`) and returns its index, which the walk
     /// carries down the effect's subtree. Not yet a lamp, because the effect's flames are read after the walk, with
@@ -362,9 +379,17 @@ private:
     ///
     /// Answers whether the placement changes between frames on its own — a particle system, the sea, a mesh that
     /// deforms — which keeps a reference root above it walked.
-    bool addDrawable(const osg::Drawable& drawable, std::size_t who, std::span<const Shading> shading,
-        const osg::Matrixd& place, InstanceClass what, WalkGlows& glows, bool jumped, bool lampBody,
-        std::span<osg::Node* const> path);
+    bool addDrawable(
+        const osg::Drawable& drawable,
+        std::size_t who,
+        std::span<const Shading> shading,
+        const osg::Matrixd& place,
+        InstanceClass what,
+        WalkGlows& glows,
+        bool jumped,
+        bool lampBody,
+        std::span<osg::Node* const> path
+    );
 
     /// The state set a controller wrote over a node this frame, or null where none writes one, with its flipbooks:
     /// `StateSetAnimator::animate`, which says why a node under one needs none. Applied here rather than left to a
@@ -396,7 +421,12 @@ private:
 
     /// What every walk begins with, inside its guard: the scene marked, and the graph descended.
     void openWalk(
-        const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, const WalkTold& told, Walks walks);
+        const osg::Node& node,
+        const osg::Matrixd& transform,
+        std::size_t anchor,
+        const WalkTold& told,
+        Walks walks
+    );
 
     /// What every walk ends with, once all it stands has been stepped: the emitters read, and the effects' lamps
     /// made of them.
@@ -404,7 +434,12 @@ private:
 
     /// The walks that stand nothing beside the graph, whole.
     ExtractionStats walk(
-        const osg::Node& node, const osg::Matrixd& transform, std::size_t anchor, const WalkTold& told, Placed placed);
+        const osg::Node& node,
+        const osg::Matrixd& transform,
+        std::size_t anchor,
+        const WalkTold& told,
+        Placed placed
+    );
 
     /// The maps a frozen root's keys are held in, handed to `mFrozen` at each call.
     FrozenRoots::Holders frozenHolders() { return { mPlacements, mMeshes, mMaterials, mReleased }; }

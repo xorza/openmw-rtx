@@ -155,8 +155,9 @@ bool FFmpegDecoder::getAVAudioData() {
         if (mSwr) {
             if (!mDataBuf || mDataBufLen < mFrame->nb_samples) {
                 av_freep(static_cast<void*>(&mDataBuf));
-                if (av_samples_alloc(&mDataBuf, nullptr, mOutputChannelLayout.nb_channels, mFrame->nb_samples,
-                        mOutputSampleFormat, 0)
+                if (av_samples_alloc(
+                        &mDataBuf, nullptr, mOutputChannelLayout.nb_channels, mFrame->nb_samples, mOutputSampleFormat, 0
+                    )
                     < 0) {
                     return false;
                 } else {
@@ -164,8 +165,10 @@ bool FFmpegDecoder::getAVAudioData() {
                 }
             }
 
-            if (swr_convert(mSwr, &mDataBuf, mFrame->nb_samples,
-                    const_cast<const std::uint8_t**>(mFrame->extended_data), mFrame->nb_samples)
+            if (swr_convert(
+                    mSwr, &mDataBuf, mFrame->nb_samples, const_cast<const std::uint8_t**>(mFrame->extended_data),
+                    mFrame->nb_samples
+                )
                 < 0) {
                 return false;
             }
@@ -249,8 +252,14 @@ bool hasAudioExtension(VFS::Path::NormalizedView fname) {
     return ext == "mp3" || ext == "ogg" || ext == "wav" || ext == "flac" || ext == "opus";
 }
 
-bool FFmpegDecoder::openContext(const char* name, const AVInputFormat* fmt, bool limitProbe, AVIOContextPtr& ioCtx,
-    AVFormatContextPtr& formatCtx, AVStream**& stream) {
+bool FFmpegDecoder::openContext(
+    const char* name,
+    const AVInputFormat* fmt,
+    bool limitProbe,
+    AVIOContextPtr& ioCtx,
+    AVFormatContextPtr& formatCtx,
+    AVStream**& stream
+) {
     // A real IO buffer is required: with a named input format the demuxer
     // reads through it directly, and a zero-size buffer fails the open
     // (the probed path tolerates it, which hid this).
@@ -537,7 +546,8 @@ void FFmpegDecoder::getInfo(std::int32_t* samplerate, ChannelConfig* chans, Samp
     if (mOutputSampleFormat != mCodecCtx->sample_fmt || mOutputChannelLayout.u.mask != chLayout.u.mask)
 
     {
-        swr_alloc_set_opts2(&mSwr, // SwrContext
+        swr_alloc_set_opts2(
+            &mSwr, // SwrContext
             &mOutputChannelLayout, // output ch layout
             mOutputSampleFormat, // output sample format
             mCodecCtx->sample_rate, // output sample rate
@@ -545,7 +555,8 @@ void FFmpegDecoder::getInfo(std::int32_t* samplerate, ChannelConfig* chans, Samp
             mCodecCtx->sample_fmt, // input sample format
             mCodecCtx->sample_rate, // input sample rate
             0, // logging level offset
-            nullptr); // log context
+            nullptr
+        ); // log context
         if (!mSwr) {
             throw std::runtime_error("Couldn't allocate SwrContext");
         }

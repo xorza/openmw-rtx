@@ -43,10 +43,12 @@ TEST(MiscResourceHelpersCorrectSoundPath, shouldFallbackToMp3IfWavDoesNotExistIn
 TEST(MiscResourceHelpersCorrectSoundPath, shouldKeepWavExtensionIfBothExistsInVfs) {
     constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
     constexpr VFS::Path::NormalizedView mp3Path("sound/foo.mp3");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { wavPath, nullptr },
-        { mp3Path, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { wavPath, nullptr },
+            { mp3Path, nullptr },
+        }
+    );
     EXPECT_EQ(correctSoundPath(wavPath, *vfs), "sound/foo.wav");
 }
 
@@ -59,36 +61,44 @@ TEST(MiscResourceHelpersCorrectResourcePath, shouldFallbackToGivenExtensionIfDoe
 TEST(MiscResourceHelpersCorrectResourcePath, shouldFallbackToGivenExtensionIfBothExistInVfs) {
     constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
     constexpr VFS::Path::NormalizedView mp3Path("sound/foo.mp3");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { wavPath, nullptr },
-        { mp3Path, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { wavPath, nullptr },
+            { mp3Path, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, { { mp3 } }), "sound/foo.mp3");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldKeepExtensionIfExistInVfs) {
     constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { wavPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { wavPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, { { mp3 } }), "sound/foo.wav");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldUseFirstGivenExtensionThatExistsInVfs) {
     constexpr VFS::Path::NormalizedView path("sound/foo.wav");
     constexpr VFS::Path::NormalizedView xwmPath("sound/foo.xwm");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { xwmPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { xwmPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.xwm");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldTryLaterGivenExtensionsIfEarlierDoNotExistInVfs) {
     constexpr VFS::Path::NormalizedView path("sound/foo.wav");
     constexpr VFS::Path::NormalizedView oggPath("sound/foo.ogg");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { oggPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { oggPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.ogg");
 }
 
@@ -96,28 +106,34 @@ TEST(MiscResourceHelpersCorrectResourcePath, shouldPreferGivenExtensionsInOrderI
     constexpr VFS::Path::NormalizedView path("sound/foo.wav");
     constexpr VFS::Path::NormalizedView oggPath("sound/foo.ogg");
     constexpr VFS::Path::NormalizedView xwmPath("sound/foo.xwm");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { oggPath, nullptr },
-        { xwmPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { oggPath, nullptr },
+            { xwmPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.xwm");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldPreferGivenExtensionsOverOriginalIfBothExistInVfs) {
     constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
     constexpr VFS::Path::NormalizedView oggPath("sound/foo.ogg");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { wavPath, nullptr },
-        { oggPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { wavPath, nullptr },
+            { oggPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, esm4SoundExts), "sound/foo.ogg");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldFallbackToOriginalIfNoGivenExtensionExistsInVfs) {
     constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { wavPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { wavPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs, esm4SoundExts), "sound/foo.wav");
 }
 
@@ -125,9 +141,11 @@ TEST(MiscResourceHelpersCorrectResourcePath, shouldStripPrefixAndUseGivenExtensi
     // TES5 and FO4 write most sound paths as data\sound\...
     constexpr VFS::Path::NormalizedView path("data/sound/fx/foo.wav");
     constexpr VFS::Path::NormalizedView xwmPath("sound/fx/foo.xwm");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { xwmPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { xwmPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/fx/foo.xwm");
 }
 
@@ -140,28 +158,34 @@ TEST(MiscResourceHelpersCorrectResourcePath, shouldNotAddGivenExtensionToPathWit
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldKeepOriginalWithoutGivenExtensions) {
     constexpr VFS::Path::NormalizedView wavPath("sound/foo.wav");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { wavPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { wavPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, wavPath, *vfs), "sound/foo.wav");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldPreferOriginalOverTopDirectoryWithoutGivenExtensions) {
     constexpr VFS::Path::NormalizedView subPath("sound/fx/foo.wav");
     constexpr VFS::Path::NormalizedView topPath("sound/foo.wav");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { subPath, nullptr },
-        { topPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { subPath, nullptr },
+            { topPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, subPath, *vfs), "sound/fx/foo.wav");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldTryEveryGivenExtensionInTopDirectory) {
     constexpr VFS::Path::NormalizedView path("sound/fx/foo.wav");
     constexpr VFS::Path::NormalizedView topXwmPath("sound/foo.xwm");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { topXwmPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { topXwmPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { sound } }, path, *vfs, esm4SoundExts), "sound/foo.xwm");
 }
 
@@ -174,18 +198,22 @@ TEST(MiscResourceHelpersCorrectResourcePath, shouldPrefixWithGivenTopDirectory) 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldChangeTopDirectoryAndKeepExtensionIfOriginalExistInVfs) {
     constexpr VFS::Path::NormalizedView path("bookart/foo.a");
     constexpr VFS::Path::NormalizedView aPath("textures/foo.a");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { aPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { aPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { textures, bookart } }, path, *vfs, { { b } }), "textures/foo.a");
 }
 
 TEST(MiscResourceHelpersCorrectResourcePath, shouldChangeTopDirectoryAndChangeExtensionIfFallbackExistInVfs) {
     constexpr VFS::Path::NormalizedView path("bookart/foo.a");
     constexpr VFS::Path::NormalizedView bPath("textures/foo.b");
-    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { bPath, nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { bPath, nullptr },
+        }
+    );
     EXPECT_EQ(correctResourcePath({ { textures, bookart } }, path, *vfs, { { b } }), "textures/foo.b");
 }
 
@@ -212,7 +240,10 @@ const std::vector<VFS::Path::NormalizedView> pathsWithPrefix = {
 };
 
 INSTANTIATE_TEST_SUITE_P(
-    PathsWithPrefix, MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix, ValuesIn(pathsWithPrefix));
+    PathsWithPrefix,
+    MiscResourceHelpersCorrectResourcePathShouldRemoveExtraPrefix,
+    ValuesIn(pathsWithPrefix)
+);
 
 TEST(MiscResourceHelpersChangeExtensionToDds, original_extension_with_same_size_as_dds) {
     std::string path = "texture/bar.tga";
@@ -246,12 +277,14 @@ TEST(MiscResourceHelpersChangeExtensionToDds, does_not_change_when_no_extension)
 
 struct MiscResourceHelpersGetLODMeshName : Test
 {
-    const std::unique_ptr<const VFS::Manager> mVFS = TestingOpenMW::createTestVFS({
-        { VFS::Path::NormalizedView("meshes/foo_dist.nif"), nullptr },
-        { VFS::Path::NormalizedView("meshes/foo_far.nif"), nullptr },
-        { VFS::Path::NormalizedView("meshes/foo_lod.nif"), nullptr },
-        { VFS::Path::NormalizedView("meshes/foo_lod_1.nif"), nullptr },
-    });
+    const std::unique_ptr<const VFS::Manager> mVFS = TestingOpenMW::createTestVFS(
+        {
+            { VFS::Path::NormalizedView("meshes/foo_dist.nif"), nullptr },
+            { VFS::Path::NormalizedView("meshes/foo_far.nif"), nullptr },
+            { VFS::Path::NormalizedView("meshes/foo_lod.nif"), nullptr },
+            { VFS::Path::NormalizedView("meshes/foo_lod_1.nif"), nullptr },
+        }
+    );
     const VFS::Path::NormalizedView mPath{ "meshes/foo.nif" };
 };
 

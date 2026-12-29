@@ -168,9 +168,10 @@ TEST(RtxTemplateWalkTest, aTemplateIsWalkedByTheFrameWalksRulesForWhatStandsStil
     ASSERT_EQ(nearReading.mTangents.size(), 4u);
     for (std::size_t vertex = 0; vertex < 4; ++vertex) {
         const osg::Vec4f& tangent = (*tangents)[vertex];
-        EXPECT_EQ(nearReading.mTangents[vertex],
-            Shaders::packTangent(osg::Vec3f(tangent.x(), tangent.y(), tangent.z()), tangent.w() < 0.0f))
-            << vertex;
+        EXPECT_EQ(
+            nearReading.mTangents[vertex],
+            Shaders::packTangent(osg::Vec3f(tangent.x(), tangent.y(), tangent.z()), tangent.w() < 0.0f)
+        ) << vertex;
     }
 
     for (const PreparedPart& part : model.mParts) {
@@ -351,11 +352,13 @@ TEST(RtxTemplateWalkTest, aMeshThisCannotBuildIsLeftOutAndItsModelStands) {
     // leaves out for the same reason.
     osg::ref_ptr<osg::Geometry> wire = makeQuad();
     wire->getOrCreateStateSet()->setAttribute(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE)
+    );
     // **And a part whose place in the model is not a number**, which the frame's walk refuses
     // at the top level and this one let through into every placement of it.
     osg::ref_ptr<osg::MatrixTransform> nowhere = new osg::MatrixTransform(
-        osg::Matrixd::translate(osg::Vec3d(std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0)));
+        osg::Matrixd::translate(osg::Vec3d(std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0))
+    );
     nowhere->addChild(makeQuad());
 
     ThreadContent content;
@@ -439,7 +442,8 @@ TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh) {
     root->addChild(lid);
     osg::ref_ptr<osg::Geometry> wire = makeQuad(3.0f);
     wire->getOrCreateStateSet()->setAttribute(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE)
+    );
     root->addChild(wire);
 
     ThreadContent content;

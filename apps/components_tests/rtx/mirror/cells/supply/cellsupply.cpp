@@ -34,28 +34,32 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
     FewStatics storage;
     FewContent content;
     CellSupply supply;
-    supply.follow(CellWorld{
-        .mStorage = &storage,
-        .mGround = &land,
-        .mContent = &content,
-        .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
-        .mMask = ~0u,
-    });
+    supply.follow(
+        CellWorld{
+            .mStorage = &storage,
+            .mGround = &land,
+            .mContent = &content,
+            .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
+            .mMask = ~0u,
+        }
+    );
 
     // A band of the eye's cell alone, the eye `column` cells east.
     CellsDropped dropped;
     std::vector<PreparedCell*> read;
     std::vector<PreparedGrass*> grass;
     const auto ask = [&](const std::int32_t column) {
-        supply.retarget(CellTarget{ .mGrid = CellGrid(sCellSize),
-                            .mEye = osg::Vec3f((static_cast<float>(column) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
-                            .mBand = 0.25f * sCellSize,
-                            .mKept = 1.25f * sCellSize,
-                            .mGrassBand = 0.0f,
-                            .mGrassKept = 0.0f,
-                            .mPredicted = {},
-                            .mActiveGrid = {} },
-            dropped);
+        supply.retarget(
+            CellTarget{ .mGrid = CellGrid(sCellSize),
+                .mEye = osg::Vec3f((static_cast<float>(column) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
+                .mBand = 0.25f * sCellSize,
+                .mKept = 1.25f * sCellSize,
+                .mGrassBand = 0.0f,
+                .mGrassKept = 0.0f,
+                .mPredicted = {},
+                .mActiveGrid = {} },
+            dropped
+        );
     };
     const auto adopt = [&]() -> PreparedCell* {
         if (!supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience))) {
@@ -119,19 +123,23 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
     FewStatics storage;
     HeldContent content;
     CellSupply supply;
-    supply.follow(CellWorld{
-        .mStorage = &storage,
-        .mGround = &land,
-        .mContent = &content,
-        .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
-        .mMask = ~0u,
-    });
+    supply.follow(
+        CellWorld{
+            .mStorage = &storage,
+            .mGround = &land,
+            .mContent = &content,
+            .mWorldspace = ESM::Cell::sDefaultWorldspaceId,
+            .mMask = ~0u,
+        }
+    );
 
     // A band of the eye's cell alone.
     const auto at = [&](const osg::Vec2i& cell) {
         return CellTarget{ .mGrid = CellGrid(sCellSize),
-            .mEye = osg::Vec3f((static_cast<float>(cell.x()) + 0.5f) * sCellSize,
-                (static_cast<float>(cell.y()) + 0.5f) * sCellSize, 0.0f),
+            .mEye = osg::Vec3f(
+                (static_cast<float>(cell.x()) + 0.5f) * sCellSize, (static_cast<float>(cell.y()) + 0.5f) * sCellSize,
+                0.0f
+            ),
             .mBand = 0.25f * sCellSize,
             .mKept = 1.25f * sCellSize,
             .mGrassBand = 0.0f,
@@ -150,7 +158,8 @@ TEST(RtxCellSupplyTest, aReadNoBandKeepsAsItEndsIsGivenBackAndTheReaderReadsOn) 
 
     // **A frame that waits is woken by the read it waits for**, well inside its patience.
     EXPECT_TRUE(
-        supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)));
+        supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience))
+    );
     supply.awaitOwed(ReadKind::Cell);
     std::vector<PreparedCell*> read;
     std::vector<PreparedGrass*> grass;

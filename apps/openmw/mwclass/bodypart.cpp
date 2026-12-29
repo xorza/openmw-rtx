@@ -19,7 +19,10 @@ MWWorld::Ptr BodyPart::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::Cel
 }
 
 void BodyPart::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }

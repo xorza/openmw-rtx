@@ -40,11 +40,13 @@ public:
 
         if (it == mInfoPositions.end()) {
             const RefId id = value.mId;
-            mInfoPositions.emplace(id,
+            mInfoPositions.emplace(
+                id,
                 Item{
                     .mPosition = mOrderedInfo.insert(before, std::forward<V>(value)),
                     .mDeleted = deleted,
-                });
+                }
+            );
         } else {
             *it->second.mPosition = std::forward<V>(value);
             it->second.mDeleted = deleted;

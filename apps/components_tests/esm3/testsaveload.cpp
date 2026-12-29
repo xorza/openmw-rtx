@@ -100,11 +100,13 @@ namespace
 using namespace ::testing;
 
 std::vector<ESM::FormatVersion> getFormats() {
-    std::vector<ESM::FormatVersion> result({
-        CurrentContentFormatVersion,
-        MaxLimitedSizeStringsFormatVersion,
-        MaxStringRefIdFormatVersion,
-    });
+    std::vector<ESM::FormatVersion> result(
+        {
+            CurrentContentFormatVersion,
+            MaxLimitedSizeStringsFormatVersion,
+            MaxStringRefIdFormatVersion,
+        }
+    );
     for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v) {
         result.push_back(v);
     }
@@ -293,8 +295,9 @@ TEST_P(Esm3SaveLoadRecordTest, playerShouldNotChange) {
     record.mObject.blank();
     record.mBirthsign = generateRandomRefId();
     record.mObject.mRef.mRefID = generateRandomRefId();
-    std::generate_n(std::inserter(record.mPreviousItems, record.mPreviousItems.end()), 2,
-        [&] { return std::make_pair(generateRandomRefId(), generateRandomRefId()); });
+    std::generate_n(std::inserter(record.mPreviousItems, record.mPreviousItems.end()), 2, [&] {
+        return std::make_pair(generateRandomRefId(), generateRandomRefId());
+    });
     record.mCellId = ESM::RefId::esm3ExteriorCell(0, 0);
     generateArray(record.mLastKnownExteriorPosition);
     record.mHasMark = true;
@@ -410,18 +413,22 @@ TEST(Esm3CellRefTest, aReferenceNamingAMasterThePluginDoesNotListIsReadPast) {
         return read;
     };
 
-    EXPECT_EQ(readAll([](ESMReader& reader, CellRef& ref) {
-        bool deleted = false;
-        return Cell::getNextRef(reader, ref, deleted);
-    }),
-        (std::vector<std::uint32_t>{ 1, 2 }));
-    EXPECT_EQ(readAll([](ESMReader& reader, CellRef& ref) {
-        bool deleted = false;
-        bool moved = false;
-        MovedCellRef movedRef;
-        return Cell::getNextRef(reader, ref, deleted, movedRef, moved);
-    }),
-        (std::vector<std::uint32_t>{ 1, 2 }));
+    EXPECT_EQ(
+        readAll([](ESMReader& reader, CellRef& ref) {
+            bool deleted = false;
+            return Cell::getNextRef(reader, ref, deleted);
+        }),
+        (std::vector<std::uint32_t>{ 1, 2 })
+    );
+    EXPECT_EQ(
+        readAll([](ESMReader& reader, CellRef& ref) {
+            bool deleted = false;
+            bool moved = false;
+            MovedCellRef movedRef;
+            return Cell::getNextRef(reader, ref, deleted, movedRef, moved);
+        }),
+        (std::vector<std::uint32_t>{ 1, 2 })
+    );
 }
 
 TEST_P(Esm3SaveLoadRecordTest, creatureStatsShouldNotChange) {
@@ -703,17 +710,19 @@ TEST_P(Esm3SaveLoadRecordTest, aiDataShouldNotChange) {
 
 TEST_P(Esm3SaveLoadRecordTest, enamShouldNotChange) {
     EffectList record;
-    record.mList.emplace_back(IndexedENAMstruct{ {
-                                                     .mEffectID = ESM::MagicEffect::SwiftSwim,
-                                                     .mSkill = ESM::Skill::MediumArmor,
-                                                     .mAttribute = ESM::Attribute::Agility,
-                                                     .mRange = 4,
-                                                     .mArea = 5,
-                                                     .mDuration = 6,
-                                                     .mMagnMin = 7,
-                                                     .mMagnMax = 8,
-                                                 },
-        0 });
+    record.mList.emplace_back(
+        IndexedENAMstruct{ {
+                               .mEffectID = ESM::MagicEffect::SwiftSwim,
+                               .mSkill = ESM::Skill::MediumArmor,
+                               .mAttribute = ESM::Attribute::Agility,
+                               .mRange = 4,
+                               .mArea = 5,
+                               .mDuration = 6,
+                               .mMagnMin = 7,
+                               .mMagnMax = 8,
+                           },
+            0 }
+    );
 
     EffectList result;
     saveAndLoadRecord(record, GetParam(), result);

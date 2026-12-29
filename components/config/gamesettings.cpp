@@ -61,7 +61,9 @@ QString Config::GameSettings::getResourcesVfs() const {
 }
 
 QList<Config::SettingValue> Config::GameSettings::values(
-    const QString& key, const QList<SettingValue>& defaultValues) const {
+    const QString& key,
+    const QList<SettingValue>& defaultValues
+) const {
     if (!mSettings.values(key).isEmpty()) {
         return mSettings.values(key);
     }
@@ -92,7 +94,11 @@ bool Config::GameSettings::readUserFile(QTextStream& stream, const QString& cont
 }
 
 bool Config::GameSettings::readFile(
-    QTextStream& stream, QMultiMap<QString, SettingValue>& settings, const QString& context, bool ignoreContent) {
+    QTextStream& stream,
+    QMultiMap<QString, SettingValue>& settings,
+    const QString& context,
+    bool ignoreContent
+) {
     QMultiMap<QString, SettingValue> cache;
     QRegularExpression replaceRe("^\\s*replace\\s*=\\s*(.+)$");
     QRegularExpression keyRe("^([^=]+)\\s*=\\s*(.+)$");
@@ -287,12 +293,15 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
     if (readFile(stream, existingSettings, context)) {
         // don't use QMultiMap operator== as mUserSettings may have blank context fields
         // don't use one std::equal with custom predicate as (until Qt 6.4) there was no key-value iterator
-        if (std::equal(existingSettings.keyBegin(), existingSettings.keyEnd(), mUserSettings.keyBegin(),
-                mUserSettings.keyEnd())
-            && std::equal(existingSettings.cbegin(), existingSettings.cend(), mUserSettings.cbegin(),
+        if (std::equal(
+                existingSettings.keyBegin(), existingSettings.keyEnd(), mUserSettings.keyBegin(), mUserSettings.keyEnd()
+            )
+            && std::equal(
+                existingSettings.cbegin(), existingSettings.cend(), mUserSettings.cbegin(),
                 [](const SettingValue& l, const SettingValue& r) {
                     return l.originalRepresentation == r.originalRepresentation;
-                })) {
+                }
+            )) {
             // The existing file already contains what we need, don't risk scrambling comments and formatting
             return true;
         }
@@ -366,7 +375,8 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
                 && mUserSettings.contains(match.captured(1))) {
                 if (commentStart == fileCopy.end()) {
                     throw std::runtime_error(
-                        "Config::GameSettings: failed to parse settings - iterator is past of end of settings file");
+                        "Config::GameSettings: failed to parse settings - iterator is past of end of settings file"
+                    );
                 }
 
                 for (const auto& comment : comments) {
@@ -523,7 +533,10 @@ bool Config::GameSettings::hasMaster() {
 }
 
 void Config::GameSettings::setContentList(
-    const QList<SettingValue>& dirNames, const QList<SettingValue>& archiveNames, const QStringList& fileNames) {
+    const QList<SettingValue>& dirNames,
+    const QList<SettingValue>& archiveNames,
+    const QStringList& fileNames
+) {
     remove(sDirectoryKey);
     for (auto const& item : dirNames) {
         setMultiValue(sDirectoryKey, item);

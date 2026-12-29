@@ -57,13 +57,17 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 } // namespace
 
 sol::table makeApparatusTypeTable(const sol::state_view& lua) {
-    return LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        {
-            { "MortarPestle", ESM::Apparatus::MortarPestle },
-            { "Alembic", ESM::Apparatus::Alembic },
-            { "Calcinator", ESM::Apparatus::Calcinator },
-            { "Retort", ESM::Apparatus::Retort },
-        }));
+    return LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            {
+                { "MortarPestle", ESM::Apparatus::MortarPestle },
+                { "Alembic", ESM::Apparatus::Alembic },
+                { "Calcinator", ESM::Apparatus::Calcinator },
+                { "Retort", ESM::Apparatus::Retort },
+            }
+        )
+    );
 }
 
 ESM::Apparatus tableToApparatus(const sol::table& rec) {

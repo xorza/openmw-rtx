@@ -64,10 +64,12 @@ TEST(RtxViewpointTest, aSpotSaysWhichWayItFaces) {
 /// The readable line, which is the one nobody parses and everybody reads.
 TEST(RtxViewpointTest, theSpotLineSaysWhereAndWhen) {
     const std::string line = describeSpot(makeSpot());
-    EXPECT_EQ(line,
+    EXPECT_EQ(
+        line,
         "# Balmora, Guild of Mages at -283, -671, -581 \u2014 bearing 127\u00b0, climb -10\u00b0 \u2014 day 0, "
         "12:00, "
-        "Clear\n");
+        "Clear\n"
+    );
 
     // A quarter past five in the evening, because a decimal hour is not a time anyone reads.
     RtxTool::Place evening = makeSpot();
@@ -80,9 +82,11 @@ TEST(RtxViewpointTest, theSpotLineSaysWhereAndWhen) {
 /// writes: what it starts is the frame that was looked at, and not one an option was left
 /// to decide.
 TEST(RtxViewpointTest, theCommandLineNamesEveryCondition) {
-    EXPECT_EQ(describeCommand(makeSpot()),
+    EXPECT_EQ(
+        describeCommand(makeSpot()),
         "# openmw-rtxtool view --cell=\"Balmora, Guild of Mages\" --pos=-283.29843,-671.29584,-580.77014 "
-        "--look=503.60007,-1265.436,-747.46844 --hour=12 --day=0 --weather=Clear\n");
+        "--look=503.60007,-1265.436,-747.46844 --hour=12 --day=0 --weather=Clear\n"
+    );
 
     RtxTool::Place dawn = makeSpot();
     dawn.mSky.mHour = 6.5f;
@@ -95,10 +99,10 @@ TEST(RtxViewpointTest, theCommandLineNamesEveryCondition) {
     RtxTool::Place lampless = makeSpot();
     lampless.mStand.mLamps = false;
     lampless.mStand.mArms = "iron longsword";
-    EXPECT_TRUE(
-        describeCommand(lampless).ends_with("--weather=Clear # the block alone says lamps = false # the "
-                                            "block alone says arms = iron longsword\n"))
-        << describeCommand(lampless);
+    EXPECT_TRUE(describeCommand(lampless).ends_with(
+        "--weather=Clear # the block alone says lamps = false # the "
+        "block alone says arms = iron longsword\n"
+    )) << describeCommand(lampless);
 
     // **A note begins as its place, but for what a frame says of it**: the eye, the look and the sky.
     const RtxTool::Place noted = unstood(lampless);
@@ -152,10 +156,13 @@ TEST(RtxViewpointTest, theBlockItPrintsIsTheBlockTheViewFileReads) {
     RtxTool::Place far = spot;
     far.mStand.mEye = Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25);
     far.mStand.mLook = Misc::WorldPosition(-966934.33984375, 95475.6875, 8477.25);
-    EXPECT_NE(describeBlock(far).find("pos = -966934.37109375, 94475.6875, 8477.25\n"
-                                      "look = -966934.33984375, 95475.6875, 8477.25\n"),
-        std::string::npos)
-        << describeBlock(far);
+    EXPECT_NE(
+        describeBlock(far).find(
+            "pos = -966934.37109375, 94475.6875, 8477.25\n"
+            "look = -966934.33984375, 95475.6875, 8477.25\n"
+        ),
+        std::string::npos
+    ) << describeBlock(far);
     const std::filesystem::path farFile = TestingOpenMW::currentTestDirPath() / "viewpoint-far.cfg";
     {
         std::ofstream out(farFile);
@@ -251,8 +258,10 @@ TEST(RtxViewpointTest, aWindowOpenedWithoutAViewStillPrintsOne) {
     exterior.mStand.mCell = CellAddress("-2,-9");
     EXPECT_EQ(stopFor(RtxTool::View{ .mPlace = exterior }, PlaceSky{ .mDay = 0 }).mPlace.mName, "-2_-9");
     exterior.mStand.mCell = CellAddress("Sadrith Mora, Wolverine Hall: Mage's Guild");
-    EXPECT_EQ(stopFor(RtxTool::View{ .mPlace = exterior }, PlaceSky{ .mDay = 0 }).mPlace.mName,
-        "Sadrith Mora_ Wolverine Hall_ Mage's Guild");
+    EXPECT_EQ(
+        stopFor(RtxTool::View{ .mPlace = exterior }, PlaceSky{ .mDay = 0 }).mPlace.mName,
+        "Sadrith Mora_ Wolverine Hall_ Mage's Guild"
+    );
     EXPECT_EQ(block.find("note ="), std::string::npos) << "an empty note is left out, not written blank";
 
     const std::filesystem::path file = TestingOpenMW::currentTestDirPath() / "viewpoint-unnamed.cfg";
@@ -278,8 +287,10 @@ TEST(RtxViewpointTest, theTitleNoteSaysWhatIsCrossingIn) {
     EXPECT_EQ(writeSkyNote(room, { .mWeather = "Thunderstorm", .mHour = 14.75f }), "Thunderstorm, 14:45");
 
     // Cut down rather than rounded, so a hundred means arrived: 0.375 is 37.
-    EXPECT_EQ(writeSkyNote(room, { .mWeather = "Clear", .mArriving = "Overcast", .mCrossed = 0.375f, .mHour = 14.75f }),
-        "Clear \u2192 Overcast 37%, 14:45");
+    EXPECT_EQ(
+        writeSkyNote(room, { .mWeather = "Clear", .mArriving = "Overcast", .mCrossed = 0.375f, .mHour = 14.75f }),
+        "Clear \u2192 Overcast 37%, 14:45"
+    );
 
     // The same minute the block spells: 17.2499 is a hair before quarter past, which the
     // block rounds to 17:15 and a clock cut down would have read as 17:14.
@@ -288,7 +299,8 @@ TEST(RtxViewpointTest, theTitleNoteSaysWhatIsCrossingIn) {
 
     // The longest note there is fits the room a session keeps, with room to spare.
     const std::string_view longest = writeSkyNote(
-        room, { .mWeather = "Thunderstorm", .mArriving = "Blizzard", .mCrossed = 1.0f, .mHour = 23.99f });
+        room, { .mWeather = "Thunderstorm", .mArriving = "Blizzard", .mCrossed = 1.0f, .mHour = 23.99f }
+    );
     EXPECT_EQ(longest, "Thunderstorm \u2192 Blizzard 100%, 23:59");
     EXPECT_EQ(longest.size(), 37u);
 }
@@ -301,8 +313,12 @@ TEST(RtxViewpointTest, theTitleNoteSaysWhatIsCrossingIn) {
 TEST(RtxViewpointTest, theKeysSpellAnHourAsTheHarnessDoes) {
     sol::state lua;
     lua.open_libraries(sol::lib::base, sol::lib::math, sol::lib::string);
-    const sol::table spelling = lua.script_file(Files::pathToUnicodeString(
-        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "rtx" / "vfs" / "scripts" / "rtx" / "hour.lua"));
+    const sol::table spelling = lua.script_file(
+        Files::pathToUnicodeString(
+            std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "rtx" / "vfs" / "scripts" / "rtx"
+            / "hour.lua"
+        )
+    );
     const sol::function describe = spelling["describe"];
 
     std::size_t parted = 0;

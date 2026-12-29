@@ -100,7 +100,8 @@ void mergeUserData(const osg::UserDataContainer* source, osg::Object* target) {
     } else {
         for (std::uint32_t i = 0; i < source->getNumUserObjects(); ++i) {
             target->getUserDataContainer()->addUserObject(
-                osg::clone(source->getUserObject(i), osg::CopyOp::SHALLOW_COPY));
+                osg::clone(source->getUserObject(i), osg::CopyOp::SHALLOW_COPY)
+            );
         }
     }
 }
@@ -115,8 +116,14 @@ osg::ref_ptr<osg::StateSet> makeFrontFaceStateSet() {
 }
 } // namespace
 
-osg::ref_ptr<osg::Node> attach(const osg::ref_ptr<const osg::Node>& toAttach, osg::Node* master,
-    std::string_view filter, osg::Group* attachNode, Resource::SceneManager* sceneManager, const osg::Quat* attitude) {
+osg::ref_ptr<osg::Node> attach(
+    const osg::ref_ptr<const osg::Node>& toAttach,
+    osg::Node* master,
+    std::string_view filter,
+    osg::Group* attachNode,
+    Resource::SceneManager* sceneManager,
+    const osg::Quat* attitude
+) {
     if (dynamic_cast<const SceneUtil::Skeleton*>(toAttach.get())) {
         osg::ref_ptr<osg::Group> handle = new osg::Group;
 

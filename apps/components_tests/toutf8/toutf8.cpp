@@ -22,8 +22,10 @@ struct Params
 std::string readContent(const std::string& fileName) {
     std::ifstream file;
     file.exceptions(std::ios::failbit | std::ios::badbit);
-    file.open(std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "apps" / "components_tests" / "toutf8" / "data"
-        / Misc::StringUtils::stringToU8String(fileName));
+    file.open(
+        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "apps" / "components_tests" / "toutf8" / "data"
+        / Misc::StringUtils::stringToU8String(fileName)
+    );
     std::stringstream buffer;
     buffer << file.rdbuf();
     return buffer.str();
@@ -66,7 +68,8 @@ TEST(Utf8EncoderTest, getUtf8ShouldLookUpUntilEndOfInputForAscii) {
 TEST(Utf8EncoderTest, getUtf8ShouldLookUpUntilEndOfInputForNonAscii) {
     const std::string input(
         "a\x92"
-        "b");
+        "b"
+    );
     Utf8Encoder encoder(FromType::WINDOWS_1252);
     const std::string_view result = encoder.getUtf8(std::string_view(input.data(), 2));
     EXPECT_EQ(result, "a\xE2\x80\x99");
@@ -125,9 +128,14 @@ TEST_P(Utf8EncoderTest, getLegacyEncShouldConvertFromUtf8ToLegacyEncoding) {
     EXPECT_EQ(result, expected);
 }
 
-INSTANTIATE_TEST_SUITE_P(Files, Utf8EncoderTest,
-    Values(Params{ ToUTF8::WINDOWS_1251, "russian-win1251.txt", "russian-utf8.txt" },
-        Params{ ToUTF8::WINDOWS_1252, "french-win1252.txt", "french-utf8.txt" }));
+INSTANTIATE_TEST_SUITE_P(
+    Files,
+    Utf8EncoderTest,
+    Values(
+        Params{ ToUTF8::WINDOWS_1251, "russian-win1251.txt", "russian-utf8.txt" },
+        Params{ ToUTF8::WINDOWS_1252, "french-win1252.txt", "french-utf8.txt" }
+    )
+);
 
 TEST(StatelessUtf8EncoderTest, shouldCleanupBuffer) {
     std::string buffer;

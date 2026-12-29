@@ -57,14 +57,18 @@ std::string describePipelines(const PipelineSummary& summary) {
         return "none made";
     }
 
-    std::string line = std::format("{} made over {:.2f} s: {} compiled and {} found in the pipeline cache",
-        summary.mMade, summary.mSpan.count(), summary.mCompiled, summary.mCached);
+    std::string line = std::format(
+        "{} made over {:.2f} s: {} compiled and {} found in the pipeline cache", summary.mMade, summary.mSpan.count(),
+        summary.mCompiled, summary.mCached
+    );
     if (const std::uint32_t unsaid = summary.mMade - summary.mCompiled - summary.mCached; unsaid > 0) {
         line += std::format(", {} the driver gave no feedback of", unsaid);
     }
     if (summary.mSlowest.has_value()) {
-        line += std::format("; {:.2f} s compiling, the slowest \"{}\" at {:.2f} ms", summary.mCompileMs / 1000.0,
-            summary.mSlowest->mName, summary.mSlowest->mMs);
+        line += std::format(
+            "; {:.2f} s compiling, the slowest \"{}\" at {:.2f} ms", summary.mCompileMs / 1000.0,
+            summary.mSlowest->mName, summary.mSlowest->mMs
+        );
     }
     if (summary.mWithoutExecutable > 0) {
         line += std::format("; {} with no executable the driver reports", summary.mWithoutExecutable);
@@ -77,9 +81,10 @@ std::string describeSpills(const PipelineSummary& summary) {
         return {};
     }
 
-    std::string line
-        = std::format("{} of {} pipelines use more than {} bytes of scratch memory a lane:", summary.mSpills.size(),
-            summary.mMade, summary.mScratchFreeBytes);
+    std::string line = std::format(
+        "{} of {} pipelines use more than {} bytes of scratch memory a lane:", summary.mSpills.size(), summary.mMade,
+        summary.mScratchFreeBytes
+    );
     for (std::size_t at = 0; at < summary.mSpills.size(); ++at) {
         line += std::format("{} \"{}\" {}", at == 0 ? "" : ",", summary.mSpills[at].mName, summary.mSpills[at].mBytes);
     }

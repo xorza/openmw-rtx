@@ -23,14 +23,21 @@ SpriteLightPass::SpriteLightPass(const Device& device)
     : mLayout(computeLayout<Shaders::SpriteLightConstants>(device, sBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "spritelight.comp.spv", .mName = "sprite light" }) {}
 
-void SpriteLightPass::recordStage(const VkCommandBuffer commands, const Image& source, const Image& bake,
-    const std::uint32_t level, const std::uint32_t stage) const {
+void SpriteLightPass::recordStage(
+    const VkCommandBuffer commands,
+    const Image& source,
+    const Image& bake,
+    const std::uint32_t level,
+    const std::uint32_t stage
+) const {
     assert(bake.getMipLevels() == source.getMipLevels() && "a bake shaped unlike its source");
     assert(level < bake.getMipLevels() && "a level past the bake");
 
     DescriptorWrites writes(mPipeline);
-    writes.image(Shaders::SPRITE_LIGHT_BIND_SOURCE,
-        source.describeSampled(VK_NULL_HANDLE, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+    writes.image(
+        Shaders::SPRITE_LIGHT_BIND_SOURCE,
+        source.describeSampled(VK_NULL_HANDLE, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+    );
     writes.image(Shaders::SPRITE_LIGHT_BIND_BAKE, bake.describeStorage(level));
 
     const Shaders::SpriteLightConstants constants{

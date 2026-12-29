@@ -160,7 +160,8 @@ void CellSupply::work(const std::stop_token& stop) {
             if (mPicked.has_value()) {
                 read(*mPicked, turn);
             }
-        });
+        }
+    );
 }
 
 template <class Prepared>

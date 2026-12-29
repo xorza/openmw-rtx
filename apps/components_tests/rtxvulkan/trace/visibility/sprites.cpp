@@ -58,8 +58,10 @@ TEST_F(RtxVisibilityTest, aPuffOffTheAxisIsReadAcrossTheDiscTheRaySees) {
     std::vector<std::uint8_t> texels(32 * 32 * 4);
     for (std::int32_t y = 0; y < 32; ++y) {
         for (std::int32_t x = 0; x < 32; ++x) {
-            const float r = std::sqrt((static_cast<float>(x) - 15.5f) * (static_cast<float>(x) - 15.5f)
-                + (static_cast<float>(y) - 15.5f) * (static_cast<float>(y) - 15.5f));
+            const float r = std::sqrt(
+                (static_cast<float>(x) - 15.5f) * (static_cast<float>(x) - 15.5f)
+                + (static_cast<float>(y) - 15.5f) * (static_cast<float>(y) - 15.5f)
+            );
             std::uint8_t* texel = &texels[(static_cast<std::size_t>(y) * 32 + static_cast<std::size_t>(x)) * 4];
             texel[0] = texel[1] = texel[2] = 255;
             texel[3] = r > 13.0f ? 0 : 255;
@@ -88,7 +90,8 @@ TEST_F(RtxVisibilityTest, aPuffOffTheAxisIsReadAcrossTheDiscTheRaySees) {
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, 0.0f, 200.0f), osg::Vec3f(0.0f, 300.0f, 200.0f), 90.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 0.0f, 200.0f), osg::Vec3f(0.0f, 300.0f, 200.0f), 90.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f(0.6f, 0.6f, 0.6f);
         camera.mSkyZenith = camera.mSkyHorizon;
         camera.mAmbientFromSky = 1.0f;
@@ -162,19 +165,23 @@ TEST_F(RtxVisibilityTest, aSpriteIsShadowedByWhatStandsOverIt) {
 
         // Over the lid, so the same sheet that takes the sun takes this too.
         if (source == Source::Lamp) {
-            scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 800.0f),
-                .mIntensity = osg::Vec3f(4.0e5f, 4.0e5f, 4.0e5f),
-                .mReach = 4000.0f });
+            scene.addLight(
+                Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 800.0f),
+                    .mIntensity = osg::Vec3f(4.0e5f, 4.0e5f, 4.0e5f),
+                    .mReach = 4000.0f }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 400.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 400.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbientFromSky = 1.0f;
         camera.mSun = Shaders::sunSource(
-            osg::Vec3f(0.0f, 0.0f, 1.0f), source == Source::Sun ? osg::Vec3f(4.0f, 4.0f, 4.0f) : osg::Vec3f());
+            osg::Vec3f(0.0f, 0.0f, 1.0f), source == Source::Sun ? osg::Vec3f(4.0f, 4.0f, 4.0f) : osg::Vec3f()
+        );
         camera.mAmbient = osg::Vec3f();
 
         const Frame frame = shoot(scene, puff, camera, size);
@@ -231,14 +238,17 @@ TEST_F(RtxSettlingTest, aPuffUnderASlattedShadeHoldsStillFromFrameToFrame) {
             constexpr float height = 600.0f;
             for (std::int32_t strip = 0; -extent + 2.0f * width * static_cast<float>(strip) < extent; ++strip) {
                 const float x = -extent + 2.0f * width * static_cast<float>(strip);
-                addQuad(scene,
+                addQuad(
+                    scene,
                     std::array{ osg::Vec3f(x, -extent, height), osg::Vec3f(x + width, -extent, height),
-                        osg::Vec3f(x + width, extent, height), osg::Vec3f(x, extent, height) });
+                        osg::Vec3f(x + width, extent, height), osg::Vec3f(x, extent, height) }
+                );
             }
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1.0f, 400.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1.0f, 400.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbientFromSky = 0.0f;
@@ -246,11 +256,13 @@ TEST_F(RtxSettlingTest, aPuffUnderASlattedShadeHoldsStillFromFrameToFrame) {
         camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
 
         std::vector<float> radiance;
-        shoot(scene, puff, camera, size,
+        shoot(
+            scene, puff, camera, size,
             Shot{ .mFrames = slatted ? frames : 1u,
                 .mAverage = false,
                 .mLoss = HistoryLoss::Cut,
-                .mEachFrame = [&](const Frame& each) { radiance.push_back(each.at(centre)); } });
+                .mEachFrame = [&](const Frame& each) { radiance.push_back(each.at(centre)); } }
+        );
         return radiance;
     };
 
@@ -350,7 +362,8 @@ TEST_F(RtxVisibilityTest, whatStandsBehindAPostIsHiddenWhereThePixelsRayMeetsThe
     };
 
     Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
@@ -373,20 +386,25 @@ TEST_F(RtxVisibilityTest, whatStandsBehindAPostIsHiddenWhereThePixelsRayMeetsThe
             scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
         } else {
             const TextureIndex texture = scene.textures().add(VFS::Path::NormalizedView("shell.dds"));
-            const MaterialIndex shell = scene.addMaterial(Material{ .mDiffuse = texture,
-                .mOpacity = 0.5f,
-                .mAlphaMode = AlphaMode::Blend,
-                .mDiffuseAlpha = DiffuseAlpha::NeverSolid });
+            const MaterialIndex shell = scene.addMaterial(
+                Material{ .mDiffuse = texture,
+                    .mOpacity = 0.5f,
+                    .mAlphaMode = AlphaMode::Blend,
+                    .mDiffuseAlpha = DiffuseAlpha::NeverSolid }
+            );
             addQuad(scene, uprightQuadAt(60.0f, 400.0f), shell);
         }
 
         constexpr float edge = -1.75f;
-        addQuad(scene,
+        addQuad(
+            scene,
             std::array{ osg::Vec3f(-500.0f, 200.0f, -500.0f), osg::Vec3f(edge, 200.0f, -500.0f),
-                osg::Vec3f(edge, 200.0f, 500.0f), osg::Vec3f(-500.0f, 200.0f, 500.0f) });
+                osg::Vec3f(edge, 200.0f, 500.0f), osg::Vec3f(-500.0f, 200.0f, 500.0f) }
+        );
 
         return shoot(
-            scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut, .mOffset = osg::Vec2f(across, 0.0f) })
+            scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut, .mOffset = osg::Vec2f(across, 0.0f) }
+        )
             .at(centre);
     };
 
@@ -417,7 +435,8 @@ TEST_F(RtxVisibilityTest, spritesAndShellsOnOnePixelAreWeighedByTheirAlphas) {
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
 
     Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
@@ -447,12 +466,16 @@ TEST_F(RtxVisibilityTest, spritesAndShellsOnOnePixelAreWeighedByTheirAlphas) {
         }
         if (shell) {
             const TextureIndex texture = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
-            addQuad(scene, uprightQuadAt(80.0f, 400.0f),
-                scene.addMaterial(Material{ .mDiffuse = texture,
-                    .mDiffuseColour = osg::Vec3f(0.0f, 1.0f, 0.0f),
-                    .mOpacity = 0.5f,
-                    .mAlphaMode = AlphaMode::Blend,
-                    .mDiffuseAlpha = DiffuseAlpha::NeverSolid }));
+            addQuad(
+                scene, uprightQuadAt(80.0f, 400.0f),
+                scene.addMaterial(
+                    Material{ .mDiffuse = texture,
+                        .mDiffuseColour = osg::Vec3f(0.0f, 1.0f, 0.0f),
+                        .mOpacity = 0.5f,
+                        .mAlphaMode = AlphaMode::Blend,
+                        .mDiffuseAlpha = DiffuseAlpha::NeverSolid }
+                )
+            );
         }
 
         const Frame frame = shoot(scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut });
@@ -508,7 +531,8 @@ TEST_F(RtxVisibilityTest, aTileWalkedUnbinnedDrawsWhatItsRunDraws) {
     scene.addEmitter(puffs, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
 
     Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
@@ -563,16 +587,19 @@ TEST_F(RtxVisibilityTest, spritesThatArriveInOneFrameAreBinnedInIt) {
 
     SceneIdentities identities;
     SceneDesc one(identities);
-    one.addEmitter(std::span(puffs).subspan(24, 1),
-        EmitterSpec{
-            .mTexture = one.textures().add(VFS::Path::NormalizedView("white.dds")), .mBlend = BlendKind::Over });
+    one.addEmitter(
+        std::span(puffs).subspan(24, 1),
+        EmitterSpec{ .mTexture = one.textures().add(VFS::Path::NormalizedView("white.dds")), .mBlend = BlendKind::Over }
+    );
     SceneDesc all(identities);
-    all.addEmitter(puffs,
-        EmitterSpec{
-            .mTexture = all.textures().add(VFS::Path::NormalizedView("white.dds")), .mBlend = BlendKind::Over });
+    all.addEmitter(
+        puffs,
+        EmitterSpec{ .mTexture = all.textures().add(VFS::Path::NormalizedView("white.dds")), .mBlend = BlendKind::Over }
+    );
 
     const Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
 
     // What the frame's bin came to: how many of its tiles it left unbinned, and the entries of its runs,
     // from the first tile's start to the last one's end.
@@ -625,7 +652,8 @@ TEST_F(RtxVisibilityTest, anUnbinnedWalkSkipsAMissedEmittersRunAndNothingAfterIt
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
 
     Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
@@ -684,7 +712,8 @@ TEST_F(RtxVisibilityTest, puffsOnOnePixelAreDrawnInOrderOfDepth) {
     constexpr std::array<std::uint8_t, 4> white{ 255, 255, 255, 255 };
 
     Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mAmbientFromSky = 0.0f;
@@ -710,9 +739,11 @@ TEST_F(RtxVisibilityTest, puffsOnOnePixelAreDrawnInOrderOfDepth) {
     const auto shot = [&](std::span<const Sprite> sprites) {
         SceneDesc scene(identities);
         std::array<TextureData, 1> textures{ describeTexel(white) };
-        scene.addEmitter(sprites,
+        scene.addEmitter(
+            sprites,
             EmitterSpec{
-                .mTexture = scene.textures().add(VFS::Path::NormalizedView("white.dds")), .mBlend = BlendKind::Over });
+                .mTexture = scene.textures().add(VFS::Path::NormalizedView("white.dds")), .mBlend = BlendKind::Over }
+        );
         const Frame frame = shoot(scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut });
         return Seen{ .mRed = frame.at(centre), .mGreen = frame.at(centre + 1), .mThrough = frame.at(centre + 3) };
     };
@@ -772,7 +803,8 @@ TEST_F(RtxVisibilityTest, aShellIsDimmedByTheAirTheVolumeSaysIsInFrontOfIt) {
 
     const auto shot = [&](float edge) {
         Shaders::VisibilityConstants camera = Testing::makeCameraAlong(
-            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbientFromSky = 0.0f;
@@ -783,11 +815,15 @@ TEST_F(RtxVisibilityTest, aShellIsDimmedByTheAirTheVolumeSaysIsInFrontOfIt) {
         SceneDesc scene(identities);
         const std::array<TextureData, 1> textures{ describeTexel(white) };
         const TextureIndex texture = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
-        addQuad(scene, uprightQuadAt(80.0f, 400.0f),
-            scene.addMaterial(Material{ .mDiffuse = texture,
-                .mOpacity = 0.5f,
-                .mAlphaMode = AlphaMode::Blend,
-                .mDiffuseAlpha = DiffuseAlpha::NeverSolid }));
+        addQuad(
+            scene, uprightQuadAt(80.0f, 400.0f),
+            scene.addMaterial(
+                Material{ .mDiffuse = texture,
+                    .mOpacity = 0.5f,
+                    .mAlphaMode = AlphaMode::Blend,
+                    .mDiffuseAlpha = DiffuseAlpha::NeverSolid }
+            )
+        );
 
         return shoot(scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut }).at(centre);
     };
@@ -833,10 +869,13 @@ TEST_F(RtxVisibilityTest, aSpriteInFrontOfTheArmsIsLookedUpWhereTheirRayCrossesT
         const float across = 200.0f * slope;
         const std::array corners = uprightQuadAt(10.0f, 100.0f, osg::Vec2f(across, 0.0f));
         scene.addInstance(
-            MeshInstance{ .mMesh = Testing::addMesh(scene,
-                              MeshArrays{ .mPositions = corners, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
+            MeshInstance{
+                .mMesh = Testing::addMesh(
+                    scene, MeshArrays{ .mPositions = corners, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                ),
                 .mMaterial = scene.addMaterial(Material{ .mDiffuse = pane }),
-                .mClass = InstanceClass::FirstPerson });
+                .mClass = InstanceClass::FirstPerson }
+        );
 
         if (sprited) {
             const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(100.0f * slope, 0.0f, 0.0f),
@@ -847,7 +886,8 @@ TEST_F(RtxVisibilityTest, aSpriteInFrontOfTheArmsIsLookedUpWhereTheirRayCrossesT
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mEyes.mArms = cameraAtFieldOfView(camera.mEyes.mWorld, 30.0f).value();
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
@@ -860,7 +900,8 @@ TEST_F(RtxVisibilityTest, aSpriteInFrontOfTheArmsIsLookedUpWhereTheirRayCrossesT
         // The last of three frames: the first bin has no report to size its list by, walks
         // every sprite unbinned, and would find the ball from any tile.
         const Frame frame = shoot(
-            scene, textures, camera, size, Shot{ .mFrames = 3, .mAverage = false, .mShow = SurfaceView::Albedo });
+            scene, textures, camera, size, Shot{ .mFrames = 3, .mAverage = false, .mShow = SurfaceView::Albedo }
+        );
 
         return std::array<float, 2>{ frame.at(pixel * 4), frame.at(pixel * 4 + 1) };
     };
@@ -894,10 +935,12 @@ TEST_F(RtxVisibilityTest, aPuffBehindASeeThroughArmIsLaidDownByWhatTheArmLetsThr
         addQuad(scene, uprightQuadAt(50.0f, -1000.0f));
 
         if (armed) {
-            scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(50.0f, -80.0f)),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f() }),
-                .mOpacity = 0.25f,
-                .mClass = InstanceClass::FirstPerson });
+            scene.addInstance(
+                MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(50.0f, -80.0f)),
+                    .mMaterial = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f() }),
+                    .mOpacity = 0.25f,
+                    .mClass = InstanceClass::FirstPerson }
+            );
         }
 
         if (sprited) {
@@ -909,7 +952,8 @@ TEST_F(RtxVisibilityTest, aPuffBehindASeeThroughArmIsLaidDownByWhatTheArmLetsThr
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mSun.mIrradiance = osg::Vec3f();
@@ -962,11 +1006,15 @@ TEST_F(RtxSettlingTest, aRoomsFillReachesAPuffFromEverySideAndWhatIsNearTakesItA
         SceneDesc scene(identities);
         const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
         if (shell) {
-            addQuad(scene, uprightQuadAt(40.0f, 0.0f),
-                scene.addMaterial(Material{ .mDiffuse = cut,
-                    .mOpacity = 0.5f,
-                    .mAlphaMode = AlphaMode::Blend,
-                    .mDiffuseAlpha = DiffuseAlpha::NeverSolid }));
+            addQuad(
+                scene, uprightQuadAt(40.0f, 0.0f),
+                scene.addMaterial(
+                    Material{ .mDiffuse = cut,
+                        .mOpacity = 0.5f,
+                        .mAlphaMode = AlphaMode::Blend,
+                        .mDiffuseAlpha = DiffuseAlpha::NeverSolid }
+                )
+            );
         } else {
             const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 0.0f),
                 .mRadius = 40.0f,
@@ -984,7 +1032,8 @@ TEST_F(RtxSettlingTest, aRoomsFillReachesAPuffFromEverySideAndWhatIsNearTakesItA
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -reach, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -reach, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
@@ -1051,16 +1100,19 @@ TEST_F(RtxSettlingTest, aLampLightsAPuffAsTheOriginalLitItsParticles) {
             .mAlpha = 1.0f } };
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over, .mWidth = streak });
         if (lamp > 0.0f) {
-            scene.addLight(Light{
-                .mPosition = osg::Vec3f(0.0f, 0.0f, 200.0f),
-                .mIntensity = osg::Vec3f(lamp, lamp, lamp),
-                .mReach = 1000.0f,
-                .mTraits = Shaders::lightTraits(kind, Shaders::MASK_EVERY_CLASS),
-            });
+            scene.addLight(
+                Light{
+                    .mPosition = osg::Vec3f(0.0f, 0.0f, 200.0f),
+                    .mIntensity = osg::Vec3f(lamp, lamp, lamp),
+                    .mReach = 1000.0f,
+                    .mTraits = Shaders::lightTraits(kind, Shaders::MASK_EVERY_CLASS),
+                }
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -140.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -140.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mSun.mIrradiance = osg::Vec3f();
@@ -1127,7 +1179,8 @@ TEST_F(RtxVisibilityTest, aSpriteIsAChordAndAFloorCutsItInHalf) {
         // Forty up over four hundred along, so the centre ray runs down through the
         // sprite's centre and on to the floor, near or far.
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -400.0f, height + 40.0f), osg::Vec3f(0.0f, 0.0f, height), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -400.0f, height + 40.0f), osg::Vec3f(0.0f, 0.0f, height), 60.0f, size, size, 100000.0f
+        );
 
         // An even sky lights the floor exactly and the puff not at all: a puff is lit by the
         // ambient, the sun and the lamps, and none of those is here.
@@ -1171,15 +1224,18 @@ TEST_F(RtxVisibilityTest, flamesSaturateWhereTheOriginalClamped) {
     const auto glowing = [&](std::size_t count, BlendKind blend = BlendKind::Add) {
         SceneDesc scene(identities);
         const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
-        const std::vector<Sprite> flames(count,
+        const std::vector<Sprite> flames(
+            count,
             Sprite{ .mPosition = osg::Vec3f(0.0f, 0.0f, 0.0f),
                 .mRadius = 60.0f,
                 .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-                .mAlpha = 1.0f });
+                .mAlpha = 1.0f }
+        );
         scene.addEmitter(flames, EmitterSpec{ .mTexture = cut, .mBlend = blend });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -1229,7 +1285,8 @@ TEST_F(RtxVisibilityTest, aStreakLeansWithTheAxisItsOwnParticleCarries) {
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Add, .mWidth = width });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -1305,7 +1362,8 @@ TEST_F(RtxVisibilityTest, aStreakTakesTheSunBroadsideAndNothingAlongItsOwnAxis) 
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over, .mWidth = 0.25f });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
 
         // The sun and nothing else, so what a pixel holds is the shape's own share of it.
         camera.mSkyHorizon = osg::Vec3f();
@@ -1381,7 +1439,8 @@ TEST_F(RtxVisibilityTest, theLevelAStreakIsReadAtComesFromTheAxisItsTexelsAreDen
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Add, .mWidth = width });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -800.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -800.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -1440,7 +1499,8 @@ TEST_F(RtxVisibilityTest, aPuffIsLitByItsSideAndByWhatItsTextureLetsThrough) {
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over, .mLighting = bake });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -1471,9 +1531,10 @@ TEST_F(RtxVisibilityTest, aPuffIsLitByItsSideAndByWhatItsTextureLetsThrough) {
 
     EXPECT_NEAR(lit(osg::Vec3f(0.0f, -1.0f, 0.0f), clear), card * (1.0f + Shaders::SPRITE_WRAP) * backward, 0.005f)
         << "the near side, through the front, thrown away from the eye";
-    EXPECT_NEAR(lit(osg::Vec3f(0.0f, 1.0f, 0.0f), clear),
-        card * (1.0f - Shaders::SPRITE_WRAP) * (1.0f - sHalfAlpha) * forward, 0.02f)
-        << "the far side, through the thickness, thrown toward the eye";
+    EXPECT_NEAR(
+        lit(osg::Vec3f(0.0f, 1.0f, 0.0f), clear), card * (1.0f - Shaders::SPRITE_WRAP) * (1.0f - sHalfAlpha) * forward,
+        0.02f
+    ) << "the far side, through the thickness, thrown toward the eye";
 }
 
 /// A puff in the shade of its own emitter is thinned by what one layer of its texture hides. Two puffs
@@ -1517,15 +1578,18 @@ TEST_F(RtxVisibilityTest, aPuffInTheShadeOfItsOwnEmitterIsThinnedByOneLayer) {
             .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f } };
         if (shaded) {
-            sprites.push_back(Sprite{ .mPosition = osg::Vec3f(100.0f, 0.0f, 0.0f),
-                .mRadius = 60.0f,
-                .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-                .mAlpha = 1.0f });
+            sprites.push_back(
+                Sprite{ .mPosition = osg::Vec3f(100.0f, 0.0f, 0.0f),
+                    .mRadius = 60.0f,
+                    .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                    .mAlpha = 1.0f }
+            );
         }
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -400.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();
@@ -1597,7 +1661,8 @@ TEST_F(RtxVisibilityTest, aRoofKeepsTheRainOffAndLeavesTheSmoke) {
         addQuad(scene, sheetAt(100.0f, 300.0f), std::nullopt, osg::Matrixf::translate(-100.0f, 0.0f, 0.0f));
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -1000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 30.0f, size, size, 100000.0f);
+            osg::Vec3f(0.0f, -1000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 30.0f, size, size, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f();
         camera.mSkyZenith = osg::Vec3f();
         camera.mAmbient = osg::Vec3f();

@@ -36,10 +36,12 @@ struct ResourceFgFileManagerTest : public ::testing::Test
 {
     TestingOpenMW::VFSTestFile mCtl{ makeCtl() };
     TestingOpenMW::VFSTestFile mBroken{ "FRCTL002" };
-    std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS({
-        { VFS::Path::NormalizedView("facegen/si.ctl"), &mCtl },
-        { VFS::Path::NormalizedView("facegen/broken.ctl"), &mBroken },
-    });
+    std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS(
+        {
+            { VFS::Path::NormalizedView("facegen/si.ctl"), &mCtl },
+            { VFS::Path::NormalizedView("facegen/broken.ctl"), &mBroken },
+        }
+    );
     FgFileManager mManager{ mVfs.get(), 0 };
 };
 

@@ -68,7 +68,8 @@ Cell::Cell(const ESM4::Cell& cell)
     if (isExterior()) {
         if (world == nullptr) {
             throw std::runtime_error(
-                "Cell " + cell.mId.toDebugString() + " parent world " + mParent.toDebugString() + " is not found");
+                "Cell " + cell.mId.toDebugString() + " parent world " + mParent.toDebugString() + " is not found"
+            );
         }
         mWaterHeight = world->mWaterLevel;
     }

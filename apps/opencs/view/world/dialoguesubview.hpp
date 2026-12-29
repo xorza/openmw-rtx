@@ -109,9 +109,13 @@ class DialogueDelegateDispatcher : public QAbstractItemDelegate
     // once we move to the C++11 we should use unique_ptr
 
 public:
-    DialogueDelegateDispatcher(QObject* parent, CSMWorld::IdTable* table,
-        CSMWorld::CommandDispatcher& commandDispatcher, CSMDoc::Document& document,
-        QAbstractItemModel* model = nullptr);
+    DialogueDelegateDispatcher(
+        QObject* parent,
+        CSMWorld::IdTable* table,
+        CSMWorld::CommandDispatcher& commandDispatcher,
+        CSMDoc::Document& document,
+        QAbstractItemModel* model = nullptr
+    );
 
     ~DialogueDelegateDispatcher() override;
 
@@ -125,8 +129,12 @@ public:
 
     void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const override;
 
-    virtual void setModelData(QWidget* editor, QAbstractItemModel* model, const QModelIndex& index,
-        CSMWorld::ColumnBase::Display display) const;
+    virtual void setModelData(
+        QWidget* editor,
+        QAbstractItemModel* model,
+        const QModelIndex& index,
+        CSMWorld::ColumnBase::Display display
+    ) const;
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
     ///< does nothing
@@ -184,8 +192,14 @@ class EditWidget : public QScrollArea
     void createEditorContextMenu(QWidget* editor, CSMWorld::ColumnBase::Display display, std::int32_t currentRow) const;
 
 public:
-    EditWidget(QWidget* parent, std::int32_t row, CSMWorld::IdTable* table,
-        CSMWorld::CommandDispatcher& commandDispatcher, CSMDoc::Document& document, bool createAndDelete = false);
+    EditWidget(
+        QWidget* parent,
+        std::int32_t row,
+        CSMWorld::IdTable* table,
+        CSMWorld::CommandDispatcher& commandDispatcher,
+        CSMDoc::Document& document,
+        bool createAndDelete = false
+    );
 
     ~EditWidget() override;
 
@@ -245,8 +259,12 @@ private:
     void addButtonBar();
 
 public:
-    DialogueSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document,
-        const CreatorFactoryBase& creatorFactory, bool sorting = false);
+    DialogueSubView(
+        const CSMWorld::UniversalId& id,
+        CSMDoc::Document& document,
+        const CreatorFactoryBase& creatorFactory,
+        bool sorting = false
+    );
 
     void setEditLock(bool locked) override;
 

@@ -28,16 +28,24 @@ namespace
 /// either reads or writes: one dependency for every family of the stage, since every image a
 /// denoiser touches stands in `GENERAL` and no family reads what another writes.
 void orderStage(VkCommandBuffer commands) {
-    handOver(commands, BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
+    handOver(
+        commands, BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
         BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
             VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT
-                | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT });
+                | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT }
+    );
 }
 } // namespace
 
-const Image& DenoisePasses::clampLayer(VkCommandBuffer commands, const TemporalLayerPass& layer,
-    const DenoiseHistory::LayerImages& images, const GBuffer& buffer, const DenoiseFrame& frame) const {
-    mHistoryClamp.record(commands,
+const Image& DenoisePasses::clampLayer(
+    VkCommandBuffer commands,
+    const TemporalLayerPass& layer,
+    const DenoiseHistory::LayerImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
+    mHistoryClamp.record(
+        commands,
         HistoryClampPass::Images{ .mSampled = buffer.get(layer.getRow().mSampled),
             .mMean = images.mMean,
             .mFastBlended = images.mFastBlended,
@@ -46,7 +54,8 @@ const Image& DenoisePasses::clampLayer(VkCommandBuffer commands, const TemporalL
             .mHeight = frame.mSampled.mEyes.mWorld.mHeight,
             .mAntilag = frame.mFilters.mAntilag ? 1u : 0u,
             .mFrame = frame.mSampled.mFrame,
-            .mLayer = layer.getRow().mClampLayer });
+            .mLayer = layer.getRow().mClampLayer }
+    );
     return images.mMean;
 }
 
@@ -59,20 +68,37 @@ DenoisePasses::DenoisePasses(const Device& device, const UpscaleMasks masks)
     , mFilter(device, masks)
     , mSplitBlend(device, masks) {}
 
-Denoised DenoisePasses::record(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer,
-    const Request& request, GpuTimer* const timer) const {
+Denoised DenoisePasses::record(
+    VkCommandBuffer commands,
+    DenoiseHistory& history,
+    const GBuffer& buffer,
+    const Request& request,
+    GpuTimer* const timer
+) const {
     return *recordAll(commands, history, buffer, request, nullptr, timer);
 }
 
-void DenoisePasses::recordComposing(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer,
-    const Request& request, const Image& composed, GpuTimer* const timer) const {
+void DenoisePasses::recordComposing(
+    VkCommandBuffer commands,
+    DenoiseHistory& history,
+    const GBuffer& buffer,
+    const Request& request,
+    const Image& composed,
+    GpuTimer* const timer
+) const {
     [[maybe_unused]] const std::optional<Denoised> answered
         = recordAll(commands, history, buffer, request, &composed, timer);
     assert(!answered.has_value() && "a composing cascade answered as well");
 }
 
-std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, DenoiseHistory& history,
-    const GBuffer& buffer, const Request& request, const Image* const composed, GpuTimer* const timer) const {
+std::optional<Denoised> DenoisePasses::recordAll(
+    VkCommandBuffer commands,
+    DenoiseHistory& history,
+    const GBuffer& buffer,
+    const Request& request,
+    const Image* const composed,
+    GpuTimer* const timer
+) const {
     const Shaders::VisibilityConstants& sampled = request.mSampled;
     const bool mapped = request.mMapped;
     const bool lamps = request.mLamps;
@@ -216,7 +242,8 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
         // and the blend reads a split pixel's neighbours there (`docs/architecture.md`, "A frame with a sea
         // composes in the cascade, and its split pixels are blended after it").
         const bool splits = request.mSea && reconstruction.mSampling.mWaterInterleave;
-        mFilter.recordComposing(commands, accumulated, buffer, frame,
+        mFilter.recordComposing(
+            commands, accumulated, buffer, frame,
             AtrousPass::Composing{ .mComposed = *composed,
                 .mSpecular = *specular,
                 .mPane = *pane,
@@ -224,15 +251,17 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
                 .mLampShadow = lampShadow,
                 .mLobed = mapped,
                 .mSplits = splits },
-            timer);
+            timer
+        );
         if (splits) {
             GBuffer::handToStage(commands);
             const GpuZone timed(timer, commands, FrameZone::Composite);
-            mSplitBlend.record(commands, buffer,
-                SplitBlendPass::Images{ .mLight = accumulated.mNarrow, .mComposed = *composed },
+            mSplitBlend.record(
+                commands, buffer, SplitBlendPass::Images{ .mLight = accumulated.mNarrow, .mComposed = *composed },
                 Shaders::SplitBlendConstants{ .mWidth = sampled.mEyes.mWorld.mWidth,
                     .mHeight = sampled.mEyes.mWorld.mHeight,
-                    .mFrame = sampled.mFrame });
+                    .mFrame = sampled.mFrame }
+            );
         }
         return std::nullopt;
     }

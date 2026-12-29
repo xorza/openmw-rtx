@@ -67,7 +67,10 @@ public:
     std::optional<std::string> nextKey(std::string_view key) const;
     std::optional<Info> operator[](std::string_view actionKey);
     bool bind(
-        std::string_view key, const LuaUtil::Callback& callback, const std::vector<std::string_view>& dependencies);
+        std::string_view key,
+        const LuaUtil::Callback& callback,
+        const std::vector<std::string_view>& dependencies
+    );
     sol::object valueOfType(std::string_view key, Type type);
     void update(double dt);
     void registerHandler(std::string_view key, const LuaUtil::Callback& handler) {

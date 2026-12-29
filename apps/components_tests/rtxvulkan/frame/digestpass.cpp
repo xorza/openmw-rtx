@@ -95,13 +95,18 @@ struct RtxDigestPassTest : Testing::DeviceTest
     /// the last one given stands in for the rest; they are in the frame's order, and the
     /// denoiser's in fields (`fielded`) as frame number `frame` lays them. The channels `holes` names, a
     /// bit at each one's index, are left null, as a channel kept a texel wide is.
-    Digested digest(const std::span<Image* const> images,
-        const std::array<const Image*, sDenoiserImageCount>& denoiser = {}, const ImageUse& from = Use::sTextureSample,
-        const std::uint32_t frame = 0, const std::uint32_t holes = 0) {
+    Digested digest(
+        const std::span<Image* const> images,
+        const std::array<const Image*, sDenoiserImageCount>& denoiser = {},
+        const ImageUse& from = Use::sTextureSample,
+        const std::uint32_t frame = 0,
+        const std::uint32_t holes = 0
+    ) {
         Device& device = getDevice();
         const DigestPass pass(device);
         const Buffer lanes = Buffer::readBack(
-            device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "digest test lanes");
+            device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "digest test lanes"
+        );
 
         std::array<const Image*, Shaders::DIGEST_IMAGES> digested{};
         for (std::size_t at = 0; at < digested.size(); ++at) {
@@ -144,8 +149,13 @@ struct RtxDigestPassTest : Testing::DeviceTest
     /// place (`storedOf`) under `swap`, and nought in the slot an odd width leaves: what
     /// `upload` takes for an image the denoiser keeps in fields.
     template <class Value>
-    static std::vector<Value> fielded(const std::uint32_t width, const std::uint32_t height,
-        const std::uint32_t channels, const std::uint32_t swap, const std::vector<Value>& values) {
+    static std::vector<Value> fielded(
+        const std::uint32_t width,
+        const std::uint32_t height,
+        const std::uint32_t channels,
+        const std::uint32_t swap,
+        const std::vector<Value>& values
+    ) {
         std::vector<Value> stored(std::size_t{ Shaders::storedWidth(width) } * height * channels, Value{});
         for (std::uint32_t y = 0; y < height; ++y) {
             for (std::uint32_t x = 0; x < width; ++x) {
@@ -161,16 +171,24 @@ struct RtxDigestPassTest : Testing::DeviceTest
 
     /// An image of `channels` values a texel, uploaded and left where a sampler expects it.
     template <class Value>
-    Image upload(const std::uint32_t width, const std::uint32_t height, const std::uint32_t channels,
-        const VkFormat format, const std::vector<Value>& values, const std::string_view name) {
+    Image upload(
+        const std::uint32_t width,
+        const std::uint32_t height,
+        const std::uint32_t channels,
+        const VkFormat format,
+        const std::vector<Value>& values,
+        const std::string_view name
+    ) {
         EXPECT_EQ(values.size(), std::size_t{ width } * height * channels);
 
-        Image image(MemoryUse::Essential, getDevice().getMakers(),
+        Image image(
+            MemoryUse::Essential, getDevice().getMakers(),
             ImageDescription{ .mWidth = width,
                 .mHeight = height,
                 .mFormat = format,
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-            name);
+            name
+        );
 
         std::vector<VkBufferImageCopy> regions{ wholeLevel(0, 0, VkExtent3D{ width, height, 1 }) };
 
@@ -297,10 +315,12 @@ TEST_F(RtxDigestPassTest, aFormatShortOfChannelsIsReadAsTheLoadFillsIt) {
     constexpr std::uint32_t frame = 1;
     const std::uint32_t swap = Shaders::fieldSwapOf(frame);
     const std::uint32_t stored = Shaders::storedWidth(width);
-    const Image paneMean = upload(stored, height, 2, VK_FORMAT_R32G32_SFLOAT, fielded(width, height, 2, swap, values),
-        "digest test rg in fields");
+    const Image paneMean = upload(
+        stored, height, 2, VK_FORMAT_R32G32_SFLOAT, fielded(width, height, 2, swap, values), "digest test rg in fields"
+    );
     const Image words = upload(
-        stored, height, 1, VK_FORMAT_R32_UINT, fielded(width, height, 1, swap, wordValues), "digest test words");
+        stored, height, 1, VK_FORMAT_R32_UINT, fielded(width, height, 1, swap, wordValues), "digest test words"
+    );
 
     std::array<const Image*, sDenoiserImageCount> denoiser{};
     denoiser[static_cast<std::size_t>(DenoiserImage::PaneMean)] = &paneMean;
@@ -312,9 +332,11 @@ TEST_F(RtxDigestPassTest, aFormatShortOfChannelsIsReadAsTheLoadFillsIt) {
     ASSERT_EQ(lanes.size(), Shaders::DIGEST_IMAGES);
     EXPECT_EQ(lanes[0], fold(texels, width)) << "blue reads as nought and alpha as one";
 
-    EXPECT_EQ(digested.mFrame.mDenoiserTaken,
+    EXPECT_EQ(
+        digested.mFrame.mDenoiserTaken,
         (1u << static_cast<std::size_t>(DenoiserImage::PaneMean))
-            | (1u << static_cast<std::size_t>(DenoiserImage::SkyShadowLevel0)));
+            | (1u << static_cast<std::size_t>(DenoiserImage::SkyShadowLevel0))
+    );
     EXPECT_EQ(digested.mDenoiserLanesHeld, 2 * Shaders::DIGEST_LANES)
         << "the two bound images' lanes and nothing of the stand-ins";
     for (std::size_t at = 0; at < sDenoiserImageCount; ++at) {

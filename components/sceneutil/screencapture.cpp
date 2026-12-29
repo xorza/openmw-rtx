@@ -25,8 +25,11 @@ namespace
 class ScreenCaptureWorkItem : public SceneUtil::WorkItem
 {
 public:
-    ScreenCaptureWorkItem(const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation>& impl,
-        const osg::Image& image, std::uint32_t contextId)
+    ScreenCaptureWorkItem(
+        const osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation>& impl,
+        const osg::Image& image,
+        std::uint32_t contextId
+    )
         : mImpl(impl)
         , mImage(new osg::Image(image))
         , mContextId(contextId) {
@@ -58,7 +61,10 @@ private:
 namespace SceneUtil
 {
 std::filesystem::path writeScreenshotToFile(
-    const std::filesystem::path& screenshotPath, const std::string& screenshotFormat, const osg::Image& image) {
+    const std::filesystem::path& screenshotPath,
+    const std::string& screenshotFormat,
+    const osg::Image& image
+) {
     // Count screenshots.
     std::int32_t shotCount = 0;
 
@@ -97,7 +103,10 @@ std::filesystem::path writeScreenshotToFile(
 }
 
 WriteScreenshotToFileOperation::WriteScreenshotToFileOperation(
-    std::filesystem::path screenshotPath, std::string screenshotFormat, std::function<void(std::string)> callback)
+    std::filesystem::path screenshotPath,
+    std::string screenshotFormat,
+    std::function<void(std::string)> callback
+)
     : mScreenshotPath(std::move(screenshotPath))
     , mScreenshotFormat(std::move(screenshotFormat))
     , mCallback(std::move(callback)) {}
@@ -119,7 +128,9 @@ void WriteScreenshotToFileOperation::operator()(const osg::Image& image, const s
 }
 
 AsyncScreenCaptureOperation::AsyncScreenCaptureOperation(
-    std::shared_ptr<WorkQueue> queue, osg::ref_ptr<CaptureOperation> impl)
+    std::shared_ptr<WorkQueue> queue,
+    osg::ref_ptr<CaptureOperation> impl
+)
     : mQueue(std::move(queue))
     , mImpl(std::move(impl)) {
     assert(mQueue != nullptr);

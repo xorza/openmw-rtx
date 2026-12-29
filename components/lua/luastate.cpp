@@ -39,7 +39,9 @@ VFS::Path::Normalized packageNameToVfsPath(std::string_view packageName, const V
 }
 
 std::filesystem::path packageNameToPath(
-    std::string_view packageName, const std::vector<std::filesystem::path>& searchDirs) {
+    std::string_view packageName,
+    const std::vector<std::filesystem::path>& searchDirs
+) {
     std::string path(packageName);
     std::replace(path.begin(), path.end(), '.', '/');
     std::string pathWithInit = path + "/init.lua";
@@ -77,9 +79,11 @@ void LuaState::countHook(lua_State* state, lua_Debug* /*ar*/) {
     self->mWatchdogInstructionCounter += countHookStep;
     if (self->mSettings.mInstructionLimit > 0
         && self->mWatchdogInstructionCounter > self->mSettings.mInstructionLimit) {
-        lua_pushstring(state,
+        lua_pushstring(
+            state,
             "Lua instruction count exceeded, probably an infinite loop in a script. "
-            "To change the limit set \"[Lua] instruction limit per call\" in settings.cfg");
+            "To change the limit set \"[Lua] instruction limit per call\" in settings.cfg"
+        );
         lua_error(state);
     }
 }
@@ -190,8 +194,10 @@ LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, co
 
     protectedCall([&](LuaView& view) {
         auto& sol = view.sol();
-        sol.open_libraries(sol::lib::base, sol::lib::coroutine, sol::lib::math, sol::lib::bit32, sol::lib::string,
-            sol::lib::table, sol::lib::os, sol::lib::debug);
+        sol.open_libraries(
+            sol::lib::base, sol::lib::coroutine, sol::lib::math, sol::lib::bit32, sol::lib::string, sol::lib::table,
+            sol::lib::os, sol::lib::debug
+        );
 
         sol.open_libraries(sol::lib::jit);
 
@@ -311,8 +317,12 @@ LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, co
             mCommonPackages[s] = mSandboxEnv[s] = makeReadOnly(sol[s]);
         }
         mSandboxEnv["getmetatable"] = sol["getSafeMetatable"];
-        mCommonPackages["os"] = mSandboxEnv["os"] = makeReadOnly(tableFromPairs<std::string_view, sol::function>(sol,
-            { { "date", sol["os"]["date"] }, { "difftime", sol["os"]["difftime"] }, { "time", sol["os"]["time"] } }));
+        mCommonPackages["os"] = mSandboxEnv["os"] = makeReadOnly(
+            tableFromPairs<std::string_view, sol::function>(
+                sol,
+                { { "date", sol["os"]["date"] }, { "difftime", sol["os"]["difftime"] }, { "time", sol["os"]["time"] } }
+            )
+        );
     });
 }
 
@@ -359,8 +369,12 @@ void LuaState::addCommonPackage(std::string packageName, sol::object package) {
     mCommonPackages.insert_or_assign(std::move(packageName), std::move(package));
 }
 
-sol::protected_function_result LuaState::runInNewSandbox(const VFS::Path::Normalized& path, const std::string& envName,
-    const std::map<std::string, sol::main_object>& packages, const sol::main_object& hiddenData) {
+sol::protected_function_result LuaState::runInNewSandbox(
+    const VFS::Path::Normalized& path,
+    const std::string& envName,
+    const std::map<std::string, sol::main_object>& packages,
+    const sol::main_object& hiddenData
+) {
     // TODO
     sol::protected_function script = loadScriptAndCache(path);
 

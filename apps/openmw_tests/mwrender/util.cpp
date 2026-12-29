@@ -36,7 +36,8 @@ TEST(MWRenderUtilTest, anEffectsParticleTextureIsAHeaderWhereAModelsTexturesAre)
 
     ASSERT_NE(node->getStateSet(), nullptr);
     const auto* const texture = dynamic_cast<const osg::Texture2D*>(
-        node->getStateSet()->getTextureAttribute(0, osg::StateAttribute::TEXTURE));
+        node->getStateSet()->getTextureAttribute(0, osg::StateAttribute::TEXTURE)
+    );
     ASSERT_NE(texture, nullptr);
     ASSERT_NE(texture->getImage(), nullptr);
     EXPECT_TRUE(Resource::isHeader(*texture->getImage()));

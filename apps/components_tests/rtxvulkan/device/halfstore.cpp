@@ -63,26 +63,33 @@ struct RtxHalfStoreTest : Testing::DeviceTest
         const Device& device = getDevice();
         const PipelineLayout layout = computeLayout<Shaders::HalfStoreConstants>(device, sBindings);
         const ComputePipeline<Shaders::HalfStoreConstants> pipeline(
-            device, { .mLayout = layout, .mModule = "halfstore.comp.spv", .mName = "half store" });
+            device, { .mLayout = layout, .mModule = "halfstore.comp.spv", .mName = "half store" }
+        );
         const auto count = static_cast<std::uint32_t>(values.size());
 
         const Buffer source = Testing::hostWritten(getPool(), values, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-        const Image stored(MemoryUse::Essential, device.getMakers(),
+        const Image stored(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = count,
                 .mHeight = 1,
                 .mFormat = toVulkanFormat(STORAGE_RGBA16F),
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT },
-            "half store");
+            "half store"
+        );
         const Buffer packed = Buffer::readBack(
-            device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "half store packed");
-        const Image bytes(MemoryUse::Essential, device.getMakers(),
+            device.getMakers(), count * sizeof(std::uint32_t), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "half store packed"
+        );
+        const Image bytes(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = count,
                 .mHeight = 1,
                 .mFormat = toVulkanFormat(STORAGE_RGBA8),
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT },
-            "half store bytes");
+            "half store bytes"
+        );
         const Buffer nearest = Buffer::readBack(
-            device.getMakers(), values.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "half store nearest");
+            device.getMakers(), values.size_bytes(), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "half store nearest"
+        );
 
         DescriptorWrites writes(pipeline);
         writes.buffer(Shaders::HALF_STORE_BIND_VALUES, VkDescriptorBufferInfo{ source.getHandle(), 0, VK_WHOLE_SIZE });
@@ -90,13 +97,16 @@ struct RtxHalfStoreTest : Testing::DeviceTest
         writes.buffer(Shaders::HALF_STORE_BIND_PACKED, VkDescriptorBufferInfo{ packed.getHandle(), 0, VK_WHOLE_SIZE });
         writes.image(Shaders::HALF_STORE_BIND_BYTES, bytes.describeStorage());
         writes.buffer(
-            Shaders::HALF_STORE_BIND_NEAREST, VkDescriptorBufferInfo{ nearest.getHandle(), 0, VK_WHOLE_SIZE });
+            Shaders::HALF_STORE_BIND_NEAREST, VkDescriptorBufferInfo{ nearest.getHandle(), 0, VK_WHOLE_SIZE }
+        );
 
         getPool().submitAndWait([&](VkCommandBuffer commands) {
             stored.transition(commands, Use::sUndefined, Use::sComputeWrite);
             bytes.transition(commands, Use::sUndefined, Use::sComputeWrite);
-            dispatch(commands, pipeline, writes, Shaders::HalfStoreConstants{ .mCount = count },
-                Groups::along(count, Shaders::HALF_STORE_WORKGROUP));
+            dispatch(
+                commands, pipeline, writes, Shaders::HalfStoreConstants{ .mCount = count },
+                Groups::along(count, Shaders::HALF_STORE_WORKGROUP)
+            );
             stored.transition(commands, Use::sComputeWrite, Use::sAnyGeneralRead);
             bytes.transition(commands, Use::sComputeWrite, Use::sAnyGeneralRead);
             handOver(commands, Use::sBufferComputeWrite, Use::sBufferHostRead);
@@ -264,16 +274,19 @@ TEST_F(RtxHalfStoreTest, aRunningMeanRoundedAtRandomKeepsItsTargetWhereAStoreRou
         Shaders::HALF_MEAN_BIND_HISTORY, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr } };
     const PipelineLayout layout = computeLayout<Shaders::HalfMeanConstants>(device, bindings);
     const ComputePipeline<Shaders::HalfMeanConstants> pipeline(
-        device, { .mLayout = layout, .mModule = "halfmean.comp.spv", .mName = "half mean" });
+        device, { .mLayout = layout, .mModule = "halfmean.comp.spv", .mName = "half mean" }
+    );
 
     const auto meanOf = [&](bool rounded) {
-        const Image history(MemoryUse::Essential, device.getMakers(),
+        const Image history(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = count,
                 .mHeight = 1,
                 .mFormat = toVulkanFormat(STORAGE_RGBA16F),
                 .mUsage
                 = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT },
-            "half mean");
+            "half mean"
+        );
         DescriptorWrites writes(pipeline);
         writes.image(Shaders::HALF_MEAN_BIND_HISTORY, history.describeStorage());
 
@@ -281,13 +294,15 @@ TEST_F(RtxHalfStoreTest, aRunningMeanRoundedAtRandomKeepsItsTargetWhereAStoreRou
             constexpr VkClearColorValue nothing{ .float32 = { 0.0f, 0.0f, 0.0f, 0.0f } };
             history.clear(commands, Use::sUndefined, nothing, Use::sComputeReadWrite);
             for (std::uint32_t frame = 0; frame < frames; ++frame) {
-                dispatch(commands, pipeline, writes,
+                dispatch(
+                    commands, pipeline, writes,
                     Shaders::HalfMeanConstants{ .mTarget = target,
                         .mKept = 0.9f,
                         .mRounded = rounded ? 1u : 0u,
                         .mFrame = frame,
                         .mCount = count },
-                    Groups::along(count, Shaders::HALF_MEAN_WORKGROUP));
+                    Groups::along(count, Shaders::HALF_MEAN_WORKGROUP)
+                );
                 history.transition(commands, Use::sComputeReadWrite, Use::sComputeReadWrite);
             }
             history.transition(commands, Use::sComputeReadWrite, Use::sAnyGeneralRead);

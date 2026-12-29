@@ -31,7 +31,10 @@ namespace
 {
 /// What the composite writes the frame into, in its own order and at its own width.
 ImageDescription composedDescription(
-    const std::uint32_t width, const std::uint32_t height, const RadianceWidth radiance) {
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const RadianceWidth radiance
+) {
     return ImageDescription{ .mWidth = width,
         .mHeight = height,
         .mFormat = radianceFormat(radiance),
@@ -42,7 +45,10 @@ ImageDescription composedDescription(
 /// over: a transfer's target, a storage image and sampled, and read back as the composed
 /// frame is (`Testing::RendererProbe::readShownRadiance`).
 ImageDescription canvasDescription(
-    const std::uint32_t width, const std::uint32_t height, const RadianceWidth radiance) {
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const RadianceWidth radiance
+) {
     return ImageDescription{ .mWidth = width,
         .mHeight = height,
         .mFormat = radianceFormat(radiance),
@@ -103,8 +109,10 @@ void TraceChain::resize(const ChainShape& shape, const ArenaRun& shared) {
     // rounded up to even (`fieldColumns`); each channel at its own (`GBuffer`), and the fog's
     // froxels at the frame's. The frame before's surfaces are kept only for a filter that reads
     // them.
-    mChannels.emplace(mDevice, mPasses.mChannels, width, height, shape.mRadiance,
-        ChannelKeeping{ .mPast = shape.mPast, .mFilter = filter, .mMasks = shape.mMasks }, stages);
+    mChannels.emplace(
+        mDevice, mPasses.mChannels, width, height, shape.mRadiance,
+        ChannelKeeping{ .mPast = shape.mPast, .mFilter = filter, .mMasks = shape.mMasks }, stages
+    );
     mFogVolume.emplace(mDevice, mPasses.mFog, width, height, shape.mPast);
     if (filter == RendererFilter::Runs) {
         mDenoise.emplace(mDevice, shape.mPast);
@@ -134,8 +142,10 @@ VkDeviceSize TraceChain::bytesAt(const Device& device, const ChainShape& shape) 
     const VkDeviceSize history = shape.mFilter == RendererFilter::Runs
         ? DenoiseHistory::bytesAt(device, Shaders::storedWidth(width), height, shape.mPast)
         : 0;
-    return GBuffer::bytesAt(device, width, height, shape.mRadiance,
-               ChannelKeeping{ .mPast = shape.mPast, .mFilter = shape.mFilter, .mMasks = shape.mMasks })
+    return GBuffer::bytesAt(
+               device, width, height, shape.mRadiance,
+               ChannelKeeping{ .mPast = shape.mPast, .mFilter = shape.mFilter, .mMasks = shape.mMasks }
+           )
         + FogVolume::bytesAt(device, width, height, shape.mPast) + history
         + Image::bytesFor(device.getLogical(), composedDescription(width, height, shape.mRadiance));
 }
@@ -147,9 +157,11 @@ void TraceChain::declareShared(const ChainShape& shape, const std::uint32_t boun
     if (shape.mFilter == RendererFilter::Runs) {
         DenoiseHistory::declareScratch(Shaders::storedWidth(width), height, into);
     }
-    into.push_back(ArenaImage{ .mDescription = canvasDescription(width, height, shape.mRadiance),
-        .mSpan = spanOf(FrameStep::Display, FrameStep::Display),
-        .mName = "puff canvas" });
+    into.push_back(
+        ArenaImage{ .mDescription = canvasDescription(width, height, shape.mRadiance),
+            .mSpan = spanOf(FrameStep::Display, FrameStep::Display),
+            .mName = "puff canvas" }
+    );
 }
 
 std::size_t TraceChain::getSharedCount(const RendererFilter filter) {
@@ -170,8 +182,10 @@ VkDeviceSize TraceChain::sumBytesAt(const Device& device, const std::uint32_t wi
 
 TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecording& what) {
     assert(isBuilt() && "a trace into a chain that has no extent");
-    assert((mShape.mPast == TracePast::Kept || (what.mPastLost && what.mSampled.mPrevious.mForward == Shaders::vec3()))
-        && "a trace that reads a past, into a chain that keeps one image a pair");
+    assert(
+        (mShape.mPast == TracePast::Kept || (what.mPastLost && what.mSampled.mPrevious.mForward == Shaders::vec3()))
+        && "a trace that reads a past, into a chain that keeps one image a pair"
+    );
 
     // Each denoiser's history is worthless until the next trace that reads it, which is only
     // where the wavelet runs: a frame that filters nothing turns every filter fresh in its
@@ -186,12 +200,15 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
     // left, which the head barrier `CommandPool::begin` recorded orders and makes visible.
     if (what.mAccumulate > 0 && mSum.isEmpty()) {
         mSum = Image(
-            MemoryUse::Frame, mDevice.getMakers(), sumDescription(mShape.mExtent.width, mShape.mExtent.height), "sum");
+            MemoryUse::Frame, mDevice.getMakers(), sumDescription(mShape.mExtent.width, mShape.mExtent.height), "sum"
+        );
         mSum.transition(commands, Use::sUndefined, Use::sComputeReadWrite);
     }
 
-    assert((!what.mSubject.mSea || what.mSubject.mMedia.getWaves().holds(what.mSampled.mWaterTime))
-        && "a trace of a sea its owner did not synthesise first (`TraceMedia::synthesiseSea`)");
+    assert(
+        (!what.mSubject.mSea || what.mSubject.mMedia.getWaves().holds(what.mSampled.mWaterTime))
+        && "a trace of a sea its owner did not synthesise first (`TraceMedia::synthesiseSea`)"
+    );
 
     // The one wait of a trace, ahead of its first launch: the kernels a frame draws with stand from here on, and
     // every launch and stage below runs the one tuple, whichever lands while they are recorded.
@@ -247,35 +264,47 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
         // Nearly every frame has no shelter in it: nothing falls, or what falls is the kind a roof does not
         // stop.
         if (what.mSampled.mShelterHeight > 0.0f) {
-            recordSpriteShelter(commands,
-                SpriteLaunch{ .mKernels = mPasses.mKernels, .mCount = sprites.mSpriteCount, .mTimer = what.mTimer });
+            recordSpriteShelter(
+                commands,
+                SpriteLaunch{ .mKernels = mPasses.mKernels, .mCount = sprites.mSpriteCount, .mTimer = what.mTimer }
+            );
         }
-        recordSpriteEmitters(commands,
-            SpriteLaunch{ .mKernels = mPasses.mKernels, .mCount = sprites.mEmitterCount, .mTimer = what.mTimer });
+        recordSpriteEmitters(
+            commands,
+            SpriteLaunch{ .mKernels = mPasses.mKernels, .mCount = sprites.mEmitterCount, .mTimer = what.mTimer }
+        );
     }
-    bin.record(commands,
+    bin.record(
+        commands,
         Binning{
             .mSource = sprites,
             .mSeen = what.mAsked,
             .mTimer = what.mTimer,
-        });
+        }
+    );
 
-    mChannels->begin(commands,
+    mChannels->begin(
+        commands,
         ChannelWrites{
-            .mPuffs = tables.mPuffs, .mFill = what.mSampled.mBounceRays != 0, .mLobe = what.mSubject.mMapped });
+            .mPuffs = tables.mPuffs, .mFill = what.mSampled.mBounceRays != 0, .mLobe = what.mSubject.mMapped }
+    );
     mPasses.mInputs.push(commands, TraceBind::Stages, inputs);
-    mFogVolume->record(commands,
+    mFogVolume->record(
+        commands,
         FogVolume::Passes{ .mKernels = mPasses.mKernels,
             .mTuple = tuple,
             .mPixels = VkExtent2D{ what.mSampled.mEyes.mWorld.mWidth, what.mSampled.mEyes.mWorld.mHeight },
             .mAir = air,
-            .mTimer = what.mTimer });
-    recordStages(commands,
+            .mTimer = what.mTimer }
+    );
+    recordStages(
+        commands,
         StagesRun{ .mKernels = mPasses.mKernels,
             .mChannels = *mChannels,
             .mTuple = tuple,
             .mConstants = what.mSampled,
-            .mTimer = what.mTimer });
+            .mTimer = what.mTimer }
+    );
     mChannels->handOver(commands);
 
     // Where the bounce, the lobe's light and the layers' ended up: the filters' answers, or the
@@ -314,7 +343,8 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
     // a trace split into stages holds no pixel's whole light in one place, and the frame returns
     // to its own order here.
     if (resolved.has_value()) {
-        mPasses.mComposite.record(commands, *mChannels, *resolved, mSum.isEmpty() ? nullptr : &mSum,
+        mPasses.mComposite.record(
+            commands, *mChannels, *resolved, mSum.isEmpty() ? nullptr : &mSum,
             Shaders::CompositeConstants{
                 .mWidth = what.mSampled.mEyes.mWorld.mWidth,
                 .mHeight = what.mSampled.mEyes.mWorld.mHeight,
@@ -323,15 +353,18 @@ TraceResult TraceChain::record(const VkCommandBuffer commands, const TraceRecord
                 .mFrame = what.mSampled.mFrame,
                 .mInterleave = what.mReconstruction.mSampling.mWaterInterleave ? 1u : 0u,
             },
-            mComposed, what.mTimer);
+            mComposed, what.mTimer
+        );
     }
 
     // Whatever comes next reads what the composite or the cascade just wrote. The frame's scope
     // is the wider of the two — an upscaler, a lens and a curve against a picture's one curve —
     // and covers both. The upscaler's masks with it, which the same pass wrote and an upscaler
     // samples.
-    handOver(commands, Use::sBufferComputeWrite,
-        BufferUse{ Use::sAnyGeneralRead.mStage, Use::sAnyGeneralRead.mAccess | Use::sAnyShaderRead.mAccess });
+    handOver(
+        commands, Use::sBufferComputeWrite,
+        BufferUse{ Use::sAnyGeneralRead.mStage, Use::sAnyGeneralRead.mAccess | Use::sAnyShaderRead.mAccess }
+    );
 
     return TraceResult{ .mInputs = inputs,
         .mColour = HandedImage{ .mImage = mComposed, .mLeftAs = Use::sAnyGeneralRead },

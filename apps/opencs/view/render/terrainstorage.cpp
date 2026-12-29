@@ -31,14 +31,16 @@ std::shared_ptr<const ESMTerrain::LandObject> TerrainStorage::getLand(ESM::Exter
     // The cell isn't guaranteed to have Land. This is because the terrain implementation
     // has to wrap the vertices of the last row and column to the next cell, which may be a nonexisting cell
     const std::int32_t index = mData.getLand().searchId(
-        ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellLocation.mX, cellLocation.mY)));
+        ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellLocation.mX, cellLocation.mY))
+    );
     if (index == -1) {
         return nullptr;
     }
 
     const ESM::Land& land = mData.getLand().getRecord(index).get();
     return std::make_shared<const ESMTerrain::LandObject>(
-        land, ESM::Land::DATA_VHGT | ESM::Land::DATA_VNML | ESM::Land::DATA_VCLR | ESM::Land::DATA_VTEX);
+        land, ESM::Land::DATA_VHGT | ESM::Land::DATA_VNML | ESM::Land::DATA_VCLR | ESM::Land::DATA_VTEX
+    );
 }
 
 const VFS::Path::Normalized* TerrainStorage::getLandTexture(std::uint16_t index, std::int32_t plugin) {
@@ -67,7 +69,11 @@ void TerrainStorage::resetHeights() {
 }
 
 float TerrainStorage::getSumOfAlteredAndTrueHeight(
-    std::int32_t cellX, std::int32_t cellY, std::int32_t inCellX, std::int32_t inCellY) {
+    std::int32_t cellX,
+    std::int32_t cellY,
+    std::int32_t inCellX,
+    std::int32_t inCellY
+) {
     const auto& land = mData.getLand();
     float height = ESM::Land::DEFAULT_HEIGHT;
     const std::int32_t index
@@ -77,16 +83,16 @@ float TerrainStorage::getSumOfAlteredAndTrueHeight(
     }
 
     if (const ESM::Land::LandData* landData = land.getRecord(index).get().getLandData(ESM::Land::DATA_VHGT)) {
-        height = landData->mHeights[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE
-            + static_cast<std::size_t>(inCellX)];
+        height = landData->mHeights
+                     [static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(inCellX)];
     }
     return mAlteredHeight[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(inCellX)]
         + height;
 }
 
 float* TerrainStorage::getAlteredHeight(std::int32_t inCellX, std::int32_t inCellY) {
-    return &mAlteredHeight[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE
-        + static_cast<std::size_t>(inCellX)];
+    return &mAlteredHeight
+        [static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(inCellX)];
 }
 
 void TerrainStorage::getBounds(float& minX, float& maxX, float& minY, float& maxY, ESM::RefId worldspace) {
@@ -95,72 +101,114 @@ void TerrainStorage::getBounds(float& minX, float& maxX, float& minY, float& max
 }
 
 std::int32_t TerrainStorage::getThisHeight(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return static_cast<std::int32_t>(
         heightData[static_cast<std::size_t>(col) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(row)]
-        + mAlteredHeight[static_cast<std::uint32_t>(col * ESM::Land::LAND_SIZE + row)]);
+        + mAlteredHeight[static_cast<std::uint32_t>(col * ESM::Land::LAND_SIZE + row)]
+    );
 }
 
 std::int32_t TerrainStorage::getLeftHeight(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
-    return static_cast<std::int32_t>(heightData[static_cast<std::size_t>((col)*ESM::Land::LAND_SIZE + row - 1)]
-        + mAlteredHeight[static_cast<std::uint32_t>((col)*ESM::Land::LAND_SIZE + row - 1)]);
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
+    return static_cast<std::int32_t>(
+        heightData[static_cast<std::size_t>((col)*ESM::Land::LAND_SIZE + row - 1)]
+        + mAlteredHeight[static_cast<std::uint32_t>((col)*ESM::Land::LAND_SIZE + row - 1)]
+    );
 }
 
 std::int32_t TerrainStorage::getRightHeight(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return static_cast<std::int32_t>(
         heightData[static_cast<std::size_t>(col) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(row) + 1]
-        + mAlteredHeight[static_cast<std::uint32_t>(col * ESM::Land::LAND_SIZE + row + 1)]);
+        + mAlteredHeight[static_cast<std::uint32_t>(col * ESM::Land::LAND_SIZE + row + 1)]
+    );
 }
 
 std::int32_t TerrainStorage::getUpHeight(std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
     return static_cast<std::int32_t>(
         heightData[(static_cast<std::size_t>(col) - 1) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(row)]
-        + mAlteredHeight[static_cast<std::uint32_t>((col - 1) * ESM::Land::LAND_SIZE + row)]);
+        + mAlteredHeight[static_cast<std::uint32_t>((col - 1) * ESM::Land::LAND_SIZE + row)]
+    );
 }
 
 std::int32_t TerrainStorage::getDownHeight(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return static_cast<std::int32_t>(
         heightData[(static_cast<std::size_t>(col) + 1) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(row)]
-        + mAlteredHeight[static_cast<std::uint32_t>((col + 1) * ESM::Land::LAND_SIZE + row)]);
+        + mAlteredHeight[static_cast<std::uint32_t>((col + 1) * ESM::Land::LAND_SIZE + row)]
+    );
 }
 
 std::int32_t TerrainStorage::getHeightDifferenceToLeft(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return abs(getThisHeight(col, row, heightData) - getLeftHeight(col, row, heightData));
 }
 
 std::int32_t TerrainStorage::getHeightDifferenceToRight(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return abs(getThisHeight(col, row, heightData) - getRightHeight(col, row, heightData));
 }
 
 std::int32_t TerrainStorage::getHeightDifferenceToUp(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return abs(getThisHeight(col, row, heightData) - getUpHeight(col, row, heightData));
 }
 
 std::int32_t TerrainStorage::getHeightDifferenceToDown(
-    std::int32_t col, std::int32_t row, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::span<const float> heightData
+) const {
     return abs(getThisHeight(col, row, heightData) - getDownHeight(col, row, heightData));
 }
 
 bool TerrainStorage::leftOrUpIsOverTheLimit(
-    std::int32_t col, std::int32_t row, std::int32_t heightWarningLimit, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::int32_t heightWarningLimit,
+    std::span<const float> heightData
+) const {
     return getHeightDifferenceToLeft(col, row, heightData) >= heightWarningLimit
         || getHeightDifferenceToUp(col, row, heightData) >= heightWarningLimit;
 }
 
 bool TerrainStorage::rightOrDownIsOverTheLimit(
-    std::int32_t col, std::int32_t row, std::int32_t heightWarningLimit, std::span<const float> heightData) const {
+    std::int32_t col,
+    std::int32_t row,
+    std::int32_t heightWarningLimit,
+    std::span<const float> heightData
+) const {
     return getHeightDifferenceToRight(col, row, heightData) >= heightWarningLimit
         || getHeightDifferenceToDown(col, row, heightData) >= heightWarningLimit;
 }
 
 void TerrainStorage::adjustColor(
-    std::int32_t col, std::int32_t row, const ESM::LandData* heightData, osg::Vec4ub& color) const {
+    std::int32_t col,
+    std::int32_t row,
+    const ESM::LandData* heightData,
+    osg::Vec4ub& color
+) const {
     if (!heightData) {
         return;
     }

@@ -7,7 +7,10 @@
 namespace Rtx
 {
 PreparationDispatcher::PreparationDispatcher(
-    const std::size_t threads, const std::size_t walks, const std::optional<std::uint64_t> budget)
+    const std::size_t threads,
+    const std::size_t walks,
+    const std::optional<std::uint64_t> budget
+)
     : mThreads(threads)
     , mWalks(walks)
     , mBudget(budget) {
@@ -21,8 +24,10 @@ std::size_t PreparationDispatcher::queue(const ChainNeed& need) {
     mQueuedImages += need.mImageBytes - need.mHeaderBytes;
 
     // The largest scratch first, and of two alike the one queued first.
-    const auto at = std::upper_bound(mQueue.begin(), mQueue.end(), need.mScratch.total(),
-        [&](std::size_t total, std::size_t queued) { return total > mChains[queued].mScratch.total(); });
+    const auto at = std::upper_bound(
+        mQueue.begin(), mQueue.end(), need.mScratch.total(),
+        [&](std::size_t total, std::size_t queued) { return total > mChains[queued].mScratch.total(); }
+    );
     mQueue.insert(at, chain);
     return chain;
 }
@@ -86,7 +91,11 @@ std::optional<PreparationDispatcher::Reservation> PreparationDispatcher::reserve
 }
 
 Dispatch PreparationDispatcher::startChain(
-    const std::size_t thread, const std::size_t at, const double now, const bool alone) {
+    const std::size_t thread,
+    const std::size_t at,
+    const double now,
+    const bool alone
+) {
     Thread& taker = mThreads[thread];
     const std::size_t chain = mQueue[at];
     const ChainNeed& need = mChains[chain];
@@ -221,7 +230,11 @@ Dispatch PreparationDispatcher::next(const std::size_t thread, const double now)
 }
 
 void PreparationDispatcher::ended(
-    const std::size_t thread, const ChainScratch& kept, const std::uint64_t walkKept, const std::uint64_t walkImages) {
+    const std::size_t thread,
+    const ChainScratch& kept,
+    const std::uint64_t walkKept,
+    const std::uint64_t walkImages
+) {
     Thread& me = mThreads[thread];
     assert(me.mState != State::Idle && "a thread ended a job it did not hold");
     if (me.mState == State::Walking) {

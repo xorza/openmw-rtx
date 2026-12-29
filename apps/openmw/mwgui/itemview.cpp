@@ -108,7 +108,8 @@ void ItemView::update() {
     mModel->update();
 
     auto* dragArea = mScrollView->createWidget<MyGUI::Widget>(
-        {}, 0, 0, mScrollView->getWidth(), mScrollView->getHeight(), MyGUI::Align::Stretch);
+        {}, 0, 0, mScrollView->getWidth(), mScrollView->getHeight(), MyGUI::Align::Stretch
+    );
     dragArea->setNeedMouseFocus(true);
     dragArea->eventMouseButtonClick += MyGUI::newDelegate(this, &ItemView::onSelectedBackground);
     dragArea->eventMouseWheel += MyGUI::newDelegate(this, &ItemView::onMouseWheelMoved);
@@ -159,9 +160,13 @@ void ItemView::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
         mScrollView->setViewOffset(
-            MyGUI::IntPoint(static_cast<std::int32_t>(
-                                static_cast<float>(mScrollView->getViewOffset().left) + static_cast<float>(rel) * 0.3f),
-                0));
+            MyGUI::IntPoint(
+                static_cast<std::int32_t>(
+                    static_cast<float>(mScrollView->getViewOffset().left) + static_cast<float>(rel) * 0.3f
+                ),
+                0
+            )
+        );
     }
 }
 
@@ -189,7 +194,8 @@ void ItemView::setActiveControllerWindow(bool active) {
     mControllerActiveWindow = active;
 
     MWBase::Environment::get().getWindowManager()->setControllerTooltipVisible(
-        active && Settings::gui().mControllerTooltips);
+        active && Settings::gui().mControllerTooltips
+    );
 
     if (active) {
         updateControllerFocus(-1, mControllerFocus);

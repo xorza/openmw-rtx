@@ -336,8 +336,10 @@ TEST_F(DetourNavigatorNavMeshTilesCacheTest, an_unused_tile_goes_before_an_older
     EXPECT_EQ(budget.getHeld(), 2 * mItemSize);
 }
 
-TEST_F(DetourNavigatorNavMeshTilesCacheTest,
-    release_used_after_set_then_used_by_get_item_should_left_this_item_available) {
+TEST_F(
+    DetourNavigatorNavMeshTilesCacheTest,
+    release_used_after_set_then_used_by_get_item_should_left_this_item_available
+) {
     Resource::CacheBudget budget(mItemSize);
     NavMeshTilesCache cache(budget);
 

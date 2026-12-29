@@ -11,7 +11,8 @@
 ProfilesComboBox::ProfilesComboBox(QWidget* parent)
     : ContentSelectorView::ComboBox(parent) {
     connect(
-        this, qOverload<std::int32_t>(&ProfilesComboBox::activated), this, &ProfilesComboBox::slotIndexChangedByUser);
+        this, qOverload<std::int32_t>(&ProfilesComboBox::activated), this, &ProfilesComboBox::slotIndexChangedByUser
+    );
 
     setInsertPolicy(QComboBox::NoInsert);
 }

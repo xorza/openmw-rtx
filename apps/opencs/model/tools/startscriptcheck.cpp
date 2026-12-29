@@ -18,7 +18,9 @@ class Script;
 }
 
 CSMTools::StartScriptCheckStage::StartScriptCheckStage(
-    const CSMWorld::IdCollection<ESM::StartScript>& startScripts, const CSMWorld::IdCollection<ESM::Script>& scripts)
+    const CSMWorld::IdCollection<ESM::StartScript>& startScripts,
+    const CSMWorld::IdCollection<ESM::Script>& scripts
+)
     : mStartScripts(startScripts)
     , mScripts(scripts) {
     mIgnoreBaseRecords = false;
@@ -38,7 +40,8 @@ void CSMTools::StartScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messag
 
     if (mScripts.searchId(scriptId) == -1) {
         messages.add(
-            id, "Start script " + scriptId.getRefIdString() + " does not exist", "", CSMDoc::Message::Severity_Error);
+            id, "Start script " + scriptId.getRefIdString() + " does not exist", "", CSMDoc::Message::Severity_Error
+        );
     }
 }
 

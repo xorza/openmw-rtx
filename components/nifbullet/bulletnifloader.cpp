@@ -251,7 +251,10 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
 }
 
 void BulletNifLoader::handleGeometry(
-    const Nif::NiAVObject& geometry, const Nif::Parent* nodeParent, HandleNodeArgs args) {
+    const Nif::NiAVObject& geometry,
+    const Nif::Parent* nodeParent,
+    HandleNodeArgs args
+) {
     // This flag comes from BSXFlags
     if (args.mHasMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "EditorMarker")) {
         return;
@@ -290,7 +293,8 @@ void BulletNifLoader::handleGeometry(
 
     if (childShape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE) {
         auto scaledShape = std::make_unique<Resource::ScaledTriangleMeshShape>(
-            static_cast<btBvhTriangleMeshShape*>(childShape.get()), Misc::Convert::toBullet(transform.getScale()));
+            static_cast<btBvhTriangleMeshShape*>(childShape.get()), Misc::Convert::toBullet(transform.getScale())
+        );
         std::ignore = childShape.release();
 
         childShape = std::move(scaledShape);

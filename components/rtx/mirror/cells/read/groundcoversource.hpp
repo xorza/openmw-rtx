@@ -29,7 +29,10 @@ public:
     /// Appends the references of the exterior cell at `cell` the density keeps, in the order of
     /// their numbers, read with the `collector` the caller had made.
     virtual void collect(
-        const osg::Vec2i& cell, Terrain::RefCollector& collector, std::vector<Terrain::PagedCellRef>& into) const = 0;
+        const osg::Vec2i& cell,
+        Terrain::RefCollector& collector,
+        std::vector<Terrain::PagedCellRef>& into
+    ) const = 0;
 
     /// The model `record` names, empty where it names none. The reader thread's as well.
     virtual VFS::Path::NormalizedView modelOf(const ESM::RefId& record) const = 0;

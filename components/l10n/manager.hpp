@@ -24,7 +24,9 @@ public:
     void setGmstLoader(GmstLoader fn) { mGmstLoader = std::move(fn); }
 
     std::shared_ptr<const MessageBundles> getContext(
-        std::string_view contextName, const std::string& fallbackLocale = "en");
+        std::string_view contextName,
+        const std::string& fallbackLocale = "en"
+    );
 
     std::string getMessage(std::string_view contextName, std::string_view key) {
         return getContext(contextName)->formatMessage(key, {}, {});

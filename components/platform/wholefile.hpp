@@ -112,23 +112,36 @@ Result<void, IoError> readWhole(const std::filesystem::path& path, std::string& 
 /// a failure the temporary is removed and `path` stands as it was, but for `IoFailure::NotDurable`,
 /// where the new file stands.
 Result<void, IoError> writeWhole(
-    const std::filesystem::path& path, std::span<const std::span<const std::byte>> parts, Durability durability);
+    const std::filesystem::path& path,
+    std::span<const std::span<const std::byte>> parts,
+    Durability durability
+);
 
 /// `writeWhole` with its temporary in `temporaries`, a folder on the target's volume that its
 /// owner keeps for them and sweeps alone: for an owner of thousands of folders, which would
 /// otherwise list every one for what a killed process left.
-Result<void, IoError> writeWhole(const std::filesystem::path& path, std::span<const std::span<const std::byte>> parts,
-    Durability durability, const std::filesystem::path& temporaries);
+Result<void, IoError> writeWhole(
+    const std::filesystem::path& path,
+    std::span<const std::span<const std::byte>> parts,
+    Durability durability,
+    const std::filesystem::path& temporaries
+);
 
 /// The same for one buffer.
 inline Result<void, IoError> writeWhole(
-    const std::filesystem::path& path, std::span<const std::byte> bytes, Durability durability) {
+    const std::filesystem::path& path,
+    std::span<const std::byte> bytes,
+    Durability durability
+) {
     return writeWhole(path, std::span<const std::span<const std::byte>>(&bytes, 1), durability);
 }
 
 /// The same for text.
 inline Result<void, IoError> writeWhole(
-    const std::filesystem::path& path, std::string_view text, Durability durability) {
+    const std::filesystem::path& path,
+    std::string_view text,
+    Durability durability
+) {
     return writeWhole(path, std::as_bytes(std::span(text)), durability);
 }
 } // namespace Platform

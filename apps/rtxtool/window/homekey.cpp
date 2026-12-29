@@ -89,8 +89,9 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
     // press grew wherever one is free, so a press allocates nothing but its note once there are
     // as many rooms as presses come in the time one picture takes to write.
     mMonitor.give([&] {
-        auto room = std::find_if(
-            mRooms.begin(), mRooms.end(), [](const Darkroom& one) { return one.mState == RoomState::Empty; });
+        auto room = std::find_if(mRooms.begin(), mRooms.end(), [](const Darkroom& one) {
+            return one.mState == RoomState::Empty;
+        });
         Darkroom& filled = room != mRooms.end() ? *room : mRooms.emplace_back();
 
         filled.mPixels.assign(finished.mPixels.begin(), finished.mPixels.end());
@@ -118,7 +119,8 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
             [this](const std::stop_token&) {
                 develop(*mDeveloping);
                 mMonitor.hand([this] { mDeveloping->mState = RoomState::Developed; });
-            });
+            }
+        );
     });
 }
 
@@ -152,8 +154,9 @@ void HomeKey::develop(Darkroom& room) {
     std::error_code error;
     std::filesystem::create_directories(mPictures, error);
     if (error) {
-        room.mSaid = std::format("# picture not written: {} could not be made: {}\n",
-            Files::pathToUnicodeString(mPictures), error.message());
+        room.mSaid = std::format(
+            "# picture not written: {} could not be made: {}\n", Files::pathToUnicodeString(mPictures), error.message()
+        );
         return;
     }
 

@@ -35,9 +35,13 @@ private:
 
 /// A mode 6 block: one subset of RGBA endpoints, seven bits a channel with a p-bit each that is their eighth and
 /// lowest, and a four-bit index a texel, the first texel's top bit implied nought.
-inline std::array<std::byte, 16> bc7Mode6(const std::array<std::uint32_t, 4>& first,
-    const std::array<std::uint32_t, 4>& second, std::uint32_t firstBit, std::uint32_t secondBit,
-    const std::array<std::uint32_t, 16>& indices) {
+inline std::array<std::byte, 16> bc7Mode6(
+    const std::array<std::uint32_t, 4>& first,
+    const std::array<std::uint32_t, 4>& second,
+    std::uint32_t firstBit,
+    std::uint32_t secondBit,
+    const std::array<std::uint32_t, 16>& indices
+) {
     Bc7Writer writer;
     writer.put(1u << 6, 7);
     for (std::size_t channel = 0; channel < 4; ++channel) {
@@ -53,9 +57,15 @@ inline std::array<std::byte, 16> bc7Mode6(const std::array<std::uint32_t, 4>& fi
 /// A mode 5 block: one subset, its colour endpoints seven bits a channel and its alpha's eight, each with indices
 /// of two bits of its own, the first texel's top bit implied nought, and `rotation` the channel the alpha trades
 /// places with once both are interpolated (1 red, 2 green, 3 blue).
-inline std::array<std::byte, 16> bc7Mode5(std::uint32_t rotation, const std::array<std::uint32_t, 3>& firstColour,
-    const std::array<std::uint32_t, 3>& secondColour, std::uint32_t firstAlpha, std::uint32_t secondAlpha,
-    const std::array<std::uint32_t, 16>& colourIndices, const std::array<std::uint32_t, 16>& alphaIndices) {
+inline std::array<std::byte, 16> bc7Mode5(
+    std::uint32_t rotation,
+    const std::array<std::uint32_t, 3>& firstColour,
+    const std::array<std::uint32_t, 3>& secondColour,
+    std::uint32_t firstAlpha,
+    std::uint32_t secondAlpha,
+    const std::array<std::uint32_t, 16>& colourIndices,
+    const std::array<std::uint32_t, 16>& alphaIndices
+) {
     Bc7Writer writer;
     writer.put(1u << 5, 6).put(rotation, 2);
     for (std::size_t channel = 0; channel < 3; ++channel) {

@@ -27,8 +27,14 @@ struct Key
     KeyTiming mTiming;
 };
 
-Key keyAt(double frame, double x, float yawDegrees = 0.0f, float hour = 12.0f,
-    Rtx::Weather weather = Rtx::Weather::Clear, bool rests = false) {
+Key keyAt(
+    double frame,
+    double x,
+    float yawDegrees = 0.0f,
+    float hour = 12.0f,
+    Rtx::Weather weather = Rtx::Weather::Clear,
+    bool rests = false
+) {
     return Key{ .mPoint = { .mEye = Misc::WorldPosition(x, 0.0, 0.0), .mRests = rests },
         .mTiming = { .mFrame = frame,
             .mRotation = osg::Vec3f(0.0f, 0.0f, yawDegrees * sDegree),

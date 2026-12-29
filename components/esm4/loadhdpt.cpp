@@ -82,12 +82,14 @@ void ESM4::HeadPart::load(ESM4::Reader& reader) {
                 if (!type.has_value()) {
                     throw std::runtime_error(
                         "Failed to read ESM4 HDPT record: subrecord NAM0 does not precede subrecord NAM1: file type is "
-                        "unknown");
+                        "unknown"
+                    );
                 }
 
                 if (*type >= mTriFile.size()) {
                     throw std::runtime_error(
-                        "Failed to read ESM4 HDPT record: invalid file type: " + std::to_string(*type));
+                        "Failed to read ESM4 HDPT record: invalid file type: " + std::to_string(*type)
+                    );
                 }
 
                 mTriFile[*type] = std::move(file);

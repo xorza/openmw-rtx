@@ -124,7 +124,9 @@ Vec3 xyz(const osg::Vec4f& v) {
 /// What the probe has to write for `one`, in `pinning.comp`'s order, around the cores the
 /// device wrote in `device`: those four are the device's own and are taken as they are.
 std::array<float, Shaders::PINNING_RESULTS> expected(
-    const Shaders::PinningCase& one, std::span<const float, Shaders::PINNING_RESULTS> device) {
+    const Shaders::PinningCase& one,
+    std::span<const float, Shaders::PINNING_RESULTS> device
+) {
     const Vec3 a = xyz(one.mA);
     const Vec3 b = xyz(one.mB);
     const Vec3 c = xyz(one.mC);
@@ -203,22 +205,27 @@ TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit) {
     const Device& device = getDevice();
     const PipelineLayout layout = computeLayout<Shaders::PinningConstants>(device, sBindings);
     const ComputePipeline<Shaders::PinningConstants> pipeline(
-        device, { .mLayout = layout, .mModule = "pinning.comp.spv", .mName = "pinning" });
+        device, { .mLayout = layout, .mModule = "pinning.comp.spv", .mName = "pinning" }
+    );
     CommandPool& pool = getPool();
 
     const std::vector<Shaders::PinningCase> cases = makeCases();
     const Buffer source
         = Testing::hostWritten(pool, std::span<const Shaders::PinningCase>(cases), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
-    const Buffer written = Buffer::readBack(device.getMakers(), sizeof(float) * sCount * Shaders::PINNING_RESULTS,
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "test");
+    const Buffer written = Buffer::readBack(
+        device.getMakers(), sizeof(float) * sCount * Shaders::PINNING_RESULTS, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+        "test"
+    );
 
     DescriptorWrites writes(pipeline);
     writes.buffer(Shaders::PINNING_BIND_CASES, VkDescriptorBufferInfo{ source.getHandle(), 0, VK_WHOLE_SIZE });
     writes.buffer(Shaders::PINNING_BIND_RESULTS, VkDescriptorBufferInfo{ written.getHandle(), 0, VK_WHOLE_SIZE });
 
     pool.submitAndWait([&](VkCommandBuffer commands) {
-        dispatch(commands, pipeline, writes, Shaders::PinningConstants{ .mCount = sCount },
-            Groups::along(sCount, Shaders::PINNING_WORKGROUP));
+        dispatch(
+            commands, pipeline, writes, Shaders::PinningConstants{ .mCount = sCount },
+            Groups::along(sCount, Shaders::PINNING_WORKGROUP)
+        );
         Barriers done(commands);
         done.add(written.describeBarrier(Use::sBufferComputeWrite, Use::sBufferHostRead));
         done.flush();
@@ -257,9 +264,12 @@ TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit) {
     std::size_t fused = 0;
     std::size_t bent = 0;
     for (std::uint32_t at = 0; at < sCount; ++at) {
-        const std::array<float, Shaders::PINNING_RESULTS> want = expected(cases[at],
+        const std::array<float, Shaders::PINNING_RESULTS> want = expected(
+            cases[at],
             std::span<const float, Shaders::PINNING_RESULTS>(
-                results.data() + static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS, Shaders::PINNING_RESULTS));
+                results.data() + static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS, Shaders::PINNING_RESULTS
+            )
+        );
         for (std::uint32_t result = 0; result < Shaders::PINNING_RESULTS; ++result) {
             const float got = results[at * Shaders::PINNING_RESULTS + result];
             if (std::bit_cast<std::uint32_t>(got) == std::bit_cast<std::uint32_t>(want[result])) {

@@ -113,10 +113,15 @@ private:
 };
 } // namespace
 
-RenderingManager::RenderingManager(Renderer& renderer, osg::ref_ptr<osg::Group> rootNode,
-    Resource::ResourceSystem* resourceSystem, const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
-    DetourNavigator::Navigator& navigator, const MWWorld::GroundcoverStore& groundcoverStore,
-    SceneUtil::UnrefQueue& unrefQueue)
+RenderingManager::RenderingManager(
+    Renderer& renderer,
+    osg::ref_ptr<osg::Group> rootNode,
+    Resource::ResourceSystem* resourceSystem,
+    const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
+    DetourNavigator::Navigator& navigator,
+    const MWWorld::GroundcoverStore& groundcoverStore,
+    SceneUtil::UnrefQueue& unrefQueue
+)
     : mRenderer(renderer)
     , mRootNode(std::move(std::move(rootNode)))
     , mResourceSystem(resourceSystem)
@@ -140,7 +145,8 @@ RenderingManager::RenderingManager(Renderer& renderer, osg::ref_ptr<osg::Group> 
     sceneRoot->setName("Scene Root");
 
     mNavMesh = std::make_unique<NavMesh>(
-        mRootNode, mWorkQueue, Settings::navigator().mEnableNavMeshRender, Settings::navigator().mNavMeshRenderMode);
+        mRootNode, mWorkQueue, Settings::navigator().mEnableNavMeshRender, Settings::navigator().mNavMeshRenderMode
+    );
     mActorsPaths = std::make_unique<ActorsPaths>(mRootNode, Settings::navigator().mEnableAgentsPathsRender);
     mRecastMesh = std::make_unique<RecastMesh>(mRootNode, Settings::navigator().mEnableRecastMeshRender);
     mPathgrid = std::make_unique<Pathgrid>(mRootNode);
@@ -416,7 +422,12 @@ void RenderingManager::configureFog(const MWWorld::Cell& cell) {
 }
 
 void RenderingManager::configureFog(
-    float fogDepth, float underwaterFog, float dlFactor, float dlOffset, const osg::Vec4f& color) {
+    float fogDepth,
+    float underwaterFog,
+    float dlFactor,
+    float dlOffset,
+    const osg::Vec4f& color
+) {
     mFog->configure(mViewDistance, fogDepth, underwaterFog, dlFactor, dlOffset, color);
 }
 
@@ -480,17 +491,25 @@ void RenderingManager::describeFrame() {
         mFrame.getWakes().dropStrikes();
     }
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
-    mRenderer.describeFrame(
-        mFrame.describe(frameSources(), [&](const MWWorld::ConstPtr& actor) { return isWading(world, actor); }));
+    mRenderer.describeFrame(mFrame.describe(frameSources(), [&](const MWWorld::ConstPtr& actor) {
+        return isWading(world, actor);
+    }));
 }
 
 void RenderingManager::standWhole(
-    const WorldChange change, const MWWorld::CellStore& destination, const Misc::WorldPosition& position) {
-    assert(MWBase::Environment::get().getWorld()->isCellExterior() == destination.isExterior()
-        && "the scene stands in the cell its change arrived in");
-    mRenderer.standWhole(mFrame.describeStill(frameSources(), placeOf(*destination.getCell())),
+    const WorldChange change,
+    const MWWorld::CellStore& destination,
+    const Misc::WorldPosition& position
+) {
+    assert(
+        MWBase::Environment::get().getWorld()->isCellExterior() == destination.isExterior()
+        && "the scene stands in the cell its change arrived in"
+    );
+    mRenderer.standWhole(
+        mFrame.describeStill(frameSources(), placeOf(*destination.getCell())),
         WorldChanged{ .mChange = change, .mPosition = position },
-        *MWBase::Environment::get().getWindowManager()->getLoadingScreen());
+        *MWBase::Environment::get().getWindowManager()->getLoadingScreen()
+    );
 }
 
 void RenderingManager::renderFrame() {
@@ -616,8 +635,11 @@ osg::Vec2f RenderingManager::getScreenCoords(const osg::BoundingBox& bb) {
 
 namespace
 {
-RenderingManager::RayResult getIntersectionResult(osgUtil::LineSegmentIntersector* intersector,
-    const osg::ref_ptr<osgUtil::IntersectionVisitor>& visitor, std::span<const MWWorld::Ptr> ignoreList = {}) {
+RenderingManager::RayResult getIntersectionResult(
+    osgUtil::LineSegmentIntersector* intersector,
+    const osg::ref_ptr<osgUtil::IntersectionVisitor>& visitor,
+    std::span<const MWWorld::Ptr> ignoreList = {}
+) {
     constexpr auto nonObjectWorldMask = Mask_Terrain | Mask_Water;
     RenderingManager::RayResult result;
     result.mHit = false;
@@ -642,8 +664,9 @@ RenderingManager::RayResult getIntersectionResult(osgUtil::LineSegmentIntersecto
                     hitPtr = &ptr;
                 }
             });
-            SceneUtil::forEachUserData<RefnumMarker>(
-                *node, [&](const RefnumMarker& marker) { refnumMarkers.push_back(&marker); });
+            SceneUtil::forEachUserData<RefnumMarker>(*node, [&](const RefnumMarker& marker) {
+                refnumMarkers.push_back(&marker);
+            });
         }
 
         if (hitPtr) {
@@ -657,9 +680,9 @@ RenderingManager::RayResult getIntersectionResult(osgUtil::LineSegmentIntersecto
                 || (intersectionIndex >= vertexCounter
                     && intersectionIndex < vertexCounter + refnumMarker->mNumVertices)) {
                 auto it = std::find_if(
-                    ignoreList.begin(), ignoreList.end(), [target = refnumMarker->mRefnum](const auto& ptr) {
-                        return target == ptr.getCellRef().getRefNum();
-                    });
+                    ignoreList.begin(), ignoreList.end(),
+                    [target = refnumMarker->mRefnum](const auto& ptr) { return target == ptr.getCellRef().getRefNum(); }
+                );
 
                 if (it == ignoreList.end()) {
                     result.mHitRefnum = refnumMarker->mRefnum;
@@ -735,8 +758,13 @@ private:
     bool mContainsPagedRefs = false;
 };
 
-osg::ref_ptr<osgUtil::IntersectionVisitor> RenderingManager::getIntersectionVisitor(osgUtil::Intersector* intersector,
-    bool ignorePlayer, bool ignoreActors, bool ignoreTerrain, std::span<const MWWorld::Ptr> ignoreList) {
+osg::ref_ptr<osgUtil::IntersectionVisitor> RenderingManager::getIntersectionVisitor(
+    osgUtil::Intersector* intersector,
+    bool ignorePlayer,
+    bool ignoreActors,
+    bool ignoreTerrain,
+    std::span<const MWWorld::Ptr> ignoreList
+) {
     if (!mIntersectionVisitor) {
         mIntersectionVisitor = new IntersectionVisitorWithIgnoreList(mRenderer);
     }
@@ -763,8 +791,10 @@ osg::ref_ptr<osgUtil::IntersectionVisitor> RenderingManager::getIntersectionVisi
     // `Mask_GUI` is drawn over the world, not in it: the present pass's quad stands across the
     // whole view and would be the nearest hit of every ray through it.
     std::uint32_t mask = ~0u;
-    mask &= ~(Mask_GUI | Mask_RenderToTexture | Mask_Sky | Mask_Debug | Mask_Effect | Mask_Water | Mask_SimpleWater
-        | Mask_Groundcover);
+    mask &= ~(
+        Mask_GUI | Mask_RenderToTexture | Mask_Sky | Mask_Debug | Mask_Effect | Mask_Water | Mask_SimpleWater
+        | Mask_Groundcover
+    );
     if (ignorePlayer) {
         mask &= ~(Mask_Player);
     }
@@ -779,10 +809,17 @@ osg::ref_ptr<osgUtil::IntersectionVisitor> RenderingManager::getIntersectionVisi
     return mIntersectionVisitor;
 }
 
-RenderingManager::RayResult RenderingManager::castRay(const osg::Vec3f& origin, const osg::Vec3f& dest,
-    bool ignorePlayer, bool ignoreActors, bool ignoreTerrain, std::span<const MWWorld::Ptr> ignoreList) {
+RenderingManager::RayResult RenderingManager::castRay(
+    const osg::Vec3f& origin,
+    const osg::Vec3f& dest,
+    bool ignorePlayer,
+    bool ignoreActors,
+    bool ignoreTerrain,
+    std::span<const MWWorld::Ptr> ignoreList
+) {
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::LineSegmentIntersector::MODEL, origin, dest));
+        new osgUtil::LineSegmentIntersector(osgUtil::LineSegmentIntersector::MODEL, origin, dest)
+    );
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::LIMIT_NEAREST);
 
     osg::ref_ptr<osgUtil::IntersectionVisitor> visitor
@@ -795,9 +832,16 @@ RenderingManager::RayResult RenderingManager::castRay(const osg::Vec3f& origin, 
 }
 
 RenderingManager::RayResult RenderingManager::castCameraToViewportRay(
-    const float nX, const float nY, float maxDistance, bool ignorePlayer, bool ignoreActors, bool ignoreTerrain) {
+    const float nX,
+    const float nY,
+    float maxDistance,
+    bool ignorePlayer,
+    bool ignoreActors,
+    bool ignoreTerrain
+) {
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(new osgUtil::LineSegmentIntersector(
-        osgUtil::LineSegmentIntersector::PROJECTION, nX * 2.f - 1.f, nY * (-2.f) + 1.f));
+        osgUtil::LineSegmentIntersector::PROJECTION, nX * 2.f - 1.f, nY * (-2.f) + 1.f
+    ));
 
     osg::Vec3d dist(0.f, 0.f, -maxDistance);
 
@@ -819,9 +863,16 @@ void RenderingManager::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& up
     mFrame.getWakes().updatePtr(old, updated);
 }
 
-void RenderingManager::spawnEffect(VFS::Path::NormalizedView model, std::string_view texture,
-    const osg::Vec3f& worldPosition, float scale, bool isMagicVFX, bool useAmbientLight, std::string_view effectId,
-    bool loop) {
+void RenderingManager::spawnEffect(
+    VFS::Path::NormalizedView model,
+    std::string_view texture,
+    const osg::Vec3f& worldPosition,
+    float scale,
+    bool isMagicVFX,
+    bool useAmbientLight,
+    std::string_view effectId,
+    bool loop
+) {
     mEffectManager->addEffect(model, texture, worldPosition, scale, isMagicVFX, useAmbientLight, effectId, loop);
 }
 
@@ -903,8 +954,9 @@ void RenderingManager::setupPlayer(const MWWorld::Ptr& player) {
 }
 
 void RenderingManager::renderPlayer(const MWWorld::Ptr& player) {
-    mPlayerAnimation = std::make_unique<NpcAnimation>(player, player.getRefData().getBaseNode(), mResourceSystem, 0,
-        NpcAnimation::VM_Normal, mFirstPersonFieldOfView);
+    mPlayerAnimation = std::make_unique<NpcAnimation>(
+        player, player.getRefData().getBaseNode(), mResourceSystem, 0, NpcAnimation::VM_Normal, mFirstPersonFieldOfView
+    );
 
     mCamera->setAnimation(mPlayerAnimation.get());
     mCamera->attachTo(player);
@@ -982,9 +1034,10 @@ void RenderingManager::updateProjectionMatrix() {
 void RenderingManager::updateTextureFiltering() {
     mRenderer.suspendDraw();
 
-    mResourceSystem->getSceneManager()->setFilterSettings(Settings::general().mTextureMagFilter,
-        Settings::general().mTextureMinFilter, Settings::general().mTextureMipmap,
-        static_cast<float>(Settings::general().mAnisotropy));
+    mResourceSystem->getSceneManager()->setFilterSettings(
+        Settings::general().mTextureMagFilter, Settings::general().mTextureMinFilter,
+        Settings::general().mTextureMipmap, static_cast<float>(Settings::general().mAnisotropy)
+    );
 
     mTerrain->updateTextureFiltering();
 
@@ -1006,17 +1059,20 @@ Ground& RenderingManager::getGround(ESM::RefId worldspace) {
     if (existingGround != mGrounds.end()) {
         return *existingGround->second;
     }
-    std::unique_ptr<Ground> newGround = mRenderer.createGround(GroundSpec{
-        .mSceneRoot = *mSceneRoot,
-        .mWorldRoot = *mRootNode,
-        .mStorage = *mTerrainStorage,
-        .mGroundcoverStore = mGroundCoverStore,
-        .mWorldspace = worldspace,
-    });
+    std::unique_ptr<Ground> newGround = mRenderer.createGround(
+        GroundSpec{
+            .mSceneRoot = *mSceneRoot,
+            .mWorldRoot = *mRootNode,
+            .mStorage = *mTerrainStorage,
+            .mGroundcoverStore = mGroundCoverStore,
+            .mWorldspace = worldspace,
+        }
+    );
 
     float distanceMult = std::cos(osg::DegreesToRadians(std::min(mFieldOfView, 140.f)) / 2.f);
     newGround->getTerrain().setViewDistance(
-        mViewDistance * (static_cast<bool>(distanceMult) ? 1.f / distanceMult : 1.f));
+        mViewDistance * (static_cast<bool>(distanceMult) ? 1.f / distanceMult : 1.f)
+    );
 
     return *mGrounds.emplace(worldspace, std::move(newGround)).first->second;
 }
@@ -1148,8 +1204,10 @@ osg::BoundingBox RenderingManager::getCullSafeBoundingBox(const MWWorld::Ptr& pt
         rootNode->setScale({ refScale, refScale, refScale });
         const auto& rotation = ptr.getCellRef().getPosition().rot;
         if (!ptr.getClass().isActor()) {
-            rootNode->setAttitude(osg::Quat(rotation[0], osg::Vec3(-1, 0, 0))
-                * osg::Quat(rotation[1], osg::Vec3(0, -1, 0)) * osg::Quat(rotation[2], osg::Vec3(0, 0, -1)));
+            rootNode->setAttitude(
+                osg::Quat(rotation[0], osg::Vec3(-1, 0, 0)) * osg::Quat(rotation[1], osg::Vec3(0, -1, 0))
+                * osg::Quat(rotation[2], osg::Vec3(0, 0, -1))
+            );
         }
         rootNode->setPosition(ptr.getCellRef().getPosition().asVec3());
 
@@ -1176,7 +1234,10 @@ void RenderingManager::resetFieldOfView() {
     }
 }
 void RenderingManager::exportSceneGraph(
-    const MWWorld::Ptr& ptr, const std::filesystem::path& filename, const std::string& format) {
+    const MWWorld::Ptr& ptr,
+    const std::filesystem::path& filename,
+    const std::string& format
+) {
     osg::Node* node = &mRenderer.getTraversalRoot();
     if (!ptr.isEmpty()) {
         node = ptr.getRefData().getBaseNode();
@@ -1189,8 +1250,13 @@ LandManager* RenderingManager::getLandManager() const {
     return mTerrainStorage->getLandManager();
 }
 
-void RenderingManager::updateActorPath(const MWWorld::ConstPtr& actor, const std::deque<osg::Vec3f>& path,
-    const DetourNavigator::AgentBounds& agentBounds, const osg::Vec3f& start, const osg::Vec3f& end) const {
+void RenderingManager::updateActorPath(
+    const MWWorld::ConstPtr& actor,
+    const std::deque<osg::Vec3f>& path,
+    const DetourNavigator::AgentBounds& agentBounds,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end
+) const {
     mActorsPaths->update(actor, path, agentBounds, start, end, mNavigator.getSettings());
 }
 
@@ -1247,7 +1313,10 @@ void RenderingManager::pagingBlacklistObject(std::int32_t type, const MWWorld::C
     pagingMovedObject(type, ptr, ptr);
 }
 void RenderingManager::pagingMovedObject(
-    std::int32_t type, const MWWorld::ConstPtr& from, const MWWorld::ConstPtr& to) {
+    std::int32_t type,
+    const MWWorld::ConstPtr& from,
+    const MWWorld::ConstPtr& to
+) {
     if (!from.isInCell() || !from.getCell()->isExterior()) {
         return;
     }

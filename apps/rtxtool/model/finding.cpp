@@ -67,7 +67,11 @@ bool FindingTable::takesPlace(const FindingKind kind, const std::string_view det
 }
 
 void FindingTable::add(
-    const FindingKind kind, const std::string_view detail, const FindingPlace& place, const FindingMet& met) {
+    const FindingKind kind,
+    const std::string_view detail,
+    const FindingPlace& place,
+    const FindingMet& met
+) {
     if (Finding* held = find(kind, detail)) {
         held->mCount += met.mTimes;
         if (placedOf(kind) == FindingPlaced::Worst && met.mMs > held->mWorstMs) {
@@ -83,13 +87,15 @@ void FindingTable::add(
     }
     mFaults += verdictOf(kind) == FindingVerdict::Fault ? 1 : 0;
     mIndex[static_cast<std::size_t>(kind)].emplace(detail, static_cast<std::uint32_t>(mFindings.size()));
-    mFindings.push_back(Finding{ .mKind = kind,
-        .mDetail = std::string(detail),
-        .mPlace = place,
-        .mNote = std::string(met.mNote),
-        .mCount = met.mTimes,
-        .mWorstMs = met.mMs,
-        .mExpected = mExpected.expects(kind, detail) });
+    mFindings.push_back(
+        Finding{ .mKind = kind,
+            .mDetail = std::string(detail),
+            .mPlace = place,
+            .mNote = std::string(met.mNote),
+            .mCount = met.mTimes,
+            .mWorstMs = met.mMs,
+            .mExpected = mExpected.expects(kind, detail) }
+    );
 }
 
 void FindingTable::count(const FindingKind kind, const std::string_view detail, const double ms) {
@@ -135,10 +141,12 @@ void describeHitchKey(std::string& into, const std::string_view leg, const Rtx::
 }
 
 std::string describeHitch(const HitchMet& hitch) {
-    return std::format("{:.1f} ms after {:.1f}{}{}: {} meshes arrived, {}", hitch.mSpan.mSpend.at(Rtx::Timing::Frame),
-        hitch.mLastMs, hitch.mLoaded > 0 ? std::format(", the game loading {} cells", hitch.mLoaded) : std::string(),
+    return std::format(
+        "{:.1f} ms after {:.1f}{}{}: {} meshes arrived, {}", hitch.mSpan.mSpend.at(Rtx::Timing::Frame), hitch.mLastMs,
+        hitch.mLoaded > 0 ? std::format(", the game loading {} cells", hitch.mLoaded) : std::string(),
         hitch.mHeldMs.has_value() ? std::format(", its crossing held {:.1f} ms", *hitch.mHeldMs) : std::string(),
-        hitch.mSpan.mArrived, Rtx::describeStretches(hitch.mSpan.mSpend));
+        hitch.mSpan.mArrived, Rtx::describeStretches(hitch.mSpan.mSpend)
+    );
 }
 
 SoakFigures SoakFigures::of(const BenchPlace& place) {
@@ -168,7 +176,8 @@ std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFi
         again.mVerticesUsed, first.mVerticesUsed, again.mIndicesUsed, first.mIndicesUsed, again.mInstances,
         first.mInstances, static_cast<double>(again.mStructureLiveBytes) / mebibyte,
         static_cast<double>(first.mStructureLiveBytes) / mebibyte, again.mTextures, first.mTextures, again.mMedianMs,
-        first.mMedianMs);
+        first.mMedianMs
+    );
 }
 
 namespace
@@ -194,9 +203,11 @@ FindingCounts countFindings(const FindingTable& table) {
 }
 
 std::string recordFindingsLine(const FindingCounts& counts) {
-    return std::format(R"({{"findings": {{"faults": {}, "costs": {}, "expected": {}}}}})"
-                       "\n",
-        counts.mFaults, counts.mCosts, counts.mExpected);
+    return std::format(
+        R"({{"findings": {{"faults": {}, "costs": {}, "expected": {}}}}})"
+        "\n",
+        counts.mFaults, counts.mCosts, counts.mExpected
+    );
 }
 
 std::string describeFindings(const FindingTable& table) {
@@ -225,24 +236,30 @@ std::string describeFindings(const FindingTable& table) {
         const auto kind = static_cast<FindingKind>(at);
         if (const std::uint32_t count = table.getDropped(kind); count > 0) {
             dropped += std::format(
-                "{} {} {}", dropped.empty() ? ", past the table's bound:" : ",", count, findingName(kind));
+                "{} {} {}", dropped.empty() ? ", past the table's bound:" : ",", count, findingName(kind)
+            );
         }
     }
 
-    std::string text = std::format("\ntour findings: {} faults, {} costs and marks, {} expected{}\n", counts.mFaults,
-        counts.mCosts, counts.mExpected, dropped);
+    std::string text = std::format(
+        "\ntour findings: {} faults, {} costs and marks, {} expected{}\n", counts.mFaults, counts.mCosts,
+        counts.mExpected, dropped
+    );
     for (const Expectation* stale : unmet) {
         text += std::format(
-            "\nUNMET [{}] {}: {}\n  expected and never met\n", stale->mName, findingName(stale->mKind), stale->mDetail);
+            "\nUNMET [{}] {}: {}\n  expected and never met\n", stale->mName, findingName(stale->mKind), stale->mDetail
+        );
     }
     constexpr std::array<std::string_view, 3> sRanks{ "FAULT", "cost ", "known" };
     for (const Finding* finding : ordered) {
         const FindingPlace& place = finding->mPlace;
-        text += std::format("\n{} {}: {}{}{}\n  {} at {}\n", sRanks.at(static_cast<std::size_t>(rank(*finding))),
+        text += std::format(
+            "\n{} {}: {}{}{}\n  {} at {}\n", sRanks.at(static_cast<std::size_t>(rank(*finding))),
             findingName(finding->mKind), finding->mDetail,
             finding->mCount > 1 ? std::format(", {} times", finding->mCount) : "",
             finding->mWorstMs > 0.0 ? std::format(", worst {:.1f} ms", finding->mWorstMs) : "",
-            placedOf(finding->mKind) == FindingPlaced::First ? "first" : "worst", describePlace(place));
+            placedOf(finding->mKind) == FindingPlaced::First ? "first" : "worst", describePlace(place)
+        );
         if (!finding->mNote.empty()) {
             text += std::format("  {}\n", finding->mNote);
         }

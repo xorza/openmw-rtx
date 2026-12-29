@@ -181,7 +181,8 @@ void setSpellsFromTable(ESM::Race& race, const sol::object& value) {
         race.mPowers.mList.reserve(length);
         for (std::size_t i = 0; i < length; ++i) {
             const ESM::RefId spell = ESM::RefId::deserializeText(
-                table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))));
+                table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i)))
+            );
             if (!spell.empty()) {
                 race.mPowers.mList.push_back(spell);
             }
@@ -219,7 +220,10 @@ void setSkillsFromTable(ESM::Race& race, const sol::object& value) {
 }
 
 void setAttributesFromTable(
-    std::map<ESM::RefId, ESM::Race::AttributeValues>& values, ESM::RefId attribute, const sol::object& value) {
+    std::map<ESM::RefId, ESM::Race::AttributeValues>& values,
+    ESM::RefId attribute,
+    const sol::object& value
+) {
     if (value == sol::nil) {
         values.erase(attribute);
     } else if (value.is<IndexedMutableRaceAttributes>()) {
@@ -266,7 +270,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "name", &ESM::Race::mName);
     Types::addProperty(record, "description", &ESM::Race::mDescription);
     Types::addFlagProperty(
-        record, "isPlayable", ESM::Race::Playable, &ESM::Race::mData, &ESM::Race::RADTstruct::mFlags);
+        record, "isPlayable", ESM::Race::Playable, &ESM::Race::mData, &ESM::Race::RADTstruct::mFlags
+    );
     Types::addFlagProperty(record, "isBeast", ESM::Race::Beast, &ESM::Race::mData, &ESM::Race::RADTstruct::mFlags);
 
     if constexpr (Types::RecordType<T>::isMutable) {
@@ -275,26 +280,32 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
                 ESM::Race& race = rec.find();
                 setHWFromTable(race, HeightWeight::Height, value);
-            });
+            }
+        );
         record["weight"] = sol::property(
             [](const MutableRecord<ESM::Race>& rec) { return RaceHeightWeight{ rec, HeightWeight::Weight }; },
             [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
                 ESM::Race& race = rec.find();
                 setHWFromTable(race, HeightWeight::Weight, value);
-            });
+            }
+        );
         auto hwT = lua.new_usertype<RaceHeightWeight>("ESM3_MutableRaceHeightWeight");
-        hwT["male"]
-            = sol::property([](const RaceHeightWeight& heightWeight) -> float { return heightWeight.get(true); },
-                [](RaceHeightWeight& heightWeight, Misc::FiniteFloat value) { heightWeight.set(true, value); });
-        hwT["female"]
-            = sol::property([](const RaceHeightWeight& heightWeight) -> float { return heightWeight.get(false); },
-                [](RaceHeightWeight& heightWeight, Misc::FiniteFloat value) { heightWeight.set(false, value); });
+        hwT["male"] = sol::property(
+            [](const RaceHeightWeight& heightWeight) -> float { return heightWeight.get(true); },
+            [](RaceHeightWeight& heightWeight, Misc::FiniteFloat value) { heightWeight.set(true, value); }
+        );
+        hwT["female"] = sol::property(
+            [](const RaceHeightWeight& heightWeight) -> float { return heightWeight.get(false); },
+            [](RaceHeightWeight& heightWeight, Misc::FiniteFloat value) { heightWeight.set(false, value); }
+        );
 
-        record["spells"] = sol::property([](const MutableRecord<ESM::Race>& rec) { return RaceSpells{ rec }; },
+        record["spells"] = sol::property(
+            [](const MutableRecord<ESM::Race>& rec) { return RaceSpells{ rec }; },
             [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
                 ESM::Race& race = rec.find();
                 setSpellsFromTable(race, value);
-            });
+            }
+        );
         auto spellsT = lua.new_usertype<RaceSpells>("ESM3_MutableRaceSpells");
         spellsT[sol::meta_function::length] = [](const RaceSpells& spells) { return spells.find().size(); };
         spellsT[sol::meta_function::index]
@@ -328,11 +339,13 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         spellsT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
         spellsT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
 
-        record["skills"] = sol::property([](const MutableRecord<ESM::Race>& rec) { return RaceSkills{ rec }; },
+        record["skills"] = sol::property(
+            [](const MutableRecord<ESM::Race>& rec) { return RaceSkills{ rec }; },
             [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
                 ESM::Race& race = rec.find();
                 setSkillsFromTable(race, value);
-            });
+            }
+        );
         auto skillsT = lua.new_usertype<RaceSkills>("ESM3_MutableRaceSkills");
         skillsT[sol::meta_function::index]
             = [](const RaceSkills& skills, std::string_view index) -> std::optional<std::int32_t> {
@@ -389,27 +402,32 @@ void addUserType(sol::state_view& lua, std::string_view name) {
               };
         skillsT[sol::meta_function::pairs] = [&](sol::this_state ts, const RaceSkills& obj) {
             return std::make_tuple(
-                sol::as_function([index = std::size_t{}](const RaceSkills& skills) mutable
-                                     -> std::pair<std::optional<ESM::RefId>, std::optional<std::int32_t>> {
-                    const auto& bonuses = skills.find();
-                    while (index < bonuses.size()) {
-                        const auto& bonus = bonuses[index];
-                        ++index;
-                        if (!bonus.mSkill.empty()) {
-                            return { bonus.mSkill, bonus.mBonus };
+                sol::as_function(
+                    [index = std::size_t{}](
+                        const RaceSkills& skills
+                    ) mutable -> std::pair<std::optional<ESM::RefId>, std::optional<std::int32_t>> {
+                        const auto& bonuses = skills.find();
+                        while (index < bonuses.size()) {
+                            const auto& bonus = bonuses[index];
+                            ++index;
+                            if (!bonus.mSkill.empty()) {
+                                return { bonus.mSkill, bonus.mBonus };
+                            }
                         }
+                        return { {}, {} };
                     }
-                    return { {}, {} };
-                }),
-                obj, sol::nil);
+                ),
+                obj, sol::nil
+            );
         };
 
-        record["attributes"]
-            = sol::property([](const MutableRecord<ESM::Race>& rec) { return MutableRaceAttributes{ rec }; },
-                [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
-                    ESM::Race& race = rec.find();
-                    setAttributesFromTable(race, value);
-                });
+        record["attributes"] = sol::property(
+            [](const MutableRecord<ESM::Race>& rec) { return MutableRaceAttributes{ rec }; },
+            [](MutableRecord<ESM::Race>& rec, const sol::object& value) {
+                ESM::Race& race = rec.find();
+                setAttributesFromTable(race, value);
+            }
+        );
         auto attributesT = lua.new_usertype<MutableRaceAttributes>("ESM3_MutableRaceAttributes");
         attributesT[sol::meta_function::length]
             = [](const MutableRaceAttributes& attributes) { return attributes.find().size(); };
@@ -434,8 +452,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         attributesT[sol::meta_function::pairs] = [](const MutableRaceAttributes& obj) {
             return std::make_tuple(
                 sol::as_function(
-                    [](sol::this_state ts, const MutableRaceAttributes& attributes, const sol::object& key) mutable
-                        -> std::optional<std::tuple<ESM::RefId, IndexedMutableRaceAttributes>> {
+                    [](
+                        sol::this_state ts, const MutableRaceAttributes& attributes, const sol::object& key
+                    ) mutable -> std::optional<std::tuple<ESM::RefId, IndexedMutableRaceAttributes>> {
                         const auto& map = attributes.find();
                         auto it = map.begin();
                         if (key != sol::nil) {
@@ -448,8 +467,10 @@ void addUserType(sol::state_view& lua, std::string_view name) {
                             return {};
                         }
                         return std::make_tuple(it->first, IndexedMutableRaceAttributes{ attributes.mRace, it->first });
-                    }),
-                obj, sol::nil);
+                    }
+                ),
+                obj, sol::nil
+            );
         };
 
         auto iAttrT = lua.new_usertype<IndexedMutableRaceAttributes>("ESM3_IndexedMutableRaceAttributes");
@@ -465,7 +486,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             [](IndexedMutableRaceAttributes& attributes, std::int32_t value) {
                 auto& map = attributes.mRace.find().mData.mAttributeValues;
                 map[attributes.mAttribute].mMale = value;
-            });
+            }
+        );
         iAttrT["female"] = sol::property(
             [](const IndexedMutableRaceAttributes& attributes) -> std::optional<std::int32_t> {
                 const auto& map = attributes.mRace.find().mData.mAttributeValues;
@@ -478,7 +500,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             [](IndexedMutableRaceAttributes& attributes, std::int32_t value) {
                 auto& map = attributes.mRace.find().mData.mAttributeValues;
                 map[attributes.mAttribute].mFemale = value;
-            });
+            }
+        );
     } else {
         record["height"] = sol::readonly_property([lua](const ESM::Race& rec) -> sol::table {
             sol::table res(lua, sol::create);
@@ -492,8 +515,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             res["female"] = rec.mData.mFemaleWeight;
             return LuaUtil::makeReadOnly(res);
         });
-        record["spells"] = sol::readonly_property(
-            [lua](const ESM::Race& rec) -> sol::table { return createReadOnlyRefIdTable(lua, rec.mPowers.mList); });
+        record["spells"] = sol::readonly_property([lua](const ESM::Race& rec) -> sol::table {
+            return createReadOnlyRefIdTable(lua, rec.mPowers.mList);
+        });
         record["skills"] = sol::readonly_property([lua](const ESM::Race& rec) -> sol::table {
             sol::table res(lua, sol::create);
             for (const auto& skillBonus : rec.mData.mBonus) {
@@ -527,7 +551,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
                         return { id.serializeText(), attributes.getAttribute(id) };
                     }
                     return { sol::nullopt, sol::nullopt };
-                });
+                }
+            );
         };
     }
 }

@@ -449,7 +449,8 @@ public:
         MWBase::World* world = MWBase::Environment::get().getWorld();
         MWWorld::Ptr player = world->getPlayerPtr();
         std::int32_t bounty = std::max(
-            0, static_cast<std::int32_t>(runtime[0].mFloat) + player.getClass().getNpcStats(player).getBounty());
+            0, static_cast<std::int32_t>(runtime[0].mFloat) + player.getClass().getNpcStats(player).getBounty()
+        );
         player.getClass().getNpcStats(player).setBounty(bounty);
         runtime.pop();
         if (bounty == 0) {
@@ -544,7 +545,8 @@ public:
 
         if (ptr.getClass().isActor()) {
             ptr.getClass().getCreatureStats(ptr).getActiveSpells().purgeEffect(
-                ptr, ESM::MagicEffect::indexToRefId(static_cast<std::int32_t>(effectId)));
+                ptr, ESM::MagicEffect::indexToRefId(static_cast<std::int32_t>(effectId))
+            );
         }
     }
 };
@@ -689,7 +691,8 @@ public:
 
         if (ptr.getClass().isNpc()) {
             ptr.getClass().getNpcStats(ptr).setBaseDisposition(
-                ptr.getClass().getNpcStats(ptr).getBaseDisposition() + value);
+                ptr.getClass().getNpcStats(ptr).getBaseDisposition() + value
+            );
         }
 
         // else: must not throw exception (used by an Almalexia dialogue script)
@@ -814,7 +817,8 @@ public:
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
         player.getClass().getNpcStats(player).setFactionReputation(
-            factionId, player.getClass().getNpcStats(player).getFactionReputation(factionId) + value);
+            factionId, player.getClass().getNpcStats(player).getFactionReputation(factionId) + value
+        );
     }
 };
 
@@ -1362,12 +1366,15 @@ void installOpcodes(Interpreter::Interpreter& interpreter) {
 
         interpreter.installSegment5<OpModCurrentDynamic<ImplicitRef>>(Compiler::Stats::opcodeModCurrentDynamic + i, i);
         interpreter.installSegment5<OpModCurrentDynamic<ExplicitRef>>(
-            Compiler::Stats::opcodeModCurrentDynamicExplicit + i, i);
+            Compiler::Stats::opcodeModCurrentDynamicExplicit + i, i
+        );
 
         interpreter.installSegment5<OpGetDynamicGetRatio<ImplicitRef>>(
-            Compiler::Stats::opcodeGetDynamicGetRatio + i, i);
+            Compiler::Stats::opcodeGetDynamicGetRatio + i, i
+        );
         interpreter.installSegment5<OpGetDynamicGetRatio<ExplicitRef>>(
-            Compiler::Stats::opcodeGetDynamicGetRatioExplicit + i, i);
+            Compiler::Stats::opcodeGetDynamicGetRatioExplicit + i, i
+        );
     }
 
     for (std::int32_t i = 0; i < Compiler::Stats::numberOfSkills; ++i) {
@@ -1466,7 +1473,8 @@ void installOpcodes(Interpreter::Interpreter& interpreter) {
     interpreter.installSegment5<OpSetWerewolf<ExplicitRef, false>>(Compiler::Stats::opcodeUndoWerewolfExplicit);
     interpreter.installSegment5<OpSetWerewolfAcrobatics<ImplicitRef>>(Compiler::Stats::opcodeSetWerewolfAcrobatics);
     interpreter.installSegment5<OpSetWerewolfAcrobatics<ExplicitRef>>(
-        Compiler::Stats::opcodeSetWerewolfAcrobaticsExplicit);
+        Compiler::Stats::opcodeSetWerewolfAcrobaticsExplicit
+    );
     interpreter.installSegment5<OpGetStat<ImplicitRef>>(Compiler::Stats::opcodeGetStat);
     interpreter.installSegment5<OpGetStat<ExplicitRef>>(Compiler::Stats::opcodeGetStatExplicit);
 
@@ -1502,19 +1510,25 @@ void installOpcodes(Interpreter::Interpreter& interpreter) {
         const ESM::RefId& negative = sMagicEffects[i].mNegativeEffect;
 
         interpreter.installSegment5<OpGetMagicEffect<ImplicitRef>>(
-            Compiler::Stats::opcodeGetMagicEffect + i, positive, negative);
+            Compiler::Stats::opcodeGetMagicEffect + i, positive, negative
+        );
         interpreter.installSegment5<OpGetMagicEffect<ExplicitRef>>(
-            Compiler::Stats::opcodeGetMagicEffectExplicit + i, positive, negative);
+            Compiler::Stats::opcodeGetMagicEffectExplicit + i, positive, negative
+        );
 
         interpreter.installSegment5<OpSetMagicEffect<ImplicitRef>>(
-            Compiler::Stats::opcodeSetMagicEffect + i, positive, negative);
+            Compiler::Stats::opcodeSetMagicEffect + i, positive, negative
+        );
         interpreter.installSegment5<OpSetMagicEffect<ExplicitRef>>(
-            Compiler::Stats::opcodeSetMagicEffectExplicit + i, positive, negative);
+            Compiler::Stats::opcodeSetMagicEffectExplicit + i, positive, negative
+        );
 
         interpreter.installSegment5<OpModMagicEffect<ImplicitRef>>(
-            Compiler::Stats::opcodeModMagicEffect + i, positive, negative);
+            Compiler::Stats::opcodeModMagicEffect + i, positive, negative
+        );
         interpreter.installSegment5<OpModMagicEffect<ExplicitRef>>(
-            Compiler::Stats::opcodeModMagicEffectExplicit + i, positive, negative);
+            Compiler::Stats::opcodeModMagicEffectExplicit + i, positive, negative
+        );
     }
 
     interpreter.installSegment5<OpGetPCVisionBonus>(Compiler::Stats::opcodeGetPCVisionBonus);

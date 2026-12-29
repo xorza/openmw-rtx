@@ -42,7 +42,8 @@ TEST(ContentModelTest, aContentListKeepsTheFilesNoDataFolderHoldsInItsOrder) {
     model.addFiles(Files::pathToQString(first), false);
     model.setContentList({ "Morrowind.esm", "kept.omwscripts", "late.omwscripts" });
     EXPECT_EQ(
-        checkedNames(model), (QStringList{ "Morrowind.esm missing", "kept.omwscripts", "late.omwscripts missing" }));
+        checkedNames(model), (QStringList{ "Morrowind.esm missing", "kept.omwscripts", "late.omwscripts missing" })
+    );
 
     std::ofstream(later / "late.omwscripts") << "";
     model.addFiles(Files::pathToQString(later), false);

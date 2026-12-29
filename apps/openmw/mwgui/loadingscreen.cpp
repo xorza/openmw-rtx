@@ -189,11 +189,15 @@ void LoadingScreen::updateText() {
     mLoadingBox->setSize(size);
 
     if (MWBase::Environment::get().getWindowManager()->getMessagesCount() > 0) {
-        mLoadingBox->setPosition(mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
-            mMainWidget->getHeight() / 2 - mLoadingBox->getHeight() / 2);
+        mLoadingBox->setPosition(
+            mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
+            mMainWidget->getHeight() / 2 - mLoadingBox->getHeight() / 2
+        );
     } else {
-        mLoadingBox->setPosition(mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
-            mMainWidget->getHeight() - mLoadingBox->getHeight() - 8);
+        mLoadingBox->setPosition(
+            mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
+            mMainWidget->getHeight() - mLoadingBox->getHeight() - 8
+        );
     }
 
     placeNote();
@@ -360,7 +364,8 @@ void LoadingScreen::updateProgressBar() {
     const std::int32_t largestVisibleTrack = lineSize - 1;
     mProgressBar->setScrollPosition(0);
     mProgressBar->setTrackSize(
-        std::min(static_cast<std::int32_t>(getBarFill() * static_cast<float>(lineSize)), largestVisibleTrack));
+        std::min(static_cast<std::int32_t>(getBarFill() * static_cast<float>(lineSize)), largestVisibleTrack)
+    );
 }
 
 void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages) {

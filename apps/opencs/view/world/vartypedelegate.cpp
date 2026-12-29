@@ -22,7 +22,10 @@ class CommandDispatcher;
 }
 
 void CSVWorld::VarTypeDelegate::addCommands(
-    QAbstractItemModel* model, const QModelIndex& index, std::int32_t type) const {
+    QAbstractItemModel* model,
+    const QModelIndex& index,
+    std::int32_t type
+) const {
     QModelIndex next = model->index(index.row(), index.column() + 1);
 
     QVariant old = model->data(next);
@@ -52,18 +55,27 @@ void CSVWorld::VarTypeDelegate::addCommands(
     }
 
     CSMWorld::CommandMacro macro(
-        getUndoStack(), "Modify " + model->headerData(index.column(), Qt::Horizontal, Qt::DisplayRole).toString());
+        getUndoStack(), "Modify " + model->headerData(index.column(), Qt::Horizontal, Qt::DisplayRole).toString()
+    );
 
     macro.push(new CSMWorld::ModifyCommand(*model, index, type));
     macro.push(new CSMWorld::ModifyCommand(*model, next, value));
 }
 
-CSVWorld::VarTypeDelegate::VarTypeDelegate(const std::vector<std::pair<std::int32_t, QString>>& values,
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
+CSVWorld::VarTypeDelegate::VarTypeDelegate(
+    const std::vector<std::pair<std::int32_t, QString>>& values,
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+)
     : EnumDelegate(values, dispatcher, document, parent) {}
 
 CSVWorld::VarTypeDelegateFactory::VarTypeDelegateFactory(
-    ESM::VarType type0, ESM::VarType type1, ESM::VarType type2, ESM::VarType type3) {
+    ESM::VarType type0,
+    ESM::VarType type1,
+    ESM::VarType type2,
+    ESM::VarType type3
+) {
     if (type0 != ESM::VT_Unknown) {
         add(type0);
     }
@@ -82,7 +94,10 @@ CSVWorld::VarTypeDelegateFactory::VarTypeDelegateFactory(
 }
 
 CSVWorld::CommandDelegate* CSVWorld::VarTypeDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+) const {
     return new VarTypeDelegate(mValues, dispatcher, document, parent);
 }
 

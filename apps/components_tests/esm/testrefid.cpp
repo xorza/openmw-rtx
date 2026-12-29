@@ -43,7 +43,8 @@ TEST(ESMRefIdTest, formIdRefIdIsNotEmpty) {
 TEST(ESMRefIdTest, FormIdRefIdMustHaveContentFile) {
     EXPECT_TRUE(RefId(FormId()).empty());
     Testing::expectError(
-        [&] { return RefId(FormId{ .mIndex = 1, .mContentFile = -1 }); }, "RefId can't be a generated FormId");
+        [&] { return RefId(FormId{ .mIndex = 1, .mContentFile = -1 }); }, "RefId can't be a generated FormId"
+    );
 }
 
 TEST(ESMRefIdTest, defaultConstructedIsEqualToItself) {
@@ -332,9 +333,11 @@ template <class>
 template <class T>
 struct GenerateRefId
 {
-    static_assert(alwaysFalse<T>,
+    static_assert(
+        alwaysFalse<T>,
         "There should be specialization for each RefId type. If this assert fails, probably there are no tests "
-        "for a new RefId type.");
+        "for a new RefId type."
+    );
 };
 
 template <>
@@ -446,11 +449,18 @@ TYPED_TEST_P(ESMRefIdTypesTest, saveAndLoadShouldNotChange) {
     EXPECT_EQ(actual, expected);
 }
 
-REGISTER_TYPED_TEST_SUITE_P(ESMRefIdTypesTest, serializeThenDeserializeShouldProduceSameValue,
-    serializeTextThenDeserializeTextShouldProduceSameValue, shouldBeEqualToItself, shouldNotBeNotEqualToItself,
-    shouldBeNotLessThanItself, serializeTextShouldReturnOnlyPrintableCharacters,
-    toStringShouldReturnOnlyPrintableCharacters, toDebugStringShouldReturnOnlyPrintableCharacters,
-    saveAndLoadShouldNotChange);
+REGISTER_TYPED_TEST_SUITE_P(
+    ESMRefIdTypesTest,
+    serializeThenDeserializeShouldProduceSameValue,
+    serializeTextThenDeserializeTextShouldProduceSameValue,
+    shouldBeEqualToItself,
+    shouldNotBeNotEqualToItself,
+    shouldBeNotLessThanItself,
+    serializeTextShouldReturnOnlyPrintableCharacters,
+    toStringShouldReturnOnlyPrintableCharacters,
+    toDebugStringShouldReturnOnlyPrintableCharacters,
+    saveAndLoadShouldNotChange
+);
 
 template <class>
 struct RefIdTypes;

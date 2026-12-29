@@ -212,9 +212,11 @@ public:
         std::vector<Bearing> bearings;
         bearings.reserve(directions.size());
         for (const osg::Vec3f& towards : directions) {
-            bearings.push_back(Bearing{ .mAzimuth = std::atan2(towards.y(), towards.x()),
-                .mElevation = std::asin(std::clamp(towards.z(), -1.0f, 1.0f)),
-                .mDefined = std::abs(towards.z()) < sPoleCosine });
+            bearings.push_back(
+                Bearing{ .mAzimuth = std::atan2(towards.y(), towards.x()),
+                    .mElevation = std::asin(std::clamp(towards.z(), -1.0f, 1.0f)),
+                    .mDefined = std::abs(towards.z()) < sPoleCosine }
+            );
         }
 
         osg::TriangleIndexFunctor<TriangleReadings> edges;
@@ -228,7 +230,8 @@ public:
             // a handful of edges that agree with nothing; a mean would carry them.
             const std::size_t middle = edges.mRates.size() / 2;
             std::nth_element(
-                edges.mRates.begin(), edges.mRates.begin() + static_cast<std::ptrdiff_t>(middle), edges.mRates.end());
+                edges.mRates.begin(), edges.mRates.begin() + static_cast<std::ptrdiff_t>(middle), edges.mRates.end()
+            );
             layer.mUvRate = edges.mRates[middle];
         }
 
@@ -248,7 +251,10 @@ private:
     /// Along the horizon only where every vertex has a bearing: a corner at the pole has no
     /// azimuth to be laid at.
     static std::optional<Lay> layFlat(
-        const std::vector<Bearing>& bearings, const osg::Vec2Array& coords, const osg::Vec3f& direction) {
+        const std::vector<Bearing>& bearings,
+        const osg::Vec2Array& coords,
+        const osg::Vec3f& direction
+    ) {
         const float middle = std::atan2(direction.y(), direction.x());
         std::vector<osg::Vec2f> along;
         std::vector<osg::Vec2f> about;
@@ -257,7 +263,8 @@ private:
         for (const Bearing& bearing : bearings) {
             along.emplace_back(shortWay(bearing.mAzimuth - middle), bearing.mElevation);
             about.push_back(
-                osg::Vec2f(std::cos(bearing.mAzimuth), std::sin(bearing.mAzimuth)) * (osg::PI_2f - bearing.mElevation));
+                osg::Vec2f(std::cos(bearing.mAzimuth), std::sin(bearing.mAzimuth)) * (osg::PI_2f - bearing.mElevation)
+            );
         }
 
         const std::vector<osg::Vec2f>& laid = coords.asVector();
@@ -353,7 +360,8 @@ NightSky readNightSky(SceneDesc& scene, const osg::Node& mesh, ThreadContent& th
     std::size_t next = 0;
     for (const Layer& layer : read.mLayers) {
         ReadingHold held = takeSkySheet(
-            scene, VFS::Path::Normalized(SceneUtil::EmbeddedImage::nameOf(*layer.mImage)), *layer.mImage);
+            scene, VFS::Path::Normalized(SceneUtil::EmbeddedImage::nameOf(*layer.mImage)), *layer.mImage
+        );
         const TextureIndex slot = held.get();
         if (slot == sNoRow) {
             continue;
@@ -413,9 +421,14 @@ NightSky readNightSky(SceneDesc& scene, const osg::Node& mesh, ThreadContent& th
     return sky;
 }
 
-Result<NightSky, std::string> readNightSky(SceneDesc& scene, Resource::SceneManager& scenes,
-    VFS::Path::NormalizedView mesh, VFS::Path::NormalizedView fallback, ThreadContent& thread,
-    std::vector<ReadingHold>& holds) {
+Result<NightSky, std::string> readNightSky(
+    SceneDesc& scene,
+    Resource::SceneManager& scenes,
+    VFS::Path::NormalizedView mesh,
+    VFS::Path::NormalizedView fallback,
+    ThreadContent& thread,
+    std::vector<ReadingHold>& holds
+) {
     const VFS::Path::NormalizedView chosen = scenes.getVFS()->exists(mesh) ? mesh : fallback;
 
     // A gap in the content is refused rather than read as a night with no stars in it, which

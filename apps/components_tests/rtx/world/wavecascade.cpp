@@ -307,8 +307,10 @@ TEST(RtxCausticGainTest, theFittedGainIsTheMeanOfWhatTheCausticComputes) {
     hessians.reserve(draws);
     for (std::size_t draw = 0; draw < draws; ++draw) {
         const float together = std::sqrt(shared) * normal(gen);
-        hessians.push_back({ std::sqrt(own) * normal(gen) + together, std::sqrt(own) * normal(gen) + together,
-            std::sqrt(shared) * normal(gen) });
+        hessians.push_back(
+            { std::sqrt(own) * normal(gen) + together, std::sqrt(own) * normal(gen) + together,
+                std::sqrt(shared) * normal(gen) }
+        );
     }
 
     for (const float fold : { 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f }) {

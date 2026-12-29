@@ -370,8 +370,9 @@ bool VisController::calculate(float time) const {
         return true;
     }
 
-    auto iter = std::upper_bound(
-        mData->begin(), mData->end(), time, [](float t, const std::pair<float, bool>& key) { return t < key.first; });
+    auto iter = std::upper_bound(mData->begin(), mData->end(), time, [](float t, const std::pair<float, bool>& key) {
+        return t < key.first;
+    });
     if (iter != mData->begin()) {
         --iter;
     }
@@ -472,7 +473,9 @@ std::uint64_t AlphaController::getHeldBytes(Resource::SeenBlocks& seen) const {
 MaterialColorController::MaterialColorController() = default;
 
 MaterialColorController::MaterialColorController(
-    const Nif::NiMaterialColorController* ctrl, const SceneUtil::Material* baseMaterial)
+    const Nif::NiMaterialColorController* ctrl,
+    const SceneUtil::Material* baseMaterial
+)
     : mTargetColor(ctrl->mTargetColor)
     , mBaseMaterial(baseMaterial) {
     if (!ctrl->mInterpolator.empty()) {
@@ -493,7 +496,8 @@ MaterialColorController::MaterialColorController(const MaterialColorController& 
 
 void MaterialColorController::setDefaults(osg::StateSet* stateset) {
     stateset->setAttribute(
-        static_cast<SceneUtil::Material*>(mBaseMaterial->clone(osg::CopyOp::DEEP_COPY_ALL)), osg::StateAttribute::ON);
+        static_cast<SceneUtil::Material*>(mBaseMaterial->clone(osg::CopyOp::DEEP_COPY_ALL)), osg::StateAttribute::ON
+    );
 }
 
 void MaterialColorController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
@@ -536,7 +540,9 @@ std::uint64_t MaterialColorController::getHeldBytes(Resource::SeenBlocks& seen) 
 }
 
 FlipController::FlipController(
-    const Nif::NiFlipController* ctrl, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
+    const Nif::NiFlipController* ctrl,
+    const std::vector<osg::ref_ptr<osg::Texture2D>>& textures
+)
     : mTexSlot(0) // always affects diffuse
     , mDelta(ctrl->mDelta)
     , mTextures(textures) {
@@ -546,7 +552,10 @@ FlipController::FlipController(
 }
 
 FlipController::FlipController(
-    std::int32_t texSlot, float delta, const std::vector<osg::ref_ptr<osg::Texture2D>>& textures)
+    std::int32_t texSlot,
+    float delta,
+    const std::vector<osg::ref_ptr<osg::Texture2D>>& textures
+)
     : mTexSlot(texSlot)
     , mDelta(delta)
     , mTextures(textures) {}
@@ -564,14 +573,17 @@ void FlipController::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
         std::int32_t curTexture = 0;
         if (mDelta != 0) {
             curTexture = static_cast<std::int32_t>(
-                static_cast<std::size_t>(static_cast<std::int32_t>(getInputValue(nv) / mDelta)) % mTextures.size());
+                static_cast<std::size_t>(static_cast<std::int32_t>(getInputValue(nv) / mDelta)) % mTextures.size()
+            );
         } else {
             curTexture = static_cast<std::int32_t>(
                 static_cast<std::size_t>(static_cast<std::int32_t>(mData.interpKey(getInputValue(nv))))
-                % mTextures.size());
+                % mTextures.size()
+            );
         }
         stateset->setTextureAttribute(
-            static_cast<std::uint32_t>(mTexSlot), mTextures[static_cast<std::size_t>(curTexture)]);
+            static_cast<std::uint32_t>(mTexSlot), mTextures[static_cast<std::size_t>(curTexture)]
+        );
     }
 }
 
@@ -711,8 +723,10 @@ void LookAtController::operator()(NifOsg::MatrixTransform* node, osg::NodeVisito
         rowZ = up;
     }
 
-    osg::Matrixf rotMat(rowX.x(), rowX.y(), rowX.z(), 0.0, rowY.x(), rowY.y(), rowY.z(), 0.0, rowZ.x(), rowZ.y(),
-        rowZ.z(), 0.0, 0.0, 0.0, 0.0, 1.0);
+    osg::Matrixf rotMat(
+        rowX.x(), rowX.y(), rowX.z(), 0.0, rowY.x(), rowY.y(), rowY.z(), 0.0, rowZ.x(), rowZ.y(), rowZ.z(), 0.0, 0.0,
+        0.0, 0.0, 1.0
+    );
 
     osg::Quat rotation;
     rotation.set(rotMat);

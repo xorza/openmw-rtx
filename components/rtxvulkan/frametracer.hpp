@@ -50,7 +50,11 @@ public:
     /// What the chain, the arena of `declared` and the upscaler where the mode upscales take of
     /// the device at `shape`.
     static VkDeviceSize bytesAt(
-        const Device& device, const Shape& shape, const Upscaler& upscaler, std::span<const ArenaImage> declared);
+        const Device& device,
+        const Shape& shape,
+        const Upscaler& upscaler,
+        std::span<const ArenaImage> declared
+    );
 
     /// The one answer to what a move to `shape` moved, with the arena `declared`, which every part
     /// that keeps something across it is handed: the extents against the last `resize`'s, and what

@@ -11,7 +11,10 @@
 namespace MWRender
 {
 void OpaqueColorBinCallback::drawImplementation(
-    osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) {
+    osgUtil::RenderBin* bin,
+    osg::RenderInfo& renderInfo,
+    osgUtil::RenderLeaf*& previous
+) {
     resolve(bin, renderInfo);
     bin->drawImplementation(renderInfo, previous);
 }
@@ -45,7 +48,8 @@ void OpaqueColorBinCallback::resolve(osgUtil::RenderBin* bin, osg::RenderInfo& r
     if (Stereo::getMultiview()) {
         if (!mMultiviewResolve[frameId]) {
             mMultiviewResolve[frameId] = std::make_unique<Stereo::MultiviewFramebufferResolve>(
-                msaaFbo ? msaaFbo : fbo, opaqueFbo, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+                msaaFbo ? msaaFbo : fbo, opaqueFbo, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT
+            );
         } else {
             mMultiviewResolve[frameId]->setResolveFbo(opaqueFbo);
             mMultiviewResolve[frameId]->setMsaaFbo(msaaFbo ? msaaFbo : fbo);
@@ -55,9 +59,10 @@ void OpaqueColorBinCallback::resolve(osgUtil::RenderBin* bin, osg::RenderInfo& r
         (msaaFbo ? msaaFbo : fbo)->apply(state, osg::FrameBufferObject::READ_FRAMEBUFFER);
         opaqueFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
         glReadBuffer(GL_COLOR_ATTACHMENT0_EXT);
-        ext->glBlitFramebuffer(0, 0, colorTex->getTextureWidth(), colorTex->getTextureHeight(), 0, 0,
-            colorTex->getTextureWidth(), colorTex->getTextureHeight(), GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT,
-            GL_NEAREST);
+        ext->glBlitFramebuffer(
+            0, 0, colorTex->getTextureWidth(), colorTex->getTextureHeight(), 0, 0, colorTex->getTextureWidth(),
+            colorTex->getTextureHeight(), GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT, GL_NEAREST
+        );
     }
 
     (msaaFbo ? msaaFbo : fbo)->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);

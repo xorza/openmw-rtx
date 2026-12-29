@@ -53,8 +53,12 @@ const SkyContent& sky() {
 }
 
 /// `describeWorld` for a test that reads the constants, with the options it wrote handed back.
-WorldOptions describe(const WorldReading& reading, FogDrift& drift, Shaders::VisibilityConstants& constants,
-    const SkyContent& sheets = sky()) {
+WorldOptions describe(
+    const WorldReading& reading,
+    FogDrift& drift,
+    Shaders::VisibilityConstants& constants,
+    const SkyContent& sheets = sky()
+) {
     return describeWorld(reading, sheets, drift, SceneOrigin(), constants);
 }
 
@@ -161,12 +165,13 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     WorldOptions options;
     const SkyContent& sheets = sky();
     WorldReading read;
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        read = made;
-        options = describeWorld(read, sheets, drift, SceneOrigin(), constants);
-    }),
-        0u)
-        << "allocations to read and describe a frame's world";
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            read = made;
+            options = describeWorld(read, sheets, drift, SceneOrigin(), constants);
+        }),
+        0u
+    ) << "allocations to read and describe a frame's world";
 
     const Skylight& light = read.mDaylight.mLight;
     EXPECT_EQ(constants.mSun.mDirection, light.mSun.mPosition);
@@ -446,9 +451,11 @@ TEST(RtxFrameWorldTest, theFogIsReadFromWhereTheChurnAndTheDriftMovedItReducedTo
     EXPECT_FLOAT_EQ(about[0].x(), 8192.0f / 14400.0f);
     EXPECT_EQ(about[0].y(), 0.0f);
     EXPECT_FLOAT_EQ(
-        about[1].x(), static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.x() } * 8192.0 / double{ middleTile } - 1.0));
+        about[1].x(), static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.x() } * 8192.0 / double{ middleTile } - 1.0)
+    );
     EXPECT_FLOAT_EQ(
-        about[1].y(), static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.y() } * 8192.0 / double{ middleTile }));
+        about[1].y(), static_cast<float>(double{ Shaders::FOG_TURN_MIDDLE.y() } * 8192.0 / double{ middleTile })
+    );
     EXPECT_NEAR(about[1].x(), 0.0331f, 1e-4f);
     EXPECT_NEAR(about[1].y(), 0.7748f, 1e-4f);
     EXPECT_EQ(fogOffsets(osg::Vec2d(8192.0, 0.0), 1.0, east), churned);
@@ -697,10 +704,11 @@ TEST(RtxFrameWorldTest, airUnderADomeIsLitByIt) {
 
     EXPECT_NE(outside.mFogColour, inside.mFogColour) << "one flag, and it decided nothing";
 
-    const SkyBudget budget
-        = skyBudget(open.mDaylight.mSkyHorizon, open.mDaylight.mSkyZenith, sky().mAtmosphere.mZenithShare,
-            describeStars(open.mDaylight.mStarFade, open.mGlare, open.mStarRoll, sky()).mGlow,
-            open.mDaylight.mLight.mAmbient);
+    const SkyBudget budget = skyBudget(
+        open.mDaylight.mSkyHorizon, open.mDaylight.mSkyZenith, sky().mAtmosphere.mZenithShare,
+        describeStars(open.mDaylight.mStarFade, open.mGlare, open.mStarRoll, sky()).mGlow,
+        open.mDaylight.mLight.mAmbient
+    );
     EXPECT_EQ(outside.mFogColour, fogColour(budget.mMean, open.mDaylight.mFog.mColour));
 }
 

@@ -42,23 +42,24 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         + colourBytes + std::size_t{ scene.meshes().getExtraRuns().getUsed() } * sizeof(osg::Vec2f)
         + std::size_t{ scene.meshes().getIndexRuns().getUsed() } * sizeof(std::uint32_t);
 
-    out
-        += (std::format("\nplaced\n"
-                        "  instances:            {}\n"
-                        "  distant statics:      {}\n"
-                        "  ground cells:         {}\n"
-                        "  groundcover:          {}\n"
-                        "  meshes:               {}\n"
-                        "  materials:            {}\n"
-                        "  textures:             {}\n"
-                        "  triangles:            {}\n"
-                        "  vertex+index bytes:   {} KiB, of which vertex colours {} KiB\n"
-                        "  handed over:          {}\n"
-                        "  laid out as:          {}\n",
-            scene.placements().getCounts().mPlaced, stats.mDistantStatics, stats.mGroundCells, stats.mGroundcover,
-            scene.meshes().getRows().size(), scene.materials().getRows().size(), scene.textures().getRows().size(),
-            scene.meshes().getTriangleCount(), geometryBytes / 1024, colourBytes / 1024, spellHash(digestScene(parts)),
-            spellHash(digestLayout(parts))));
+    out += (std::format(
+        "\nplaced\n"
+        "  instances:            {}\n"
+        "  distant statics:      {}\n"
+        "  ground cells:         {}\n"
+        "  groundcover:          {}\n"
+        "  meshes:               {}\n"
+        "  materials:            {}\n"
+        "  textures:             {}\n"
+        "  triangles:            {}\n"
+        "  vertex+index bytes:   {} KiB, of which vertex colours {} KiB\n"
+        "  handed over:          {}\n"
+        "  laid out as:          {}\n",
+        scene.placements().getCounts().mPlaced, stats.mDistantStatics, stats.mGroundCells, stats.mGroundcover,
+        scene.meshes().getRows().size(), scene.materials().getRows().size(), scene.textures().getRows().size(),
+        scene.meshes().getTriangleCount(), geometryBytes / 1024, colourBytes / 1024, spellHash(digestScene(parts)),
+        spellHash(digestLayout(parts))
+    ));
 
     // The images the standing slots keep, off the table that keeps them.
     const Rtx::FormatCensus& formats = scene.textures().getFormats();
@@ -131,22 +132,23 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         tangentMeshes += mesh.mTangents ? 1 : 0;
     }
 
-    out
-        += (std::format("  cutout materials:     {}, {} of them alpha-tested outright\n"
-                        "  translucent:          {}, which a cutoff cannot answer for\n"
-                        "  media:                {} of those are nowhere opaque\n"
-                        "  emissive materials:   {}\n"
-                        "  lamp bodies:          {} placements of a light's own model, {} of them glowing\n"
-                        "  ambient apart:        {} placements, see-through {}\n"
-                        "  companion maps:       {} materials wear a normal map, {} a specular map; {} meshes "
-                        "carry tangents\n"
-                        "  lights:               {} casting\n"
-                        "  deforming drawables:  {}\n"
-                        "  flattened ground:     {} cells outside the active grid\n"
-                        "  emitters:             {} holding {} live particles\n",
-            cutouts, tested, translucent, media, glowing, lampBodies, glowingBodies, ambientApart, seeThrough,
-            normalMapped, specularMapped, tangentMeshes, scene.lights().size(), stats.mDeformed, flattened,
-            stats.mEmitters, stats.mSprites));
+    out += (std::format(
+        "  cutout materials:     {}, {} of them alpha-tested outright\n"
+        "  translucent:          {}, which a cutoff cannot answer for\n"
+        "  media:                {} of those are nowhere opaque\n"
+        "  emissive materials:   {}\n"
+        "  lamp bodies:          {} placements of a light's own model, {} of them glowing\n"
+        "  ambient apart:        {} placements, see-through {}\n"
+        "  companion maps:       {} materials wear a normal map, {} a specular map; {} meshes "
+        "carry tangents\n"
+        "  lights:               {} casting\n"
+        "  deforming drawables:  {}\n"
+        "  flattened ground:     {} cells outside the active grid\n"
+        "  emitters:             {} holding {} live particles\n",
+        cutouts, tested, translucent, media, glowing, lampBodies, glowingBodies, ambientApart, seeThrough, normalMapped,
+        specularMapped, tangentMeshes, scene.lights().size(), stats.mDeformed, flattened, stats.mEmitters,
+        stats.mSprites
+    ));
 
     out += (std::format(
         "\nnot placed\n"
@@ -156,26 +158,27 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         "  undescribed surfaces: {} drawn as a default material\n"
         "  sheets:               {} of the meshes, doubled for their backs\n"
         "  pockets:              {} of the meshes, a wall of an inside-out gap dropped\n",
-        stats.mSkippedUnknown, stats.mUnskinned, stats.mSkippedEmpty, stats.mUndescribedSurfaces, sheets, pocketed));
+        stats.mSkippedUnknown, stats.mUnskinned, stats.mSkippedEmpty, stats.mUndescribedSurfaces, sheets, pocketed
+    ));
 
     // Every refusal the scene was handed since it was made, by kind: what the log names one by
     // one, counted where a run is compared.
     const Rtx::Refusals& refused = scene.refusals();
-    out
-        += (std::format("\nrefused\n"
-                        "  meshes:               {}\n"
-                        "  models:               {}\n"
-                        "  textures:             {} drawn as a stand-in\n"
-                        "  sky layers:           {}\n"
-                        "  moons:                {}\n"
-                        "  lamps:                {}\n"
-                        "  emitters:             {} dropped whole\n"
-                        "  emitters' sprites:    {}\n"
-                        "  surfaces' state:      {}\n",
-            refused.count(Rtx::Refused::Mesh), refused.count(Rtx::Refused::Model), refused.count(Rtx::Refused::Texture),
-            refused.count(Rtx::Refused::SkyLayer), refused.count(Rtx::Refused::Moon), refused.count(Rtx::Refused::Lamp),
-            refused.count(Rtx::Refused::Emitter), refused.count(Rtx::Refused::Sprites),
-            refused.count(Rtx::Refused::Surface)));
+    out += (std::format(
+        "\nrefused\n"
+        "  meshes:               {}\n"
+        "  models:               {}\n"
+        "  textures:             {} drawn as a stand-in\n"
+        "  sky layers:           {}\n"
+        "  moons:                {}\n"
+        "  lamps:                {}\n"
+        "  emitters:             {} dropped whole\n"
+        "  emitters' sprites:    {}\n"
+        "  surfaces' state:      {}\n",
+        refused.count(Rtx::Refused::Mesh), refused.count(Rtx::Refused::Model), refused.count(Rtx::Refused::Texture),
+        refused.count(Rtx::Refused::SkyLayer), refused.count(Rtx::Refused::Moon), refused.count(Rtx::Refused::Lamp),
+        refused.count(Rtx::Refused::Emitter), refused.count(Rtx::Refused::Sprites), refused.count(Rtx::Refused::Surface)
+    ));
 
     // Since the renderer started and not this frame's, because a place is loaded over the
     // frames before its measured ones: what arriving here has cost, pass by pass and thread by
@@ -187,35 +190,40 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
              std::pair{ "loading", &preprocessed.mLoading }, std::pair{ "derived", &preprocessed.mDerived } }) {
         for (const auto& [pass, name] : Rtx::sContentPasses.mNames) {
             const Rtx::PassStats& counted = passes->at(pass);
-            out
-                += (std::format("  {:<8}{:<12} {:>7} asked, {:>7} found, {:>9.1f} ms keying "
-                                "{:>8.1f} MiB, {:>9.1f} ms reading found, {:>9.1f} ms running\n",
-                    thread, name, counted.mAsked, counted.mHits, counted.mKeyMs, Rtx::mebibytes(counted.mKeyBytes),
-                    counted.mFoundMs, counted.mRunMs));
+            out += (std::format(
+                "  {:<8}{:<12} {:>7} asked, {:>7} found, {:>9.1f} ms keying "
+                "{:>8.1f} MiB, {:>9.1f} ms reading found, {:>9.1f} ms running\n",
+                thread, name, counted.mAsked, counted.mHits, counted.mKeyMs, Rtx::mebibytes(counted.mKeyBytes),
+                counted.mFoundMs, counted.mRunMs
+            ));
         }
-        out += (std::format("  {:<8}{:<12} {:>7} keyed by their texels, {:>8.1f} MiB read\n", thread, "files",
-            passes->mFileKeys.mAsked, Rtx::mebibytes(passes->mFileKeys.mKeyBytes)));
+        out += (std::format(
+            "  {:<8}{:<12} {:>7} keyed by their texels, {:>8.1f} MiB read\n", thread, "files", passes->mFileKeys.mAsked,
+            Rtx::mebibytes(passes->mFileKeys.mKeyBytes)
+        ));
     }
 
     if (walked.mStore.has_value()) {
         const ContentStore::Stats& store = *walked.mStore;
-        out
-            += (std::format("  store   {:>7} found, {:>7} missed, {:>7} taken over, {:>7} written, {:>7} dropped, "
-                            "{:>7} refused, {:>7} stale, {:>7} outdated\n",
-                store.mFound, store.mMissed, store.mAdopted, store.mWritten, store.mDropped, store.mRefused,
-                store.mStale, store.mOutdated));
+        out += (std::format(
+            "  store   {:>7} found, {:>7} missed, {:>7} taken over, {:>7} written, {:>7} dropped, "
+            "{:>7} refused, {:>7} stale, {:>7} outdated\n",
+            store.mFound, store.mMissed, store.mAdopted, store.mWritten, store.mDropped, store.mRefused, store.mStale,
+            store.mOutdated
+        ));
     }
 
     if (walked.mAgain.has_value()) {
         const Rtx::ExtractionStats& again = *walked.mAgain;
-        out
-            += (std::format("\nsecond pass over the same graph\n"
-                            "  new meshes:           {} (should be 0)\n"
-                            "  new materials:        {} (should be 0)\n"
-                            "  drawables resolved:   {} to a known mesh\n"
-                            "  passed frozen:        {}\n"
-                            "  stood again:          {} (should be 0)\n",
-                again.mMeshesAdded, again.mMaterialsAdded, again.mMeshesReused, again.mPassedFrozen, again.mRestood));
+        out += (std::format(
+            "\nsecond pass over the same graph\n"
+            "  new meshes:           {} (should be 0)\n"
+            "  new materials:        {} (should be 0)\n"
+            "  drawables resolved:   {} to a known mesh\n"
+            "  passed frozen:        {}\n"
+            "  stood again:          {} (should be 0)\n",
+            again.mMeshesAdded, again.mMaterialsAdded, again.mMeshesReused, again.mPassedFrozen, again.mRestood
+        ));
     }
 
     return out;

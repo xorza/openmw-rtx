@@ -174,7 +174,11 @@ std::unique_ptr<VFS::Archive> makeArchive(const std::filesystem::path& path) {
 }
 
 bool readFile(
-    const std::filesystem::path& source, const std::filesystem::path& path, const VFS::Manager* vfs, bool quiet) {
+    const std::filesystem::path& source,
+    const std::filesystem::path& path,
+    const VFS::Manager* vfs,
+    bool quiet
+) {
     const auto [fileType, fileClass] = classifyFile(path);
     if (fileClass != FileClass::NIF && fileClass != FileClass::Material && fileClass != FileClass::SPT
         && fileClass != FileClass::FaceGen) {
@@ -282,8 +286,14 @@ void readVFS(std::unique_ptr<VFS::Archive>&& archive, const std::filesystem::pat
     }
 }
 
-bool parseOptions(std::int32_t argc, char** argv, Files::PathContainer& files, Files::PathContainer& archives,
-    bool& writeDebugLog, bool& quiet) {
+bool parseOptions(
+    std::int32_t argc,
+    char** argv,
+    Files::PathContainer& files,
+    Files::PathContainer& archives,
+    bool& writeDebugLog,
+    bool& quiet
+) {
     bpo::options_description desc(
         R"(Ensure that OpenMW can use the provided NIF, KF, BTO/BTR, RDT, PSA, SPT, BGEM/BGSM, EGM/EGT/TRI/CTL and
 BSA/BA2 files
@@ -293,7 +303,8 @@ Usages:
            egm/egt/tri/ctl files, BSA/BA2 files, or directories>
       Scan the file or directories for NIF errors.
 
-Allowed options)");
+Allowed options)"
+    );
     auto addOption = desc.add_options();
     addOption("help,h", "print help message.");
     addOption("write-debug-log,v", "write debug log for unsupported nif files");

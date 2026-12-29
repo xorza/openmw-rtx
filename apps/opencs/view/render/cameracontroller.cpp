@@ -156,14 +156,17 @@ FreeCameraController::FreeCameraController(QWidget* widget)
     auto* naviPrimaryShortcut = new CSMPrefs::Shortcut("scene-navi-primary", widget);
     naviPrimaryShortcut->enable(false);
     connect(
-        naviPrimaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &FreeCameraController::naviPrimary);
+        naviPrimaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &FreeCameraController::naviPrimary
+    );
 
     addShortcut(naviPrimaryShortcut);
 
     auto* naviSecondaryShortcut = new CSMPrefs::Shortcut("scene-navi-secondary", widget);
     naviSecondaryShortcut->enable(false);
-    connect(naviSecondaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
-        &FreeCameraController::naviSecondary);
+    connect(
+        naviSecondaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
+        &FreeCameraController::naviSecondary
+    );
 
     addShortcut(naviSecondaryShortcut);
 
@@ -172,7 +175,8 @@ FreeCameraController::FreeCameraController(QWidget* widget)
     forwardShortcut->enable(false);
     connect(forwardShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &FreeCameraController::forward);
     connect(
-        forwardShortcut, qOverload<bool>(&CSMPrefs::Shortcut::secondary), this, &FreeCameraController::alternateFast);
+        forwardShortcut, qOverload<bool>(&CSMPrefs::Shortcut::secondary), this, &FreeCameraController::alternateFast
+    );
 
     addShortcut(forwardShortcut);
 
@@ -424,15 +428,18 @@ OrbitCameraController::OrbitCameraController(QWidget* widget)
     , mConstRoll(false) {
     auto* naviPrimaryShortcut = new CSMPrefs::Shortcut("scene-navi-primary", widget);
     naviPrimaryShortcut->enable(false);
-    connect(naviPrimaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
-        &OrbitCameraController::naviPrimary);
+    connect(
+        naviPrimaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &OrbitCameraController::naviPrimary
+    );
 
     addShortcut(naviPrimaryShortcut);
 
     auto* naviSecondaryShortcut = new CSMPrefs::Shortcut("scene-navi-secondary", widget);
     naviSecondaryShortcut->enable(false);
-    connect(naviSecondaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
-        &OrbitCameraController::naviSecondary);
+    connect(
+        naviSecondaryShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
+        &OrbitCameraController::naviSecondary
+    );
 
     addShortcut(naviSecondaryShortcut);
 
@@ -471,14 +478,16 @@ OrbitCameraController::OrbitCameraController(QWidget* widget)
     auto* rollRightShortcut = new CSMPrefs::Shortcut("orbit-roll-right", widget);
     rollRightShortcut->enable(false);
     connect(
-        rollRightShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &OrbitCameraController::rollRight);
+        rollRightShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &OrbitCameraController::rollRight
+    );
 
     addShortcut(rollRightShortcut);
 
     auto* speedModeShortcut = new CSMPrefs::Shortcut("orbit-speed-mode", widget);
     speedModeShortcut->enable(false);
     connect(
-        speedModeShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &OrbitCameraController::swapSpeedMode);
+        speedModeShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &OrbitCameraController::swapSpeedMode
+    );
 
     addShortcut(speedModeShortcut);
 }
@@ -601,7 +610,8 @@ void OrbitCameraController::initialize() {
 
     // Try to intelligently pick focus object
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::PROJECTION, osg::Vec3d(0, 0, 0), LocalForward));
+        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::PROJECTION, osg::Vec3d(0, 0, 0), LocalForward)
+    );
 
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::LIMIT_NEAREST);
     osgUtil::IntersectionVisitor visitor(intersector);

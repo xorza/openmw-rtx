@@ -22,8 +22,9 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
         lodDeltas[i] = (flags >> (4 * i)) & (0xf);
     }
 
-    bool anyDeltas = (lodDeltas[Terrain::North] || lodDeltas[Terrain::South] || lodDeltas[Terrain::West]
-        || lodDeltas[Terrain::East]);
+    bool anyDeltas
+        = (lodDeltas[Terrain::North] || lodDeltas[Terrain::South] || lodDeltas[Terrain::West]
+            || lodDeltas[Terrain::East]);
 
     std::size_t increment = std::size_t{ 1 } << lodLevel;
     assert(increment < verts);

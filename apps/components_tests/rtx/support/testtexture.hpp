@@ -74,8 +74,12 @@ struct TestTexture
     ///
     /// @param format what those bytes are to be read as. Unorm by default, which is the one
     ///        with no transfer function under it and so the one a hand-computed byte belongs in.
-    void describe(std::uint32_t width, std::uint32_t height, std::string_view name,
-        TextureFormat format = TextureFormat::Rgba8Unorm) {
+    void describe(
+        std::uint32_t width,
+        std::uint32_t height,
+        std::string_view name,
+        TextureFormat format = TextureFormat::Rgba8Unorm
+    ) {
         mData = TextureData{
             .mFormat = format,
             .mWidth = width,
@@ -102,7 +106,8 @@ inline void paintMipLadder(TestTexture& texture) {
         const std::uint32_t side = extent >> level;
         texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), side, side });
         texture.mBytes.insert(
-            texture.mBytes.end(), std::size_t{ side } * side * 4, static_cast<std::uint8_t>(40 + 30 * level));
+            texture.mBytes.end(), std::size_t{ side } * side * 4, static_cast<std::uint8_t>(40 + 30 * level)
+        );
     }
 
     texture.describe(extent, extent, "mip ladder");
@@ -120,7 +125,11 @@ inline float ladderLevel(float sampled) {
 /// The multi-texel counterpart of `describeTexel`, over the storage `TestTexture` holds for a
 /// description that spans rather than owns.
 inline void paintFlat(
-    TestTexture& texture, std::uint32_t extent, std::span<const std::uint8_t> texels, std::string_view name) {
+    TestTexture& texture,
+    std::uint32_t extent,
+    std::span<const std::uint8_t> texels,
+    std::string_view name
+) {
     texture.mBytes.assign(texels.begin(), texels.end());
     texture.mLevels.assign(1, MipLevel{ 0, extent, extent });
     texture.describe(extent, extent, name);
@@ -129,15 +138,22 @@ inline void paintFlat(
 /// A texture of `levels` levels from `width` by `height` down, every byte of every level
 /// `value`: for a test that asks where a texture begins and what that costs, and not what it
 /// draws.
-inline void paintLevels(TestTexture& texture, std::uint32_t width, std::uint32_t height, std::uint32_t levels,
-    std::string_view name, std::uint8_t value = 128) {
+inline void paintLevels(
+    TestTexture& texture,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::uint32_t levels,
+    std::string_view name,
+    std::uint8_t value = 128
+) {
     texture.mBytes.clear();
     texture.mLevels.clear();
     for (std::uint32_t level = 0; level < levels; ++level) {
         const std::uint32_t levelWidth = std::max(width >> level, 1u);
         const std::uint32_t levelHeight = std::max(height >> level, 1u);
         texture.mLevels.push_back(
-            MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), levelWidth, levelHeight });
+            MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), levelWidth, levelHeight }
+        );
         texture.mBytes.insert(texture.mBytes.end(), std::size_t{ levelWidth } * levelHeight * 4, value);
     }
 
@@ -147,7 +163,11 @@ inline void paintLevels(TestTexture& texture, std::uint32_t width, std::uint32_t
 /// Adds one level of `width` by `height` to an uncompressed texture whose levels' alphas a
 /// test states outright, with colour it ignores, and describes it over every level so far.
 inline void addAlphaLevel(
-    TestTexture& texture, std::uint32_t width, std::uint32_t height, std::initializer_list<std::uint8_t> alphas) {
+    TestTexture& texture,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::initializer_list<std::uint8_t> alphas
+) {
     texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), width, height });
     for (const std::uint8_t alpha : alphas) {
         texture.mBytes.insert(texture.mBytes.end(), 3, std::uint8_t{ 255 });

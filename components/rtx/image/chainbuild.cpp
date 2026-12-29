@@ -118,7 +118,11 @@ constexpr std::array<float, 256> sUnitOfByte = [] {
 /// The sixteen texels of block `bx`, `by` of `level`, RGBA, the edge's texel standing in for a
 /// texel past a level smaller than a block, as a block-compressed file pads it.
 std::array<std::uint8_t, 64> blockAt(
-    std::span<const std::byte> texels, const MipLevel& level, std::uint32_t bx, std::uint32_t by) {
+    std::span<const std::byte> texels,
+    const MipLevel& level,
+    std::uint32_t bx,
+    std::uint32_t by
+) {
     std::array<std::uint8_t, 64> block{};
     for (std::uint32_t y = 0; y < 4; ++y) {
         for (std::uint32_t x = 0; x < 4; ++x) {
@@ -135,7 +139,11 @@ std::array<std::uint8_t, 64> blockAt(
 } // namespace
 
 ChainBuild::Scratch ChainBuild::scratchOf(
-    const std::uint32_t width, const std::uint32_t height, const TextureEncoding encoding, const std::uint32_t levels) {
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const TextureEncoding encoding,
+    const std::uint32_t levels
+) {
     // What `build` reads and lays out, as it reads and lays it: the file's finest alone, and `levels`
     // laid four bytes a texel.
     const auto texelsOf = [&](std::uint32_t level) {
@@ -464,7 +472,8 @@ void ChainBuild::buildNormals(const TextureData& first) {
                 },
                 [&](std::uint32_t x, std::uint32_t row, const Turned& turned) {
                     layFinest(rows[row], x, band * 4 + row, turned);
-                });
+                }
+            );
             boxUnder(boxUnder, 0, std::min(band * 4 + 4, top.mHeight));
         }
     }
@@ -493,12 +502,18 @@ void ChainBuild::encodeBc7(const TextureEncoding encoding, Misc::ByteBuffer& int
 void ChainBuild::encodeOwnBc7(const TextureData& file, Misc::ByteBuffer& into) {
     assert(isLoose(file.mFormat) && "own levels encoded of a file whose bytes are not its texels");
     encodeLevelsBc7(
-        file.mEncoding, file.mLevels, [&](std::uint32_t at) { return file.bytesOf(at); }, isBgr(file.mFormat), into);
+        file.mEncoding, file.mLevels, [&](std::uint32_t at) { return file.bytesOf(at); }, isBgr(file.mFormat), into
+    );
 }
 
 template <class TexelsOf>
-void ChainBuild::encodeLevelsBc7(const TextureEncoding encoding, const std::span<const MipLevel> levels,
-    const TexelsOf& texelsOf, const bool bgr, Misc::ByteBuffer& into) {
+void ChainBuild::encodeLevelsBc7(
+    const TextureEncoding encoding,
+    const std::span<const MipLevel> levels,
+    const TexelsOf& texelsOf,
+    const bool bgr,
+    Misc::ByteBuffer& into
+) {
     initEncoders();
 
     bc7enc_compress_block_params params{};
@@ -544,7 +559,8 @@ void ChainBuild::encodeLevelsBc7(const TextureEncoding encoding, const std::span
                     params.m_mode_mask = height ? 1u << 5 : 1u << 6;
                 }
                 bc7enc_compress_block(
-                    into.data() + start + (std::size_t{ by } * across + bx) * layout.mBytes, block.data(), &params);
+                    into.data() + start + (std::size_t{ by } * across + bx) * layout.mBytes, block.data(), &params
+                );
             }
         }
     }
@@ -567,7 +583,8 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
         assert(format == bc7FormatOf(file.mEncoding) && "a BC7 file read otherwise than its slot reads BC7");
         encodeLevelsBc7(
             file.mEncoding, std::span(mLevels).subspan(from), [&](std::uint32_t at) { return getTexels(from + at); },
-            false, into);
+            false, into
+        );
         return;
     }
     initEncoders();

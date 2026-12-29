@@ -637,7 +637,13 @@ std::vector<std::string> OpenALOutput::enumerate() {
 }
 
 void OpenALOutput::eventCallback(
-    ALenum eventType, ALuint object, ALuint param, ALsizei length, const ALchar* message, void* userParam) noexcept {
+    ALenum eventType,
+    ALuint object,
+    ALuint param,
+    ALsizei length,
+    const ALchar* message,
+    void* userParam
+) noexcept {
     if (eventType == AL_EVENT_TYPE_DISCONNECTED_SOFT) {
         static_cast<OpenALOutput*>(userParam)->onDisconnect();
     }
@@ -704,10 +710,12 @@ bool OpenALOutput::init(const std::string& devname, const std::string& hrtfname,
         getALCFunc(alcGetStringiSOFT, mDevice, "alcGetStringiSOFT");
 
         mContextAttributes.push_back(ALC_HRTF_SOFT);
-        mContextAttributes.push_back(hrtfmode == HrtfMode::Disable ? ALC_FALSE
-                : hrtfmode == HrtfMode::Enable                     ? ALC_TRUE
-                                                                   :
-                                                                   /*hrtfmode == HrtfMode::Auto ?*/ ALC_DONT_CARE_SOFT);
+        mContextAttributes.push_back(
+            hrtfmode == HrtfMode::Disable      ? ALC_FALSE
+                : hrtfmode == HrtfMode::Enable ? ALC_TRUE
+                                               :
+                                               /*hrtfmode == HrtfMode::Auto ?*/ ALC_DONT_CARE_SOFT
+        );
         if (!hrtfname.empty()) {
             ALCint index = -1;
             ALCint numHrtf = 0;
@@ -1051,7 +1059,13 @@ std::size_t OpenALOutput::unloadSound(Sound_Handle data) {
 }
 
 void OpenALOutput::initCommon2D(
-    ALuint source, const glm::vec3& pos, ALfloat gain, ALfloat pitch, bool loop, bool useenv) {
+    ALuint source,
+    const glm::vec3& pos,
+    ALfloat gain,
+    ALfloat pitch,
+    bool loop,
+    bool useenv
+) {
     alSourcef(source, AL_REFERENCE_DISTANCE, 1.0f);
     alSourcef(source, AL_MAX_DISTANCE, 1000.0f);
     alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
@@ -1063,8 +1077,10 @@ void OpenALOutput::initCommon2D(
 
     if (useenv) {
         if (mWaterFilter) {
-            alSourcei(source, AL_DIRECT_FILTER,
-                static_cast<ALint>((mListenerEnv == Env_Underwater) ? mWaterFilter : AL_FILTER_NULL));
+            alSourcei(
+                source, AL_DIRECT_FILTER,
+                static_cast<ALint>((mListenerEnv == Env_Underwater) ? mWaterFilter : AL_FILTER_NULL)
+            );
         } else if (mListenerEnv == Env_Underwater) {
             gain *= 0.9f;
             pitch *= 0.7f;
@@ -1088,8 +1104,17 @@ void OpenALOutput::initCommon2D(
     alSource3f(source, AL_VELOCITY, 0.0f, 0.0f, 0.0f);
 }
 
-void OpenALOutput::initCommon3D(ALuint source, const glm::vec3& pos, const glm::vec3& vel, ALfloat mindist,
-    ALfloat maxdist, ALfloat gain, ALfloat pitch, bool loop, bool useenv) {
+void OpenALOutput::initCommon3D(
+    ALuint source,
+    const glm::vec3& pos,
+    const glm::vec3& vel,
+    ALfloat mindist,
+    ALfloat maxdist,
+    ALfloat gain,
+    ALfloat pitch,
+    bool loop,
+    bool useenv
+) {
     alSourcef(source, AL_REFERENCE_DISTANCE, mindist);
     alSourcef(source, AL_MAX_DISTANCE, maxdist);
     alSourcef(source, AL_ROLLOFF_FACTOR, 1.0f);
@@ -1104,8 +1129,10 @@ void OpenALOutput::initCommon3D(ALuint source, const glm::vec3& pos, const glm::
     }
     if (useenv) {
         if (mWaterFilter) {
-            alSourcei(source, AL_DIRECT_FILTER,
-                static_cast<ALint>((mListenerEnv == Env_Underwater) ? mWaterFilter : AL_FILTER_NULL));
+            alSourcei(
+                source, AL_DIRECT_FILTER,
+                static_cast<ALint>((mListenerEnv == Env_Underwater) ? mWaterFilter : AL_FILTER_NULL)
+            );
         } else if (mListenerEnv == Env_Underwater) {
             gain *= 0.9f;
             pitch *= 0.7f;
@@ -1129,8 +1156,15 @@ void OpenALOutput::initCommon3D(ALuint source, const glm::vec3& pos, const glm::
     alSource3f(source, AL_VELOCITY, vel.x, vel.y, vel.z);
 }
 
-void OpenALOutput::updateCommon(ALuint source, const glm::vec3& pos, const glm::vec3& vel, ALfloat maxdist,
-    ALfloat gain, ALfloat pitch, bool useenv) {
+void OpenALOutput::updateCommon(
+    ALuint source,
+    const glm::vec3& pos,
+    const glm::vec3& vel,
+    ALfloat maxdist,
+    ALfloat gain,
+    ALfloat pitch,
+    bool useenv
+) {
     if (useenv && mListenerEnv == Env_Underwater && !mWaterFilter) {
         gain *= 0.9f;
         pitch *= 0.7f;
@@ -1152,8 +1186,10 @@ bool OpenALOutput::playSound(Sound* sound, Sound_Handle data, float offset) {
     }
     source = mFreeSources.front();
 
-    initCommon2D(source, sound->getPosition(), sound->getRealVolume(), getTimeScaledPitch(sound), sound->getIsLooping(),
-        sound->getUseEnv());
+    initCommon2D(
+        source, sound->getPosition(), sound->getRealVolume(), getTimeScaledPitch(sound), sound->getIsLooping(),
+        sound->getUseEnv()
+    );
     alSourcei(source, AL_BUFFER, static_cast<ALint>(getPtrId(data)));
     alSourcef(source, AL_SEC_OFFSET, offset);
     if (getALError() != AL_NO_ERROR) {
@@ -1187,8 +1223,10 @@ bool OpenALOutput::playSound3D(Sound* sound, Sound_Handle data, float offset) {
     }
     source = mFreeSources.front();
 
-    initCommon3D(source, sound->getPosition(), sound->getVelocity(), sound->getMinDistance(), sound->getMaxDistance(),
-        sound->getRealVolume(), getTimeScaledPitch(sound), sound->getIsLooping(), sound->getUseEnv());
+    initCommon3D(
+        source, sound->getPosition(), sound->getVelocity(), sound->getMinDistance(), sound->getMaxDistance(),
+        sound->getRealVolume(), getTimeScaledPitch(sound), sound->getIsLooping(), sound->getUseEnv()
+    );
     alSourcei(source, AL_BUFFER, static_cast<ALint>(getPtrId(data)));
     alSourcef(source, AL_SEC_OFFSET, offset);
     if (getALError() != AL_NO_ERROR) {
@@ -1249,8 +1287,10 @@ void OpenALOutput::updateSound(Sound* sound) {
     }
     ALuint source = getPtrId(sound->mHandle);
 
-    updateCommon(source, sound->getPosition(), sound->getVelocity(), sound->getMaxDistance(), sound->getRealVolume(),
-        getTimeScaledPitch(sound), sound->getUseEnv());
+    updateCommon(
+        source, sound->getPosition(), sound->getVelocity(), sound->getMaxDistance(), sound->getRealVolume(),
+        getTimeScaledPitch(sound), sound->getUseEnv()
+    );
     getALError();
 }
 
@@ -1266,7 +1306,8 @@ bool OpenALOutput::streamSound(DecoderPtr decoder, Stream* sound, bool getLoudne
     }
 
     initCommon2D(
-        source, sound->getPosition(), sound->getRealVolume(), getTimeScaledPitch(sound), false, sound->getUseEnv());
+        source, sound->getPosition(), sound->getRealVolume(), getTimeScaledPitch(sound), false, sound->getUseEnv()
+    );
     if (getALError() != AL_NO_ERROR) {
         return false;
     }
@@ -1295,8 +1336,10 @@ bool OpenALOutput::streamSound3D(DecoderPtr decoder, Stream* sound, bool getLoud
         Log(Debug::Warning) << "Warning: cannot loop stream \"" << decoder->getName() << "\"";
     }
 
-    initCommon3D(source, sound->getPosition(), sound->getVelocity(), sound->getMinDistance(), sound->getMaxDistance(),
-        sound->getRealVolume(), getTimeScaledPitch(sound), false, sound->getUseEnv());
+    initCommon3D(
+        source, sound->getPosition(), sound->getVelocity(), sound->getMinDistance(), sound->getMaxDistance(),
+        sound->getRealVolume(), getTimeScaledPitch(sound), false, sound->getUseEnv()
+    );
     if (getALError() != AL_NO_ERROR) {
         return false;
     }
@@ -1378,8 +1421,10 @@ void OpenALOutput::updateStream(Stream* sound) {
     auto* stream = reinterpret_cast<OpenAL_SoundStream*>(sound->mHandle);
     ALuint source = stream->mSource;
 
-    updateCommon(source, sound->getPosition(), sound->getVelocity(), sound->getMaxDistance(), sound->getRealVolume(),
-        getTimeScaledPitch(sound), sound->getUseEnv());
+    updateCommon(
+        source, sound->getPosition(), sound->getVelocity(), sound->getMaxDistance(), sound->getRealVolume(),
+        getTimeScaledPitch(sound), sound->getUseEnv()
+    );
     getALError();
 }
 
@@ -1392,7 +1437,12 @@ void OpenALOutput::finishUpdate() {
 }
 
 void OpenALOutput::updateListener(
-    const glm::vec3& pos, const glm::vec3& atdir, const glm::vec3& updir, const glm::vec3& vel, Environment env) {
+    const glm::vec3& pos,
+    const glm::vec3& atdir,
+    const glm::vec3& updir,
+    const glm::vec3& vel,
+    Environment env
+) {
     if (mContext) {
         ALfloat orient[6] = { atdir.x, atdir.y, atdir.z, updir.x, updir.y, updir.z };
         alListener3f(AL_POSITION, pos.x, pos.y, pos.z);
@@ -1400,8 +1450,10 @@ void OpenALOutput::updateListener(
         alListenerfv(AL_ORIENTATION, orient);
 
         if (env != mListenerEnv) {
-            alSpeedOfSound(((env == Env_Underwater) ? Constants::SoundSpeedUnderwater : Constants::SoundSpeedInAir)
-                * Constants::UnitsPerMeter);
+            alSpeedOfSound(
+                ((env == Env_Underwater) ? Constants::SoundSpeedUnderwater : Constants::SoundSpeedInAir)
+                * Constants::UnitsPerMeter
+            );
 
             // Update active sources with the environment's direct filter
             if (mWaterFilter) {
@@ -1413,15 +1465,19 @@ void OpenALOutput::updateListener(
                 }
                 for (Stream* sound : mActiveStreams) {
                     if (sound->getUseEnv()) {
-                        alSourcei(reinterpret_cast<OpenAL_SoundStream*>(sound->mHandle)->mSource, AL_DIRECT_FILTER,
-                            static_cast<ALint>(filter));
+                        alSourcei(
+                            reinterpret_cast<OpenAL_SoundStream*>(sound->mHandle)->mSource, AL_DIRECT_FILTER,
+                            static_cast<ALint>(filter)
+                        );
                     }
                 }
             }
             // Update the environment effect
             if (mEffectSlot) {
-                alAuxiliaryEffectSloti(mEffectSlot, AL_EFFECTSLOT_EFFECT,
-                    static_cast<ALint>((env == Env_Underwater) ? mWaterEffect : mDefaultEffect));
+                alAuxiliaryEffectSloti(
+                    mEffectSlot, AL_EFFECTSLOT_EFFECT,
+                    static_cast<ALint>((env == Env_Underwater) ? mWaterEffect : mDefaultEffect)
+                );
             }
         }
         getALError();

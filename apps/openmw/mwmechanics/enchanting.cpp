@@ -295,7 +295,8 @@ std::int32_t Enchanting::getEnchantPrice(std::int32_t count) const {
                                .find("fEnchantmentValueMult")
                                ->mValue.getFloat();
     std::int32_t price = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(
-        mEnchanter, static_cast<std::int32_t>(finalEffectCost * priceMultipler), true);
+        mEnchanter, static_cast<std::int32_t>(finalEffectCost * priceMultipler), true
+    );
     price *= static_cast<std::int32_t>(static_cast<float>(count) * getTypeMultiplier());
     return std::max(1, price);
 }
@@ -323,8 +324,10 @@ std::int32_t Enchanting::getMaxEnchantValue() const {
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
-    return static_cast<std::int32_t>(static_cast<float>(mOldItemPtr.getClass().getEnchantmentPoints(mOldItemPtr))
-        * store.get<ESM::GameSetting>().find("fEnchantmentMult")->mValue.getFloat());
+    return static_cast<std::int32_t>(
+        static_cast<float>(mOldItemPtr.getClass().getEnchantmentPoints(mOldItemPtr))
+        * store.get<ESM::GameSetting>().find("fEnchantmentMult")->mValue.getFloat()
+    );
 }
 bool Enchanting::soulEmpty() const {
     return mSoulGemPtr.isEmpty();
@@ -373,9 +376,12 @@ std::int32_t Enchanting::getEnchantItemsCount() const {
         if (weapclass == ESM::WeaponType::Thrown || weapclass == ESM::WeaponType::Ammo) {
             MWWorld::Ptr player = getPlayer();
             count = player.getClass().getContainerStore(player).count(mOldItemPtr.getCellRef().getRefId());
-            count = std::clamp(static_cast<std::int32_t>(static_cast<float>(getGemCharge())
-                                   * Settings::game().mProjectilesEnchantMultiplier / enchantPoints),
-                1, count);
+            count = std::clamp(
+                static_cast<std::int32_t>(
+                    static_cast<float>(getGemCharge()) * Settings::game().mProjectilesEnchantMultiplier / enchantPoints
+                ),
+                1, count
+            );
         }
     }
 

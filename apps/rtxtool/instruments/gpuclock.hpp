@@ -58,8 +58,12 @@ struct GpuClock
 
     /// One reading. Named, because a caller that set some of the fields would report a mean of
     /// nought.
-    static GpuClock reading(std::uint32_t coreMhz, std::optional<std::uint32_t> memoryMhz,
-        std::optional<std::uint32_t> temperatureC, std::optional<std::uint64_t> throttle);
+    static GpuClock reading(
+        std::uint32_t coreMhz,
+        std::optional<std::uint32_t> memoryMhz,
+        std::optional<std::uint32_t> temperatureC,
+        std::optional<std::uint64_t> throttle
+    );
 
     /// How many readings the clock is over: the core clock's, which every reading reads.
     std::uint32_t getReadings() const { return mCore.mReadings; }

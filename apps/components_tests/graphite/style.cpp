@@ -38,8 +38,12 @@ constexpr std::int32_t sHeight = 24;
 /// A ground no recipe paints, so a pixel a recipe leaves alone reads as left alone.
 constexpr QRgb sGround = qRgb(0x10, 0x20, 0x30);
 
-QImage rendered(const std::function<void(QPainter&)>& draw, std::int32_t width = sWidth, std::int32_t height = sHeight,
-    QRgb ground = sDark.mWindow) {
+QImage rendered(
+    const std::function<void(QPainter&)>& draw,
+    std::int32_t width = sWidth,
+    std::int32_t height = sHeight,
+    QRgb ground = sDark.mWindow
+) {
     QImage image(width, height, QImage::Format_ARGB32_Premultiplied);
     image.fill(QColor::fromRgba(ground));
     QPainter painter(&image);
@@ -179,7 +183,8 @@ TEST_F(GraphiteStyleTest, aCheckBoxIsPalantirsToggle) {
         auto option = optionOf<QStyleOptionButton>(state, box);
         return rendered(
             [&](QPainter& painter) { mStyle.drawPrimitive(QStyle::PE_IndicatorCheckBox, &option, &painter, nullptr); },
-            16, 16);
+            16, 16
+        );
     };
     const QPoint inside(12, 13);
     const QImage off = at(sEnabled | QStyle::State_Off);
@@ -192,8 +197,10 @@ TEST_F(GraphiteStyleTest, aCheckBoxIsPalantirsToggle) {
     EXPECT_EQ(on.pixel(0, 8), sDark.mAccent);
     EXPECT_EQ(on.pixel(7, 11), sDark.mOnAccent) << "the mark's elbow";
 
-    EXPECT_EQ(at(QStyle::State_On).pixel(inside),
-        blended(qRgba(qRed(sDark.mAccent), qGreen(sDark.mAccent), qBlue(sDark.mAccent), 115), sDark.mWindow));
+    EXPECT_EQ(
+        at(QStyle::State_On).pixel(inside),
+        blended(qRgba(qRed(sDark.mAccent), qGreen(sDark.mAccent), qBlue(sDark.mAccent), 115), sDark.mWindow)
+    );
     EXPECT_EQ(at(sEnabled | QStyle::State_NoChange).pixel(8, 8), sDark.mOnAccent) << "the dash";
 }
 
@@ -204,8 +211,9 @@ TEST_F(GraphiteStyleTest, aComboBoxIsAButtonOrAFieldWithAChevron) {
         auto option = optionOf<QStyleOptionComboBox>(state);
         option.editable = editable;
         option.subControls = QStyle::SC_All;
-        return rendered(
-            [&](QPainter& painter) { mStyle.drawComplexControl(QStyle::CC_ComboBox, &option, &painter, nullptr); });
+        return rendered([&](QPainter& painter) {
+            mStyle.drawComplexControl(QStyle::CC_ComboBox, &option, &painter, nullptr);
+        });
     };
     EXPECT_EQ(at(sEnabled, false).pixel(10, sHeight / 2), sDark.mElementMid);
     EXPECT_EQ(at(sEnabled | QStyle::State_MouseOver, false).pixel(10, sHeight / 2), sDark.mElementStrong);
@@ -229,8 +237,9 @@ TEST_F(GraphiteStyleTest, aSpinBoxIsAFieldWhoseArrowsLightUnderThePointer) {
         option.subControls = QStyle::SC_SpinBoxUp | QStyle::SC_SpinBoxDown | QStyle::SC_SpinBoxFrame;
         option.activeSubControls = active;
         option.stepEnabled = steps;
-        return rendered(
-            [&](QPainter& painter) { mStyle.drawComplexControl(QStyle::CC_SpinBox, &option, &painter, nullptr); });
+        return rendered([&](QPainter& painter) {
+            mStyle.drawComplexControl(QStyle::CC_SpinBox, &option, &painter, nullptr);
+        });
     };
     auto option = optionOf<QStyleOptionSpinBox>(sEnabled);
     const QRect up = mStyle.subControlRect(QStyle::CC_SpinBox, &option, QStyle::SC_SpinBoxUp, nullptr);
@@ -245,10 +254,12 @@ TEST_F(GraphiteStyleTest, aSpinBoxIsAFieldWhoseArrowsLightUnderThePointer) {
     EXPECT_EQ(downward.pixel(upCorner), sDark.mElementMid) << "the arrow the pointer is not on lit";
     // The corner a downward chevron leaves free, as the up arrow's top corner is.
     EXPECT_EQ(downward.pixel(down.bottomLeft() + QPoint(3, -3)), sDark.mElementMid) << "an arrow that cannot step lit";
-    EXPECT_EQ(at(sEnabled | QStyle::State_MouseOver, QStyle::SC_SpinBoxDown,
-                  QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled)
-                  .pixel(down.bottomLeft() + QPoint(3, -3)),
-        sDark.mElementStrong);
+    EXPECT_EQ(
+        at(sEnabled | QStyle::State_MouseOver, QStyle::SC_SpinBoxDown,
+            QAbstractSpinBox::StepUpEnabled | QAbstractSpinBox::StepDownEnabled)
+            .pixel(down.bottomLeft() + QPoint(3, -3)),
+        sDark.mElementStrong
+    );
 }
 
 /// **A tab is palantir's chip**: the selected one the window's ground with the accent's cap of two
@@ -259,7 +270,8 @@ TEST_F(GraphiteStyleTest, aSelectedTabIsTheWindowsGroundWithTheAccentsCap) {
         option.shape = QTabBar::RoundedNorth;
         return rendered(
             [&](QPainter& painter) { mStyle.drawControl(QStyle::CE_TabBarTabShape, &option, &painter, nullptr); },
-            sWidth, sHeight, sGround);
+            sWidth, sHeight, sGround
+        );
     };
     const QImage selected = at(sEnabled | QStyle::State_Selected);
     EXPECT_EQ(selected.pixel(sMiddle), sDark.mWindow);
@@ -279,8 +291,10 @@ TEST_F(GraphiteStyleTest, aSelectedTabIsTheWindowsGroundWithTheAccentsCap) {
 TEST_F(GraphiteStyleTest, thePanesAndFramesAreTheirGroundsBehindTheirEdges) {
     const auto at = [&](QStyle::PrimitiveElement element) {
         const auto option = optionOf<QStyleOption>(sEnabled);
-        return rendered([&](QPainter& painter) { mStyle.drawPrimitive(element, &option, &painter, nullptr); }, sWidth,
-            sHeight, sGround);
+        return rendered(
+            [&](QPainter& painter) { mStyle.drawPrimitive(element, &option, &painter, nullptr); }, sWidth, sHeight,
+            sGround
+        );
     };
     const QImage pane = at(QStyle::PE_FrameTabWidget);
     EXPECT_EQ(pane.pixel(sMiddle), sDark.mWindow);
@@ -308,7 +322,8 @@ TEST_F(GraphiteStyleTest, aSelectedRowIsAFillAndTheAccentsPillAtItsStart) {
         option.viewItemPosition = position;
         return rendered(
             [&](QPainter& painter) { mStyle.drawPrimitive(QStyle::PE_PanelItemViewItem, &option, &painter, nullptr); },
-            sWidth, sHeight, sGround);
+            sWidth, sHeight, sGround
+        );
     };
     const QImage selected = at(sEnabled | QStyle::State_Selected);
     EXPECT_EQ(selected.pixel(sMiddle), sDark.mElementMid);
@@ -317,8 +332,8 @@ TEST_F(GraphiteStyleTest, aSelectedRowIsAFillAndTheAccentsPillAtItsStart) {
     EXPECT_EQ(selected.pixel(1, 2), sDark.mElementMid) << "a pill reaching the row's end";
     EXPECT_EQ(at(sEnabled | QStyle::State_Selected | QStyle::State_MouseOver).pixel(sMiddle), sDark.mElementStrong);
     EXPECT_EQ(
-        at(sEnabled | QStyle::State_Selected, QStyleOptionViewItem::Middle).pixel(1, sHeight / 2), sDark.mElementMid)
-        << "a pill in a row's middle cell";
+        at(sEnabled | QStyle::State_Selected, QStyleOptionViewItem::Middle).pixel(1, sHeight / 2), sDark.mElementMid
+    ) << "a pill in a row's middle cell";
     EXPECT_EQ(at(sEnabled | QStyle::State_MouseOver).pixel(sMiddle), sDark.mElementMid);
     EXPECT_EQ(at(sEnabled).pixel(sMiddle), sGround);
 
@@ -337,8 +352,10 @@ TEST_F(GraphiteStyleTest, aViewsRowStartsAtTheFieldsInset) {
     view.setStyle(&mStyle);
     EXPECT_EQ(mStyle.pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &view), 7);
     const QWidget other;
-    EXPECT_EQ(mStyle.pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &other),
-        mStyle.baseStyle()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &other));
+    EXPECT_EQ(
+        mStyle.pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &other),
+        mStyle.baseStyle()->pixelMetric(QStyle::PM_FocusFrameHMargin, nullptr, &other)
+    );
 
     auto item = optionOf<QStyleOptionViewItem>(sEnabled, QRect(0, 0, 200, sHeight));
     item.widget = &view;
@@ -366,7 +383,8 @@ TEST_F(GraphiteStyleTest, aProgressBarIsFilledWithTheAccentAsFarAsItCame) {
                 mStyle.drawControl(QStyle::CE_ProgressBarGroove, &option, &painter, nullptr);
                 mStyle.drawControl(QStyle::CE_ProgressBarContents, &option, &painter, nullptr);
             },
-            sWidth, sHeight, sGround);
+            sWidth, sHeight, sGround
+        );
     };
     const QImage forward = at(false);
     EXPECT_EQ(forward.pixel(20, sHeight / 2), sDark.mAccent);
@@ -410,12 +428,14 @@ TEST_F(GraphiteStyleTest, aScrollBarIsAPillWithNoArrows) {
         drawn.activeSubControls = active;
         return rendered(
             [&](QPainter& painter) { mStyle.drawComplexControl(QStyle::CC_ScrollBar, &drawn, &painter, nullptr); }, 100,
-            12, sGround)
+            12, sGround
+        )
             .pixel(25, 8);
     };
     const auto muted = [](std::int32_t alpha) {
         return blended(
-            qRgba(qRed(sDark.mTextMuted), qGreen(sDark.mTextMuted), qBlue(sDark.mTextMuted), alpha), sGround);
+            qRgba(qRed(sDark.mTextMuted), qGreen(sDark.mTextMuted), qBlue(sDark.mTextMuted), alpha), sGround
+        );
     };
     EXPECT_EQ(thumbAt(sEnabled, QStyle::SC_None), muted(115));
     EXPECT_EQ(thumbAt(sEnabled | QStyle::State_MouseOver, QStyle::SC_ScrollBarSlider), muted(166));
@@ -424,10 +444,11 @@ TEST_F(GraphiteStyleTest, aScrollBarIsAPillWithNoArrows) {
     EXPECT_EQ(
         rendered(
             [&](QPainter& painter) { mStyle.drawComplexControl(QStyle::CC_ScrollBar, &option, &painter, nullptr); },
-            100, 12, sGround)
+            100, 12, sGround
+        )
             .pixel(75, 8),
-        sGround)
-        << "a track behind the thumb";
+        sGround
+    ) << "a track behind the thumb";
 }
 
 /// **A dialog's buttons are their words**, disabled text is never dithered or etched, and a mnemonic
@@ -450,9 +471,11 @@ TEST_F(GraphiteStyleTest, aButtonAndTheFieldsBesideItAreOneRowsHeight) {
         const QSize contents(40, option.fontMetrics.height());
         EXPECT_EQ(mStyle.sizeFromContents(type, &option, contents, nullptr).height(), row) << type;
         if (type != QStyle::CT_SpinBox) {
-            EXPECT_EQ(mStyle.sizeFromContents(type, &option, QSize(40, 3 * row), nullptr).height(),
-                mStyle.baseStyle()->sizeFromContents(type, &option, QSize(40, 3 * row), nullptr).height())
-                << type << ": a content taller than the row kept";
+            EXPECT_EQ(
+                mStyle.sizeFromContents(type, &option, QSize(40, 3 * row), nullptr).height(),
+                mStyle.baseStyle()->sizeFromContents(type, &option, QSize(40, 3 * row), nullptr).height()
+            ) << type
+              << ": a content taller than the row kept";
         } else {
             EXPECT_EQ(mStyle.sizeFromContents(type, &option, QSize(40, row), nullptr).height(), row)
                 << "a spin box's line edit, already a row, taken past one by Fusion's frame";
@@ -462,14 +485,18 @@ TEST_F(GraphiteStyleTest, aButtonAndTheFieldsBesideItAreOneRowsHeight) {
     EXPECT_EQ(mStyle.sizeFromContents(QStyle::CT_PushButton, &option, QSize(200, 10), nullptr).width(), 226);
     const std::int32_t fusionShort
         = mStyle.baseStyle()->sizeFromContents(QStyle::CT_PushButton, &option, QSize(10, 10), nullptr).width();
-    EXPECT_EQ(mStyle.sizeFromContents(QStyle::CT_PushButton, &option, QSize(10, 10), nullptr).width(),
-        std::max(fusionShort, 36));
+    EXPECT_EQ(
+        mStyle.sizeFromContents(QStyle::CT_PushButton, &option, QSize(10, 10), nullptr).width(),
+        std::max(fusionShort, 36)
+    );
 
     for (const QStyle::ContentsType type : { QStyle::CT_CheckBox, QStyle::CT_RadioButton }) {
         const QSize fusion = mStyle.baseStyle()->sizeFromContents(type, &option, QSize(40, 10), nullptr);
-        EXPECT_EQ(mStyle.sizeFromContents(type, &option, QSize(40, 10), nullptr),
-            QSize(fusion.width(), option.fontMetrics.height() + 8))
-            << type << ": a toggle stands its text and 4 px above and below, as wide as Fusion's";
+        EXPECT_EQ(
+            mStyle.sizeFromContents(type, &option, QSize(40, 10), nullptr),
+            QSize(fusion.width(), option.fontMetrics.height() + 8)
+        ) << type
+          << ": a toggle stands its text and 4 px above and below, as wide as Fusion's";
     }
 
     // A tool button that shows only its icon is a row's square; one with its text keeps Fusion's size.
@@ -477,12 +504,15 @@ TEST_F(GraphiteStyleTest, aButtonAndTheFieldsBesideItAreOneRowsHeight) {
     tool.toolButtonStyle = Qt::ToolButtonIconOnly;
     EXPECT_EQ(mStyle.sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(16, 16), nullptr), QSize(row, row));
     const QSize wide = mStyle.baseStyle()->sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(3 * row, 16), nullptr);
-    EXPECT_EQ(mStyle.sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(3 * row, 16), nullptr),
-        QSize(wide.width(), wide.width()))
-        << "an icon wider than a row, square at Fusion's width";
+    EXPECT_EQ(
+        mStyle.sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(3 * row, 16), nullptr),
+        QSize(wide.width(), wide.width())
+    ) << "an icon wider than a row, square at Fusion's width";
     tool.toolButtonStyle = Qt::ToolButtonTextUnderIcon;
-    EXPECT_EQ(mStyle.sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(40, 50), nullptr),
-        mStyle.baseStyle()->sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(40, 50), nullptr));
+    EXPECT_EQ(
+        mStyle.sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(40, 50), nullptr),
+        mStyle.baseStyle()->sizeFromContents(QStyle::CT_ToolButton, &tool, QSize(40, 50), nullptr)
+    );
 }
 
 /// **A group box with no title draws no frame**, one with a title its soft edge: the frame's left side,
@@ -495,7 +525,8 @@ TEST_F(GraphiteStyleTest, aGroupBoxWithNoTitleDrawsNoFrame) {
         group.subControls = QStyle::SC_GroupBoxFrame | QStyle::SC_GroupBoxLabel;
         return rendered(
             [&](QPainter& painter) { mStyle.drawComplexControl(QStyle::CC_GroupBox, &group, &painter, nullptr); },
-            sWidth, tall, sGround);
+            sWidth, tall, sGround
+        );
     };
     EXPECT_EQ(at(QString()).pixel(0, tall / 2), sGround);
     EXPECT_EQ(at(QStringLiteral("Content List")).pixel(0, tall / 2), blended(borderSoft(sDark), sGround));
@@ -536,23 +567,30 @@ TEST_F(GraphiteStyleTest, aFieldsTextStartsAtTheFieldsInset) {
     EXPECT_EQ(mStyle.subElementRect(QStyle::SE_LineEditContents, &framed, nullptr), QRect(6, 1, 68, 22));
     QStyleOptionFrame bare = framed;
     bare.lineWidth = 0;
-    EXPECT_EQ(mStyle.subElementRect(QStyle::SE_LineEditContents, &bare, nullptr),
-        mStyle.baseStyle()->subElementRect(QStyle::SE_LineEditContents, &bare, nullptr));
+    EXPECT_EQ(
+        mStyle.subElementRect(QStyle::SE_LineEditContents, &bare, nullptr),
+        mStyle.baseStyle()->subElementRect(QStyle::SE_LineEditContents, &bare, nullptr)
+    );
 
     // A combo box's label, which adds 1 px, and its editor, which adds 2, both at 8, up to the chevron's
     // column at the far end: the chevron's 10 with 8 either side, `80 - 26 = 54`.
     auto combo = optionOf<QStyleOptionComboBox>(sEnabled);
-    EXPECT_EQ(mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxArrow, nullptr),
-        QRect(54, 0, 26, sHeight));
-    EXPECT_EQ(mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxEditField, nullptr),
-        QRect(7, 1, 54 - 7, 22));
+    EXPECT_EQ(
+        mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxArrow, nullptr), QRect(54, 0, 26, sHeight)
+    );
+    EXPECT_EQ(
+        mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxEditField, nullptr),
+        QRect(7, 1, 54 - 7, 22)
+    );
     combo.editable = true;
-    EXPECT_EQ(mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxEditField, nullptr),
-        QRect(6, 1, 54 - 6, 22));
+    EXPECT_EQ(
+        mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxEditField, nullptr),
+        QRect(6, 1, 54 - 6, 22)
+    );
     combo.direction = Qt::RightToLeft;
     EXPECT_EQ(
-        mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxArrow, nullptr), QRect(0, 0, 26, sHeight))
-        << "the chevron at the far end, which is the left under a right-to-left layout";
+        mStyle.subControlRect(QStyle::CC_ComboBox, &combo, QStyle::SC_ComboBoxArrow, nullptr), QRect(0, 0, 26, sHeight)
+    ) << "the chevron at the far end, which is the left under a right-to-left layout";
 }
 
 /// **A spin box is a field and a column of 26 px**, a combo box's chevron column, its up arrow above its
@@ -577,9 +615,10 @@ TEST_F(GraphiteStyleTest, aMenuPadsItsRowsAndItsSeparatorIsTheSoftEdge) {
 
     auto separator = optionOf<QStyleOptionMenuItem>(sEnabled);
     separator.menuItemType = QStyleOptionMenuItem::Separator;
-    const QImage drawn
-        = rendered([&](QPainter& painter) { mStyle.drawControl(QStyle::CE_MenuItem, &separator, &painter, nullptr); },
-            sWidth, sHeight, sGround);
+    const QImage drawn = rendered(
+        [&](QPainter& painter) { mStyle.drawControl(QStyle::CE_MenuItem, &separator, &painter, nullptr); }, sWidth,
+        sHeight, sGround
+    );
     EXPECT_EQ(drawn.pixel(sWidth / 2, separator.rect.center().y()), blended(borderSoft(sDark), sGround));
     EXPECT_EQ(drawn.pixel(2, separator.rect.center().y()), sGround);
     EXPECT_EQ(drawn.pixel(sWidth / 2, separator.rect.center().y() + 1), sGround);
@@ -623,7 +662,8 @@ TEST_F(GraphiteStyleTest, layoutsSitOnTheGridAndARuleIsTheSoftEdge) {
         option.frameShape = shape;
         return rendered(
             [&](QPainter& painter) { mStyle.drawControl(QStyle::CE_ShapedFrame, &option, &painter, nullptr); }, sWidth,
-            sHeight, sGround);
+            sHeight, sGround
+        );
     };
     const QRgb rule = blended(borderSoft(sDark), sGround);
     const QImage across = ruled(QFrame::HLine);

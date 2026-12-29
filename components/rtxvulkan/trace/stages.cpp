@@ -55,8 +55,10 @@ void recordStep(const VkCommandBuffer commands, const StagesRun& run, const Stag
     switch (row.mRuns) {
         case StageRuns::Everywhere:
             // Each field's half in whole groups of its own (`fieldGroupsAcross`).
-            vkCmdDispatch(commands, 2 * Shaders::fieldGroupsAcross(camera.mWidth, Shaders::TRACE_WORKGROUP_WIDTH),
-                groupsFor(camera.mHeight, Shaders::TRACE_WORKGROUP_HEIGHT), 1);
+            vkCmdDispatch(
+                commands, 2 * Shaders::fieldGroupsAcross(camera.mWidth, Shaders::TRACE_WORKGROUP_WIDTH),
+                groupsFor(camera.mHeight, Shaders::TRACE_WORKGROUP_HEIGHT), 1
+            );
             return;
         case StageRuns::List:
             run.mChannels.dispatchOver(commands, row.mList);
@@ -65,8 +67,10 @@ void recordStep(const VkCommandBuffer commands, const StagesRun& run, const Stag
             run.mChannels.dispatchOver(commands, row.mList + step.mRay);
             return;
         case StageRuns::LampTiles:
-            vkCmdDispatch(commands, groupsFor(camera.mWidth, Shaders::LAMP_LIST_TILE),
-                groupsFor(camera.mHeight, Shaders::LAMP_LIST_TILE), 1);
+            vkCmdDispatch(
+                commands, groupsFor(camera.mWidth, Shaders::LAMP_LIST_TILE),
+                groupsFor(camera.mHeight, Shaders::LAMP_LIST_TILE), 1
+            );
             return;
         case StageRuns::ClassLists:
             break;
@@ -79,8 +83,10 @@ void recordStages(const VkCommandBuffer commands, const StagesRun& run) {
     const Shaders::VisibilityConstants& constants = run.mConstants;
     assert(run.mChannels.getWidth() >= constants.mEyes.mWorld.mWidth);
     assert(run.mChannels.getHeight() >= constants.mEyes.mWorld.mHeight);
-    assert(constants.mBounceRays <= Shaders::MAX_BOUNCE_RAYS
-        && "a count of bounce rays `sampleFrame` should have held from nought to `MAX_BOUNCE_RAYS`");
+    assert(
+        constants.mBounceRays <= Shaders::MAX_BOUNCE_RAYS
+        && "a count of bounce rays `sampleFrame` should have held from nought to `MAX_BOUNCE_RAYS`"
+    );
     assert((constants.mBounceRays <= 1 || run.mChannels.holdsLandingsApart())
             && "a frame of several bounce rays into targets made for one: the profile's count "
                "(`Renderer::setBounceRays`) is the most a frame of the renderer asks");

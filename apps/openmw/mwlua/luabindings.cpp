@@ -33,7 +33,8 @@ std::map<std::string, sol::object> initCommonPackages(const Context& context) {
     return {
         { "openmw.async",
             LuaUtil::getAsyncPackageInitializer(
-                lua, [tm] { return tm->getSimulationTime(); }, [tm] { return tm->getGameTime(); }) },
+                lua, [tm] { return tm->getSimulationTime(); }, [tm] { return tm->getGameTime(); }
+            ) },
         { "openmw.markup", initMarkupPackage(context) },
         { "openmw.util", LuaUtil::initUtilPackage(lua) },
         { "openmw.vfs", initVFSPackage(context) },

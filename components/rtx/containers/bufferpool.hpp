@@ -71,8 +71,13 @@ public:
 private:
     friend class BufferPool;
     friend class PoolCredit;
-    PooledBuffer(BufferPool& pool, std::unique_ptr<std::byte[]> data, std::size_t capacity, std::size_t size,
-        std::size_t charged);
+    PooledBuffer(
+        BufferPool& pool,
+        std::unique_ptr<std::byte[]> data,
+        std::size_t capacity,
+        std::size_t size,
+        std::size_t charged
+    );
 
     /// The pool it goes back to, which outlives every buffer it hands out by its owner's order: the renderer holds
     /// it ahead of everything that holds a buffer.

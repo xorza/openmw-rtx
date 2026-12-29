@@ -73,10 +73,7 @@ void addTexture(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx:
 /// did not guarantee; `sCounters` in `extractionstats.cpp` argues the same.
 template <class Texture, class Layers, class Value>
 void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers layers, Value value) {
-    const auto& [kind, diffuse, diffuseUnit, emissive, emissiveUnit, environment, environmentColour, dark, darkUnit,
-        normal, specular, detail, detailUnit, decal, decalUnit, bump, bumpUnit, bumpMatrix, bumpLuma, gloss, glossUnit,
-        relief, diffuseColour, ambientColour, emissiveColour, opacity, alphaTest, alphaMode, blend, vertexColour,
-        twoSided, lampLit, groundcover, unitTransforms, run, flatten, layersMapped, animated, neverSolid, diffuseMean]
+    const auto& [kind, diffuse, diffuseUnit, emissive, emissiveUnit, environment, environmentColour, dark, darkUnit, normal, specular, detail, detailUnit, decal, decalUnit, bump, bumpUnit, bumpMatrix, bumpLuma, gloss, glossUnit, relief, diffuseColour, ambientColour, emissiveColour, opacity, alphaTest, alphaMode, blend, vertexColour, twoSided, lampLit, groundcover, unitTransforms, run, flatten, layersMapped, animated, neverSolid, diffuseMean]
         = material;
 
     texture(diffuse);
@@ -180,7 +177,8 @@ void addMaterial(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx
     const Rtx::Material& material = scene.materials().getRows()[index];
     forEachMaterialField(
         material, [&](const Rtx::TextureIndex slot) { addTexture(digest, scene, slot); },
-        [&](const Rtx::Run& layers) { digest.add(layers.mCount); }, [&](const auto& field) { digest.add(field); });
+        [&](const Rtx::Run& layers) { digest.add(layers.mCount); }, [&](const auto& field) { digest.add(field); }
+    );
 
     for (const Rtx::MaterialLayer& layer : material.mLayers.in(scene.materials().getLayers())) {
         addTexture(digest, scene, Rtx::TextureIndex(layer.mDiffuse));
@@ -210,12 +208,14 @@ void addMaterial(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx
 /// digested. What it holds of its deformer is said field by field, a mesh that stands saying no row and
 /// noughts, which is the words on record.
 auto fieldsOf(const Rtx::MeshRange& mesh) {
-    const auto& [vertices, indices, sharedIndexKey, extraTexCoords, unitSets, tangents, shape, deformed, bounds,
-        uvDensity, key, stands, rest] = mesh;
+    const auto& [vertices, indices, sharedIndexKey, extraTexCoords, unitSets, tangents, shape, deformed, bounds, uvDensity, key, stands, rest]
+        = mesh;
     const auto& [deformer, bindOffset, poseOffset, posed]
         = deformed.has_value() ? *deformed : Rtx::DeformedBy{ .mDeformer = Rtx::sNoRow };
-    return std::tuple(vertices, indices, extraTexCoords, unitSets, shape, deformer, bindOffset, poseOffset, posed,
-        bounds, stands, rest.mResting);
+    return std::tuple(
+        vertices, indices, extraTexCoords, unitSets, shape, deformer, bindOffset, poseOffset, posed, bounds, stands,
+        rest.mResting
+    );
 }
 
 auto fieldsOf(const Rtx::MeshInstance& instance) {
@@ -245,7 +245,8 @@ FlatDeformer flatten(const Rtx::Deformer& deformer) {
                 return FlatDeformer{ .mKind = Rtx::Deform::Morph, .mOffsets = by.mOffsets, .mRows = by.mTargets };
             }
         },
-        deformer.mBy);
+        deformer.mBy
+    );
 }
 
 void addFields(Misc::HashState& digest, const auto& fields) {
@@ -432,7 +433,9 @@ void SceneDigester::digestVertices(const Rtx::SceneDesc& scene) {
 }
 
 const ScenePartDigests& SceneDigester::digest(
-    const Rtx::SceneDesc& scene, const Rtx::Shaders::VisibilityConstants* frame) {
+    const Rtx::SceneDesc& scene,
+    const Rtx::Shaders::VisibilityConstants* frame
+) {
     digestVertices(scene);
 
     // Every slot, standing or free: a free one keeps the room and offsets its last occupant left, which a run
@@ -464,7 +467,8 @@ const ScenePartDigests& SceneDigester::digest(
     for (const Rtx::Material& material : scene.materials().getRows()) {
         forEachMaterialField(
             material, [&](const Rtx::TextureIndex slot) { materials.add(slot.at()); },
-            [&](const Rtx::Run& layers) { materials.add(layers); }, [&](const auto& field) { materials.add(field); });
+            [&](const Rtx::Run& layers) { materials.add(layers); }, [&](const auto& field) { materials.add(field); }
+        );
     }
     take(ScenePart::Materials, materials.take());
 
@@ -472,8 +476,8 @@ const ScenePartDigests& SceneDigester::digest(
     // map digests to the words on record. Bound whole, so a field not named here does not compile.
     Column layers(mScratch);
     for (const Rtx::MaterialLayer& layer : scene.materials().getLayers()) {
-        const auto& [diffuse, maskOffset, maskWidth, maskHeight, diffuseTransform, maskTransform, normal, flags,
-            padding] = layer;
+        const auto& [diffuse, maskOffset, maskWidth, maskHeight, diffuseTransform, maskTransform, normal, flags, padding]
+            = layer;
         layers.addFields(std::tie(diffuse, maskOffset, maskWidth, maskHeight, diffuseTransform, maskTransform));
         if (normal != Rtx::Shaders::NO_TEXTURE) {
             layers.addFields(std::tuple(std::uint8_t{ 1 }, normal));
@@ -537,7 +541,8 @@ const ScenePartDigests& SceneDigester::digest(
                     kind += static_cast<std::uint32_t>(map);
                 }
             },
-            source);
+            source
+        );
         textures.add(kind);
         textures.add(groundOf.at());
         textures.add(bakedFrom.at());
@@ -581,8 +586,10 @@ const ScenePartDigests& SceneDigester::digest(
     digestContent(scene);
 
     // Whole, because the block is scalar-packed on every side, which `visibility.h` pins.
-    take(ScenePart::Frame,
-        frame != nullptr ? wordsOf(std::span<const Rtx::Shaders::VisibilityConstants>(frame, 1)) : Misc::DigestWords{});
+    take(
+        ScenePart::Frame,
+        frame != nullptr ? wordsOf(std::span<const Rtx::Shaders::VisibilityConstants>(frame, 1)) : Misc::DigestWords{}
+    );
 
     return mParts;
 }

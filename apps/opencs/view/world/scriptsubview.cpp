@@ -216,8 +216,9 @@ void CSVWorld::ScriptSubView::useHint(const std::string& hint) {
             }
 
             if (pos > stringSize) {
-                Log(Debug::Warning)
-                    << "CSVWorld::ScriptSubView: requested position is higher than actual string length";
+                Log(
+                    Debug::Warning
+                ) << "CSVWorld::ScriptSubView: requested position is higher than actual string length";
                 pos = stringSize;
             }
 

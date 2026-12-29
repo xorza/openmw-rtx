@@ -150,8 +150,12 @@ public:
     /// A frame that leaves the locals, the written globals, the answer and each name's unchanged leaves
     /// every frame after it the same. A script that does not settle within `sFramesTried` frames is
     /// `Undecided`: one that counts or toggles stands by a history only its cell has.
-    Terrain::GateState run(const VisibilityScript& script, const VisibilityReads& reads,
-        std::vector<VisibilityInput>& inputs, std::vector<VisibilityNamed>& named);
+    Terrain::GateState run(
+        const VisibilityScript& script,
+        const VisibilityReads& reads,
+        std::vector<VisibilityInput>& inputs,
+        std::vector<VisibilityNamed>& named
+    );
 
 private:
     /// Folds what this way left each name into `named`, where `before` says a way came first.

@@ -148,21 +148,23 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
     Spares<Reading> spares;
     std::vector<Reading*> taken;
     taken.reserve(1000);
-    EXPECT_LT(Testing::allocationsIn([&] {
-        for (std::int32_t at = 0; at < 1000; ++at) {
-            taken.push_back(&spares.take(valued(at)));
-        }
-    }),
-        1000u + 40u)
-        << "a room made for every object made";
+    EXPECT_LT(
+        Testing::allocationsIn([&] {
+            for (std::int32_t at = 0; at < 1000; ++at) {
+                taken.push_back(&spares.take(valued(at)));
+            }
+        }),
+        1000u + 40u
+    ) << "a room made for every object made";
 
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        for (Reading* reading : taken) {
-            spares.give(*reading);
-        }
-    }),
-        0u)
-        << "a give-back reached the heap";
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            for (Reading* reading : taken) {
+                spares.give(*reading);
+            }
+        }),
+        0u
+    ) << "a give-back reached the heap";
 
     Recycled<std::vector<std::int32_t>> recycled;
     std::vector<std::vector<std::int32_t>> out;
@@ -170,13 +172,14 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
     for (std::int32_t at = 0; at < 100; ++at) {
         out.push_back(recycled.take());
     }
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        for (std::vector<std::int32_t>& value : out) {
-            recycled.give(std::move(value));
-        }
-    }),
-        0u)
-        << "a recycled value's give-back reached the heap";
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            for (std::vector<std::int32_t>& value : out) {
+                recycled.give(std::move(value));
+            }
+        }),
+        0u
+    ) << "a recycled value's give-back reached the heap";
 }
 
 /// **A fill that throws leaves nothing taken.** The pool empties the object and has it
@@ -187,12 +190,14 @@ TEST(RtxSparesTest, aFillThatThrowsLeavesTheObjectSpareAndEmpty) {
     Spares<Reading> spares;
 
     Reading* attempted = nullptr;
-    EXPECT_THROW(spares.take([&](Reading& reading) {
-        attempted = &reading;
-        reading.mValue = 7;
-        throw std::runtime_error("a walk that refused the file");
-    }),
-        std::runtime_error);
+    EXPECT_THROW(
+        spares.take([&](Reading& reading) {
+            attempted = &reading;
+            reading.mValue = 7;
+            throw std::runtime_error("a walk that refused the file");
+        }),
+        std::runtime_error
+    );
     ASSERT_NE(attempted, nullptr);
     EXPECT_EQ(spares.size(), 1u) << "one object was made for the attempt";
 

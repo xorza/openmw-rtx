@@ -21,16 +21,25 @@ namespace
 /// How much wider the arms' image plane is than the eye's, per axis —
 /// `VisibilityConstants::mArmsSpread`.
 osg::Vec2f armsSpreadOf(const Shaders::VisibilityConstants& frame) {
-    return osg::Vec2f(frame.mEyes.mArms.mBasis.mRight.length() / frame.mEyes.mWorld.mBasis.mRight.length(),
-        frame.mEyes.mArms.mBasis.mUp.length() / frame.mEyes.mWorld.mBasis.mUp.length());
+    return osg::Vec2f(
+        frame.mEyes.mArms.mBasis.mRight.length() / frame.mEyes.mWorld.mBasis.mRight.length(),
+        frame.mEyes.mArms.mBasis.mUp.length() / frame.mEyes.mWorld.mBasis.mUp.length()
+    );
 }
 } // namespace
 
-Shaders::VisibilityConstants sampleFrame(const Shaders::VisibilityConstants& stated, const FrameOptions& options,
-    const RenderProfile& profile, const Reconstruction& reconstruction, const InstanceCounts& counts,
-    const FrameBefore* const previous) {
-    assert(!(reconstruction.mJitter && options.mJitter.has_value())
-        && "a frame asked for a fixed offset where the reconstruction walks its own sequence");
+Shaders::VisibilityConstants sampleFrame(
+    const Shaders::VisibilityConstants& stated,
+    const FrameOptions& options,
+    const RenderProfile& profile,
+    const Reconstruction& reconstruction,
+    const InstanceCounts& counts,
+    const FrameBefore* const previous
+) {
+    assert(
+        !(reconstruction.mJitter && options.mJitter.has_value())
+        && "a frame asked for a fixed offset where the reconstruction walks its own sequence"
+    );
 
     Shaders::VisibilityConstants sampled = stated;
 
@@ -53,8 +62,10 @@ Shaders::VisibilityConstants sampleFrame(const Shaders::VisibilityConstants& sta
     sampled.mPaneTracks = reconstruction.mFilter != LightFilter::Upscaler ? 1u : 0u;
     sampled.mShadowFloor = reconstruction.mSampling.mShadowFloor;
     sampled.mLampCandidates = reconstruction.mSampling.mLampCandidates;
-    assert(reconstruction.mSampling.mBounceRays >= 1 && reconstruction.mSampling.mBounceRays <= Shaders::MAX_BOUNCE_RAYS
-        && "a count of bounce rays its asker should have held from one to `MAX_BOUNCE_RAYS`");
+    assert(
+        reconstruction.mSampling.mBounceRays >= 1 && reconstruction.mSampling.mBounceRays <= Shaders::MAX_BOUNCE_RAYS
+        && "a count of bounce rays its asker should have held from one to `MAX_BOUNCE_RAYS`"
+    );
     sampled.mBounceRays = reconstruction.mSampling.mIndirect ? reconstruction.mSampling.mBounceRays : 0u;
     sampled.mBounceShare = sampled.mBounceRays > 0 ? 1.0f / static_cast<float>(sampled.mBounceRays) : 0.0f;
 
@@ -88,7 +99,9 @@ Shaders::VisibilityConstants sampleFrame(const Shaders::VisibilityConstants& sta
 }
 
 Shaders::VisibilityConstants previousOf(
-    const Shaders::VisibilityConstants& stated, const Shaders::VisibilityConstants& sampled) {
+    const Shaders::VisibilityConstants& stated,
+    const Shaders::VisibilityConstants& sampled
+) {
     Shaders::VisibilityConstants kept = stated;
     kept.mEyes.mWorld.mJitter = sampled.mEyes.mWorld.mJitter;
     return kept;

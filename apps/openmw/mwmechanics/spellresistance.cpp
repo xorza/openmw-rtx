@@ -13,8 +13,13 @@
 namespace MWMechanics
 {
 
-float getEffectMultiplier(ESM::RefId effectId, const MWWorld::Ptr& actor, const MWWorld::Ptr& caster,
-    const ESM::Spell* spell, const MagicEffects* effects) {
+float getEffectMultiplier(
+    ESM::RefId effectId,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& caster,
+    const ESM::Spell* spell,
+    const MagicEffects* effects
+) {
     if (!actor.getClass().isActor()) {
         return 1;
     }
@@ -23,8 +28,13 @@ float getEffectMultiplier(ESM::RefId effectId, const MWWorld::Ptr& actor, const 
     return 1 - resistance / 100.f;
 }
 
-float getEffectResistance(ESM::RefId effectId, const MWWorld::Ptr& actor, const MWWorld::Ptr& caster,
-    const ESM::Spell* spell, const MagicEffects* effects) {
+float getEffectResistance(
+    ESM::RefId effectId,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& caster,
+    const ESM::Spell* spell,
+    const MagicEffects* effects
+) {
     // Effects with no resistance attribute belonging to them can not be resisted
     if (ESM::MagicEffect::getResistanceEffect(effectId).empty()) {
         return 0.f;

@@ -48,7 +48,8 @@ void keepNearest(std::vector<T>& items, Near near, Key key) {
                 return nearA < nearB;
             }
             return key(a, b);
-        });
+        }
+    );
     items.resize(kept);
 }
 } // namespace
@@ -59,7 +60,8 @@ void LampChanges::see(const std::span<const Light> lights, const SceneOrigin& or
     mSeen.reserve(lights.size());
     for (const Light& light : lights) {
         mSeen.push_back(
-            GpuLampSphere{ .mCentre = light.mPosition, .mReach = light.mReach, .mSource = light.mSourceRadius });
+            GpuLampSphere{ .mCentre = light.mPosition, .mReach = light.mReach, .mSource = light.mSourceRadius }
+        );
     }
 }
 
@@ -77,10 +79,14 @@ void LampChanges::carrySpent() {
             = 2.0f * std::numeric_limits<float>::epsilon() * std::max(widest(spent.mCentre), widest(carried));
 
         // Sorted by `byPlace`, which is by `x` first.
-        const auto first = std::lower_bound(mSeen.begin(), mSeen.end(), carried.x() - within,
-            [](const GpuLampSphere& lamp, const float x) { return lamp.mCentre.x() < x; });
-        const auto last = std::upper_bound(first, mSeen.end(), carried.x() + within,
-            [](const float x, const GpuLampSphere& lamp) { return x < lamp.mCentre.x(); });
+        const auto first = std::lower_bound(
+            mSeen.begin(), mSeen.end(), carried.x() - within,
+            [](const GpuLampSphere& lamp, const float x) { return lamp.mCentre.x() < x; }
+        );
+        const auto last
+            = std::upper_bound(first, mSeen.end(), carried.x() + within, [](const float x, const GpuLampSphere& lamp) {
+                  return x < lamp.mCentre.x();
+              });
         const auto stands = std::find_if(first, last, [&](const GpuLampSphere& seen) {
             return std::abs(seen.mCentre.y() - carried.y()) <= within
                 && std::abs(seen.mCentre.z() - carried.z()) <= within && seen.mReach == spent.mReach
@@ -133,7 +139,8 @@ std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
             mPaired[*partner] = true;
         }
         mChanges.push_back(
-            GpuLampChange{ .mFrom = went, .mTo = partner.has_value() ? mCame[*partner] : absentAt(went) });
+            GpuLampChange{ .mFrom = went, .mTo = partner.has_value() ? mCame[*partner] : absentAt(went) }
+        );
     }
     for (std::size_t came = 0; came < mCame.size(); ++came) {
         if (!mPaired[came]) {
@@ -149,7 +156,8 @@ std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
                 return byPlace(a.mFrom, b.mFrom);
             }
             return byPlace(a.mTo, b.mTo);
-        });
+        }
+    );
 
     for (GpuLampChange& change : mChanges) {
         change.mFrom.mCentre -= eye;

@@ -149,7 +149,10 @@ std::vector<CSMWorld::UniversalId> CSMWorld::CommandDispatcher::getExtendedTypes
 }
 
 void CSMWorld::CommandDispatcher::executeModify(
-    QAbstractItemModel* model, const QModelIndex& index, const QVariant& newValue) {
+    QAbstractItemModel* model,
+    const QModelIndex& index,
+    const QVariant& newValue
+) {
     if (mLocked) {
         return;
     }
@@ -253,7 +256,8 @@ void CSMWorld::CommandDispatcher::executeRevert() {
 
 void CSMWorld::CommandDispatcher::executeExtendedDelete() {
     CommandMacro macro(
-        mDocument.getUndoStack(), mExtendedTypes.size() > 1 ? tr("Extended delete of multiple records") : "");
+        mDocument.getUndoStack(), mExtendedTypes.size() > 1 ? tr("Extended delete of multiple records") : ""
+    );
 
     for (const auto& universalId : mExtendedTypes) {
         if (universalId == mId) {
@@ -284,7 +288,8 @@ void CSMWorld::CommandDispatcher::executeExtendedDelete() {
 
 void CSMWorld::CommandDispatcher::executeExtendedRevert() {
     CommandMacro macro(
-        mDocument.getUndoStack(), mExtendedTypes.size() > 1 ? tr("Extended revert of multiple records") : "");
+        mDocument.getUndoStack(), mExtendedTypes.size() > 1 ? tr("Extended revert of multiple records") : ""
+    );
 
     for (const auto& universalId : mExtendedTypes) {
         if (universalId == mId) {

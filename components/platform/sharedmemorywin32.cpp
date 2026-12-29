@@ -21,8 +21,10 @@ std::string systemName(std::string_view name) {
 SharedMemory SharedMemory::create(std::string_view name, std::size_t size) {
     SharedMemory memory;
     const std::uint64_t bytes = size;
-    const HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
-        static_cast<DWORD>(bytes >> 32), static_cast<DWORD>(bytes), systemName(name).c_str());
+    const HANDLE mapping = CreateFileMappingA(
+        INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, static_cast<DWORD>(bytes >> 32), static_cast<DWORD>(bytes),
+        systemName(name).c_str()
+    );
     if (mapping == nullptr) {
         return memory;
     }

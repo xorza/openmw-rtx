@@ -29,7 +29,8 @@ namespace
 {
 void append(std::vector<std::uint32_t>& words, spv::Op op, std::initializer_list<std::uint32_t> operands) {
     words.push_back(
-        static_cast<std::uint32_t>(operands.size() + 1) << spv::WordCountShift | static_cast<std::uint32_t>(op));
+        static_cast<std::uint32_t>(operands.size() + 1) << spv::WordCountShift | static_cast<std::uint32_t>(op)
+    );
     words.insert(words.end(), operands.begin(), operands.end());
 }
 
@@ -95,7 +96,8 @@ public:
         std::vector<std::uint32_t> all{ type, id };
         all.insert(all.end(), operands.begin(), operands.end());
         mBody.push_back(
-            static_cast<std::uint32_t>(all.size() + 1) << spv::WordCountShift | static_cast<std::uint32_t>(op));
+            static_cast<std::uint32_t>(all.size() + 1) << spv::WordCountShift | static_cast<std::uint32_t>(op)
+        );
         mBody.insert(mBody.end(), all.begin(), all.end());
         return id;
     }
@@ -104,8 +106,10 @@ public:
         const std::uint32_t id = fresh();
         std::vector<std::uint32_t> all{ type, id, mGlsl, static_cast<std::uint32_t>(which) };
         all.insert(all.end(), operands.begin(), operands.end());
-        mBody.push_back(static_cast<std::uint32_t>(all.size() + 1) << spv::WordCountShift
-            | static_cast<std::uint32_t>(spv::OpExtInst));
+        mBody.push_back(
+            static_cast<std::uint32_t>(all.size() + 1) << spv::WordCountShift
+            | static_cast<std::uint32_t>(spv::OpExtInst)
+        );
         mBody.insert(mBody.end(), all.begin(), all.end());
         return id;
     }
@@ -122,8 +126,10 @@ public:
         std::vector<std::uint32_t> operands{ id };
         const std::vector<std::uint32_t> spelled = spell(name);
         operands.insert(operands.end(), spelled.begin(), spelled.end());
-        mImports.push_back(static_cast<std::uint32_t>(operands.size() + 1) << spv::WordCountShift
-            | static_cast<std::uint32_t>(spv::OpExtInstImport));
+        mImports.push_back(
+            static_cast<std::uint32_t>(operands.size() + 1) << spv::WordCountShift
+            | static_cast<std::uint32_t>(spv::OpExtInstImport)
+        );
         mImports.insert(mImports.end(), operands.begin(), operands.end());
     }
 
@@ -139,8 +145,10 @@ public:
         std::vector<std::uint32_t> entry{ spv::ExecutionModelGLCompute, mMain };
         const std::vector<std::uint32_t> name = spell("main");
         entry.insert(entry.end(), name.begin(), name.end());
-        words.push_back(static_cast<std::uint32_t>(entry.size() + 1) << spv::WordCountShift
-            | static_cast<std::uint32_t>(spv::OpEntryPoint));
+        words.push_back(
+            static_cast<std::uint32_t>(entry.size() + 1) << spv::WordCountShift
+            | static_cast<std::uint32_t>(spv::OpEntryPoint)
+        );
         words.insert(words.end(), entry.begin(), entry.end());
         add(mModes);
         add(mDebug);
@@ -187,8 +195,10 @@ Decoded decode(const std::vector<std::uint32_t>& words) {
     for (std::size_t at = 5; at < words.size();) {
         const std::uint32_t count = words[at] >> spv::WordCountShift;
         Decoded::Made made{ static_cast<spv::Op>(words[at] & spv::OpCodeMask),
-            std::vector<std::uint32_t>(words.begin() + static_cast<std::ptrdiff_t>(at) + 1,
-                words.begin() + static_cast<std::ptrdiff_t>(at + count)) };
+            std::vector<std::uint32_t>(
+                words.begin() + static_cast<std::ptrdiff_t>(at) + 1,
+                words.begin() + static_cast<std::ptrdiff_t>(at + count)
+            ) };
         at += count;
         decoded.mOrder.push_back(made);
 
@@ -333,14 +343,17 @@ TEST(RtxSpirvPinTest, everyOrderFreeOperationBecomesItsStatedSteps) {
             "sub(mul(a.0, b.1), mul(a.1, b.0)))" },
         { "mix",
             [](Writer& w) {
-                return w.glsl(w.mFloat, GLSLstd450FMix,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                return w.glsl(
+                    w.mFloat, GLSLstd450FMix, { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "add(mul(s, sub(1, u)), mul(t, u))" },
         { "smoothstep",
             [](Writer& w) {
-                return w.glsl(w.mFloat, GLSLstd450SmoothStep,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                return w.glsl(
+                    w.mFloat, GLSLstd450SmoothStep,
+                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "mul(mul(nclamp(div(sub(u, s), sub(t, s)), 0, 1), nclamp(div(sub(u, s), sub(t, s)), 0, 1)), "
             "sub(3, mul(2, nclamp(div(sub(u, s), sub(t, s)), 0, 1))))" },
@@ -352,16 +365,20 @@ TEST(RtxSpirvPinTest, everyOrderFreeOperationBecomesItsStatedSteps) {
             "sub(a.1, mul(mul(2, add(mul(b.0, a.0), mul(b.1, a.1))), b.1)))" },
         { "refract",
             [](Writer& w) {
-                return w.glsl(w.mFloat, GLSLstd450Refract,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                return w.glsl(
+                    w.mFloat, GLSLstd450Refract,
+                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "select(lt(sub(1, mul(mul(u, u), sub(1, mul(mul(t, s), mul(t, s))))), 0), 0, "
             "sub(mul(u, s), mul(add(mul(u, mul(t, s)), sqrt(nmax(sub(1, mul(mul(u, u), sub(1, mul(mul(t, s), "
             "mul(t, s))))), 0))), t)))" },
         { "faceforward",
             [](Writer& w) {
-                return w.glsl(w.mFloat, GLSLstd450FaceForward,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                return w.glsl(
+                    w.mFloat, GLSLstd450FaceForward,
+                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "select(lt(mul(u, t), 0), s, neg(s))" },
         { "asin", [](Writer& w) { return w.glsl(w.mFloat, GLSLstd450Asin, { w.input(w.mFloat, "s") }); },
@@ -382,8 +399,10 @@ TEST(RtxSpirvPinTest, everyOrderFreeOperationBecomesItsStatedSteps) {
             "nmax(s, t)" },
         { "clamp",
             [](Writer& w) {
-                return w.glsl(w.mFloat, GLSLstd450FClamp,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                return w.glsl(
+                    w.mFloat, GLSLstd450FClamp,
+                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "nclamp(s, t, u)" },
         { "mod",
@@ -518,9 +537,11 @@ TEST(RtxSpirvPinTest, everyRoundingStepIsNoContractionOnce) {
             firstType = at;
         }
     }
-    EXPECT_EQ(capabilities,
+    EXPECT_EQ(
+        capabilities,
         (std::vector<std::uint32_t>{
-            spv::CapabilityShader, spv::CapabilityFloat16, spv::CapabilitySignedZeroInfNanPreserve }));
+            spv::CapabilityShader, spv::CapabilityFloat16, spv::CapabilitySignedZeroInfNanPreserve })
+    );
     EXPECT_EQ(extensions, std::vector<std::string>{});
     EXPECT_LT(lastDecoration, firstType) << "a decoration after the first type is out of SPIR-V's layout";
 
@@ -689,9 +710,11 @@ TEST(RtxSpirvPinTest, aModuleWithNothingToPinComesBackAsItWasButForItsFloatEnvir
     Writer expected = writer;
     expected.raw(expected.mCapabilities, spv::OpCapability, { spv::CapabilitySignedZeroInfNanPreserve });
     expected.raw(
-        expected.mModes, spv::OpExecutionMode, { expected.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 16 });
+        expected.mModes, spv::OpExecutionMode, { expected.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 16 }
+    );
     expected.raw(
-        expected.mModes, spv::OpExecutionMode, { expected.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 32 });
+        expected.mModes, spv::OpExecutionMode, { expected.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 32 }
+    );
     EXPECT_EQ(pinModule(module), expected.finish());
 
     // **A module that asks for it already gets no second one**: the 32-bit width it declared
@@ -701,7 +724,8 @@ TEST(RtxSpirvPinTest, aModuleWithNothingToPinComesBackAsItWasButForItsFloatEnvir
     Writer answered = asking;
     answered.raw(answered.mCapabilities, spv::OpCapability, { spv::CapabilitySignedZeroInfNanPreserve });
     answered.raw(
-        answered.mModes, spv::OpExecutionMode, { answered.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 16 });
+        answered.mModes, spv::OpExecutionMode, { answered.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 16 }
+    );
     EXPECT_EQ(pinModule(asking.finish()), answered.finish());
 }
 
@@ -713,8 +737,10 @@ TEST(RtxSpirvPinTest, aModuleThatUsesASubgroupOperationReconvergesMaximally) {
     Writer writer;
     writer.raw(writer.mCapabilities, spv::OpCapability, { spv::CapabilityGroupNonUniformBallot });
     const std::vector<std::uint32_t> named = spell("SPV_KHR_storage_buffer_storage_class");
-    writer.mExtensions.push_back(static_cast<std::uint32_t>(named.size() + 1) << spv::WordCountShift
-        | static_cast<std::uint32_t>(spv::OpExtension));
+    writer.mExtensions.push_back(
+        static_cast<std::uint32_t>(named.size() + 1) << spv::WordCountShift
+        | static_cast<std::uint32_t>(spv::OpExtension)
+    );
     writer.mExtensions.insert(writer.mExtensions.end(), named.begin(), named.end());
     writer.op(spv::OpFNegate, writer.mFloat, { writer.input(writer.mFloat, "s") });
 
@@ -722,8 +748,10 @@ TEST(RtxSpirvPinTest, aModuleThatUsesASubgroupOperationReconvergesMaximally) {
     const auto pinnedOf = [](Writer from) {
         from.raw(from.mCapabilities, spv::OpCapability, { spv::CapabilitySignedZeroInfNanPreserve });
         const std::vector<std::uint32_t> reconvergence = spell("SPV_KHR_maximal_reconvergence");
-        from.mExtensions.push_back(static_cast<std::uint32_t>(reconvergence.size() + 1) << spv::WordCountShift
-            | static_cast<std::uint32_t>(spv::OpExtension));
+        from.mExtensions.push_back(
+            static_cast<std::uint32_t>(reconvergence.size() + 1) << spv::WordCountShift
+            | static_cast<std::uint32_t>(spv::OpExtension)
+        );
         from.mExtensions.insert(from.mExtensions.end(), reconvergence.begin(), reconvergence.end());
         from.raw(from.mModes, spv::OpExecutionMode, { from.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 16 });
         from.raw(from.mModes, spv::OpExecutionMode, { from.mMain, spv::ExecutionModeSignedZeroInfNanPreserve, 32 });
@@ -782,8 +810,10 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
             "relaxed precision" },
         { "a relaxed precision",
             [](Writer& w) {
-                w.decorate(w.op(spv::OpFAdd, w.mFloat, { w.input(w.mFloat, "s"), w.input(w.mFloat, "t") }),
-                    spv::DecorationRelaxedPrecision);
+                w.decorate(
+                    w.op(spv::OpFAdd, w.mFloat, { w.input(w.mFloat, "s"), w.input(w.mFloat, "t") }),
+                    spv::DecorationRelaxedPrecision
+                );
             },
             "relaxed precision" },
         { "a fast-math mode",
@@ -829,8 +859,9 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
             "neither GLSL.std.450 nor non-semantic" },
         { "an explicit fma",
             [](Writer& w) {
-                w.glsl(w.mFloat, GLSLstd450Fma,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                w.glsl(
+                    w.mFloat, GLSLstd450Fma, { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "SPV_KHR_fma" },
         { "the capability to fuse",
@@ -839,8 +870,9 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
             "OpExtInst 33" },
         { "the reserved instruction 47",
             [](Writer& w) {
-                w.glsl(w.mFloat, GLSLstd450IMix,
-                    { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") });
+                w.glsl(
+                    w.mFloat, GLSLstd450IMix, { w.input(w.mFloat, "s"), w.input(w.mFloat, "t"), w.input(w.mFloat, "u") }
+                );
             },
             "not one the set defines" },
         { "an opcode newer than the headers", [](Writer& w) { w.op(static_cast<spv::Op>(0xFFFF), w.mFloat, {}); },

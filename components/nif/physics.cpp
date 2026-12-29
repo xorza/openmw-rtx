@@ -383,7 +383,8 @@ void bhkMalleableConstraintCInfo::read(NIFStream* nif) {
             break;
         default:
             throw Nif::Exception(
-                "Unrecognized constraint type in bhkMalleableConstraint", nif->getFile().getFilename());
+                "Unrecognized constraint type in bhkMalleableConstraint", nif->getFile().getFilename()
+            );
     }
     if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB) {
         nif->read(mTau);
@@ -420,7 +421,8 @@ void bhkWrappedConstraintData::read(NIFStream* nif) {
             break;
         default:
             throw Nif::Exception(
-                "Unrecognized constraint type in bhkWrappedConstraintData", nif->getFile().getFilename());
+                "Unrecognized constraint type in bhkWrappedConstraintData", nif->getFile().getFilename()
+            );
     }
 }
 
@@ -796,7 +798,8 @@ void bhkBallSocketConstraintChain::read(NIFStream* nif) {
     auto numPivots = nif->get<std::uint32_t>();
     if (numPivots % 2 != 0) {
         throw Nif::Exception(
-            "Invalid number of constraints in bhkBallSocketConstraintChain", nif->getFile().getFilename());
+            "Invalid number of constraints in bhkBallSocketConstraintChain", nif->getFile().getFilename()
+        );
     }
     nif->readVectorOfRecords(numPivots / 2, mConstraints);
     nif->read(mTau);

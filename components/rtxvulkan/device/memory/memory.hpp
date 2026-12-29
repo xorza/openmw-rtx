@@ -88,7 +88,12 @@ std::string_view nameOf(MemoryUse use);
 /// was for, then every heap as `describeMemory` reads them. Out of memory names its subject and
 /// how full the card was, where the call alone said nothing of either.
 std::string describeRefusedTake(
-    VkResult result, VkDeviceSize bytes, MemoryUse use, std::string_view name, const MemoryReport& report);
+    VkResult result,
+    VkDeviceSize bytes,
+    MemoryUse use,
+    std::string_view name,
+    const MemoryReport& report
+);
 
 /// What `VK_EXT_memory_priority` is told of the memory a use takes: the order a driver that runs short evicts it
 /// in, lowest first. **The one statement of the priorities.** **Memory nothing stands in for stands at a half**,
@@ -145,8 +150,15 @@ private:
         bool mOwnBlock = false;
     };
 
-    DeviceMemory(MemoryAllocator* owner, VmaAllocation_T* allocation, VkDeviceMemory handle, VkDeviceSize offset,
-        void* mapped, VkDeviceSize size, const Standing& standing);
+    DeviceMemory(
+        MemoryAllocator* owner,
+        VmaAllocation_T* allocation,
+        VkDeviceMemory handle,
+        VkDeviceSize offset,
+        void* mapped,
+        VkDeviceSize size,
+        const Standing& standing
+    );
 
     /// Leaves the range with its allocator until nothing reads it, where it holds one (`MemoryAllocator::retire`).
     void bury();
@@ -222,8 +234,13 @@ public:
     /// room, naming `name`, the bytes, the use and every heap (`describeRefusedTake`), and
     /// `Unsupported` where it offers no memory type that is `properties`, which on hardware
     /// that meets the requirements means the request was wrong.
-    DeviceMemory take(VkBuffer buffer, VkMemoryPropertyFlags properties, VkDeviceSize alignment, MemoryUse use,
-        std::string_view name);
+    DeviceMemory take(
+        VkBuffer buffer,
+        VkMemoryPropertyFlags properties,
+        VkDeviceSize alignment,
+        MemoryUse use,
+        std::string_view name
+    );
 
     /// The same for an image, at the driver's alignment, which the allocator keeps its
     /// granularity away from a buffer's, as `use`: the frame's targets or other essential
@@ -320,12 +337,24 @@ private:
 
     /// Throws what `take` throws where the library answered `result` for `bytes` as `use` for
     /// `name`, and returns where it placed them.
-    void checkTaken(VkResult result, VkMemoryPropertyFlags properties, VkDeviceSize bytes, MemoryUse use,
-        std::string_view name) const;
+    void checkTaken(
+        VkResult result,
+        VkMemoryPropertyFlags properties,
+        VkDeviceSize bytes,
+        MemoryUse use,
+        std::string_view name
+    ) const;
 
     /// What the library placed, as a range counted for `use`.
-    DeviceMemory hold(VmaAllocation_T* allocation, VkDeviceMemory handle, VkDeviceSize offset, void* mapped,
-        VkDeviceSize size, std::uint32_t type, MemoryUse use);
+    DeviceMemory hold(
+        VmaAllocation_T* allocation,
+        VkDeviceMemory handle,
+        VkDeviceSize offset,
+        void* mapped,
+        VkDeviceSize size,
+        std::uint32_t type,
+        MemoryUse use
+    );
 
     /// What the uses hold together on `heap`.
     VkDeviceSize heldOn(std::uint32_t heap) const;

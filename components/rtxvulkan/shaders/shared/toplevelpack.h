@@ -52,10 +52,14 @@ struct TopLevelPackConstants
 };
 
 #ifdef RTX_HOST
-static_assert(offsetof(TopLevelPackConstants, mCount) + sizeof(uint) == 28,
-    "TopLevelPackConstants must be scalar-packed on every side");
-static_assert(offsetof(TopLevelPackConstants, mOriginTile) + sizeof(ivec2) == 36,
-    "TopLevelPackConstants must be scalar-packed on every side");
+static_assert(
+    offsetof(TopLevelPackConstants, mCount) + sizeof(uint) == 28,
+    "TopLevelPackConstants must be scalar-packed on every side"
+);
+static_assert(
+    offsetof(TopLevelPackConstants, mOriginTile) + sizeof(ivec2) == 36,
+    "TopLevelPackConstants must be scalar-packed on every side"
+);
 static_assert(TOP_LEVEL_PACK_WORKGROUP % 32u == 0u, "a block of rows past a whole number of words");
 }
 #endif

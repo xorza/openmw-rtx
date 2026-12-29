@@ -83,9 +83,11 @@ std::optional<Viewpoint> OffscreenTrace::describeCamera() const {
     const auto* perspective = std::get_if<SceneUtil::Perspective>(&framing.mProjection);
     std::optional<Viewpoint> camera = perspective != nullptr
         ? makeCameraFromView(mView, perspective->mFieldOfView, mExtentWidth, mExtentHeight, framing.mNear, framing.mFar)
-        : makeOrthographicCameraFromView(mView, std::get<SceneUtil::Orthographic>(framing.mProjection).mWidth,
+        : makeOrthographicCameraFromView(
+              mView, std::get<SceneUtil::Orthographic>(framing.mProjection).mWidth,
               std::get<SceneUtil::Orthographic>(framing.mProjection).mHeight, mExtentWidth, mExtentHeight,
-              framing.mNear, framing.mFar);
+              framing.mNear, framing.mFar
+          );
     if (!camera.has_value()) {
         return std::nullopt;
     }
@@ -157,8 +159,10 @@ bool OffscreenTrace::rebuildSubject(const osg::FrameStamp& posing, Released& rel
     // the walk reads is what the update left in the bones, handed to the device as rows; no cull
     // runs here and no traversal number gates it. And the picture's own eye, for whatever in the subject
     // turns to face one.
-    subject.mExtractor->extract(*subject.mNode, osg::Matrixd::identity(), 0,
-        WalkTold{ .mFrame = subject.mPosedFrame, .mEye = viewBasisOf(osg::Matrixd::inverse(mView)) });
+    subject.mExtractor->extract(
+        *subject.mNode, osg::Matrixd::identity(), 0,
+        WalkTold{ .mFrame = subject.mPosedFrame, .mEye = viewBasisOf(osg::Matrixd::inverse(mView)) }
+    );
 
     // The sweep is what takes the parts that came off. It is sound for the same reason it is
     // sound for the world: this walk is the whole of what this picture is of.
@@ -170,11 +174,13 @@ bool OffscreenTrace::rebuildSubject(const osg::FrameStamp& posing, Released& rel
     // A doll takes the same three branches a cell does, so a race-creation slider drag that redraws the same
     // subject every frame is a placement rather than an acceleration structure and a texture array built from
     // nothing sixty times a second.
-    handScene(mHost.mRenderer,
+    handScene(
+        mHost.mRenderer,
         SceneHanding{ .mSlot = subject.mSlot.get(),
             .mScene = *subject.mScene,
             .mResidency = mHost.mResidency,
-            .mFeed = mHost.mFeed });
+            .mFeed = mHost.mFeed }
+    );
 
     return subject.mScene->placements().getCounts().mPlaced > 0;
 }
@@ -193,8 +199,8 @@ bool OffscreenTrace::traceInto(const GuiSlot texture, const Copy copy) {
     }
 
     const osg::Vec4f& clear = mRequest.mClear;
-    return mHost.mRenderer.traceGuiTexture(texture, mSubject != nullptr ? mSubject->mSlot.get() : SceneSlot::world(),
-        *camera,
+    return mHost.mRenderer.traceGuiTexture(
+        texture, mSubject != nullptr ? mSubject->mSlot.get() : SceneSlot::world(), *camera,
         GuiTraceOptions{
             .mClear = { clear.r(), clear.g(), clear.b(), clear.a() },
             .mReadBack = copy == Copy::Kept,
@@ -203,7 +209,8 @@ bool OffscreenTrace::traceInto(const GuiSlot texture, const Copy copy) {
             .mLight = PictureLight{ .mDirection = sun,
                 .mIrradiance = irradianceOf(mRequest.mLight.mDiffuse),
                 .mAmbient = irradianceOf(mRequest.mLight.mAmbient) },
-        });
+        }
+    );
 }
 
 bool OffscreenTrace::takeCopy(const GuiSlot texture, const std::span<std::uint8_t> into) const {
@@ -237,7 +244,8 @@ bool OffscreenTrace::pick(float x, float y, osg::NodePath& hit) {
 
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector = new osgUtil::LineSegmentIntersector(
         osgUtil::Intersector::MODEL, from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mNear / slant)),
-        from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mFar / slant)));
+        from + osg::Vec3d(ray.mDirection * (mRequest.mFraming.mFar / slant))
+    );
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::LIMIT_NEAREST);
 
     // Posed here, on the processor, because the intersection reads the drawable's own copy:

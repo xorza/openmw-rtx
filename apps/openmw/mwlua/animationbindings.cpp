@@ -87,41 +87,53 @@ sol::table initAnimationPackage(const Context& context) {
 
     sol::table api(view, sol::create);
 
-    api["PRIORITY"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWMechanics::Priority>(view,
-        {
-            { "Default", MWMechanics::Priority::Priority_Default },
-            { "WeaponLowerBody", MWMechanics::Priority::Priority_WeaponLowerBody },
-            { "SneakIdleLowerBody", MWMechanics::Priority::Priority_SneakIdleLowerBody },
-            { "SwimIdle", MWMechanics::Priority::Priority_SwimIdle },
-            { "Jump", MWMechanics::Priority::Priority_Jump },
-            { "Movement", MWMechanics::Priority::Priority_Movement },
-            { "Hit", MWMechanics::Priority::Priority_Hit },
-            { "Weapon", MWMechanics::Priority::Priority_Weapon },
-            { "Block", MWMechanics::Priority::Priority_Block },
-            { "Knockdown", MWMechanics::Priority::Priority_Knockdown },
-            { "Torch", MWMechanics::Priority::Priority_Torch },
-            { "Storm", MWMechanics::Priority::Priority_Storm },
-            { "Death", MWMechanics::Priority::Priority_Death },
-            { "Scripted", MWMechanics::Priority::Priority_Scripted },
-        }));
+    api["PRIORITY"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWMechanics::Priority>(
+            view,
+            {
+                { "Default", MWMechanics::Priority::Priority_Default },
+                { "WeaponLowerBody", MWMechanics::Priority::Priority_WeaponLowerBody },
+                { "SneakIdleLowerBody", MWMechanics::Priority::Priority_SneakIdleLowerBody },
+                { "SwimIdle", MWMechanics::Priority::Priority_SwimIdle },
+                { "Jump", MWMechanics::Priority::Priority_Jump },
+                { "Movement", MWMechanics::Priority::Priority_Movement },
+                { "Hit", MWMechanics::Priority::Priority_Hit },
+                { "Weapon", MWMechanics::Priority::Priority_Weapon },
+                { "Block", MWMechanics::Priority::Priority_Block },
+                { "Knockdown", MWMechanics::Priority::Priority_Knockdown },
+                { "Torch", MWMechanics::Priority::Priority_Torch },
+                { "Storm", MWMechanics::Priority::Priority_Storm },
+                { "Death", MWMechanics::Priority::Priority_Death },
+                { "Scripted", MWMechanics::Priority::Priority_Scripted },
+            }
+        )
+    );
 
-    api["BLEND_MASK"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, BlendMask>(view,
-        {
-            { "LowerBody", BlendMask::BlendMask_LowerBody },
-            { "Torso", BlendMask::BlendMask_Torso },
-            { "LeftArm", BlendMask::BlendMask_LeftArm },
-            { "RightArm", BlendMask::BlendMask_RightArm },
-            { "UpperBody", BlendMask::BlendMask_UpperBody },
-            { "All", BlendMask::BlendMask_All },
-        }));
+    api["BLEND_MASK"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, BlendMask>(
+            view,
+            {
+                { "LowerBody", BlendMask::BlendMask_LowerBody },
+                { "Torso", BlendMask::BlendMask_Torso },
+                { "LeftArm", BlendMask::BlendMask_LeftArm },
+                { "RightArm", BlendMask::BlendMask_RightArm },
+                { "UpperBody", BlendMask::BlendMask_UpperBody },
+                { "All", BlendMask::BlendMask_All },
+            }
+        )
+    );
 
-    api["BONE_GROUP"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, BoneGroup>(view,
-        {
-            { "LowerBody", BoneGroup::BoneGroup_LowerBody },
-            { "Torso", BoneGroup::BoneGroup_Torso },
-            { "LeftArm", BoneGroup::BoneGroup_LeftArm },
-            { "RightArm", BoneGroup::BoneGroup_RightArm },
-        }));
+    api["BONE_GROUP"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, BoneGroup>(
+            view,
+            {
+                { "LowerBody", BoneGroup::BoneGroup_LowerBody },
+                { "Torso", BoneGroup::BoneGroup_Torso },
+                { "LeftArm", BoneGroup::BoneGroup_LeftArm },
+                { "RightArm", BoneGroup::BoneGroup_RightArm },
+            }
+        )
+    );
 
     api["hasAnimation"] = [](const LObject& object) -> bool {
         return MWBase::Environment::get().getWorld()->getAnimation(object.ptr()) != nullptr;
@@ -214,8 +226,10 @@ sol::table initAnimationPackage(const Context& context) {
         [mechanics](const SelfObject& object, const std::string& groupname) {
             const MWWorld::Ptr& ptr = getMutablePtrOrThrow(object);
             mechanics->playAnimationGroupLua(
-                ptr, groupname, std::numeric_limits<std::int32_t>::max(), 1, "start", "stop", false);
-        });
+                ptr, groupname, std::numeric_limits<std::int32_t>::max(), 1, "start", "stop", false
+            );
+        }
+    );
 
     api["playBlended"] = [](const SelfObject& object, std::string_view groupName, const sol::table& options) {
         std::uint32_t loops = options.get_or("loops", 0u);
@@ -231,8 +245,10 @@ sol::table initAnimationPackage(const Context& context) {
         const std::string lowerGroup = Misc::StringUtils::lowerCase(groupName);
 
         auto animation = getMutableAnimationOrThrow(object);
-        animation->play(lowerGroup, priority, blendMask, autoDisable, speed, start, stop, startPoint, loops,
-            forceLoop || animation->isLoopingAnimation(lowerGroup));
+        animation->play(
+            lowerGroup, priority, blendMask, autoDisable, speed, start, stop, startPoint, loops,
+            forceLoop || animation->isLoopingAnimation(lowerGroup)
+        );
     };
 
     api["hasGroup"] = [](const LObject& object, std::string_view groupname) -> bool {
@@ -254,7 +270,8 @@ sol::table initAnimationPackage(const Context& context) {
                 MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                 anim->addSpellCastGlow(color, duration);
             },
-            "addGlowAction");
+            "addGlowAction"
+        );
     };
     api["addVfx"] = [context](const SelfObject& object, std::string_view model, sol::optional<sol::table> options) {
         if (options) {
@@ -280,16 +297,19 @@ sol::table initAnimationPackage(const Context& context) {
                     MWRender::Animation* anim = getMutableAnimationOrThrow(object);
 
                     anim->addEffect(
-                        model, effectId, loop, boneName, particleTexture, useAmbientLight, autoTransform, transform);
+                        model, effectId, loop, boneName, particleTexture, useAmbientLight, autoTransform, transform
+                    );
                 },
-                "addVfxAction");
+                "addVfxAction"
+            );
         } else {
             context.mLuaManager->addAction(
                 [object = Object(object), model = std::string(model)] {
                     MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                     anim->addEffect(model, "");
                 },
-                "addVfxAction");
+                "addVfxAction"
+            );
         }
     };
 
@@ -299,7 +319,8 @@ sol::table initAnimationPackage(const Context& context) {
                 MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                 anim->removeEffect(effectId);
             },
-            "removeVfxAction");
+            "removeVfxAction"
+        );
     };
 
     api["removeAllVfx"] = [context](const SelfObject& object) {
@@ -308,7 +329,8 @@ sol::table initAnimationPackage(const Context& context) {
                 MWRender::Animation* anim = getMutableAnimationOrThrow(object);
                 anim->removeEffects();
             },
-            "removeVfxAction");
+            "removeVfxAction"
+        );
     };
 
     return LuaUtil::makeReadOnly(api);
@@ -320,7 +342,8 @@ sol::table initWorldVfxBindings(const Context& context) {
     api["remove"] = [context](std::string vfxId) {
         context.mLuaManager->addAction(
             [vfxId = std::move(vfxId)] { MWBase::Environment::get().getWorld()->removeEffect(vfxId); },
-            "openmw.vfx.remove");
+            "openmw.vfx.remove"
+        );
     };
 
     api["spawn"] = [context](std::string_view model, const glm::vec3& worldPosIn, sol::optional<sol::table> options) {
@@ -336,15 +359,18 @@ sol::table initWorldVfxBindings(const Context& context) {
                 [model = VFS::Path::Normalized(model), texture = std::move(texture), worldPos, scale, magicVfx,
                     useAmbientLight, vfxId = std::move(vfxId), loop]() {
                     MWBase::Environment::get().getWorld()->spawnEffect(
-                        model, texture, worldPos, scale, magicVfx, useAmbientLight, vfxId, loop);
+                        model, texture, worldPos, scale, magicVfx, useAmbientLight, vfxId, loop
+                    );
                 },
-                "openmw.vfx.spawn");
+                "openmw.vfx.spawn"
+            );
         } else {
             context.mLuaManager->addAction(
                 [model = VFS::Path::Normalized(model), worldPos]() {
                     MWBase::Environment::get().getWorld()->spawnEffect(model, "", worldPos, 1.f);
                 },
-                "openmw.vfx.spawn");
+                "openmw.vfx.spawn"
+            );
         }
     };
 

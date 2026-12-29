@@ -37,16 +37,23 @@ namespace MWRender
 class NavMesh
 {
 public:
-    explicit NavMesh(const osg::ref_ptr<osg::Group>& root, const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
-        bool enabled, Settings::NavMeshRenderMode mode);
+    explicit NavMesh(
+        const osg::ref_ptr<osg::Group>& root,
+        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
+        bool enabled,
+        Settings::NavMeshRenderMode mode
+    );
     ~NavMesh();
     NavMesh(const NavMesh&) = delete;
     NavMesh& operator=(const NavMesh&) = delete;
 
     bool toggle();
 
-    void update(const std::shared_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>>& navMesh, std::size_t id,
-        const DetourNavigator::Settings& settings);
+    void update(
+        const std::shared_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>>& navMesh,
+        std::size_t id,
+        const DetourNavigator::Settings& settings
+    );
 
     void reset();
 

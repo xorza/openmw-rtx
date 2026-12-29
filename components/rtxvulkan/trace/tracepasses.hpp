@@ -24,7 +24,12 @@ struct TracePasses
     /// @param masks whether the trace writes the masks the upscaler reads, which the kernels are
     ///        specialized on (`Upscaler::getMasks`).
     TracePasses(
-        const Device& device, const SetLayout& textureLayout, bool counting, bool specialize, UpscaleMasks masks);
+        const Device& device,
+        const SetLayout& textureLayout,
+        bool counting,
+        bool specialize,
+        UpscaleMasks masks
+    );
 
     /// Pinned: the trace's inputs keep the channel and volume layouts beside them by reference, and the
     /// kernels the inputs' layouts.

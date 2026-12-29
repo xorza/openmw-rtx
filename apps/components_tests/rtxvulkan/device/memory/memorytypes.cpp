@@ -112,12 +112,15 @@ TEST(RtxMemoryTypesTest, aRefusedTakeNamesItsSubjectAndTheHeaps) {
         .mLive = 6ull << 30,
         .mBlocks = 96,
         .mDeviceLocal = true };
-    EXPECT_EQ(describeRefusedTake(VK_ERROR_OUT_OF_DEVICE_MEMORY, 268435456, MemoryUse::Essential, "the tables", report),
+    EXPECT_EQ(
+        describeRefusedTake(VK_ERROR_OUT_OF_DEVICE_MEMORY, 268435456, MemoryUse::Essential, "the tables", report),
         "vmaAllocateMemory answered VK_ERROR_OUT_OF_DEVICE_MEMORY for 268435456 bytes of essential memory "
         "for \"the tables\"; video memory:\n"
-            + describeMemory(report));
+            + describeMemory(report)
+    );
     EXPECT_EQ(
-        describeMemory(report), "  heap  0  device    8192.0 MiB   reserved  7168.0   live  6144.0   96 blocks\n");
+        describeMemory(report), "  heap  0  device    8192.0 MiB   reserved  7168.0   live  6144.0   96 blocks\n"
+    );
 
     EXPECT_EQ(nameOf(MemoryUse::Frame), "frame");
     EXPECT_EQ(nameOf(MemoryUse::Essential), "essential");

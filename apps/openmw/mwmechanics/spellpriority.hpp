@@ -27,7 +27,11 @@ enum RangeTypes
 std::int32_t getRangeTypes(const ESM::EffectList& effects);
 
 float rateSpell(
-    const ESM::Spell* spell, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, bool checkMagicka = true);
+    const ESM::Spell* spell,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& enemy,
+    bool checkMagicka = true
+);
 float rateMagicItem(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy);
 float ratePotion(const MWWorld::Ptr& item, const MWWorld::Ptr& actor);
 
@@ -35,7 +39,11 @@ float ratePotion(const MWWorld::Ptr& item, const MWWorld::Ptr& actor);
 float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy);
 /// @note target may be empty
 float rateEffects(
-    const ESM::EffectList& list, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, bool useSpellMult = true);
+    const ESM::EffectList& list,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& enemy,
+    bool useSpellMult = true
+);
 
 float vanillaRateSpell(const ESM::Spell* spell, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy);
 } // namespace MWMechanics

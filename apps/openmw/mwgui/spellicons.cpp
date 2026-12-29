@@ -45,7 +45,10 @@ MyGUI::ImageBox* createIcon(MyGUI::Widget& parent, std::string_view name, std::s
 }
 
 std::string printEffectMagnitude(
-    float srcMinMagnitude, float srcMaxMagnitude, ESM::MagicEffect::MagnitudeDisplayType displayType) {
+    float srcMinMagnitude,
+    float srcMaxMagnitude,
+    ESM::MagicEffect::MagnitudeDisplayType displayType
+) {
     std::string result;
     if (displayType == ESM::MagicEffect::MDT_None) {
         return result;

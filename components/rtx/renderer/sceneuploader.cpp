@@ -83,9 +83,11 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
     SceneUpload done;
     const bool arrived = !mine || tables.getStructureRevision() != held.mStructureRevision || baked > 0;
     done.mKind = !mine ? SceneUpload::Kind::Rebuilt : arrived ? SceneUpload::Kind::Extended : SceneUpload::Kind::Placed;
-    done.mArrivedMeshes = static_cast<std::uint32_t>(!mine ? tables.meshes().getLiveCount()
-            : arrived                                      ? tables.meshes().getArrived().size()
-                                                           : 0);
+    done.mArrivedMeshes = static_cast<std::uint32_t>(
+        !mine         ? tables.meshes().getLiveCount()
+            : arrived ? tables.meshes().getArrived().size()
+                      : 0
+    );
     done.mDropped = tables.textures().getFreed().size();
 
     // **A slot built anew holds nothing residency stood of the scene before**: what stood went with the old build,
@@ -99,8 +101,10 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
     }
 
     // **What arrived appended, residency's operations done, and the scene placed: one submit.**
-    const Residency::HandedOver handed = residency.handOver(Residency::HandOver{
-        .mDevice = scenes, .mSlot = slot, .mScene = tables, .mFeed = handing.mFeed, .mShares = handing.mShares });
+    const Residency::HandedOver handed = residency.handOver(
+        Residency::HandOver{
+            .mDevice = scenes, .mSlot = slot, .mScene = tables, .mFeed = handing.mFeed, .mShares = handing.mShares }
+    );
     done.mLack = handed.mLack;
     scene.refusals().refuse(handed.mRefused);
     for (const Residency::StandingChange& change : handed.mTextures) {

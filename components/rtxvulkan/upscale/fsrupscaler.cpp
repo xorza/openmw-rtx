@@ -228,8 +228,10 @@ constexpr std::array sAccumulate{
 };
 
 /// The most bindings a pass has, which is how much room one push's writes take.
-constexpr std::size_t sMostBindings = std::max({ sInputs.size(), sLumaPyramid.size(), sChangePyramid.size(),
-    sChange.size(), sReactivity.size(), sInstability.size(), sAccumulate.size() });
+constexpr std::size_t sMostBindings = std::max(
+    { sInputs.size(), sLumaPyramid.size(), sChangePyramid.size(), sChange.size(), sReactivity.size(),
+        sInstability.size(), sAccumulate.size() }
+);
 
 struct PassSpec
 {
@@ -286,9 +288,13 @@ std::array<PipelineLayout, FsrUpscaler::sPasses> makeLayouts(const Device& devic
 
 template <std::size_t... At>
 std::array<ComputePipeline<NoConstants>, FsrUpscaler::sPasses> makePasses(
-    const Device& device, const std::array<PipelineLayout, FsrUpscaler::sPasses>& layouts, std::index_sequence<At...>) {
+    const Device& device,
+    const std::array<PipelineLayout, FsrUpscaler::sPasses>& layouts,
+    std::index_sequence<At...>
+) {
     return { ComputePipeline<NoConstants>(
-        device, { .mLayout = layouts[At], .mModule = sPassSpecs[At].mModule, .mName = sPassSpecs[At].mName })... };
+        device, { .mLayout = layouts[At], .mModule = sPassSpecs[At].mModule, .mName = sPassSpecs[At].mName }
+    )... };
 }
 
 /// What every image the upscaler keeps is made for: written and read by its passes, sampled
@@ -473,17 +479,25 @@ FsrUpscaler::FsrUpscaler(const Device& device)
     , mLayouts(makeLayouts(device, std::make_index_sequence<sPasses>{}))
     , mPipelines(makePasses(device, mLayouts, std::make_index_sequence<sPasses>{}))
     , mSampler(makeTargetSampler(device.getGraveyard(), "fsr linear clamp"))
-    , mBlocks(Buffer::deviceLocal(device.getMakers(), Shaders::FSR_BLOCKS_BYTES,
-          VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "fsr constants")) {}
+    , mBlocks(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              Shaders::FSR_BLOCKS_BYTES,
+              VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "fsr constants"
+          )
+      ) {}
 
 FsrUpscaler::~FsrUpscaler() = default;
 
 void FsrUpscaler::declareShared(const VkExtent2D render, const VkExtent2D output, std::vector<ArenaImage>& into) {
     for (const SharedDeclared& declared : sShared) {
-        into.push_back(ArenaImage{ .mDescription = descriptionOf(declared, render, output),
-            .mSpan = declared.mImage == Shared::Output ? spanOf(FrameStep::Upscale, FrameStep::Display)
-                                                       : spanOf(FrameStep::Upscale, FrameStep::Upscale),
-            .mName = declared.mName });
+        into.push_back(
+            ArenaImage{ .mDescription = descriptionOf(declared, render, output),
+                .mSpan = declared.mImage == Shared::Output ? spanOf(FrameStep::Upscale, FrameStep::Display)
+                                                           : spanOf(FrameStep::Upscale, FrameStep::Upscale),
+                .mName = declared.mName }
+        );
     }
 }
 
@@ -537,14 +551,16 @@ HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInp
     Targets& targets = *mTargets;
 
     const bool reset = mFrame.isFresh();
-    const Shaders::FsrConstants& constants = mFrame.advance(FsrFrame::Frame{
-        .mRender = targets.mRender,
-        .mOutput = targets.mOutput,
-        .mCamera = inputs.mEyes.mWorld,
-        .mPreviousJitter = inputs.mPreviousJitter,
-        .mJitterPhases = inputs.mJitterPhases,
-        .mSeconds = inputs.mSeconds,
-    });
+    const Shaders::FsrConstants& constants = mFrame.advance(
+        FsrFrame::Frame{
+            .mRender = targets.mRender,
+            .mOutput = targets.mOutput,
+            .mCamera = inputs.mEyes.mWorld,
+            .mPreviousJitter = inputs.mPreviousJitter,
+            .mJitterPhases = inputs.mJitterPhases,
+            .mSeconds = inputs.mSeconds,
+        }
+    );
     const FsrFrame::Pyramid& pyramid = targets.mPyramid;
 
     const Buffer& blocks = mBlocks;
@@ -665,8 +681,10 @@ HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInp
                     writes.buffer(bind.mBinding, blockOf(bind.mBound));
                     break;
                 case Access::Sampler:
-                    writes.image(bind.mBinding,
-                        VkDescriptorImageInfo{ mSampler.get(), VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED });
+                    writes.image(
+                        bind.mBinding,
+                        VkDescriptorImageInfo{ mSampler.get(), VK_NULL_HANDLE, VK_IMAGE_LAYOUT_UNDEFINED }
+                    );
                     break;
             }
         }

@@ -25,8 +25,15 @@ public:
 };
 } // namespace
 
-RTTNode::RTTNode(std::uint32_t textureWidth, std::uint32_t textureHeight, std::uint32_t samples, bool generateMipmaps,
-    std::int32_t renderOrderNum, StereoAwareness stereoAwareness, bool addMSAAIntermediateTarget)
+RTTNode::RTTNode(
+    std::uint32_t textureWidth,
+    std::uint32_t textureHeight,
+    std::uint32_t samples,
+    bool generateMipmaps,
+    std::int32_t renderOrderNum,
+    StereoAwareness stereoAwareness,
+    bool addMSAAIntermediateTarget
+)
     : mTextureWidth(textureWidth)
     , mTextureHeight(textureHeight)
     , mSamples(samples)
@@ -110,7 +117,8 @@ bool RTTNode::shouldDoTextureView() {
 osg::Texture2DArray* RTTNode::createTextureArray(GLint internalFormat) {
     auto* textureArray = new osg::Texture2DArray;
     textureArray->setTextureSize(
-        static_cast<std::int32_t>(mTextureWidth), static_cast<std::int32_t>(mTextureHeight), 2);
+        static_cast<std::int32_t>(mTextureWidth), static_cast<std::int32_t>(mTextureHeight), 2
+    );
     textureArray->setInternalFormat(internalFormat);
     GLenum sourceFormat = 0;
     GLenum sourceType = 0;
@@ -182,7 +190,8 @@ RTTNode::ViewDependentData* RTTNode::getViewDependentData(osgUtil::CullVisitor* 
         SceneUtil::setCameraClearDepth(camera);
 
         camera->getOrCreateStateSet()->addUniform(new osg::Uniform(
-            "screenRes", osg::Vec2f(static_cast<float>(mTextureWidth), static_cast<float>(mTextureHeight))));
+            "screenRes", osg::Vec2f(static_cast<float>(mTextureWidth), static_cast<float>(mTextureHeight))
+        ));
 
         setDefaults(camera);
 
@@ -197,17 +206,22 @@ RTTNode::ViewDependentData* RTTNode::getViewDependentData(osgUtil::CullVisitor* 
             // Create any buffer attachments not added in setDefaults
             if (!camera->getBufferAttachmentMap().contains(osg::Camera::COLOR_BUFFER)) {
                 vdd->mColorTexture = createTextureArray(mColorBufferInternalFormat);
-                camera->attach(osg::Camera::COLOR_BUFFER, vdd->mColorTexture, 0,
-                    Stereo::osgFaceControlledByMultiviewShader(), mGenerateMipmaps, mSamples);
-                SceneUtil::attachAlphaToCoverageFriendlyFramebufferToCamera(camera, osg::Camera::COLOR_BUFFER,
-                    vdd->mColorTexture, 0, Stereo::osgFaceControlledByMultiviewShader(), mGenerateMipmaps,
-                    mAddMSAAIntermediateTarget);
+                camera->attach(
+                    osg::Camera::COLOR_BUFFER, vdd->mColorTexture, 0, Stereo::osgFaceControlledByMultiviewShader(),
+                    mGenerateMipmaps, mSamples
+                );
+                SceneUtil::attachAlphaToCoverageFriendlyFramebufferToCamera(
+                    camera, osg::Camera::COLOR_BUFFER, vdd->mColorTexture, 0,
+                    Stereo::osgFaceControlledByMultiviewShader(), mGenerateMipmaps, mAddMSAAIntermediateTarget
+                );
             }
 
             if (!camera->getBufferAttachmentMap().contains(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER)) {
                 vdd->mDepthTexture = createTextureArray(mDepthBufferInternalFormat);
-                camera->attach(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, vdd->mDepthTexture, 0,
-                    Stereo::osgFaceControlledByMultiviewShader(), false, mSamples);
+                camera->attach(
+                    osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, vdd->mDepthTexture, 0,
+                    Stereo::osgFaceControlledByMultiviewShader(), false, mSamples
+                );
             }
 
             if (shouldDoTextureView()) {
@@ -215,17 +229,21 @@ RTTNode::ViewDependentData* RTTNode::getViewDependentData(osgUtil::CullVisitor* 
                 // though we don't need that. This forces us to make Texture2DArray. To make this possible to sample
                 // as a Texture2D, make a Texture2D view into the texture array.
                 vdd->mColorTexture = Stereo::createTextureView_Texture2DFromTexture2DArray(
-                    static_cast<osg::Texture2DArray*>(vdd->mColorTexture.get()), 0);
+                    static_cast<osg::Texture2DArray*>(vdd->mColorTexture.get()), 0
+                );
                 vdd->mDepthTexture = Stereo::createTextureView_Texture2DFromTexture2DArray(
-                    static_cast<osg::Texture2DArray*>(vdd->mDepthTexture.get()), 0);
+                    static_cast<osg::Texture2DArray*>(vdd->mDepthTexture.get()), 0
+                );
             }
         } else {
             // Create any buffer attachments not added in setDefaults
             if (!camera->getBufferAttachmentMap().contains(osg::Camera::COLOR_BUFFER)) {
                 vdd->mColorTexture = createTexture(mColorBufferInternalFormat);
                 camera->attach(osg::Camera::COLOR_BUFFER, vdd->mColorTexture, 0, 0, mGenerateMipmaps, mSamples);
-                SceneUtil::attachAlphaToCoverageFriendlyFramebufferToCamera(camera, osg::Camera::COLOR_BUFFER,
-                    vdd->mColorTexture, 0, 0, mGenerateMipmaps, mAddMSAAIntermediateTarget);
+                SceneUtil::attachAlphaToCoverageFriendlyFramebufferToCamera(
+                    camera, osg::Camera::COLOR_BUFFER, vdd->mColorTexture, 0, 0, mGenerateMipmaps,
+                    mAddMSAAIntermediateTarget
+                );
             }
 
             if (!camera->getBufferAttachmentMap().contains(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER)) {

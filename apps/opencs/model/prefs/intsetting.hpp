@@ -24,7 +24,12 @@ class IntSetting final : public TypedSetting<std::int32_t>
 
 public:
     explicit IntSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     // defaults to [0, std::numeric_limits<int>::max()]
     IntSetting& setRange(std::int32_t min, std::int32_t max);

@@ -12,7 +12,11 @@ namespace LuaUi
 struct Element
 {
     static std::shared_ptr<Element> make(
-        sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources = nullptr);
+        sol::table layout,
+        bool menu,
+        sol::optional<sol::table> options,
+        ResourceManager* resources = nullptr
+    );
     static void erase(Element* element);
 
     template <class Callback>

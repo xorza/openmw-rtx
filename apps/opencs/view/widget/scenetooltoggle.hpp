@@ -56,8 +56,13 @@ public:
     /// \note The layout algorithm can not handle more than 9 buttons. To prevent this An
     /// attempt to add more will result in an exception being thrown.
     /// The small icons will be sized at (x-4)/3 (where x is the main icon size).
-    void addButton(const std::string& icon, std::uint32_t mask, const std::string& smallIcon, const QString& name,
-        const QString& tooltip = "");
+    void addButton(
+        const std::string& icon,
+        std::uint32_t mask,
+        const std::string& smallIcon,
+        const QString& name,
+        const QString& tooltip = ""
+    );
 
     std::uint32_t getSelectionMask() const;
 

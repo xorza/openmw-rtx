@@ -40,7 +40,9 @@ struct Counters
     /// nought and each part a system may not say stated, so that a first reading stands whole; and `machine` and
     /// `compactionStalls` for the machine's, read as the run began, since a machine counts from its own start.
     static Counters atStart(
-        const std::optional<Platform::Process::MachineStalls>& machine, std::optional<std::uint64_t> compactionStalls);
+        const std::optional<Platform::Process::MachineStalls>& machine,
+        std::optional<std::uint64_t> compactionStalls
+    );
 
     /// What was spent between `earlier` and this reading, a later one of the same run: each count's difference,
     /// and nothing for what either reading leaves unsaid.

@@ -159,7 +159,10 @@ Shaders::StarField describeStars(float fade, float glare, float turn, const SkyC
 }
 
 void describePatches(
-    float turn, const SkyContent& textures, std::span<Shaders::SkyPatch, Shaders::SKY_PATCH_COUNT> patches) {
+    float turn,
+    const SkyContent& textures,
+    std::span<Shaders::SkyPatch, Shaders::SKY_PATCH_COUNT> patches
+) {
     // Straight up with no texture, which is a patch the sky skips — and what an interior and a
     // mesh with fewer than six of them both leave behind.
     const Shaders::SkyPatch none = noPatch();

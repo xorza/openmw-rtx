@@ -27,7 +27,10 @@ constexpr double sSettleSeconds = 0.1;
 } // namespace
 
 RtxWindow::RtxWindow(
-    const std::optional<SDL_WindowFlags> surface, const bool hidden, const std::optional<osg::Vec2i> pixels)
+    const std::optional<SDL_WindowFlags> surface,
+    const bool hidden,
+    const std::optional<osg::Vec2i> pixels
+)
     : mHasSurface(surface.has_value()) {
     // The backend's own flags, and no `SDL_GL_SetAttribute`: no GL context is ever made.
     mWindow.reset(openWindow(surface.value_or(SDL_WindowFlags{ 0 }), pixels));
@@ -56,7 +59,8 @@ RtxWindow::RtxWindow(
     }
     const float density = SDLUtil::pixelDensity(mWindow.get());
     SDL_SetWindowSize(
-        mWindow.get(), SDLUtil::windowPoints(pixels->x(), density), SDLUtil::windowPoints(pixels->y(), density));
+        mWindow.get(), SDLUtil::windowPoints(pixels->x(), density), SDLUtil::windowPoints(pixels->y(), density)
+    );
     SDL_SyncWindow(mWindow.get());
 }
 
@@ -72,7 +76,11 @@ osg::Vec2i RtxWindow::readSize() const {
 }
 
 void RtxWindow::fit(
-    Rtx::Renderer& renderer, osg::Camera& camera, const Misc::Presentation& presentation, const double now) {
+    Rtx::Renderer& renderer,
+    osg::Camera& camera,
+    const Misc::Presentation& presentation,
+    const double now
+) {
     if (presentation.mDrawable != mAskedDrawable) {
         mAskedDrawable = presentation.mDrawable;
         mAskedSince = now;
@@ -89,14 +97,17 @@ void RtxWindow::apply(Rtx::Renderer& renderer, osg::Camera& camera, const Misc::
     mAskedDrawable = presentation.mDrawable;
 
     renderer.showIn(
-        static_cast<std::uint32_t>(presentation.mDrawable.x()), static_cast<std::uint32_t>(presentation.mDrawable.y()));
+        static_cast<std::uint32_t>(presentation.mDrawable.x()), static_cast<std::uint32_t>(presentation.mDrawable.y())
+    );
     renderer.resize(
-        static_cast<std::uint32_t>(presentation.mFrame.x()), static_cast<std::uint32_t>(presentation.mFrame.y()));
+        static_cast<std::uint32_t>(presentation.mFrame.x()), static_cast<std::uint32_t>(presentation.mFrame.y())
+    );
 
     // The renderer's own extent, which everything above reads through the viewport.
     const Rtx::FrameExtents extents = renderer.getExtents();
     camera.setViewport(
-        0, 0, static_cast<std::int32_t>(extents.mOutputWidth), static_cast<std::int32_t>(extents.mOutputHeight));
+        0, 0, static_cast<std::int32_t>(extents.mOutputWidth), static_cast<std::int32_t>(extents.mOutputHeight)
+    );
 }
 
 void RtxWindow::setTitle(const Misc::CStringView title) {

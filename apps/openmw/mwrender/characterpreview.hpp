@@ -33,8 +33,15 @@ class CharacterPreview
 public:
     CharacterPreview(const CharacterPreview&) = delete;
     CharacterPreview& operator=(const CharacterPreview&) = delete;
-    CharacterPreview(Renderer& renderer, Resource::ResourceSystem* resourceSystem, const MWWorld::Ptr& character,
-        std::int32_t sizeX, std::int32_t sizeY, const osg::Vec3f& position, const osg::Vec3f& lookAt);
+    CharacterPreview(
+        Renderer& renderer,
+        Resource::ResourceSystem* resourceSystem,
+        const MWWorld::Ptr& character,
+        std::int32_t sizeX,
+        std::int32_t sizeY,
+        const osg::Vec3f& position,
+        const osg::Vec3f& lookAt
+    );
     virtual ~CharacterPreview();
 
     std::int32_t getTextureWidth() const;

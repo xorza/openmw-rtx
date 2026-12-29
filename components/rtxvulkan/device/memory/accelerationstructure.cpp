@@ -6,8 +6,13 @@
 
 namespace Rtx
 {
-AccelerationStructure::AccelerationStructure(Graveyard& graveyard, const VkAccelerationStructureTypeKHR type,
-    const VkBuffer buffer, const VkDeviceSize offset, const VkDeviceSize size) {
+AccelerationStructure::AccelerationStructure(
+    Graveyard& graveyard,
+    const VkAccelerationStructureTypeKHR type,
+    const VkBuffer buffer,
+    const VkDeviceSize offset,
+    const VkDeviceSize size
+) {
     const VkAccelerationStructureCreateInfoKHR create{
         .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_CREATE_INFO_KHR,
         .pNext = nullptr,
@@ -19,7 +24,8 @@ AccelerationStructure::AccelerationStructure(Graveyard& graveyard, const VkAccel
         .deviceAddress = 0,
     };
     mHandle = Owned<VkAccelerationStructureKHR, vkDestroyAccelerationStructureKHR>::make(
-        graveyard, vkCreateAccelerationStructureKHR, create, "vkCreateAccelerationStructureKHR");
+        graveyard, vkCreateAccelerationStructureKHR, create, "vkCreateAccelerationStructureKHR"
+    );
 
     // Asked before anything is built into it: an address belongs to the structure from the
     // moment it is created, and what a barrier orders is the contents arriving.
@@ -32,12 +38,20 @@ AccelerationStructure::AccelerationStructure(Graveyard& graveyard, const VkAccel
 }
 
 AccelerationStructure AccelerationStructure::bottomLevel(
-    Graveyard& graveyard, const VkBuffer buffer, const VkDeviceSize offset, const VkDeviceSize size) {
+    Graveyard& graveyard,
+    const VkBuffer buffer,
+    const VkDeviceSize offset,
+    const VkDeviceSize size
+) {
     return AccelerationStructure(graveyard, VK_ACCELERATION_STRUCTURE_TYPE_BOTTOM_LEVEL_KHR, buffer, offset, size);
 }
 
 AccelerationStructure AccelerationStructure::topLevel(
-    Graveyard& graveyard, const Buffer& storage, const VkDeviceSize size, const std::string_view name) {
+    Graveyard& graveyard,
+    const Buffer& storage,
+    const VkDeviceSize size,
+    const std::string_view name
+) {
     AccelerationStructure made(graveyard, VK_ACCELERATION_STRUCTURE_TYPE_TOP_LEVEL_KHR, storage.getHandle(), 0, size);
     graveyard.getDevice().setName(made.mHandle.get(), name);
     return made;

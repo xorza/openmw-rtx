@@ -203,7 +203,10 @@ std::vector<Rtx::Weather> weatherCircuit();
 /// How many rooms each of `rooms` files is visited at: its share of `total` by the rooms it adds, rounded, never
 /// under `least` nor over what it has. Proportional allocation with a minimum a stratum.
 std::vector<std::uint32_t> shareRooms(
-    const std::vector<std::uint32_t>& rooms, std::uint32_t total, std::uint32_t least);
+    const std::vector<std::uint32_t>& rooms,
+    std::uint32_t total,
+    std::uint32_t least
+);
 
 /// The route through `map`: the land by a boustrophedon sweep, rows `2r + 1` cells apart and a leg a run of
 /// land in a row, the sea of more than a row's spacing between two runs a cut; then the rooms, each file's

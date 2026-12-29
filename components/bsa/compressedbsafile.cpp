@@ -100,7 +100,8 @@ void CompressedBSAFile::readHeader(std::istream& input) {
 
         if (input.fail()) {
             fail(
-                std::format("Failed to read compressed BSA folder record: {}", std::generic_category().message(errno)));
+                std::format("Failed to read compressed BSA folder record: {}", std::generic_category().message(errno))
+            );
         }
 
         folders.emplace_back(std::move(folder), std::vector<FileRecord>());
@@ -119,12 +120,16 @@ void CompressedBSAFile::readHeader(std::istream& input) {
                 folder.mName.resize(size);
                 input.getline(folder.mName.data(), size, '\0');
                 if (input.gcount() != static_cast<std::streamsize>(size)) {
-                    fail("Folder name size mismatch: " + std::to_string(input.gcount()) + " bytes read, expected "
-                        + std::to_string(size));
+                    fail(
+                        "Folder name size mismatch: " + std::to_string(input.gcount()) + " bytes read, expected "
+                        + std::to_string(size)
+                    );
                 }
                 if (mHeader.mFolderNamesLength < size) {
-                    fail("Failed to read folder names: " + std::to_string(mHeader.mFolderNamesLength) + " < "
-                        + std::to_string(size));
+                    fail(
+                        "Failed to read folder names: " + std::to_string(mHeader.mFolderNamesLength) + " < "
+                        + std::to_string(size)
+                    );
                 }
                 folder.mName.resize(size - 1);
             }
@@ -141,8 +146,11 @@ void CompressedBSAFile::readHeader(std::istream& input) {
             input.read(reinterpret_cast<char*>(&file.mOffset), 4);
 
             if (input.fail()) {
-                fail(std::format(
-                    "Failed to read compressed BSA folder file record: {}", std::generic_category().message(errno)));
+                fail(
+                    std::format(
+                        "Failed to read compressed BSA folder file record: {}", std::generic_category().message(errno)
+                    )
+                );
             }
 
             filelist.push_back(std::move(file));
@@ -167,8 +175,10 @@ void CompressedBSAFile::readHeader(std::istream& input) {
                     fail("Failed to read a filename: filename is empty");
                 }
                 if (mHeader.mFileNamesLength < input.gcount()) {
-                    fail("Failed to read file names: " + std::to_string(mHeader.mFileNamesLength) + " < "
-                        + std::to_string(input.gcount()));
+                    fail(
+                        "Failed to read file names: " + std::to_string(mHeader.mFileNamesLength) + " < "
+                        + std::to_string(input.gcount())
+                    );
                 }
                 name.resize(static_cast<std::size_t>(input.gcount()));
                 if (name.back() != '\0') {
@@ -286,8 +296,10 @@ Files::IStreamPtr CompressedBSAFile::getFile(const FileRecord& fileRecord) {
 
         if (mHeader.mVersion != Version_SSE) {
             auto destSize = static_cast<uLongf>(resultSize);
-            std::int32_t ec = ::uncompress(reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData()), &destSize,
-                reinterpret_cast<Bytef*>(buffer.data()), static_cast<uLong>(buffer.size()));
+            std::int32_t ec = ::uncompress(
+                reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData()), &destSize,
+                reinterpret_cast<Bytef*>(buffer.data()), static_cast<uLong>(buffer.size())
+            );
 
             if (ec != Z_OK) {
                 std::string message = "zlib uncompress failed for file ";
@@ -303,13 +315,17 @@ Files::IStreamPtr CompressedBSAFile::getFile(const FileRecord& fileRecord) {
             LZ4F_errorCode_t errorCode
                 = LZ4F_decompress(context, memoryStreamPtr->getRawData(), &resultSize, buffer.data(), &size, &options);
             if (LZ4F_isError(errorCode)) {
-                fail("LZ4 decompression error (file " + Files::pathToUnicodeString(mFilepath)
-                    + "): " + LZ4F_getErrorName(errorCode));
+                fail(
+                    "LZ4 decompression error (file " + Files::pathToUnicodeString(mFilepath)
+                    + "): " + LZ4F_getErrorName(errorCode)
+                );
             }
             errorCode = LZ4F_freeDecompressionContext(context);
             if (LZ4F_isError(errorCode)) {
-                fail("LZ4 decompression error (file " + Files::pathToUnicodeString(mFilepath)
-                    + "): " + LZ4F_getErrorName(errorCode));
+                fail(
+                    "LZ4 decompression error (file " + Files::pathToUnicodeString(mFilepath)
+                    + "): " + LZ4F_getErrorName(errorCode)
+                );
             }
         }
     } else {

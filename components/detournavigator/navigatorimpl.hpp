@@ -30,32 +30,62 @@ public:
 
     void removeAgent(const AgentBounds& agentBounds) override;
 
-    void updateBounds(ESM::RefId worldspace, const std::optional<CellGridBounds>& cellGridBounds,
-        const osg::Vec3f& playerPosition, const UpdateGuard* guard) override;
+    void updateBounds(
+        ESM::RefId worldspace,
+        const std::optional<CellGridBounds>& cellGridBounds,
+        const osg::Vec3f& playerPosition,
+        const UpdateGuard* guard
+    ) override;
 
-    void addObject(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
-        ObjectPlacement placement, const UpdateGuard* guard) override;
+    void addObject(
+        const ObjectId id,
+        const ObjectShapes& shapes,
+        const btTransform& transform,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    ) override;
 
-    void addObject(const ObjectId id, const DoorShapes& shapes, const btTransform& transform, ObjectPlacement placement,
-        const UpdateGuard* guard) override;
+    void addObject(
+        const ObjectId id,
+        const DoorShapes& shapes,
+        const btTransform& transform,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    ) override;
 
     void updateObject(
-        const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard) override;
+        const ObjectId id,
+        const ObjectShapes& shapes,
+        const btTransform& transform,
+        const UpdateGuard* guard
+    ) override;
 
     void updateObject(
-        const ObjectId id, const DoorShapes& shapes, const btTransform& transform, const UpdateGuard* guard) override;
+        const ObjectId id,
+        const DoorShapes& shapes,
+        const btTransform& transform,
+        const UpdateGuard* guard
+    ) override;
 
     void settle(std::chrono::nanoseconds elapsed, const UpdateGuard* guard) override;
 
     void removeObject(const ObjectId id, const UpdateGuard* guard) override;
 
     void addWater(
-        const osg::Vec2i& cellPosition, std::int32_t cellSize, float level, const UpdateGuard* guard) override;
+        const osg::Vec2i& cellPosition,
+        std::int32_t cellSize,
+        float level,
+        const UpdateGuard* guard
+    ) override;
 
     void removeWater(const osg::Vec2i& cellPosition, const UpdateGuard* guard) override;
 
-    void addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, const HeightfieldShape& shape,
-        const UpdateGuard* guard) override;
+    void addHeightfield(
+        const osg::Vec2i& cellPosition,
+        std::int32_t cellSize,
+        const HeightfieldShape& shape,
+        const UpdateGuard* guard
+    ) override;
 
     void removeHeightfield(const osg::Vec2i& cellPosition, const UpdateGuard* guard) override;
 
@@ -87,13 +117,22 @@ private:
     std::unordered_map<ObjectId, ObjectId> mAvoidIds;
     std::unordered_map<ObjectId, ObjectId> mWaterIds;
 
-    inline bool addObjectImpl(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
-        ObjectPlacement placement, const UpdateGuard* guard);
+    inline bool addObjectImpl(
+        const ObjectId id,
+        const ObjectShapes& shapes,
+        const btTransform& transform,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    );
 
     inline void updateAvoidShapeId(const ObjectId id, const ObjectId avoidId, const UpdateGuard* guard);
 
-    inline void updateId(const ObjectId id, const ObjectId updateId, std::unordered_map<ObjectId, ObjectId>& ids,
-        const UpdateGuard* guard);
+    inline void updateId(
+        const ObjectId id,
+        const ObjectId updateId,
+        std::unordered_map<ObjectId, ObjectId>& ids,
+        const UpdateGuard* guard
+    );
 
     inline void removeUnusedNavMeshes();
 

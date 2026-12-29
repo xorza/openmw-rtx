@@ -142,10 +142,23 @@ class SoundManager : public MWBase::SoundManager
 
     bool remove3DSoundAtDistance(PlayMode mode, const MWWorld::ConstPtr& ptr) const;
 
-    Sound* playSound(SoundBuffer* sfx, float volume, float pitch, Type type = Type::Sfx,
-        PlayMode mode = PlayMode::Normal, float offset = 0);
-    Sound* playSound3D(const MWWorld::ConstPtr& ptr, SoundBuffer* sfx, float volume, float pitch, Type type,
-        PlayMode mode, float offset);
+    Sound* playSound(
+        SoundBuffer* sfx,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    );
+    Sound* playSound3D(
+        const MWWorld::ConstPtr& ptr,
+        SoundBuffer* sfx,
+        float volume,
+        float pitch,
+        Type type,
+        PlayMode mode,
+        float offset
+    );
 
     void updateSounds(float duration);
     void updateRegionSound(float duration);
@@ -165,7 +178,9 @@ class SoundManager : public MWBase::SoundManager
     };
 
     std::pair<WaterSoundAction, SoundBuffer*> getWaterSoundAction(
-        const WaterSoundUpdate& update, const MWWorld::Cell* cell) const;
+        const WaterSoundUpdate& update,
+        const MWWorld::Cell* cell
+    ) const;
 
     SoundManager(const SoundManager& rhs);
     SoundManager& operator=(const SoundManager& rhs);
@@ -236,30 +251,63 @@ public:
     /// returned by \ref playTrack). Only intended to be called by the track
     /// decoder's read method.
 
-    Sound* playSound(const ESM::RefId& soundId, float volume, float pitch, Type type = Type::Sfx,
-        PlayMode mode = PlayMode::Normal, float offset = 0) override;
+    Sound* playSound(
+        const ESM::RefId& soundId,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) override;
     ///< Play a sound, independently of 3D-position
     ///< @param offset Number of seconds into the sound to start playback.
 
-    Sound* playSound(VFS::Path::NormalizedView fileName, float volume, float pitch, Type type = Type::Sfx,
-        PlayMode mode = PlayMode::Normal, float offset = 0) override;
+    Sound* playSound(
+        VFS::Path::NormalizedView fileName,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) override;
     ///< Play a sound, independently of 3D-position
     ///< @param offset Number of seconds into the sound to start playback.
 
-    Sound* playSound3D(const MWWorld::ConstPtr& ptr, const ESM::RefId& soundId, float volume, float pitch,
-        Type type = Type::Sfx, PlayMode mode = PlayMode::Normal, float offset = 0) override;
+    Sound* playSound3D(
+        const MWWorld::ConstPtr& ptr,
+        const ESM::RefId& soundId,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) override;
     ///< Play a 3D sound attached to an MWWorld::Ptr. Will be updated automatically with the Ptr's position, unless
     ///< Play_NoTrack is specified.
     ///< @param offset Number of seconds into the sound to start playback.
 
-    Sound* playSound3D(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView fileName, float volume, float pitch,
-        Type type = Type::Sfx, PlayMode mode = PlayMode::Normal, float offset = 0) override;
+    Sound* playSound3D(
+        const MWWorld::ConstPtr& ptr,
+        VFS::Path::NormalizedView fileName,
+        float volume,
+        float pitch,
+        Type type = Type::Sfx,
+        PlayMode mode = PlayMode::Normal,
+        float offset = 0
+    ) override;
     ///< Play a 3D sound attached to an MWWorld::Ptr. Will be updated automatically with the Ptr's position, unless
     ///< Play_NoTrack is specified.
     ///< @param offset Number of seconds into the sound to start playback.
 
-    Sound* playSound3D(const glm::vec3& initialPos, const ESM::RefId& soundId, float volume, float pitch, Type type,
-        PlayMode mode, float offset = 0) override;
+    Sound* playSound3D(
+        const glm::vec3& initialPos,
+        const ESM::RefId& soundId,
+        float volume,
+        float pitch,
+        Type type,
+        PlayMode mode,
+        float offset = 0
+    ) override;
     ///< Play a 3D sound at \a initialPos. If the sound should be moving, it must be updated using
     ///< Sound::setPosition.
     ///< @param offset Number of seconds into the sound to start playback.

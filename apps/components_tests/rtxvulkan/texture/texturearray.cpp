@@ -86,7 +86,8 @@ protected:
     std::unique_ptr<TextureArray> makeArray(const std::uint32_t count, const std::uint32_t anisotropy = 1) {
         Batch setup(getPool());
         auto made = std::make_unique<TextureArray>(
-            getDevice(), setup, mGround->mLayout, mGround->mPasses, mGround->mRooms, count, anisotropy);
+            getDevice(), setup, mGround->mLayout, mGround->mPasses, mGround->mRooms, count, anisotropy
+        );
         setup.flush();
         return made;
     }
@@ -98,11 +99,13 @@ protected:
 
     /// Records `ops` on `textures` into `batch`, which rides the next submit.
     void execute(TextureArray& textures, Batch& batch, const std::span<const ResidencyOp> ops) {
-        textures.execute(TextureArray::Executing{ .mBatch = batch,
-                             .mPasses = mGround->mPasses,
-                             .mArrival = mGround->mRooms,
-                             .mArena = getDevice().getContent() },
-            ops);
+        textures.execute(
+            TextureArray::Executing{ .mBatch = batch,
+                .mPasses = mGround->mPasses,
+                .mArrival = mGround->mRooms,
+                .mArena = getDevice().getContent() },
+            ops
+        );
         mGround->mStander.handedOver(DeviceEpoch{ .mValue = getDevice().getTimeline().getNext() });
     }
 
@@ -136,8 +139,10 @@ TEST_F(RtxTextureArrayTest, syncingASetWaitsForTheSubmitThatBoundIt) {
     Batch arrival(pool);
     execute(textures, arrival, operationsFor(std::span(&arrived, 1)));
     arrival.flush();
-    Testing::expectAssertDies([&] { static_cast<void>(textures.getSet(FrameSlot{ 0 })); },
-        "a texture set sampled before `sync` paid what it owes");
+    Testing::expectAssertDies(
+        [&] { static_cast<void>(textures.getSet(FrameSlot{ 0 })); },
+        "a texture set sampled before `sync` paid what it owes"
+    );
     syncSet(textures, pool, FrameSlot{ 0 });
     syncSet(textures, pool, FrameSlot{ 1 });
 
@@ -193,7 +198,8 @@ TEST_F(RtxTextureArrayTest, aChangeOfAnisotropyIsInEverySetWhenItReturns) {
     Testing::HeldSubmit hold(device);
     const std::uint64_t bound = hold.submit(std::move(binding));
     Testing::expectAssertDies(
-        [&] { textures.setAnisotropy(8); }, "samplers written under a submit still bound to their set");
+        [&] { textures.setAnisotropy(8); }, "samplers written under a submit still bound to their set"
+    );
     hold.release();
     device.getPool().waitFor(bound, "the binder");
     textures.setAnisotropy(8);
@@ -236,15 +242,20 @@ TEST_F(RtxTextureArrayTest, aLoadsStagingStaysAtTheKeptSize) {
 TEST_F(RtxTextureArrayTest, anImagePastTheDevicesSideHasNoPrice) {
     const Device& device = getDevice();
     const std::uint32_t side = std::min(
-        device.getLogical().getPhysicalDevice().getTextureSide(), std::uint32_t{ Shaders::TEXTURE_SIDE_MOST });
+        device.getLogical().getPhysicalDevice().getTextureSide(), std::uint32_t{ Shaders::TEXTURE_SIDE_MOST }
+    );
     const std::optional<ContentPrice> within = Texture::price(
-        device, ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 });
+        device, ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+    );
     ASSERT_TRUE(within.has_value());
     EXPECT_GE(within->mBytes, 349'524u);
     EXPECT_TRUE(std::has_single_bit(within->mAlignment));
-    EXPECT_EQ(Texture::price(device,
-                  ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 2 * side, .mHeight = 1, .mLevels = 1 }),
-        std::nullopt);
+    EXPECT_EQ(
+        Texture::price(
+            device, ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 2 * side, .mHeight = 1, .mLevels = 1 }
+        ),
+        std::nullopt
+    );
 }
 
 /// **A normal map moved keeps the spread measured of it, and one lowered has it measured again**: a 64-square
@@ -274,8 +285,9 @@ TEST_F(RtxTextureArrayTest, aNormalMapMovedKeepsItsSpread) {
     const auto spreadOf = [&](const Texture& texture) {
         std::vector<std::vector<std::uint8_t>> levels(texture.getCompanion().getMipLevels());
         for (std::uint32_t level = 0; level < levels.size(); ++level) {
-            readImage(device.getPool(), texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level],
-                level);
+            readImage(
+                device.getPool(), texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level
+            );
         }
         return levels;
     };
@@ -353,7 +365,8 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
     StandImage tight = std::get<StandImage>(arrived[0]);
     tight.mBytes = Texture::price(device, Texture::shapeOf(file.mData, 1))->mBytes - 1;
     Testing::expectAssertDies(
-        [&] { run(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives");
+        [&] { run(std::array{ ResidencyOp(tight) }); }, "a texture stood past the room its slot gives"
+    );
     run(arrived);
     EXPECT_EQ(textures.getExtent(TextureIndex(0)), Shaders::uvec2(32, 32));
     EXPECT_EQ(textures.getTexels(TextureIndex(0)) & Shaders::TEXTURE_STANDS_IN, 0u);
@@ -404,12 +417,14 @@ TEST_F(RtxTextureArrayTest, anOperationStandsWhatItSays) {
         .mFrom = MaterialIndex(0),
         .mFormat = TextureFormat::Bc7Srgb,
     };
-    const VkDeviceSize compositeBytes = Texture::price(device,
+    const VkDeviceSize compositeBytes = Texture::price(
+        device,
         ImageShape{ .mSource = TextureSource::GroundComposite,
             .mFormat = TextureFormat::Bc7Srgb,
             .mWidth = extent,
             .mHeight = extent,
-            .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) })
+            .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) }
+    )
                                             ->mBytes;
     const VkDeviceSize canvas = canvasBytes() + canvasBlockBytes();
     run(operationsFor(std::span(&composite, 1)));

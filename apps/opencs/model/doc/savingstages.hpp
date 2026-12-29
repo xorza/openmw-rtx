@@ -71,7 +71,10 @@ class WriteCollectionStage : public Stage
 
 public:
     WriteCollectionStage(
-        const CollectionT& collection, SavingState& state, CSMWorld::Scope scope = CSMWorld::Scope_Content);
+        const CollectionT& collection,
+        SavingState& state,
+        CSMWorld::Scope scope = CSMWorld::Scope_Content
+    );
 
     std::int32_t setup() override;
     ///< \return number of steps
@@ -82,7 +85,10 @@ public:
 
 template <class CollectionT>
 WriteCollectionStage<CollectionT>::WriteCollectionStage(
-    const CollectionT& collection, SavingState& state, CSMWorld::Scope scope)
+    const CollectionT& collection,
+    SavingState& state,
+    CSMWorld::Scope scope
+)
     : mCollection(collection)
     , mState(state)
     , mScope(scope) {}

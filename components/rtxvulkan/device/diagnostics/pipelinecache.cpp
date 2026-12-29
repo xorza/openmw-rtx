@@ -111,7 +111,10 @@ void appendHex(std::string& name, std::span<const std::uint8_t> bytes) {
 /// The name is the key (driver, shaders), so a run reads only the file it can use and
 /// `sweep` bounds the rest.
 std::filesystem::path cachePath(
-    const PipelineCacheSpec& spec, const VkPhysicalDeviceProperties& properties, const Misc::DigestWords& shaders) {
+    const PipelineCacheSpec& spec,
+    const VkPhysicalDeviceProperties& properties,
+    const Misc::DigestWords& shaders
+) {
     if (spec.mDirectory.empty()) {
         return {};
     }
@@ -136,7 +139,9 @@ std::filesystem::path cachePath(
 } // namespace
 
 Result<void, std::string_view> PipelineCache::accepts(
-    std::span<const std::byte> blob, const VkPhysicalDeviceProperties& properties) {
+    std::span<const std::byte> blob,
+    const VkPhysicalDeviceProperties& properties
+) {
     if (blob.size() < sHeaderBytes) {
         return Err{ sTooShort };
     }
@@ -167,7 +172,9 @@ std::span<const std::byte> PipelineCache::Stored::getBlob() const {
 }
 
 Result<PipelineCache::Stored, std::string_view> PipelineCache::read(
-    const std::filesystem::path& path, const VkPhysicalDeviceProperties& properties) {
+    const std::filesystem::path& path,
+    const VkPhysicalDeviceProperties& properties
+) {
     // Bounded before the body is read: the file refused for its size is the costliest to read.
     Stored stored;
     if (const Result<void, Platform::IoError> read
@@ -216,8 +223,12 @@ Result<PipelineCache::Stored, std::string_view> PipelineCache::read(
     return stored;
 }
 
-PipelineCache::PipelineCache(VkDevice device, const VkPhysicalDeviceProperties& properties,
-    const PipelineCacheSpec& spec, const Misc::DigestWords& shaders)
+PipelineCache::PipelineCache(
+    VkDevice device,
+    const VkPhysicalDeviceProperties& properties,
+    const PipelineCacheSpec& spec,
+    const Misc::DigestWords& shaders
+)
     : mDevice(device)
     , mProperties(properties)
     , mPath(cachePath(spec, properties, shaders)) {
@@ -377,7 +388,8 @@ void PipelineCache::save() {
     // file already there would have the run after that grow past the cap again.
     if (bytes > sMostBytes) {
         Log(Debug::Warning) << std::format(
-            "Rtx: the pipeline cache reached {:.1f} MiB and was dropped rather than kept", mebibytes(bytes));
+            "Rtx: the pipeline cache reached {:.1f} MiB and was dropped rather than kept", mebibytes(bytes)
+        );
 
         std::error_code tooBig;
         std::filesystem::remove(mPath, tooBig);

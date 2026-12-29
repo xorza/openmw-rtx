@@ -14,7 +14,10 @@
 namespace DetourNavigator
 {
 NavigatorImpl::NavigatorImpl(
-    Settings settings, std::unique_ptr<NavMeshTileStore>&& store, Resource::CacheBudget& budget)
+    Settings settings,
+    std::unique_ptr<NavMeshTileStore>&& store,
+    Resource::CacheBudget& budget
+)
     : mSettings(std::move(settings))
     , mNavMeshManager(mSettings, std::move(store), budget) {}
 
@@ -37,18 +40,32 @@ void NavigatorImpl::removeAgent(const AgentBounds& agentBounds) {
     }
 }
 
-void NavigatorImpl::updateBounds(ESM::RefId worldspace, const std::optional<CellGridBounds>& cellGridBounds,
-    const osg::Vec3f& playerPosition, const UpdateGuard* guard) {
+void NavigatorImpl::updateBounds(
+    ESM::RefId worldspace,
+    const std::optional<CellGridBounds>& cellGridBounds,
+    const osg::Vec3f& playerPosition,
+    const UpdateGuard* guard
+) {
     mNavMeshManager.updateBounds(worldspace, cellGridBounds, playerPosition, guard);
 }
 
-void NavigatorImpl::addObject(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
-    const ObjectPlacement placement, const UpdateGuard* guard) {
+void NavigatorImpl::addObject(
+    const ObjectId id,
+    const ObjectShapes& shapes,
+    const btTransform& transform,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
     addObjectImpl(id, shapes, transform, placement, guard);
 }
 
-bool NavigatorImpl::addObjectImpl(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
-    const ObjectPlacement placement, const UpdateGuard* guard) {
+bool NavigatorImpl::addObjectImpl(
+    const ObjectId id,
+    const ObjectShapes& shapes,
+    const btTransform& transform,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
     const CollisionShape collisionShape(shapes.mShapeInstance, *shapes.mShapeInstance->mCollisionShape);
     bool result = mNavMeshManager.addObject(id, collisionShape, transform, AreaType_ground, placement, guard);
     if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get()) {
@@ -62,8 +79,13 @@ bool NavigatorImpl::addObjectImpl(const ObjectId id, const ObjectShapes& shapes,
     return result;
 }
 
-void NavigatorImpl::addObject(const ObjectId id, const DoorShapes& shapes, const btTransform& transform,
-    const ObjectPlacement placement, const UpdateGuard* guard) {
+void NavigatorImpl::addObject(
+    const ObjectId id,
+    const DoorShapes& shapes,
+    const btTransform& transform,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
     if (addObjectImpl(id, static_cast<const ObjectShapes&>(shapes), transform, placement, guard)) {
         const osg::Vec3f start = toNavMeshCoordinates(mSettings.mRecast, shapes.mConnectionStart);
         const osg::Vec3f end = toNavMeshCoordinates(mSettings.mRecast, shapes.mConnectionEnd);
@@ -73,7 +95,11 @@ void NavigatorImpl::addObject(const ObjectId id, const DoorShapes& shapes, const
 }
 
 void NavigatorImpl::updateObject(
-    const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard) {
+    const ObjectId id,
+    const ObjectShapes& shapes,
+    const btTransform& transform,
+    const UpdateGuard* guard
+) {
     mNavMeshManager.updateObject(id, transform, AreaType_ground, guard);
     if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get()) {
         const ObjectId avoidId(avoidShape);
@@ -84,7 +110,11 @@ void NavigatorImpl::updateObject(
 }
 
 void NavigatorImpl::updateObject(
-    const ObjectId id, const DoorShapes& shapes, const btTransform& transform, const UpdateGuard* guard) {
+    const ObjectId id,
+    const DoorShapes& shapes,
+    const btTransform& transform,
+    const UpdateGuard* guard
+) {
     return updateObject(id, static_cast<const ObjectShapes&>(shapes), transform, guard);
 }
 
@@ -106,7 +136,11 @@ void NavigatorImpl::removeObject(const ObjectId id, const UpdateGuard* guard) {
 }
 
 void NavigatorImpl::addWater(
-    const osg::Vec2i& cellPosition, std::int32_t cellSize, float level, const UpdateGuard* guard) {
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    float level,
+    const UpdateGuard* guard
+) {
     mNavMeshManager.addWater(cellPosition, cellSize, level, guard);
 }
 
@@ -115,7 +149,11 @@ void NavigatorImpl::removeWater(const osg::Vec2i& cellPosition, const UpdateGuar
 }
 
 void NavigatorImpl::addHeightfield(
-    const osg::Vec2i& cellPosition, std::int32_t cellSize, const HeightfieldShape& shape, const UpdateGuard* guard) {
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    const HeightfieldShape& shape,
+    const UpdateGuard* guard
+) {
     mNavMeshManager.addHeightfield(cellPosition, cellSize, shape, guard);
 }
 
@@ -128,8 +166,10 @@ void NavigatorImpl::addPathgrid(const ESM::Cell& cell, const ESM::Pathgrid& path
     for (const auto& edge : pathgrid.mEdges) {
         const auto src = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid.mPoints[edge.mV0]));
         const auto dst = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid.mPoints[edge.mV1]));
-        mNavMeshManager.addOffMeshConnection(ObjectId(&pathgrid), toNavMeshCoordinates(mSettings.mRecast, src),
-            toNavMeshCoordinates(mSettings.mRecast, dst), AreaType_pathgrid);
+        mNavMeshManager.addOffMeshConnection(
+            ObjectId(&pathgrid), toNavMeshCoordinates(mSettings.mRecast, src),
+            toNavMeshCoordinates(mSettings.mRecast, dst), AreaType_pathgrid
+        );
     }
 }
 
@@ -171,7 +211,11 @@ void NavigatorImpl::updateAvoidShapeId(const ObjectId id, const ObjectId avoidId
 }
 
 void NavigatorImpl::updateId(
-    const ObjectId id, const ObjectId updateId, std::unordered_map<ObjectId, ObjectId>& ids, const UpdateGuard* guard) {
+    const ObjectId id,
+    const ObjectId updateId,
+    std::unordered_map<ObjectId, ObjectId>& ids,
+    const UpdateGuard* guard
+) {
     auto inserted = ids.insert(std::make_pair(id, updateId));
     if (!inserted.second) {
         mNavMeshManager.removeObject(inserted.first->second, guard);

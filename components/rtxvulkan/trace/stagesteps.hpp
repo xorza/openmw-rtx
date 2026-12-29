@@ -109,7 +109,8 @@ static_assert(
             for (const bool sunUp : { false, true }) {
                 for (std::uint32_t rays = 0; rays <= Shaders::MAX_BOUNCE_RAYS; ++rays) {
                     if (!opensZonesAsStated(
-                            StageFrame{ .mTuple = TraceTuple::at(tuple), .mSunUp = sunUp, .mBounceRays = rays })) {
+                            StageFrame{ .mTuple = TraceTuple::at(tuple), .mSunUp = sunUp, .mBounceRays = rays }
+                        )) {
                         return false;
                     }
                 }
@@ -117,5 +118,6 @@ static_assert(
         }
         return true;
     }(),
-    "a frame's stages open a zone more often than the zone states");
+    "a frame's stages open a zone more often than the zone states"
+);
 } // namespace Rtx

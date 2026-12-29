@@ -92,20 +92,27 @@ protected:
 
         boost::program_options::options_description desc("Allowed options");
         auto addOption = desc.add_options();
-        addOption("data",
+        addOption(
+            "data",
             boost::program_options::value<Files::MaybeQuotedPathContainer>()
                 ->default_value(Files::MaybeQuotedPathContainer(), "data")
                 ->multitoken()
-                ->composing());
-        addOption("content",
+                ->composing()
+        );
+        addOption(
+            "content",
             boost::program_options::value<std::vector<std::string>>()
                 ->default_value(std::vector<std::string>(), "")
                 ->multitoken()
                 ->composing(),
-            "content file(s): esm/esp, or omwgame/omwaddon");
-        addOption("data-local",
+            "content file(s): esm/esp, or omwgame/omwaddon"
+        );
+        addOption(
+            "data-local",
             boost::program_options::value<Files::MaybeQuotedPathContainer::value_type>()->default_value(
-                Files::MaybeQuotedPathContainer::value_type(), ""));
+                Files::MaybeQuotedPathContainer::value_type(), ""
+            )
+        );
         Files::ConfigurationManager::addCommonOptions(desc);
 
         mConfigurationManager.readConfiguration(variables, desc, true);
@@ -116,7 +123,8 @@ protected:
         }
 
         Files::PathContainer::value_type local(
-            variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>().u8string());
+            variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>().u8string()
+        );
         if (!local.empty()) {
             dataLocal.push_back(local);
         }
@@ -199,12 +207,14 @@ TEST_F(ContentFileTest, content_diagnostics_test) {
     std::ofstream stream(file);
 
     // The records that have a string name: not Land, Pathgrid or Cell.
-    forEachType<ESM::Activator, ESM::Apparatus, ESM::Armor, ESM::BirthSign, ESM::BodyPart, ESM::Book, ESM::Class,
-        ESM::Clothing, ESM::Container, ESM::Creature, ESM::CreatureLevList, ESM::Dialogue, ESM::Door, ESM::Enchantment,
-        ESM::Faction, ESM::GameSetting, ESM::Global, ESM::Ingredient, ESM::ItemLevList, ESM::Light, ESM::Lockpick,
-        ESM::Miscellaneous, ESM::NPC, ESM::Potion, ESM::Probe, ESM::Race, ESM::Region, ESM::Repair, ESM::Script,
-        ESM::Sound, ESM::SoundGenerator, ESM::Spell, ESM::StartScript, ESM::Weapon>(
-        [&]<class T>() { printRecords<T>(mEsmStore, stream); });
+    forEachType<
+        ESM::Activator, ESM::Apparatus, ESM::Armor, ESM::BirthSign, ESM::BodyPart, ESM::Book, ESM::Class, ESM::Clothing,
+        ESM::Container, ESM::Creature, ESM::CreatureLevList, ESM::Dialogue, ESM::Door, ESM::Enchantment, ESM::Faction,
+        ESM::GameSetting, ESM::Global, ESM::Ingredient, ESM::ItemLevList, ESM::Light, ESM::Lockpick, ESM::Miscellaneous,
+        ESM::NPC, ESM::Potion, ESM::Probe, ESM::Race, ESM::Region, ESM::Repair, ESM::Script, ESM::Sound,
+        ESM::SoundGenerator, ESM::Spell, ESM::StartScript, ESM::Weapon>([&]<class T>() {
+        printRecords<T>(mEsmStore, stream);
+    });
 
     std::cout << "diagnostics_test successful, results printed to " << Files::pathToUnicodeString(file) << std::endl;
 }
@@ -249,20 +259,22 @@ std::unique_ptr<std::istream> getEsmFile(const T& record, bool deleted, ESM::For
 }
 
 std::vector<ESM::FormatVersion> getFormats() {
-    std::vector<ESM::FormatVersion> result({
-        ESM::DefaultFormatVersion,
-        ESM::CurrentContentFormatVersion,
-        ESM::MaxOldFogOfWarFormatVersion,
-        ESM::MaxUnoptimizedCharacterDataFormatVersion,
-        ESM::MaxOldTimeLeftFormatVersion,
-        ESM::MaxIntFallbackFormatVersion,
-        ESM::MaxClearModifiersFormatVersion,
-        ESM::MaxOldAiPackageFormatVersion,
-        ESM::MaxOldSkillsAndAttributesFormatVersion,
-        ESM::MaxOldCreatureStatsFormatVersion,
-        ESM::MaxStringRefIdFormatVersion,
-        ESM::MaxUseEsmCellIdFormatVersion,
-    });
+    std::vector<ESM::FormatVersion> result(
+        {
+            ESM::DefaultFormatVersion,
+            ESM::CurrentContentFormatVersion,
+            ESM::MaxOldFogOfWarFormatVersion,
+            ESM::MaxUnoptimizedCharacterDataFormatVersion,
+            ESM::MaxOldTimeLeftFormatVersion,
+            ESM::MaxIntFallbackFormatVersion,
+            ESM::MaxClearModifiersFormatVersion,
+            ESM::MaxOldAiPackageFormatVersion,
+            ESM::MaxOldSkillsAndAttributesFormatVersion,
+            ESM::MaxOldCreatureStatsFormatVersion,
+            ESM::MaxStringRefIdFormatVersion,
+            ESM::MaxUseEsmCellIdFormatVersion,
+        }
+    );
     for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v) {
         result.push_back(v);
     }
@@ -522,8 +534,10 @@ struct FilterTypesImpl;
 template <template <class...> class Predicate, class Out, class Head, class... Tail>
 struct FilterTypesImpl<Predicate, Out, Head, Tail...>
 {
-    using Type = typename FilterTypesImpl<Predicate,
-        std::conditional_t<Predicate<Head>::value, typename ConcatTypes<Head, Out>::Type, Out>, Tail...>::Type;
+    using Type = typename FilterTypesImpl<
+        Predicate,
+        std::conditional_t<Predicate<Head>::value, typename ConcatTypes<Head, Out>::Type, Out>,
+        Tail...>::Type;
 };
 
 template <template <class...> class Predicate, class Out>
@@ -623,7 +637,10 @@ DialogueData generateDialogueWithInfos(std::size_t infoCount) {
 }
 
 std::unique_ptr<std::stringstream> saveDialogueWithInfos(
-    const ESM::Dialogue& dialogue, std::span<const ESM::DialInfo> infos, std::span<const std::size_t> deleted = {}) {
+    const ESM::Dialogue& dialogue,
+    std::span<const ESM::DialInfo> infos,
+    std::span<const std::size_t> deleted = {}
+) {
     auto stream = std::make_unique<std::stringstream>();
 
     ESM::ESMWriter writer;
@@ -700,8 +717,10 @@ TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosInsertingNewRecordBasedOnPrev)
 
     const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
     ASSERT_NE(dialogue, nullptr);
-    EXPECT_THAT(dialogue->mInfo,
-        ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("newInfo"), HasIdEqualTo("info2")));
+    EXPECT_THAT(
+        dialogue->mInfo,
+        ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("newInfo"), HasIdEqualTo("info2"))
+    );
 }
 
 TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosInsertingNewRecordToFrontBasedOnEmptyPrev) {
@@ -721,8 +740,10 @@ TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosInsertingNewRecordToFrontBased
 
     const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
     ASSERT_NE(dialogue, nullptr);
-    EXPECT_THAT(dialogue->mInfo,
-        ElementsAre(HasIdEqualTo("newInfo"), HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2")));
+    EXPECT_THAT(
+        dialogue->mInfo,
+        ElementsAre(HasIdEqualTo("newInfo"), HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2"))
+    );
 }
 
 TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosInsertingNewRecordToBackWhenPrevIsNotFound) {
@@ -742,8 +763,10 @@ TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosInsertingNewRecordToBackWhenPr
 
     const ESM::Dialogue* dialogue = esmStore.get<ESM::Dialogue>().search(ESM::RefId::stringRefId("dialogue"));
     ASSERT_NE(dialogue, nullptr);
-    EXPECT_THAT(dialogue->mInfo,
-        ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2"), HasIdEqualTo("newInfo")));
+    EXPECT_THAT(
+        dialogue->mInfo,
+        ElementsAre(HasIdEqualTo("info0"), HasIdEqualTo("info1"), HasIdEqualTo("info2"), HasIdEqualTo("newInfo"))
+    );
 }
 
 TEST(MWWorldStoreTest, shouldLoadDialogueWithInfosUpdatingExistingRecord) {

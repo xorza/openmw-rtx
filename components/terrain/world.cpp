@@ -17,9 +17,17 @@
 namespace Terrain
 {
 
-World::World(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem, Storage* storage,
-    std::uint32_t nodeMask, std::uint32_t preCompileMask, std::uint32_t borderMask, ESM::RefId worldspace,
-    double expiryDelay)
+World::World(
+    osg::Group* parent,
+    osg::Group* compileRoot,
+    Resource::ResourceSystem* resourceSystem,
+    Storage* storage,
+    std::uint32_t nodeMask,
+    std::uint32_t preCompileMask,
+    std::uint32_t borderMask,
+    ESM::RefId worldspace,
+    double expiryDelay
+)
     : mStorage(storage)
     , mParent(parent)
     , mResourceSystem(resourceSystem)
@@ -46,8 +54,10 @@ World::World(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSyst
     mParent->addChild(mTerrainRoot);
 
     mTextureManager = std::make_unique<TextureManager>(mResourceSystem->getSceneManager(), expiryDelay);
-    mChunkManager = std::make_unique<ChunkManager>(mStorage, mResourceSystem->getSceneManager(), mTextureManager.get(),
-        mCompositeMapRenderer, mWorldspace, expiryDelay);
+    mChunkManager = std::make_unique<ChunkManager>(
+        mStorage, mResourceSystem->getSceneManager(), mTextureManager.get(), mCompositeMapRenderer, mWorldspace,
+        expiryDelay
+    );
     mChunkManager->setNodeMask(nodeMask);
     mCellBorder
         = std::make_unique<CellBorder>(this, mTerrainRoot.get(), borderMask, mResourceSystem->getSceneManager());

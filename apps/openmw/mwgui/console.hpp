@@ -90,11 +90,23 @@ private:
     void findPreviousOccurrence(MyGUI::Widget* sender);
     void findOccurrence(SearchDirection direction);
     void findInHistoryText(
-        const std::string& historyText, SearchDirection direction, std::size_t firstIndex, std::size_t lastIndex);
+        const std::string& historyText,
+        SearchDirection direction,
+        std::size_t firstIndex,
+        std::size_t lastIndex
+    );
     void findWithRegex(
-        const std::string& historyText, SearchDirection direction, std::size_t firstIndex, std::size_t lastIndex);
+        const std::string& historyText,
+        SearchDirection direction,
+        std::size_t firstIndex,
+        std::size_t lastIndex
+    );
     void findWithStringSearch(
-        const std::string& historyText, SearchDirection direction, std::size_t firstIndex, std::size_t lastIndex);
+        const std::string& historyText,
+        SearchDirection direction,
+        std::size_t firstIndex,
+        std::size_t lastIndex
+    );
     void markOccurrence(std::size_t textPosition, std::size_t length);
     std::size_t mCurrentOccurrenceIndex = std::string::npos;
     std::size_t mCurrentOccurrenceLength = 0;

@@ -32,20 +32,31 @@ Activator::Activator()
     : MWWorld::RegisteredClass<Activator>(ESM::Activator::sRecordId) {}
 
 void Activator::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
         ptr.getRefData().getBaseNode()->setNodeMask(MWRender::Mask_Static);
     }
 }
 
-void Activator::insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Activator::insertObject(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     insertObjectPhysics(ptr, model, rotation, physics);
 }
 
-void Activator::insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Activator::insertObjectPhysics(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
 }
 

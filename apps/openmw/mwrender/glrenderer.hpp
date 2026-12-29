@@ -139,10 +139,15 @@ public:
     void removeCell(const MWWorld::CellStore* cell) override;
     void notifyWorldspaceChanged() override;
     void listAssetsToPreload(
-        std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) override;
+        std::vector<VFS::Path::Normalized>& models,
+        std::vector<VFS::Path::Normalized>& textures
+    ) override;
 
     std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
-        float scalingFactor, VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) override;
+        float scalingFactor,
+        VFS::Path::NormalizedView resourcePath,
+        const std::filesystem::path& logPath
+    ) override;
 
     osg::Timer_t getStartTick() const override;
 

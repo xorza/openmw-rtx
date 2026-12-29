@@ -43,7 +43,10 @@ namespace CSVRender
 class TagBase;
 
 InstanceSelectionMode::InstanceSelectionMode(
-    CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget, osg::Group* cellNode)
+    CSVWidget::SceneToolbar* parent,
+    WorldspaceWidget& worldspaceWidget,
+    osg::Group* cellNode
+)
     : SelectionMode(parent, worldspaceWidget, Mask_Reference)
     , mParentNode(cellNode) {
     mSelectSame = new QAction("Extend selection to instances with same object ID", this);
@@ -107,15 +110,22 @@ void InstanceSelectionMode::drawSelectionBox(const osg::Vec3d& pointA, const osg
     vertices->push_back(osg::Vec3f(0.0f, 0.0f, static_cast<float>(pointB[2] - pointA[2])));
     vertices->push_back(osg::Vec3f(0.0f, static_cast<float>(pointB[1] - pointA[1]), 0.0f));
     vertices->push_back(
-        osg::Vec3f(0.0f, static_cast<float>(pointB[1] - pointA[1]), static_cast<float>(pointB[2] - pointA[2])));
+        osg::Vec3f(0.0f, static_cast<float>(pointB[1] - pointA[1]), static_cast<float>(pointB[2] - pointA[2]))
+    );
 
     vertices->push_back(osg::Vec3f(static_cast<float>(pointB[0] - pointA[0]), 0.0f, 0.0f));
     vertices->push_back(
-        osg::Vec3f(static_cast<float>(pointB[0] - pointA[0]), 0.0f, static_cast<float>(pointB[2] - pointA[2])));
+        osg::Vec3f(static_cast<float>(pointB[0] - pointA[0]), 0.0f, static_cast<float>(pointB[2] - pointA[2]))
+    );
     vertices->push_back(
-        osg::Vec3f(static_cast<float>(pointB[0] - pointA[0]), static_cast<float>(pointB[1] - pointA[1]), 0.0f));
-    vertices->push_back(osg::Vec3f(static_cast<float>(pointB[0] - pointA[0]), static_cast<float>(pointB[1] - pointA[1]),
-        static_cast<float>(pointB[2] - pointA[2])));
+        osg::Vec3f(static_cast<float>(pointB[0] - pointA[0]), static_cast<float>(pointB[1] - pointA[1]), 0.0f)
+    );
+    vertices->push_back(
+        osg::Vec3f(
+            static_cast<float>(pointB[0] - pointA[0]), static_cast<float>(pointB[1] - pointA[1]),
+            static_cast<float>(pointB[2] - pointA[2])
+        )
+    );
 
     geometry->setVertexArray(vertices);
 
@@ -326,24 +336,33 @@ void InstanceSelectionMode::drawSelectionSphere(const osg::Vec3d& point, float r
         float thisRadius2 = sqrt(radius * radius - x2 * x2);
 
         for (std::int32_t j = 0; j < resolution; ++j) {
-            auto vertexX = static_cast<float>(static_cast<double>(thisRadius)
-                * sin(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2));
+            auto vertexX = static_cast<float>(
+                static_cast<double>(thisRadius)
+                * sin(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2)
+            );
             float vertexY = static_cast<float>(i) * radiusPerResolution * 2 - radius;
-            auto vertexZ = static_cast<float>(static_cast<double>(thisRadius)
-                * cos(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2));
+            auto vertexZ = static_cast<float>(
+                static_cast<double>(thisRadius)
+                * cos(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2)
+            );
             float heightPercentage = (vertexZ + radius) / (radius * 2);
             vertices->push_back(osg::Vec3f(vertexX, vertexY, vertexZ));
             colours->push_back(osg::Vec4f(heightPercentage, heightPercentage, heightPercentage, 0.3f));
 
-            auto vertexNextRowX = static_cast<float>(static_cast<double>(thisRadius2)
-                * sin(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2));
+            auto vertexNextRowX = static_cast<float>(
+                static_cast<double>(thisRadius2)
+                * sin(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2)
+            );
             float vertexNextRowY = static_cast<float>((i + 1)) * radiusPerResolution * 2 - radius;
-            auto vertexNextRowZ = static_cast<float>(static_cast<double>(thisRadius2)
-                * cos(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2));
+            auto vertexNextRowZ = static_cast<float>(
+                static_cast<double>(thisRadius2)
+                * cos(static_cast<double>(static_cast<float>(j) * reciprocalResolution) * osg::PI * 2)
+            );
             float heightPercentageNextRow = (vertexZ + radius) / (radius * 2);
             vertices->push_back(osg::Vec3f(vertexNextRowX, vertexNextRowY, vertexNextRowZ));
             colours->push_back(
-                osg::Vec4f(heightPercentageNextRow, heightPercentageNextRow, heightPercentageNextRow, 0.3f));
+                osg::Vec4f(heightPercentageNextRow, heightPercentageNextRow, heightPercentageNextRow, 0.3f)
+            );
         }
     }
 
@@ -412,11 +431,13 @@ void InstanceSelectionMode::deleteSelection() {
     std::vector<osg::ref_ptr<TagBase>> selection = getWorldspaceWidget().getSelection(Mask_Reference);
 
     CSMWorld::IdTable& referencesTable = dynamic_cast<CSMWorld::IdTable&>(
-        *getWorldspaceWidget().getDocument().getData().getTableModel(CSMWorld::UniversalId::Type_References));
+        *getWorldspaceWidget().getDocument().getData().getTableModel(CSMWorld::UniversalId::Type_References)
+    );
 
     for (auto& selectedTag : selection) {
         auto* command = new CSMWorld::DeleteCommand(
-            referencesTable, static_cast<ObjectTag*>(selectedTag.get())->mObject->getReferenceId());
+            referencesTable, static_cast<ObjectTag*>(selectedTag.get())->mObject->getReferenceId()
+        );
 
         getWorldspaceWidget().getDocument().getUndoStack().push(command);
     }

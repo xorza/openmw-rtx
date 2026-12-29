@@ -290,7 +290,11 @@ DenoiseHistory::DenoiseHistory(const Device& device, const TracePast past)
     , mPast(past) {}
 
 VkDeviceSize DenoiseHistory::bytesAt(
-    const Device& device, const std::uint32_t width, const std::uint32_t height, const TracePast past) {
+    const Device& device,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const TracePast past
+) {
     VkDeviceSize bytes = 0;
     for (const Declared& declared : sDeclared) {
         if (!isScratch(declared)) {
@@ -302,12 +306,17 @@ VkDeviceSize DenoiseHistory::bytesAt(
 }
 
 void DenoiseHistory::declareScratch(
-    const std::uint32_t width, const std::uint32_t height, std::vector<ArenaImage>& into) {
+    const std::uint32_t width,
+    const std::uint32_t height,
+    std::vector<ArenaImage>& into
+) {
     for (const Declared& declared : sDeclared) {
         if (isScratch(declared)) {
-            into.push_back(ArenaImage{ .mDescription = descriptionOf(declared, width, height),
-                .mSpan = spanOf(FrameStep::Denoise, FrameStep::Digest),
-                .mName = declared.mName });
+            into.push_back(
+                ArenaImage{ .mDescription = descriptionOf(declared, width, height),
+                    .mSpan = spanOf(FrameStep::Denoise, FrameStep::Digest),
+                    .mName = declared.mName }
+            );
         }
     }
 }
@@ -340,8 +349,10 @@ void DenoiseHistory::resize(const std::uint32_t width, const std::uint32_t heigh
         }
 
         for (std::size_t half = 0; half < images.size(); ++half) {
-            images[half] = Image(MemoryUse::Frame, mDevice.getMakers(), description,
-                std::string(declared.mName) + "-" + std::to_string(half));
+            images[half] = Image(
+                MemoryUse::Frame, mDevice.getMakers(), description,
+                std::string(declared.mName) + "-" + std::to_string(half)
+            );
         }
     }
 
@@ -369,8 +380,10 @@ TemporalTurns::Step DenoiseHistory::turn(const TemporalFlags& runs, const std::u
     assert(!mImages[static_cast<std::size_t>(DenoiseImage::Colour)][0].isEmpty() && "a turn before resize");
     const TemporalTurns::Step step = mTurns.next(runs, frame);
     for (std::size_t at = 0; at < sTemporals; ++at) {
-        assert((mPast == TracePast::Kept || !step.mRuns.mFlags[at] || step.mFresh.mFlags[at])
-            && "a history read where the past is dropped and a pair is one image");
+        assert(
+            (mPast == TracePast::Kept || !step.mRuns.mFlags[at] || step.mFresh.mFlags[at])
+            && "a history read where the past is dropped and a pair is one image"
+        );
     }
     mLast = step;
     return step;

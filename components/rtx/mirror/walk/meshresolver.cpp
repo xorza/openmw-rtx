@@ -66,7 +66,10 @@ osg::BoundingBoxf reachOf(const osg::Drawable& drawable) {
 } // namespace
 
 MeshIndex MeshResolver::resolve(
-    const osg::Drawable& drawable, const DrawableRead& read, const std::span<osg::Node* const> path) {
+    const osg::Drawable& drawable,
+    const DrawableRead& read,
+    const std::span<osg::Node* const> path
+) {
     ExtractionStats& stats = mPass.getStats();
 
     const osg::Geometry& geometry = *read.mGeometry;
@@ -125,8 +128,10 @@ MeshIndex MeshResolver::resolve(
     // frame. Where a read first meets a drawable, a mesh a fold or a crease split fails on names itself, its
     // drawable and the model's root.
     const osg::Node* const model = modelOf(path);
-    const Crash::NoteScope noted("reading the mesh \"{}\" of the model \"{}\"", drawable.getName(),
-        model != nullptr ? modelNameOf(*model) : std::string_view());
+    const Crash::NoteScope noted(
+        "reading the mesh \"{}\" of the model \"{}\"", drawable.getName(),
+        model != nullptr ? modelNameOf(*model) : std::string_view()
+    );
     MeshReading reading;
     const Result<MeshRead, std::string> readMesh = mReader.read(mContent, read, model, reading);
     if (!readMesh.isOk()) {
@@ -215,8 +220,10 @@ MeshIndex MeshResolver::adopt(const osg::Drawable& drawable, const PackedMesh& r
         // A template's drawable is never the walk's where the walk poses it: the walk meets clones, and a clone
         // of a deforming drawable is a deep copy at another address. So what the map holds under
         // this key stands.
-        assert(!mScene.meshes().getRows()[known->second.mRow.get()].mDeformed.has_value()
-            && "a reading adopted under a drawable the mirror poses");
+        assert(
+            !mScene.meshes().getRows()[known->second.mRow.get()].mDeformed.has_value()
+            && "a reading adopted under a drawable the mirror poses"
+        );
 
         ++stats.mMeshesReused;
     } else {
@@ -459,10 +466,12 @@ Result<RigSpec, std::string> MeshResolver::readRig(const SceneUtil::RigGeometry&
                 return Err{ std::string("its skin weighs a vertex by a number that is not finite") };
             }
 
-            mInfluenceScratch.push_back(Shaders::GpuInfluence{
-                .mBone = static_cast<std::uint32_t>(bone),
-                .mWeight = weight,
-            });
+            mInfluenceScratch.push_back(
+                Shaders::GpuInfluence{
+                    .mBone = static_cast<std::uint32_t>(bone),
+                    .mWeight = weight,
+                }
+            );
         }
 
         const std::uint32_t run = Shaders::runWord(first, static_cast<std::uint32_t>(weights.size()));
@@ -500,8 +509,9 @@ Result<MorphSpec, std::string> MeshResolver::readMorph(const SceneUtil::MorphGeo
 
         const std::size_t count = std::min<std::size_t>(offsets->size(), vertices);
         const auto read = offsets->begin();
-        if (!std::all_of(read, read + static_cast<std::ptrdiff_t>(count),
-                [](const osg::Vec3f& offset) { return isFinite(offset); })) {
+        if (!std::all_of(read, read + static_cast<std::ptrdiff_t>(count), [](const osg::Vec3f& offset) {
+                return isFinite(offset);
+            })) {
             return Err{ std::string("a target's offsets are not finite numbers") };
         }
 

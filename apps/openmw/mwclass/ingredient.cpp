@@ -28,7 +28,10 @@ Ingredient::Ingredient()
     : MWWorld::RegisteredClass<Ingredient>(ESM::Ingredient::sRecordId) {}
 
 void Ingredient::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }

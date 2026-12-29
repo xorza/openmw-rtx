@@ -28,11 +28,28 @@ public:
 };
 } // namespace
 
-TerrainGrid::TerrainGrid(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem,
-    Storage* storage, std::uint32_t nodeMask, ESM::RefId worldspace, double expiryDelay, std::uint32_t preCompileMask,
-    std::uint32_t borderMask)
+TerrainGrid::TerrainGrid(
+    osg::Group* parent,
+    osg::Group* compileRoot,
+    Resource::ResourceSystem* resourceSystem,
+    Storage* storage,
+    std::uint32_t nodeMask,
+    ESM::RefId worldspace,
+    double expiryDelay,
+    std::uint32_t preCompileMask,
+    std::uint32_t borderMask
+)
     : Terrain::World(
-          parent, compileRoot, resourceSystem, storage, nodeMask, preCompileMask, borderMask, worldspace, expiryDelay)
+          parent,
+          compileRoot,
+          resourceSystem,
+          storage,
+          nodeMask,
+          preCompileMask,
+          borderMask,
+          worldspace,
+          expiryDelay
+      )
     , mNumSplits(ESM::isEsm4Ext(worldspace) ? 2 : 4) {}
 
 TerrainGrid::TerrainGrid(osg::Group* parent, Storage* storage, ESM::RefId worldspace, std::uint32_t nodeMask)

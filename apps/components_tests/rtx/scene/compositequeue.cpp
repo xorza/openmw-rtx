@@ -45,8 +45,12 @@ public:
 
 /// A distant chunk of two ground types, which is a chunk that wants flattening. `reflecting`
 /// makes the top one an authored layer, which is a chunk that wants a gloss too.
-MaterialIndex addChunk(SceneDesc& scene, const VFS::Path::NormalizedView under, const VFS::Path::NormalizedView over,
-    const bool reflecting = false) {
+MaterialIndex addChunk(
+    SceneDesc& scene,
+    const VFS::Path::NormalizedView under,
+    const VFS::Path::NormalizedView over,
+    const bool reflecting = false
+) {
     constexpr std::array<float, 4> weights{ 1.0f, 0.0f, 0.0f, 1.0f };
 
     std::array layers{
@@ -98,8 +102,10 @@ TEST(RtxCompositeQueueTest, aChunkIsGivenItsSlotOnTheFrameItAskedAndAsksOnce) {
     for (const bool reflecting : { false, true }) {
         SceneIdentities identities;
         SceneDesc scene(identities);
-        const MaterialIndex chunk = addChunk(scene, VFS::Path::NormalizedView("textures/under.dds"),
-            VFS::Path::NormalizedView("textures/over.dds"), reflecting);
+        const MaterialIndex chunk = addChunk(
+            scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/over.dds"),
+            reflecting
+        );
 
         CompositeQueue queue;
         EXPECT_EQ(queue.advance(scene, Layers{}), 1u) << "the chunk that asked was not given its slot";
@@ -121,8 +127,8 @@ TEST(RtxCompositeQueueTest, aChunkIsGivenItsSlotOnTheFrameItAskedAndAsksOnce) {
             EXPECT_NE(given.mSpecular, baked);
             EXPECT_EQ(std::get<GroundTexture>(scene.textures().getRows()[given.mSpecular].mSource).mGroundOf, chunk);
             EXPECT_EQ(
-                std::get<GroundTexture>(scene.textures().getRows()[given.mSpecular].mSource).mMap, GroundMap::Gloss)
-                << "the gloss is named as the albedo";
+                std::get<GroundTexture>(scene.textures().getRows()[given.mSpecular].mSource).mMap, GroundMap::Gloss
+            ) << "the gloss is named as the albedo";
             EXPECT_EQ(scene.textures().getRows()[given.mSpecular].mEncoding, TextureEncoding::Data);
         } else {
             EXPECT_EQ(given.mSpecular, sNoRow) << "a chunk that reflects nowhere was given a gloss";
@@ -143,9 +149,11 @@ TEST(RtxCompositeQueueTest, aChunkIsFlattenedOnceEveryLayersTextureStands) {
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MaterialIndex reading = addChunk(
-        scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/read.dds"), false);
+        scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/read.dds"), false
+    );
     const MaterialIndex stood = addChunk(
-        scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/over.dds"));
+        scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/over.dds")
+    );
     Layers layers;
     layers.mReading.push_back(scene.textures().add(VFS::Path::NormalizedView("textures/read.dds")));
 
@@ -380,9 +388,11 @@ TEST(RtxCompositeQueueTest, aRefusedChunkKeepsItsPlaceUntilTheTableFreesASlot) {
     SceneDesc scene(identities);
     const std::array<MaterialIndex, 2> chunks{
         addChunk(
-            scene, VFS::Path::NormalizedView("textures/one-a.dds"), VFS::Path::NormalizedView("textures/one-b.dds")),
+            scene, VFS::Path::NormalizedView("textures/one-a.dds"), VFS::Path::NormalizedView("textures/one-b.dds")
+        ),
         addChunk(
-            scene, VFS::Path::NormalizedView("textures/two-a.dds"), VFS::Path::NormalizedView("textures/two-b.dds")),
+            scene, VFS::Path::NormalizedView("textures/two-a.dds"), VFS::Path::NormalizedView("textures/two-b.dds")
+        ),
     };
 
     TextureTable& textures = scene.textures();
@@ -419,7 +429,8 @@ TEST(RtxCompositeQueueTest, aReflectingChunkWithRoomForItsAlbedoAloneIsFlattened
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MaterialIndex chunk = addChunk(
-        scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/over.dds"), true);
+        scene, VFS::Path::NormalizedView("textures/under.dds"), VFS::Path::NormalizedView("textures/over.dds"), true
+    );
 
     TextureTable& textures = scene.textures();
     fillTextures(textures, 1);

@@ -26,7 +26,11 @@ class PreviewWidget : public SceneWidget
 
 public:
     explicit PreviewWidget(
-        CSMWorld::Data& worldData, const std::string& id, bool referenceable, QWidget* parent = nullptr);
+        CSMWorld::Data& worldData,
+        const std::string& id,
+        bool referenceable,
+        QWidget* parent = nullptr
+    );
 
 signals:
 

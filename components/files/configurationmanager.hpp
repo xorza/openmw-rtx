@@ -31,8 +31,11 @@ struct ConfigurationManager
     explicit ConfigurationManager(bool silent = false); /// @param silent Emit log messages to cout?
     virtual ~ConfigurationManager();
 
-    void readConfiguration(boost::program_options::variables_map& variables,
-        const boost::program_options::options_description& description, bool quiet = false);
+    void readConfiguration(
+        boost::program_options::variables_map& variables,
+        const boost::program_options::options_description& description,
+        bool quiet = false
+    );
 
     void filterOutNonExistingPaths(Files::PathContainer& dataDirs) const;
 
@@ -62,10 +65,14 @@ private:
     typedef Files::FixedPath<> FixedPathType;
 
     std::optional<boost::program_options::variables_map> loadConfig(
-        const std::filesystem::path& path, const boost::program_options::options_description& description) const;
+        const std::filesystem::path& path,
+        const boost::program_options::options_description& description
+    ) const;
 
     void addExtraConfigDirs(
-        std::stack<std::filesystem::path>& dirs, const boost::program_options::variables_map& variables) const;
+        std::stack<std::filesystem::path>& dirs,
+        const boost::program_options::variables_map& variables
+    ) const;
 
     std::vector<std::filesystem::path> mActiveConfigPaths;
 
@@ -78,16 +85,28 @@ private:
 };
 
 boost::program_options::variables_map separateComposingVariables(
-    boost::program_options::variables_map& variables, const boost::program_options::options_description& description);
+    boost::program_options::variables_map& variables,
+    const boost::program_options::options_description& description
+);
 
-void mergeComposingVariables(boost::program_options::variables_map& first,
-    boost::program_options::variables_map& second, const boost::program_options::options_description& description);
+void mergeComposingVariables(
+    boost::program_options::variables_map& first,
+    boost::program_options::variables_map& second,
+    const boost::program_options::options_description& description
+);
 
-void parseArgs(std::int32_t argc, const char* const argv[], boost::program_options::variables_map& variables,
-    const boost::program_options::options_description& description);
+void parseArgs(
+    std::int32_t argc,
+    const char* const argv[],
+    boost::program_options::variables_map& variables,
+    const boost::program_options::options_description& description
+);
 
-void parseConfig(std::istream& stream, boost::program_options::variables_map& variables,
-    const boost::program_options::options_description& description);
+void parseConfig(
+    std::istream& stream,
+    boost::program_options::variables_map& variables,
+    const boost::program_options::options_description& description
+);
 
 class MaybeQuotedPath : public std::filesystem::path
 {

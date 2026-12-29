@@ -33,7 +33,10 @@ class ActorAnimation : public Animation, public MWWorld::ContainerStoreListener
 {
 public:
     ActorAnimation(
-        const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode, Resource::ResourceSystem* resourceSystem);
+        const MWWorld::Ptr& ptr,
+        osg::ref_ptr<osg::Group> parentNode,
+        Resource::ResourceSystem* resourceSystem
+    );
     ~ActorAnimation() override;
 
     void itemAdded(const MWWorld::ConstPtr& item, std::int32_t count) override;
@@ -54,10 +57,17 @@ protected:
     std::string_view getHolsteredWeaponBoneName(const MWWorld::ConstPtr& weapon);
 
     PartHolderPtr attachMesh(
-        VFS::Path::NormalizedView model, std::string_view bonename, const osg::Vec4f* glowColor = nullptr);
+        VFS::Path::NormalizedView model,
+        std::string_view bonename,
+        const osg::Vec4f* glowColor = nullptr
+    );
 
     osg::ref_ptr<osg::Node> attach(
-        VFS::Path::NormalizedView model, std::string_view bonename, std::string_view bonefilter, bool isLight);
+        VFS::Path::NormalizedView model,
+        std::string_view bonename,
+        std::string_view bonefilter,
+        bool isLight
+    );
 
     PartHolderPtr mScabbard;
     PartHolderPtr mHolsteredShield;

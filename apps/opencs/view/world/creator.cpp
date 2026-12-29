@@ -18,6 +18,8 @@ void CSVWorld::Creator::setScope(std::uint32_t scope) {
 }
 
 CSVWorld::Creator* CSVWorld::NullCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id
+) const {
     return nullptr;
 }

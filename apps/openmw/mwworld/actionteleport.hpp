@@ -31,6 +31,10 @@ public:
     /// output,
     ///                        e.g. so that the teleport action can calm them.
     static void getFollowers(
-        const MWWorld::Ptr& actor, std::set<MWWorld::Ptr>& out, bool toExterior, bool includeHostiles = false);
+        const MWWorld::Ptr& actor,
+        std::set<MWWorld::Ptr>& out,
+        bool toExterior,
+        bool includeHostiles = false
+    );
 };
 } // namespace MWWorld

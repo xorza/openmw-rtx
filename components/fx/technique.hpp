@@ -133,8 +133,16 @@ public:
 
     static VFS::Path::Normalized makeFileName(std::string_view name);
 
-    Technique(const VFS::Manager& vfs, Resource::ImageManager& imageManager, VFS::Path::NormalizedView fileName,
-        std::string name, std::int32_t width, std::int32_t height, bool ubo, bool supportsNormals);
+    Technique(
+        const VFS::Manager& vfs,
+        Resource::ImageManager& imageManager,
+        VFS::Path::NormalizedView fileName,
+        std::string name,
+        std::int32_t width,
+        std::int32_t height,
+        bool ubo,
+        bool supportsNormals
+    );
 
     bool compile();
 

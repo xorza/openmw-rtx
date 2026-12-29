@@ -142,8 +142,12 @@ enum class Read : std::uint8_t
 };
 
 /// Reads `into`'s length of `file` at `offset`, `failed` the system's word where it failed.
-Read readAt(const Platform::File::ScopedHandle& file, const std::uint64_t offset, const std::span<std::byte> into,
-    std::error_code& failed) {
+Read readAt(
+    const Platform::File::ScopedHandle& file,
+    const std::uint64_t offset,
+    const std::span<std::byte> into,
+    std::error_code& failed
+) {
     const Result<std::size_t, std::error_code> read = Platform::File::readAt(file, offset, into.data(), into.size());
     if (read.isOk()) {
         return read.value() == into.size() ? Read::Whole : Read::Short;
@@ -154,8 +158,12 @@ Read readAt(const Platform::File::ScopedHandle& file, const std::uint64_t offset
 
 /// The read of a trailer off an opened entry's file: the last `sizeof(EntryTrailer)` bytes of `file`,
 /// `fileBytes` long.
-Read readTail(const Platform::File::ScopedHandle& file, const std::uint64_t fileBytes, EntryTrailer& trailer,
-    std::error_code& failed) {
+Read readTail(
+    const Platform::File::ScopedHandle& file,
+    const std::uint64_t fileBytes,
+    EntryTrailer& trailer,
+    std::error_code& failed
+) {
     if (fileBytes < sizeof(trailer)) {
         return Read::Short;
     }
@@ -283,8 +291,10 @@ std::vector<std::uint32_t> readMarker(const std::filesystem::path& path, const s
     std::vector<std::uint32_t> versions(tables * kinds);
     const std::size_t shared = std::min<std::size_t>(stated, kinds);
     for (std::size_t table = 0; table < tables; ++table) {
-        std::memcpy(versions.data() + table * kinds,
-            read.data() + sizeof(head) + sizeof(std::uint32_t) * table * stated, sizeof(std::uint32_t) * shared);
+        std::memcpy(
+            versions.data() + table * kinds, read.data() + sizeof(head) + sizeof(std::uint32_t) * table * stated,
+            sizeof(std::uint32_t) * shared
+        );
     }
     return versions;
 }
@@ -292,7 +302,10 @@ std::vector<std::uint32_t> readMarker(const std::filesystem::path& path, const s
 /// The folders under `directory` of the versions that are their kind's in none of `kept`'s tables, `kinds`
 /// versions each: each kind's folder listed, a few names, and no entry opened.
 std::vector<std::filesystem::path> foldersNoBuildMakes(
-    const std::filesystem::path& directory, const std::uint32_t kinds, const std::span<const std::uint32_t> kept) {
+    const std::filesystem::path& directory,
+    const std::uint32_t kinds,
+    const std::span<const std::uint32_t> kept
+) {
     std::vector<std::filesystem::path> folders;
     for (std::uint32_t kind = 0; kind < kinds; ++kind) {
         const std::optional<std::vector<std::filesystem::directory_entry>> versions
@@ -328,8 +341,11 @@ std::vector<std::filesystem::path> foldersNoBuildMakes(
 /// what it asks for no more stands beside it unasked until the folder's version is retired. Whatever will
 /// not move, a kind its owner files no more among it, is left for the start to retire with what remains of
 /// `older`.
-void adoptOlderLayout(const std::filesystem::path& older, const std::filesystem::path& directory,
-    const std::span<const std::uint32_t> versions) {
+void adoptOlderLayout(
+    const std::filesystem::path& older,
+    const std::filesystem::path& directory,
+    const std::span<const std::uint32_t> versions
+) {
     // A start cut short before it wrote the marker finds this layout without one, and goes on.
     std::error_code failed;
     if (std::filesystem::exists(directory / sMarkerName, failed)) {
@@ -389,8 +405,10 @@ Store::Store(const std::filesystem::path& directory, const Policy& policy)
     : mDirectory(directory / ("v" + std::to_string(sLayout)))
     , mTemporaries(mDirectory / "tmp")
     , mPolicy(policy) {
-    assert(policy.mGenerationsKept >= 1 && policy.mGenerationsKept <= sGenerationsMost
-        && "a store that keeps no build's entries, or more builds' than its marker holds");
+    assert(
+        policy.mGenerationsKept >= 1 && policy.mGenerationsKept <= sGenerationsMost
+        && "a store that keeps no build's entries, or more builds' than its marker holds"
+    );
     assert(!policy.mVersions.empty() && "a store of no kind");
     assert(policy.mVersions.size() <= sKindsMost && "more kinds than a marker states");
     std::error_code failed;
@@ -566,7 +584,11 @@ bool Store::openFile(Opened& opened, const Asked& asked) {
 }
 
 bool Store::readSegments(
-    Opened& entry, const std::uint32_t first, const std::uint32_t count, const std::span<std::byte> into) {
+    Opened& entry,
+    const std::uint32_t first,
+    const std::uint32_t count,
+    const std::span<std::byte> into
+) {
     assert(count > 0 && "a read of no segment");
     assert(first + count <= entry.mSegments && "segments past the entry's");
     const std::uint64_t start = entry.startOf(first);
@@ -576,8 +598,10 @@ bool Store::readSegments(
     const Read read = readAt(entry.mFile, start, into, unread);
     bool whole = read == Read::Whole;
     for (std::uint32_t at = first; whole && at < first + count; ++at) {
-        whole = digestOf(into.subspan(static_cast<std::size_t>(entry.startOf(at) - start),
-                    static_cast<std::size_t>(entry.endOf(at) - entry.startOf(at))))
+        whole = digestOf(into.subspan(
+                    static_cast<std::size_t>(entry.startOf(at) - start),
+                    static_cast<std::size_t>(entry.endOf(at) - entry.startOf(at))
+                ))
             == entry.mDigests[at];
     }
     if (!whole) {
@@ -602,13 +626,17 @@ bool Store::holds(const Key& key, const std::uint32_t kind) {
 
 void Store::write(Filed entry) {
     assert(entry.mKind < mPolicy.mVersions.size() && "a kind the store's owner does not have");
-    assert(entry.mVersion <= mPolicy.mVersions[entry.mKind]
-        && "an entry of a version past its kind's, which goes up with every entry's");
+    assert(
+        entry.mVersion <= mPolicy.mVersions[entry.mKind]
+        && "an entry of a version past its kind's, which goes up with every entry's"
+    );
     assert(entry.mPayload.size() <= sPayloadMost && "an entry past what a stored file may hold");
     assert(entry.mSegmentEnds.size() < sSegmentsMost && "an entry of more segments than a file may hold");
     assert(std::ranges::is_sorted(entry.mSegmentEnds) && "segments whose ends fall");
-    assert((entry.mSegmentEnds.empty() || entry.mSegmentEnds.back() == entry.mPayload.size())
-        && "segments that do not end where the payload does");
+    assert(
+        (entry.mSegmentEnds.empty() || entry.mSegmentEnds.back() == entry.mPayload.size())
+        && "segments that do not end where the payload does"
+    );
 
     // **In the queue at once, in the order it came, and the writer waits there for room**: what a waiting writer
     // holds is its own payload either way, so the queue past its bound holds no more than the writers held
@@ -694,7 +722,8 @@ void Store::serve(const std::stop_token& stop) {
             // Let go of the payload, so an idle store holds no write's bytes.
             task = StartTask{};
             mMonitor.hand([&] { --mInFlight; });
-        });
+        }
+    );
 }
 
 void Store::run(Task& task) {
@@ -706,14 +735,17 @@ void Store::run(Task& task) {
                 writeFile(one);
             } else if constexpr (std::is_same_v<Kind, BesideTask>) {
                 const std::filesystem::path path = mDirectory / one.mName;
-                const Result<void, Platform::IoError> written = Platform::writeWhole(path,
-                    std::array{ std::span<const std::byte>(one.mBytes) }, Platform::Durability::Whole, mTemporaries);
+                const Result<void, Platform::IoError> written = Platform::writeWhole(
+                    path, std::array{ std::span<const std::byte>(one.mBytes) }, Platform::Durability::Whole,
+                    mTemporaries
+                );
                 noteWritten(path, one.mBytes.size(), written.isOk() ? std::error_code{} : written.error().mCode);
             } else {
                 refuse(pathOf(one.mKey, one.mKind), "a payload its owner could not read");
             }
         },
-        task);
+        task
+    );
 }
 
 void Store::start() {
@@ -894,8 +926,10 @@ void Store::writeFile(const Filed& task) {
     for (std::uint32_t at = 0; at < segments; ++at) {
         const std::uint64_t end = ends.empty() ? whole : ends[at];
         records[at] = SegmentRecord{ .mEnd = end,
-            .mDigest = digestOf(std::span<const std::byte>(task.mPayload)
-                    .subspan(static_cast<std::size_t>(start), static_cast<std::size_t>(end - start))) };
+            .mDigest = digestOf(
+                std::span<const std::byte>(task.mPayload)
+                    .subspan(static_cast<std::size_t>(start), static_cast<std::size_t>(end - start))
+            ) };
         start = end;
     }
     const std::span<const SegmentRecord> table(records.data(), segments);

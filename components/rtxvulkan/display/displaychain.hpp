@@ -121,7 +121,11 @@ public:
     /// @param textureLayout the scene's bindless textures, which the curve samples the star
     ///        sheet out of.
     DisplayChain(
-        const Device& device, const TraceKernels& kernels, const TraceInputs& inputs, const SetLayout& textureLayout);
+        const Device& device,
+        const TraceKernels& kernels,
+        const TraceInputs& inputs,
+        const SetLayout& textureLayout
+    );
 
     /// The lens over `width` by `height`, which is what the frame is by the time the curve
     /// maps it: the upscaler's output where one runs and the trace's own extent where none

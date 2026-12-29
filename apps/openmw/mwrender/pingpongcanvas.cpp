@@ -13,7 +13,9 @@
 namespace MWRender
 {
 PingPongCanvas::PingPongCanvas(
-    Shader::ShaderManager& shaderManager, const std::shared_ptr<LuminanceCalculator>& luminanceCalculator)
+    Shader::ShaderManager& shaderManager,
+    const std::shared_ptr<LuminanceCalculator>& luminanceCalculator
+)
     : mFallbackStateSet(new osg::StateSet)
     , mMultiviewResolveStateSet(new osg::StateSet)
     , mInverseGammaUniform(new osg::Uniform("inverseGamma", 1.0f))
@@ -57,8 +59,10 @@ osg::StateSet* PingPongCanvas::resolveStateSet(const bool multiview) const {
     // state sets are in no graph, so nothing else traverses them.
     const bool gamma = mInverseGamma != 1.0f;
     osg::StateSet& resolve = multiview ? *mMultiviewResolveStateSet : *mFallbackStateSet;
-    resolve.setAttributeAndModes(multiview ? (gamma ? mMultiviewGammaProgram : mMultiviewResolveProgram)
-                                           : (gamma ? mFallbackGammaProgram : mFallbackProgram));
+    resolve.setAttributeAndModes(
+        multiview ? (gamma ? mMultiviewGammaProgram : mMultiviewResolveProgram)
+                  : (gamma ? mFallbackGammaProgram : mFallbackProgram)
+    );
     mInverseGammaUniform->set(mInverseGamma);
     return &resolve;
 }
@@ -171,14 +175,18 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
         if (Stereo::getMultiview()) {
             mMultiviewResolveFramebuffer = new osg::FrameBufferObject();
             attachCloneOfTemplate(
-                mMultiviewResolveFramebuffer, osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, mTextureScene);
+                mMultiviewResolveFramebuffer, osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, mTextureScene
+            );
             mMultiviewResolveFramebuffer->apply(state);
             glClearColor(0.5, 0.5, 0.5, 1);
             glClear(GL_COLOR_BUFFER_BIT);
 
-            mMultiviewResolveStateSet->setTextureAttribute(PostProcessor::Unit_LastShader,
+            mMultiviewResolveStateSet->setTextureAttribute(
+                PostProcessor::Unit_LastShader,
                 const_cast<osg::Texture*>(
-                    mMultiviewResolveFramebuffer->getAttachment(osg::Camera::COLOR_BUFFER0).getTexture()));
+                    mMultiviewResolveFramebuffer->getAttachment(osg::Camera::COLOR_BUFFER0).getTexture()
+                )
+            );
         }
 
         mLuminanceCalculator->dirty(mTextureScene->getTextureWidth(), mTextureScene->getTextureHeight());
@@ -248,20 +256,24 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
         attachment.mTarget->setTextureSize(w, h);
         if (attachment.mMipMap) {
             attachment.mTarget->setNumMipmapLevels(
-                static_cast<std::uint32_t>(osg::Image::computeNumberOfMipmapLevels(w, h)));
+                static_cast<std::uint32_t>(osg::Image::computeNumberOfMipmapLevels(w, h))
+            );
         }
         attachment.mTarget->dirtyTextureObject();
 
         osg::ref_ptr<osg::FrameBufferObject> fbo = new osg::FrameBufferObject;
 
         fbo->setAttachment(
-            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, osg::FrameBufferAttachment(attachment.mTarget));
+            osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0, osg::FrameBufferAttachment(attachment.mTarget)
+        );
         fbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
 
         glViewport(0, 0, attachment.mTarget->getTextureWidth(), attachment.mTarget->getTextureHeight());
         state.haveAppliedAttribute(osg::StateAttribute::VIEWPORT);
-        glClearColor(attachment.mClearColor.r(), attachment.mClearColor.g(), attachment.mClearColor.b(),
-            attachment.mClearColor.a());
+        glClearColor(
+            attachment.mClearColor.r(), attachment.mClearColor.g(), attachment.mClearColor.b(),
+            attachment.mClearColor.a()
+        );
         glClear(GL_COLOR_BUFFER_BIT);
 
         if (attachment.mTarget->getNumMipmapLevels() > 0) {
@@ -278,7 +290,8 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
 
         if (mAvgLum) {
             node.mRootStateSet->setTextureAttribute(
-                PostProcessor::TextureUnits::Unit_EyeAdaptation, mLuminanceCalculator->getLuminanceTexture(frameId));
+                PostProcessor::TextureUnits::Unit_EyeAdaptation, mLuminanceCalculator->getLuminanceTexture(frameId)
+            );
         }
 
         if (mTextureNormals) {
@@ -304,19 +317,23 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
             if (lastShader == 0) {
                 pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastShader, mTextureScene);
             } else {
-                pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastShader,
+                pass.mStateSet->setTextureAttribute(
+                    PostProcessor::Unit_LastShader,
                     const_cast<osg::Texture*>(mFbos[static_cast<std::size_t>(lastShader - GL_COLOR_ATTACHMENT0_EXT)]
                             ->getAttachment(osg::Camera::COLOR_BUFFER0)
-                            .getTexture()));
+                            .getTexture())
+                );
             }
 
             if (lastDraw == 0) {
                 pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastPass, mTextureScene);
             } else {
-                pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastPass,
+                pass.mStateSet->setTextureAttribute(
+                    PostProcessor::Unit_LastPass,
                     const_cast<osg::Texture*>(mFbos[static_cast<std::size_t>(lastDraw - GL_COLOR_ATTACHMENT0_EXT)]
                             ->getAttachment(osg::Camera::COLOR_BUFFER0)
-                            .getTexture()));
+                            .getTexture())
+                );
             }
 
             if (pass.mRenderTarget) {
@@ -333,14 +350,16 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
                 lastDraw = buffer[0];
                 lastShader = buffer[0];
                 mFbos[static_cast<std::size_t>(buffer[0] - GL_COLOR_ATTACHMENT0_EXT)]->apply(
-                    state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
+                    state, osg::FrameBufferObject::DRAW_FRAMEBUFFER
+                );
                 buffer = buffers[static_cast<std::size_t>(lastShader - GL_COLOR_ATTACHMENT0_EXT)];
 
                 lastApplied = mFbos[static_cast<std::size_t>(buffer[0] - GL_COLOR_ATTACHMENT0_EXT)]->getHandle(cid);
             } else {
                 resolved = resolved || (pass.mResolve && index == filtered.back());
                 mFbos[static_cast<std::size_t>(buffer[0] - GL_COLOR_ATTACHMENT0_EXT)]->apply(
-                    state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
+                    state, osg::FrameBufferObject::DRAW_FRAMEBUFFER
+                );
                 lastDraw = buffer[0];
                 std::swap(buffer[0], buffer[1]);
 
@@ -358,9 +377,11 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
 
             if (pass.mRenderTarget && pass.mRenderTexture->getNumMipmapLevels() > 0) {
                 state.setActiveTextureUnit(0);
-                state.applyTextureAttribute(0,
+                state.applyTextureAttribute(
+                    0,
                     pass.mRenderTarget->getAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0)
-                        .getTexture());
+                        .getTexture()
+                );
                 ext->glGenerateMipmap(GL_TEXTURE_2D);
             }
 
@@ -376,10 +397,12 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
         resolveViewport->apply(state);
         state.pushStateSet(resolveStateSet(false));
         state.apply();
-        state.applyTextureAttribute(0,
+        state.applyTextureAttribute(
+            0,
             mFbos[static_cast<std::size_t>(lastDraw - GL_COLOR_ATTACHMENT0_EXT)]
                 ->getAttachment(osg::Camera::COLOR_BUFFER0)
-                .getTexture());
+                .getTexture()
+        );
 
         drawGeometry(renderInfo);
 

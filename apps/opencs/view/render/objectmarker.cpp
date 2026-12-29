@@ -92,7 +92,8 @@ ObjectMarker::ObjectMarker(WorldspaceWidget* worldspaceWidget, Resource::Resourc
     auto markerData = file.readAll();
 
     mResourceSystem->getSceneManager()->loadSelectionMarker(
-        mBaseNode, markerData.data(), static_cast<std::size_t>(markerData.size()));
+        mBaseNode, markerData.data(), static_cast<std::size_t>(markerData.size())
+    );
     mResourceSystem->getSceneManager()->recreateShaders(mBaseNode);
 
     osg::ref_ptr<osg::StateSet> baseNodeState = mBaseNode->getOrCreateStateSet();
@@ -200,8 +201,10 @@ void ObjectMarker::detachMarker() {
 }
 
 void ObjectMarker::addToSelectionHistory(const std::string& refId, bool update) {
-    auto foundObject = std::find_if(mSelectionHistory.begin(), mSelectionHistory.end(),
-        [&refId](const std::string& objId) { return objId == refId; });
+    auto foundObject
+        = std::find_if(mSelectionHistory.begin(), mSelectionHistory.end(), [&refId](const std::string& objId) {
+              return objId == refId;
+          });
 
     if (foundObject == mSelectionHistory.end()) {
         mSelectionHistory.push_back(refId);
@@ -215,9 +218,13 @@ void ObjectMarker::addToSelectionHistory(const std::string& refId, bool update) 
 }
 
 void ObjectMarker::removeFromSelectionHistory(const std::string& refId) {
-    mSelectionHistory.erase(std::remove_if(mSelectionHistory.begin(), mSelectionHistory.end(),
-                                [&refId](const std::string& objId) { return objId == refId; }),
-        mSelectionHistory.end());
+    mSelectionHistory.erase(
+        std::remove_if(
+            mSelectionHistory.begin(), mSelectionHistory.end(),
+            [&refId](const std::string& objId) { return objId == refId; }
+        ),
+        mSelectionHistory.end()
+    );
 }
 
 void ObjectMarker::updateSelectionMarker(const std::string& refId) {

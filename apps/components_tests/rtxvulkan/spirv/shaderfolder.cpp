@@ -43,10 +43,14 @@ TEST(RtxShaderFolderTest, everyModuleIsReadInNameOrderWithTheDigestOfItsModules)
     ASSERT_EQ(set.mModules.size(), 2u);
     EXPECT_EQ(set.mModules[0].mName, "a.comp.spv");
     EXPECT_EQ(set.mModules[1].mName, "b.comp.spv");
-    EXPECT_EQ(std::vector(set.mModules[0].mWords.begin(), set.mModules[0].mWords.end()),
-        (std::vector<std::uint32_t>{ sMagic, 1, 1 }));
-    EXPECT_EQ(std::vector(set.mModules[1].mWords.begin(), set.mModules[1].mWords.end()),
-        (std::vector<std::uint32_t>{ sMagic, 2 }));
+    EXPECT_EQ(
+        std::vector(set.mModules[0].mWords.begin(), set.mModules[0].mWords.end()),
+        (std::vector<std::uint32_t>{ sMagic, 1, 1 })
+    );
+    EXPECT_EQ(
+        std::vector(set.mModules[1].mWords.begin(), set.mModules[1].mWords.end()),
+        (std::vector<std::uint32_t>{ sMagic, 2 })
+    );
     EXPECT_TRUE(set.mCensus);
     EXPECT_FALSE(ShaderFolder(folder, false).getSet().mCensus);
 
@@ -84,10 +88,12 @@ TEST(RtxShaderFolderTest, theGamesSetIsTheStrippedFolderWithoutTheProbes) {
             EXPECT_TRUE(std::ranges::equal(embedded->mWords, module.mWords)) << module.mName;
         }
     }
-    EXPECT_EQ(left,
+    EXPECT_EQ(
+        left,
         (std::vector<std::string_view>{ "halfmean.comp.spv", "halfstore.comp.spv", "pinning.comp.spv", "probe.comp.spv",
             "shadowmoments.comp.spv", "share.comp.spv", "sharedexponent.comp.spv", "traceprobe.rgen.spv",
-            "unormmean.comp.spv", "unormround.comp.spv" }));
+            "unormmean.comp.spv", "unormround.comp.spv" })
+    );
     EXPECT_EQ(shipped.mModules.size() + left.size(), folder.getSet().mModules.size());
 }
 } // namespace

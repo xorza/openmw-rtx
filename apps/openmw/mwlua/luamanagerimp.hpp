@@ -95,22 +95,57 @@ public:
         mEngineEvents.addToQueue(EngineEvents::OnActivate{ getId(actor), getId(object) });
     }
     void useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force) override;
-    void objectDropped(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, const osg::Vec3f& position,
-        const osg::Quat& rotation) override;
-    void objectPlaced(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, const osg::Vec3f& position,
-        const osg::Quat& rotation) override;
+    void objectDropped(
+        const MWWorld::Ptr& object,
+        const MWWorld::Ptr& actor,
+        const osg::Vec3f& position,
+        const osg::Quat& rotation
+    ) override;
+    void objectPlaced(
+        const MWWorld::Ptr& object,
+        const MWWorld::Ptr& actor,
+        const osg::Vec3f& position,
+        const osg::Quat& rotation
+    ) override;
     void animationTextKey(const MWWorld::Ptr& actor, const std::string& key) override;
-    void playAnimation(const MWWorld::Ptr& actor, const std::string& groupname, const MWRender::AnimPriority& priority,
-        std::int32_t blendMask, bool autodisable, float speedmult, std::string_view start, std::string_view stop,
-        float startpoint, std::uint32_t loops, bool loopfallback) override;
-    void animationEnded(const MWWorld::Ptr& actor, std::string_view groupname, float time, float completion,
-        std::string_view startKey, std::string_view stopKey) override;
+    void playAnimation(
+        const MWWorld::Ptr& actor,
+        const std::string& groupname,
+        const MWRender::AnimPriority& priority,
+        std::int32_t blendMask,
+        bool autodisable,
+        float speedmult,
+        std::string_view start,
+        std::string_view stop,
+        float startpoint,
+        std::uint32_t loops,
+        bool loopfallback
+    ) override;
+    void animationEnded(
+        const MWWorld::Ptr& actor,
+        std::string_view groupname,
+        float time,
+        float completion,
+        std::string_view startKey,
+        std::string_view stopKey
+    ) override;
     void skillUse(const MWWorld::Ptr& actor, ESM::RefId skillId, std::int32_t useType, float scale) override;
     void skillLevelUp(const MWWorld::Ptr& actor, ESM::RefId skillId, std::string_view source) override;
     void jailTimeServed(const MWWorld::Ptr& actor, std::int32_t days) override;
-    void onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& weapon,
-        const MWWorld::Ptr& ammo, std::int32_t attackType, float attackStrength, float attackWindUp, float damage,
-        bool isHealth, const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType) override;
+    void onHit(
+        const MWWorld::Ptr& attacker,
+        const MWWorld::Ptr& victim,
+        const MWWorld::Ptr& weapon,
+        const MWWorld::Ptr& ammo,
+        std::int32_t attackType,
+        float attackStrength,
+        float attackWindUp,
+        float damage,
+        bool isHealth,
+        const osg::Vec3f& hitPos,
+        bool successful,
+        MWMechanics::DamageSourceType sourceType
+    ) override;
     void exteriorCreated(MWWorld::CellStore& cell) override {
         mEngineEvents.addToQueue(EngineEvents::OnNewExterior{ cell });
     }
@@ -121,11 +156,25 @@ public:
     void fontSizeChanged(std::int32_t size) override;
     void actorDied(const MWWorld::Ptr& actor) override;
     void onDialogueResponse(const MWWorld::Ptr& actor, const ESM::DialInfo& info, const ESM::Dialogue& record) override;
-    void applyMagicEffects(ESM::RefId id, const MWWorld::Ptr& caster, ESM::RefNum item, const MWWorld::Ptr& target,
-        const std::vector<ESM::IndexedENAMstruct>& effects, bool ignoreReflect, bool ignoreSpellAbsorption,
-        bool stackable, bool isReflect) override;
-    void magicProjectileHit(ESM::RefId spellId, const MWWorld::Ptr& caster, ESM::RefNum item,
-        const MWWorld::Ptr& victim, const osg::Vec3f& position, const osg::Vec3f& normal) override;
+    void applyMagicEffects(
+        ESM::RefId id,
+        const MWWorld::Ptr& caster,
+        ESM::RefNum item,
+        const MWWorld::Ptr& target,
+        const std::vector<ESM::IndexedENAMstruct>& effects,
+        bool ignoreReflect,
+        bool ignoreSpellAbsorption,
+        bool stackable,
+        bool isReflect
+    ) override;
+    void magicProjectileHit(
+        ESM::RefId spellId,
+        const MWWorld::Ptr& caster,
+        ESM::RefNum item,
+        const MWWorld::Ptr& victim,
+        const osg::Vec3f& position,
+        const osg::Vec3f& normal
+    ) override;
 
     MWBase::LuaManager::ActorControls* getActorControls(const MWWorld::Ptr&) const override;
 
@@ -163,7 +212,10 @@ public:
     void seedRandom(std::uint32_t seed) override { mLua.seedRandom(seed); }
 
     void handleConsoleCommand(
-        const std::string& consoleMode, const std::string& command, const MWWorld::Ptr& selectedPtr) override;
+        const std::string& consoleMode,
+        const std::string& command,
+        const MWWorld::Ptr& selectedPtr
+    ) override;
 
     // Used to call Lua callbacks from C++
     void queueCallback(LuaUtil::Callback callback, sol::main_object arg) {
@@ -175,8 +227,9 @@ public:
     //       any other Lua-related function is running.
     template <class Arg>
     std::function<void(Arg)> wrapLuaCallback(const LuaUtil::Callback& c) {
-        return [this, c](
-                   Arg arg) { this->queueCallback(c, sol::main_object(this->mLua.unsafeState(), sol::in_place, arg)); };
+        return [this, c](Arg arg) {
+            this->queueCallback(c, sol::main_object(this->mLua.unsafeState(), sol::in_place, arg));
+        };
     }
 
     LuaUi::ResourceManager* uiResourceManager() { return &mUiResourceManager; }
@@ -190,14 +243,19 @@ public:
     LuaUtil::InputTrigger::Registry& inputTriggers() { return mInputTriggers; }
 
     void sendLocalEvent(
-        const MWWorld::Ptr& target, const std::string& name, const std::optional<sol::table>& data = std::nullopt);
+        const MWWorld::Ptr& target,
+        const std::string& name,
+        const std::optional<sol::table>& data = std::nullopt
+    );
 
     bool isSynchronizedUpdateRunning() const { return mRunningSynchronizedUpdates; }
 
 private:
     void initConfiguration(bool reload);
     LocalScripts* createLocalScripts(
-        const MWWorld::Ptr& ptr, std::optional<LuaUtil::ScriptIdsWithInitializationData> autoStartConf = std::nullopt);
+        const MWWorld::Ptr& ptr,
+        std::optional<LuaUtil::ScriptIdsWithInitializationData> autoStartConf = std::nullopt
+    );
     void reloadAllScriptsImpl();
     void synchronizedUpdateUnsafe();
 

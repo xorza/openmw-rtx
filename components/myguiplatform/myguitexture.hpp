@@ -50,7 +50,11 @@ public:
     const std::string& getName() const override { return mName; }
 
     void createManual(
-        std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format) override;
+        std::int32_t width,
+        std::int32_t height,
+        MyGUI::TextureUsage usage,
+        MyGUI::PixelFormat format
+    ) override;
     void loadFromFile(const std::string& fname) override;
     void saveToFile(const std::string& fname) override;
 

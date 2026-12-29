@@ -86,7 +86,11 @@ std::byte channelByte(const ChannelType type, const std::byte* at) {
 /// the four read from the channel `LooseTexel::mFrom` names, and one the file lacks filled as
 /// a device samples a format that lacks it, nought for a colour and one for alpha.
 void widenLoose(
-    const LooseTexel& loose, std::size_t bytes, std::span<const std::byte> from, std::span<std::byte> into) {
+    const LooseTexel& loose,
+    std::size_t bytes,
+    std::span<const std::byte> from,
+    std::span<std::byte> into
+) {
     const std::size_t channelBytes = bytes / loose.mCount;
     const std::size_t texels = from.size() / bytes;
     assert(into.size() == texels * 4 && "RGBA8 is four bytes a texel");
@@ -161,12 +165,16 @@ Result<void, std::string> checkFormat(const osg::Image& image, const TextureForm
 } // namespace
 
 std::uint32_t levelCountOf(const osg::Image& image) {
-    return std::min(image.getNumMipmapLevels(),
-        levelsTo1x1(static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t())));
+    return std::min(
+        image.getNumMipmapLevels(),
+        levelsTo1x1(static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()))
+    );
 }
 
 Result<osg::ref_ptr<const osg::Image>, std::string> openImage(
-    Resource::ImageManager& images, const VFS::Path::NormalizedView path) {
+    Resource::ImageManager& images,
+    const VFS::Path::NormalizedView path
+) {
     // A model's image, as every texture the scene takes: its header where the host keeps no texels, which the
     // service reads (`TextureHands`).
     osg::ref_ptr<const osg::Image> image;
@@ -227,7 +235,8 @@ std::size_t laidBytesOf(const osg::Image& image, const TextureFormat format, con
     }
 
     return laidLayoutOf(format).chainBytes(
-        static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()), count);
+        static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()), count
+    );
 }
 } // namespace
 
@@ -235,8 +244,12 @@ std::size_t laidBytes(const osg::Image& image, const TextureFormat format) {
     return laidBytesOf(image, format, levelCountOf(image));
 }
 
-Result<TextureData, std::string> describeImage(const osg::Image& image, const TextureEncoding encoding,
-    std::vector<MipLevel>& levels, std::vector<std::byte>& texels) {
+Result<TextureData, std::string> describeImage(
+    const osg::Image& image,
+    const TextureEncoding encoding,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+) {
     return describeImage(image, readFormat(image, encoding), encoding, levels, texels);
 }
 
@@ -244,8 +257,13 @@ namespace
 {
 /// `describeImage` of the first `levels.size()` levels, which is no more than the image keeps, each described
 /// into `levels`. What is laid out is laid into `into`, as long as `laidBytesOf` says of them.
-Result<TextureData, std::string> describeLevels(const osg::Image& image, const TextureFormat format,
-    const TextureEncoding encoding, const std::span<MipLevel> levels, const std::span<std::byte> into) {
+Result<TextureData, std::string> describeLevels(
+    const osg::Image& image,
+    const TextureFormat format,
+    const TextureEncoding encoding,
+    const std::span<MipLevel> levels,
+    const std::span<std::byte> into
+) {
     const auto count = static_cast<std::uint32_t>(levels.size());
     // Every reader of an image's bytes on the processor comes through here first, so a crash
     // in one names the file.
@@ -294,9 +312,10 @@ Result<TextureData, std::string> describeLevels(const osg::Image& image, const T
         const std::uint32_t down = std::max(height >> level, 1u);
         const std::size_t ours = layout.levelBytes(across, down);
         const auto theirs = [&](std::uint32_t slices) -> std::size_t {
-            return osg::Image::computeImageSizeInBytes(static_cast<std::int32_t>(across),
-                static_cast<std::int32_t>(down), static_cast<std::int32_t>(slices), image.getPixelFormat(),
-                image.getDataType(), static_cast<std::int32_t>(image.getPacking()));
+            return osg::Image::computeImageSizeInBytes(
+                static_cast<std::int32_t>(across), static_cast<std::int32_t>(down), static_cast<std::int32_t>(slices),
+                image.getPixelFormat(), image.getDataType(), static_cast<std::int32_t>(image.getPacking())
+            );
         };
 
         if (image.getMipmapOffset(level) != laid || ours != theirs(1)) {
@@ -360,9 +379,14 @@ namespace
 {
 /// `describeLevels` of `count` levels appended to the caller's vectors, which hold nothing more where it
 /// answers an error. Refused before anything is sized by it: the count and the format are the file's.
-Result<TextureData, std::string> appendLevels(const osg::Image& image, const TextureFormat format,
-    const TextureEncoding encoding, const std::uint32_t count, std::vector<MipLevel>& levels,
-    std::vector<std::byte>& texels) {
+Result<TextureData, std::string> appendLevels(
+    const osg::Image& image,
+    const TextureFormat format,
+    const TextureEncoding encoding,
+    const std::uint32_t count,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+) {
     if (const Result<void, std::string> uploadable = checkFormat(image, format); !uploadable.isOk()) {
         return Err{ uploadable.error() };
     }
@@ -381,19 +405,32 @@ Result<TextureData, std::string> appendLevels(const osg::Image& image, const Tex
 }
 } // namespace
 
-Result<TextureData, std::string> describeImage(const osg::Image& image, const TextureFormat format,
-    const TextureEncoding encoding, std::vector<MipLevel>& levels, std::vector<std::byte>& texels) {
+Result<TextureData, std::string> describeImage(
+    const osg::Image& image,
+    const TextureFormat format,
+    const TextureEncoding encoding,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+) {
     return appendLevels(image, format, encoding, levelCountOf(image), levels, texels);
 }
 
-Result<TextureData, std::string> describeImage(const osg::Image& image, const TextureFormat format,
-    const TextureEncoding encoding, const std::span<MipLevel> levels, const std::span<std::byte> laid) {
+Result<TextureData, std::string> describeImage(
+    const osg::Image& image,
+    const TextureFormat format,
+    const TextureEncoding encoding,
+    const std::span<MipLevel> levels,
+    const std::span<std::byte> laid
+) {
     assert(levels.size() == levelCountOf(image) && "a table of another length than the image's levels");
     return describeLevels(image, format, encoding, levels, laid);
 }
 
 Result<TextureData, std::string> describeFinestLevel(
-    const osg::Image& image, std::vector<MipLevel>& levels, std::vector<std::byte>& texels) {
+    const osg::Image& image,
+    std::vector<MipLevel>& levels,
+    std::vector<std::byte>& texels
+) {
     const TextureEncoding encoding = TextureEncoding::Colour;
     return appendLevels(image, readFormat(image, encoding), encoding, 1, levels, texels);
 }

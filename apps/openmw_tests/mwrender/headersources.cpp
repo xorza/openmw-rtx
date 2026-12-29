@@ -80,8 +80,10 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
         const Resource::HeaderLookup unknown = sources.find(known);
         EXPECT_FALSE(unknown.mFound.has_value());
         ASSERT_TRUE(unknown.mStamp.has_value());
-        derived = factsOf(sources.derive(Resource::HeaderDeriver::Read{
-            .mPath = known, .mStamp = unknown.mStamp, .mShape = shape, .mTexels = *texels }));
+        derived = factsOf(sources.derive(
+            Resource::HeaderDeriver::Read{
+                .mPath = known, .mStamp = unknown.mStamp, .mShape = shape, .mTexels = *texels }
+        ));
         store.flush();
         EXPECT_EQ(Rtx::SourceIndex(index).size(), 1u) << "written as the session goes";
 
@@ -93,11 +95,14 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
         const Resource::HeaderLookup unsettled = sources.find(written);
         EXPECT_FALSE(unsettled.mFound.has_value());
         EXPECT_FALSE(unsettled.mStamp.has_value());
-        EXPECT_EQ(factsOf(sources.derive(Resource::HeaderDeriver::Read{
-                              .mPath = written, .mStamp = unsettled.mStamp, .mShape = shape, .mTexels = *texels }))
-                      .mFile,
-            derived.mFile)
-            << "derived all the same";
+        EXPECT_EQ(
+            factsOf(sources.derive(
+                        Resource::HeaderDeriver::Read{
+                            .mPath = written, .mStamp = unsettled.mStamp, .mShape = shape, .mTexels = *texels }
+                    ))
+                .mFile,
+            derived.mFile
+        ) << "derived all the same";
     }
     store.flush();
     EXPECT_EQ(Rtx::SourceIndex(index).size(), 1u) << "the unsettled file filed under nothing";
@@ -131,10 +136,14 @@ TEST(RtxHeaderSourcesTest, aHeaderComesFromItsRecordWhichIsWrittenAsTheSessionGo
     const Resource::HeaderLookup unasked = none.find(known);
     EXPECT_FALSE(unasked.mFound.has_value());
     EXPECT_FALSE(unasked.mStamp.has_value());
-    EXPECT_EQ(factsOf(none.derive(Resource::HeaderDeriver::Read{
-                          .mPath = known, .mStamp = unasked.mStamp, .mShape = shape, .mTexels = *texels }))
-                  .mFile,
-        derived.mFile);
+    EXPECT_EQ(
+        factsOf(none.derive(
+                    Resource::HeaderDeriver::Read{
+                        .mPath = known, .mStamp = unasked.mStamp, .mShape = shape, .mTexels = *texels }
+                ))
+            .mFile,
+        derived.mFile
+    );
 }
 } // namespace
 } // namespace MWRender

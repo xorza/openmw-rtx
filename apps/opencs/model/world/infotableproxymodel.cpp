@@ -73,13 +73,16 @@ std::int32_t CSMWorld::InfoTableProxyModel::getFirstInfoRow(std::int32_t current
     return row;
 }
 
-void CSMWorld::InfoTableProxyModel::sourceRowsRemoved(
-    const QModelIndex& /*parent*/, std::int32_t /*start*/, std::int32_t /*end*/) {
+void CSMWorld::InfoTableProxyModel::
+    sourceRowsRemoved(const QModelIndex& /*parent*/, std::int32_t /*start*/, std::int32_t /*end*/) {
     mFirstRowCache.clear();
 }
 
 void CSMWorld::InfoTableProxyModel::sourceRowsInserted(
-    const QModelIndex& parent, std::int32_t /*start*/, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t /*start*/,
+    std::int32_t end
+) {
     if (!parent.isValid()) {
         mFirstRowCache.clear();
         // We can't re-sort the model here, because the topic of the added row isn't set yet.

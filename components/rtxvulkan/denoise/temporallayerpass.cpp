@@ -39,8 +39,12 @@ TemporalLayerPass::TemporalLayerPass(const Device& device, const TemporalLayer l
     , mLayout(computeLayout<Shaders::TemporalLayerConstants>(device, sBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = mRow.mModule, .mName = mRow.mName }) {}
 
-void TemporalLayerPass::record(VkCommandBuffer commands, const DenoiseHistory::LayerImages& images,
-    const GBuffer& buffer, const DenoiseFrame& frame) const {
+void TemporalLayerPass::record(
+    VkCommandBuffer commands,
+    const DenoiseHistory::LayerImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mMean.getWidth() >= camera.mWidth);
     assert(images.mMean.getHeight() >= camera.mHeight);
@@ -59,7 +63,9 @@ void TemporalLayerPass::record(VkCommandBuffer commands, const DenoiseHistory::L
         .mHistory = frame.history(images.mFresh),
         .mHistoryFrames = frame.mLayerHistoryFrames,
     };
-    dispatch(commands, mPipeline, writes, constants,
-        Groups::covering(camera.mWidth, camera.mHeight, Shaders::TEMPORAL_LAYER_WORKGROUP));
+    dispatch(
+        commands, mPipeline, writes, constants,
+        Groups::covering(camera.mWidth, camera.mHeight, Shaders::TEMPORAL_LAYER_WORKGROUP)
+    );
 }
 } // namespace Rtx

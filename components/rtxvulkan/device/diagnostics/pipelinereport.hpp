@@ -56,7 +56,9 @@ struct CompiledUse
 /// One executable's statistics as a pipeline's log line says them: each under the driver's own name, in
 /// the driver's order, the scratch figure masked to its bytes (`StatisticNames::mScratchBits`).
 std::string describeStatistics(
-    std::span<const VkPipelineExecutableStatisticKHR> statistics, const StatisticNames& names);
+    std::span<const VkPipelineExecutableStatisticKHR> statistics,
+    const StatisticNames& names
+);
 
 /// What the pipelines made on a device say of themselves: each one's making and what its compiler made of it,
 /// counted towards a summary, and its code where a run asks for it. The device's, and pinned, as every part
@@ -87,7 +89,11 @@ public:
     /// @param point which kind of pipeline it is, as `compiledUseOf` takes it: a launch's scratch is its stack,
     ///        and counts as no spill.
     void report(
-        VkPipeline pipeline, std::string_view name, VkPipelineBindPoint point, const PipelineFeedback& feedback) const;
+        VkPipeline pipeline,
+        std::string_view name,
+        VkPipelineBindPoint point,
+        const PipelineFeedback& feedback
+    ) const;
 
     /// Logs what the pipelines made since the device was made, or since the last summary, came to
     /// (`describePipelines`), and a warning naming every one of them that uses more scratch memory than its
@@ -110,8 +116,13 @@ private:
     /// Writes the text forms the driver gives the executable `executable` of `pipeline`'s `executables` in, the
     /// `copy`th of its name (`PipelineCodeFolder::claim`), to `mCode`. Nothing where the driver gives none, as
     /// NVIDIA's does.
-    void writeCode(VkPipeline pipeline, std::string_view name, std::uint32_t copy, std::uint32_t executable,
-        std::uint32_t executables) const;
+    void writeCode(
+        VkPipeline pipeline,
+        std::string_view name,
+        std::uint32_t copy,
+        std::uint32_t executable,
+        std::uint32_t executables
+    ) const;
 
     const LogicalDevice& mDevice;
 

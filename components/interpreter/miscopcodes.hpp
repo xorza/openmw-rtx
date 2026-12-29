@@ -22,8 +22,13 @@ private:
     Runtime& mRuntime;
 
 protected:
-    void visitedPlaceholder(Placeholder placeholder, std::int32_t flags, std::int32_t width, std::int32_t precision,
-        Notation notation) override {
+    void visitedPlaceholder(
+        Placeholder placeholder,
+        std::int32_t flags,
+        std::int32_t width,
+        std::int32_t precision,
+        Notation notation
+    ) override {
         std::string formatString;
 
         if (placeholder == StringPlaceholder) {
@@ -48,7 +53,8 @@ protected:
                 }
                 formatString += "{}}";
                 std::vformat_to(
-                    std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, width));
+                    std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, width)
+                );
             }
         } else {
             formatString = "{:";
@@ -80,14 +86,18 @@ protected:
             formatString += '}';
             const auto appendMessage = [&](auto value) {
                 if (width >= 0 && precision >= 0) {
-                    std::vformat_to(std::back_inserter(mFormattedMessage), formatString,
-                        std::make_format_args(value, width, precision));
+                    std::vformat_to(
+                        std::back_inserter(mFormattedMessage), formatString,
+                        std::make_format_args(value, width, precision)
+                    );
                 } else if (width >= 0) {
                     std::vformat_to(
-                        std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, width));
+                        std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, width)
+                    );
                 } else if (precision >= 0) {
                     std::vformat_to(
-                        std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, precision));
+                        std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, precision)
+                    );
                 } else {
                     std::vformat_to(std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value));
                 }

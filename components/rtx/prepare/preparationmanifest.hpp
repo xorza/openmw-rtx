@@ -78,7 +78,10 @@ public:
     /// entry its walk made `store` holds by its file (`ContentStore::holds`, one `stat` an entry). Nothing
     /// where no entry stands. Safe from any thread while nothing files an entry.
     std::optional<std::uint64_t> standingDigest(
-        std::string_view model, FileStamps& stamps, ContentStore::Store& store) const;
+        std::string_view model,
+        FileStamps& stamps,
+        ContentStore::Store& store
+    ) const;
 
     /// Files `entry` under `model`, named on `day`: in place of the entry of its digest where `model` has one, and
     /// after its others, the least recently named dropped past `sRecordsPerKeyMost`.

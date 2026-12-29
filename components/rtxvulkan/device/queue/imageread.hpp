@@ -20,20 +20,38 @@ class GrowableBuffer;
 /// Records one level of `image` copied into `into`, a host-readable buffer of at least
 /// `Image::getReadBytes(level)`, ordered for the host, with the image met as `before` and left as `after`. For a
 /// copy that rides a batch rather than a wait of its own.
-void recordImageRead(CommandPool& pool, VkCommandBuffer commands, const Image& image, const ImageUse& before,
-    const ImageUse& after, const Buffer& into, std::uint32_t level = 0);
+void recordImageRead(
+    CommandPool& pool,
+    VkCommandBuffer commands,
+    const Image& image,
+    const ImageUse& before,
+    const ImageUse& after,
+    const Buffer& into,
+    std::uint32_t level = 0
+);
 
 /// Copies one level of `image` to host memory, into `pixels`, which holds `Image::getReadBytes(level)`. Lands in
 /// `landing`, a read-back buffer grown to hold the level and kept by the caller, so a read that repeats makes no
 /// buffer and copies on the host once. Left in the layout it was handed. Submits and waits, so it belongs to a
 /// screenshot rather than to a frame.
-void readImage(CommandPool& pool, const Image& image, VkImageLayout layout, GrowableBuffer& landing,
-    std::span<std::byte> pixels, std::uint32_t level = 0);
+void readImage(
+    CommandPool& pool,
+    const Image& image,
+    VkImageLayout layout,
+    GrowableBuffer& landing,
+    std::span<std::byte> pixels,
+    std::uint32_t level = 0
+);
 
 /// `readImage` through a landing of its own, into `pixels` sized to the level: for a read made once, as a test
 /// makes it.
-void readImage(CommandPool& pool, const Image& image, VkImageLayout layout, std::vector<std::uint8_t>& pixels,
-    std::uint32_t level = 0);
+void readImage(
+    CommandPool& pool,
+    const Image& image,
+    VkImageLayout layout,
+    std::vector<std::uint8_t>& pixels,
+    std::uint32_t level = 0
+);
 
 /// `readImage`, widened to one float a channel whatever the format stores — for a test that reads what a pass
 /// wrote. A format with no decode recorded ends the process.

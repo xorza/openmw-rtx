@@ -86,17 +86,25 @@ public:
     void operator=(const SceneManager&) = delete;
     using BlacklistModelSet = std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>>;
 
-    explicit SceneManager(const VFS::Manager* vfs, Resource::ImageManager* imageManager,
-        Resource::NifFileManager* nifFileManager, Resource::BgsmFileManager* bgsmFileManager,
-        Resource::SptFileManager* sptFileManager, CacheBudget& budget);
+    explicit SceneManager(
+        const VFS::Manager* vfs,
+        Resource::ImageManager* imageManager,
+        Resource::NifFileManager* nifFileManager,
+        Resource::BgsmFileManager* bgsmFileManager,
+        Resource::SptFileManager* sptFileManager,
+        CacheBudget& budget
+    );
     ~SceneManager() override;
 
     Shader::ShaderManager& getShaderManager();
 
     /// Re-create shaders for this node, need to call this if alpha testing, texture stages or vertex color mode
     /// have changed.
-    void recreateShaders(const osg::ref_ptr<osg::Node>& node, const std::string& shaderPrefix = "objects",
-        const osg::Program* programTemplate = nullptr);
+    void recreateShaders(
+        const osg::ref_ptr<osg::Node>& node,
+        const std::string& shaderPrefix = "objects",
+        const osg::Program* programTemplate = nullptr
+    );
 
     /// Applying shaders to a node may replace some fixed-function state.
     /// This restores it.
@@ -120,7 +128,10 @@ public:
     osg::ref_ptr<osg::Texture> getOpaqueColorTex(std::size_t frame);
 
     void loadSelectionMarker(
-        const osg::ref_ptr<osg::Group>& parentNode, const char* markerData, std::size_t markerSize) const;
+        const osg::ref_ptr<osg::Group>& parentNode,
+        const char* markerData,
+        std::size_t markerSize
+    ) const;
 
     enum class UBOBinding
     {
@@ -188,7 +199,11 @@ public:
     /// @warning It is unsafe to call this method while the draw thread is using textures! call
     /// Viewer::stopThreading first.
     void setFilterSettings(
-        const std::string& magfilter, const std::string& minfilter, const std::string& mipmap, float maxAnisotropy);
+        const std::string& magfilter,
+        const std::string& minfilter,
+        const std::string& mipmap,
+        float maxAnisotropy
+    );
 
     /// Apply filter settings to the given texture. Note, when loading an object through this scene manager (i.e.
     /// calling getTemplate or createInstance) the filter settings are applied automatically. This method is

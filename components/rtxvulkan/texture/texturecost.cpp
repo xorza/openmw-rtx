@@ -31,8 +31,10 @@ VkDeviceSize canvasBytes() {
 }
 
 VkDeviceSize canvasBlockBytes() {
-    return BlockChain::of(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT,
-        levelsTo1x1(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT), Shaders::BC7_BLOCK_BYTES)
+    return BlockChain::of(
+        Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT,
+        levelsTo1x1(Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT), Shaders::BC7_BLOCK_BYTES
+    )
         .mBytes;
 }
 

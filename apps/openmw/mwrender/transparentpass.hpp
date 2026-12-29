@@ -29,7 +29,10 @@ public:
     void setWater(const Water* water) { mWater = water; }
 
     void drawImplementation(
-        osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override;
+        osgUtil::RenderBin* bin,
+        osg::RenderInfo& renderInfo,
+        osgUtil::RenderLeaf*& previous
+    ) override;
 
     void releaseGLObjects(osg::State* state) const;
 

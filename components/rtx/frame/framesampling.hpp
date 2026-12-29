@@ -34,9 +34,14 @@ struct FrameBefore
 /// @param counts what the traced scene holds.
 /// @param previous the last frame, to reproject against, or null where there is no frame before it: a
 ///        picture, and a frame after a resize, a new scene or a reset.
-Shaders::VisibilityConstants sampleFrame(const Shaders::VisibilityConstants& stated, const FrameOptions& options,
-    const RenderProfile& profile, const Reconstruction& reconstruction, const InstanceCounts& counts,
-    const FrameBefore* previous);
+Shaders::VisibilityConstants sampleFrame(
+    const Shaders::VisibilityConstants& stated,
+    const FrameOptions& options,
+    const RenderProfile& profile,
+    const Reconstruction& reconstruction,
+    const InstanceCounts& counts,
+    const FrameBefore* previous
+);
 
 /// What the next frame reprojects against, of a frame `stated` and traced as `sampled`: the
 /// eyes where the caller put them, and the jitter `sampled` drew, which is where inside a pixel
@@ -44,5 +49,7 @@ Shaders::VisibilityConstants sampleFrame(const Shaders::VisibilityConstants& sta
 /// frame's points along those rays (`heldSurfaceMatches`), and the upscaler takes the jitter as
 /// the previous dispatch's, as FSR's own context keeps it (`previousFrameJitterOffset`).
 Shaders::VisibilityConstants previousOf(
-    const Shaders::VisibilityConstants& stated, const Shaders::VisibilityConstants& sampled);
+    const Shaders::VisibilityConstants& stated,
+    const Shaders::VisibilityConstants& sampled
+);
 } // namespace Rtx

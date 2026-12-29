@@ -17,7 +17,8 @@ public:
         }
 
         return Duration(
-            static_cast<std::int32_t>(hours / 24), static_cast<float>(std::min(std::fmod(hours, 24), maxFloatHour)));
+            static_cast<std::int32_t>(hours / 24), static_cast<float>(std::min(std::fmod(hours, 24), maxFloatHour))
+        );
     }
 
     std::int32_t getDays() const { return mDays; }

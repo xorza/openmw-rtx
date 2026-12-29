@@ -23,7 +23,11 @@ protected:
 
     template <class GMST>
     float getSwimSpeedImpl(
-        const MWWorld::Ptr& ptr, const GMST& gmst, const MWMechanics::MagicEffects& mageffects, float baseSpeed) const {
+        const MWWorld::Ptr& ptr,
+        const GMST& gmst,
+        const MWMechanics::MagicEffects& mageffects,
+        float baseSpeed
+    ) const {
         return baseSpeed * (1.0f + 0.01f * mageffects.getOrDefault(ESM::MagicEffect::SwiftSwim).getMagnitude())
             * (gmst.fSwimRunBase->mValue.getFloat()
                 + 0.01f * getSkill(ptr, ESM::Skill::Athletics) * gmst.fSwimRunAthleticsMult->mValue.getFloat());
@@ -36,8 +40,12 @@ public:
     ///< Adjust position to stand on ground. Must be called post model load
     /// @param force do this even if the ptr is flying
 
-    void insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override;
+    void insertObject(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override;
 
     bool useAnim() const override;
 

@@ -14,7 +14,9 @@
 #include <components/esm3/loadsoun.hpp>
 
 CSMTools::SoundCheckStage::SoundCheckStage(
-    const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::Resources& soundfiles)
+    const CSMWorld::IdCollection<ESM::Sound>& sounds,
+    const CSMWorld::Resources& soundfiles
+)
     : mSounds(sounds)
     , mSoundFiles(soundfiles) {
     mIgnoreBaseRecords = false;

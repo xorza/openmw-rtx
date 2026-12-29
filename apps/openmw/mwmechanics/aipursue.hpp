@@ -26,7 +26,11 @@ public:
     explicit AiPursue(const ESM::AiSequence::AiPursue* pursue);
 
     bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) override;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) override;
 
     static constexpr AiPackageTypeId getTypeId() { return AiPackageTypeId::Pursue; }
 

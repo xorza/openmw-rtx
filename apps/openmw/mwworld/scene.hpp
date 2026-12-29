@@ -122,7 +122,10 @@ private:
     std::optional<ChangeCellGridRequest> mChangeCellGridRequest;
 
     void insertCell(
-        CellStore& cell, Loading::Listener* loadingListener, const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
+        CellStore& cell,
+        Loading::Listener* loadingListener,
+        const DetourNavigator::UpdateGuard* navigatorUpdateGuard
+    );
 
     osg::Vec2i mCurrentGridCenter;
 
@@ -143,12 +146,21 @@ private:
     osg::Vec2i getNewGridCenter(const osg::Vec3f& pos, const osg::Vec2i* currentGridCenter = nullptr) const;
 
     void unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
-    void loadCell(CellStore& cell, Loading::Listener* loadingListener, bool respawn, const osg::Vec3f& position,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard);
+    void loadCell(
+        CellStore& cell,
+        Loading::Listener* loadingListener,
+        bool respawn,
+        const osg::Vec3f& position,
+        const DetourNavigator::UpdateGuard* navigatorUpdateGuard
+    );
 
 public:
-    Scene(MWWorld::World& world, MWRender::RenderingManager& rendering, MWPhysics::PhysicsSystem* physics,
-        DetourNavigator::Navigator& navigator);
+    Scene(
+        MWWorld::World& world,
+        MWRender::RenderingManager& rendering,
+        MWPhysics::PhysicsSystem* physics,
+        DetourNavigator::Navigator& navigator
+    );
 
     ~Scene();
 
@@ -170,12 +182,20 @@ public:
     void resetCellLoaded() { mCellLoaded = false; }
 
     void changeToInteriorCell(
-        std::string_view cellName, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true);
+        std::string_view cellName,
+        const ESM::Position& position,
+        bool adjustPlayerPos,
+        bool changeEvent = true
+    );
     ///< Move to interior cell.
     /// @param changeEvent Set cellChanged flag?
 
     void changeToExteriorCell(
-        const ESM::RefId& extCellId, const ESM::Position& position, bool adjustPlayerPos, bool changeEvent = true);
+        const ESM::RefId& extCellId,
+        const ESM::Position& position,
+        bool adjustPlayerPos,
+        bool changeEvent = true
+    );
     ///< Move to exterior cell.
     /// @param changeEvent Set cellChanged flag?
 

@@ -44,7 +44,10 @@ CSVTools::RichTextDelegate::RichTextDelegate(QObject* parent)
     : QStyledItemDelegate(parent) {}
 
 void CSVTools::RichTextDelegate::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QPainter* painter,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     QTextDocument document;
     QVariant value = index.data(Qt::DisplayRole);
     if (value.isValid() && !value.isNull()) {
@@ -99,7 +102,8 @@ void CSVTools::ReportTable::mouseDoubleClickEvent(QMouseEvent* event) {
     QModelIndex index = currentIndex();
 
     selectionModel()->select(
-        index, QItemSelectionModel::Clear | QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        index, QItemSelectionModel::Clear | QItemSelectionModel::Select | QItemSelectionModel::Rows
+    );
 
     auto iter = mDoubleClickActions.find(modifiers);
 
@@ -135,8 +139,13 @@ void CSVTools::ReportTable::mouseDoubleClickEvent(QMouseEvent* event) {
     }
 }
 
-CSVTools::ReportTable::ReportTable(CSMDoc::Document& document, const CSMWorld::UniversalId& id,
-    bool richTextDescription, std::int32_t refreshState, QWidget* parent)
+CSVTools::ReportTable::ReportTable(
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id,
+    bool richTextDescription,
+    std::int32_t refreshState,
+    QWidget* parent
+)
     : CSVWorld::DragRecordTable(document, parent)
     , mModel(document.getReport(id))
     , mRefreshAction(nullptr)

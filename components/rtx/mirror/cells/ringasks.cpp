@@ -27,8 +27,10 @@ void RingAsks::gather(HeldCell& held) const {
         const MeshRange& mesh = meshes[stood.mMesh];
         const float density = mesh.mExtraTexCoords.mCount > 0 ? std::min(mesh.mUvDensity.mFirst, mesh.mUvDensity.mExtra)
                                                               : mesh.mUvDensity.mFirst;
-        held.mAsks.push_back(RingAsk{ .mMaterial = stood.mMaterial,
-            .mFootprint = 0.5f * std::log2(density) - std::log2(placedScale(stood.mTransform)) });
+        held.mAsks.push_back(
+            RingAsk{ .mMaterial = stood.mMaterial,
+                .mFootprint = 0.5f * std::log2(density) - std::log2(placedScale(stood.mTransform)) }
+        );
     };
     for (const Placement& placement : held.mPlacements) {
         ask(placement.mStood);
@@ -49,7 +51,11 @@ void RingAsks::gather(HeldCell& held) const {
 }
 
 void RingAsks::askByDistance(
-    HeldCell& cell, const WorldAround& around, const std::span<const osg::Vec3f> predicted, const bool sightMoved) {
+    HeldCell& cell,
+    const WorldAround& around,
+    const std::span<const osg::Vec3f> predicted,
+    const bool sightMoved
+) {
     const CellGrid& grid = around.mWorld.mGrid;
     const float size = grid.getCellSize();
     float nearest = grid.distanceSquaredTo(cell.mCell, around.mEye);

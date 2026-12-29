@@ -71,7 +71,8 @@ TEST(RtxNumberValueTest, aNumberIsTheWholeTextFiniteAndInsideItsRange) {
         EXPECT_NE(readOne(number(between(0.0f, 1.0f)), refused, read), "") << refused;
     }
     EXPECT_EQ(
-        readOne(number(between(0.0f, 1.0f)), "5", read), "the argument ('5') for option '--x' is not a number 0..1");
+        readOne(number(between(0.0f, 1.0f)), "5", read), "the argument ('5') for option '--x' is not a number 0..1"
+    );
 
     EXPECT_NE(readOne(number(atLeast(0.0f, true)), "0", read), "") << "an open end is out";
     EXPECT_NE(readOne(number(between(0.0f, 24.0f, true)), "24", read), "");
@@ -92,8 +93,10 @@ TEST(RtxNumberValueTest, aNumberIsTheWholeTextFiniteAndInsideItsRange) {
     // of the count that means a window, and said "number" where it refused one.
     const std::uint32_t most = std::numeric_limits<std::uint32_t>::max();
     EXPECT_EQ(nameOf(number(between(0u, most, true))), "<4294967295");
-    EXPECT_EQ(readOne(number(between(0u, most, true)), "4294967295", count),
-        "the argument ('4294967295') for option '--x' is not a number <4294967295");
+    EXPECT_EQ(
+        readOne(number(between(0u, most, true)), "4294967295", count),
+        "the argument ('4294967295') for option '--x' is not a number <4294967295"
+    );
     EXPECT_EQ(nameOf(number(between(0.0f, 1.0f))->default_value(0.5f)), "0..1 (=0.5)")
         << "and the default beside it, as Boost prints one";
 }

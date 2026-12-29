@@ -143,7 +143,10 @@ PipelineCacheSpec getPipelineCacheSpec();
 ///
 /// @param validation unvalidated only for `getUnvalidatedRenderer`, which says why.
 RendererOptions describeRenderer(
-    std::uint32_t width, std::uint32_t height, Validation validation = Validation::Validated);
+    std::uint32_t width,
+    std::uint32_t height,
+    Validation validation = Validation::Validated
+);
 
 /// Holds until every kernel `renderer` started making as it was made is made, and throws what
 /// making one threw. Before its validation errors are taken for the renderer's making: a kernel

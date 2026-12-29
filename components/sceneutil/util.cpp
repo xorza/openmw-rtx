@@ -58,9 +58,14 @@ struct FindLowestUnusedTexUnitVisitor : public osg::NodeVisitor
 };
 } // namespace
 
-GlowUpdater::GlowUpdater(std::int32_t texUnit, const osg::Vec4f& color,
-    const std::vector<osg::ref_ptr<osg::Texture2D>>& textures, osg::Node* node, float duration,
-    Resource::ResourceSystem* resourcesystem)
+GlowUpdater::GlowUpdater(
+    std::int32_t texUnit,
+    const osg::Vec4f& color,
+    const std::vector<osg::ref_ptr<osg::Texture2D>>& textures,
+    osg::Node* node,
+    float duration,
+    Resource::ResourceSystem* resourcesystem
+)
     : mTexUnit(texUnit)
     , mColor(color)
     , mOriginalColor(color)
@@ -79,7 +84,8 @@ void GlowUpdater::setDefaults(osg::StateSet* stateset) {
     } else {
         stateset->addUniform(new osg::Uniform("envMapColor", mColor));
         stateset->setTextureAttribute(
-            static_cast<std::uint32_t>(mTexUnit), new TextureType("envMap"), osg::StateAttribute::ON);
+            static_cast<std::uint32_t>(mTexUnit), new TextureType("envMap"), osg::StateAttribute::ON
+        );
     }
 }
 
@@ -112,8 +118,10 @@ void GlowUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
     double time = nv->getFrameStamp()->getSimulationTime();
     auto index
         = static_cast<std::int32_t>(static_cast<std::size_t>(static_cast<std::int32_t>(time * 16)) % mTextures.size());
-    stateset->setTextureAttribute(static_cast<std::uint32_t>(mTexUnit), mTextures[static_cast<std::size_t>(index)],
-        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
+    stateset->setTextureAttribute(
+        static_cast<std::uint32_t>(mTexUnit), mTextures[static_cast<std::size_t>(index)],
+        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE
+    );
 
     if ((mDuration >= 0)
         && (time - mStartingTime > mDuration)) // If this is a temporary glow and it has finished its duration
@@ -157,14 +165,18 @@ void GlowUpdater::setDuration(float duration) {
 }
 
 osg::Vec4f colourFromRGB(std::uint32_t clr) {
-    osg::Vec4f colour(static_cast<float>(((clr >> 0) & 0xFF)) / 255.0f,
-        static_cast<float>(((clr >> 8) & 0xFF)) / 255.0f, static_cast<float>(((clr >> 16) & 0xFF)) / 255.0f, 1.f);
+    osg::Vec4f colour(
+        static_cast<float>(((clr >> 0) & 0xFF)) / 255.0f, static_cast<float>(((clr >> 8) & 0xFF)) / 255.0f,
+        static_cast<float>(((clr >> 16) & 0xFF)) / 255.0f, 1.f
+    );
     return colour;
 }
 
 osg::Vec4f colourFromRGBA(std::uint32_t value) {
-    return osg::Vec4f(makeOsgColorComponent(value, 0), makeOsgColorComponent(value, 8),
-        makeOsgColorComponent(value, 16), makeOsgColorComponent(value, 24));
+    return osg::Vec4f(
+        makeOsgColorComponent(value, 0), makeOsgColorComponent(value, 8), makeOsgColorComponent(value, 16),
+        makeOsgColorComponent(value, 24)
+    );
 }
 
 float makeOsgColorComponent(std::uint32_t value, std::uint32_t shift) {
@@ -192,8 +204,12 @@ std::span<const VFS::Path::Normalized> getGlowTextureNames() {
     return glowTextureNames;
 }
 
-osg::ref_ptr<GlowUpdater> addEnchantedGlow(const osg::ref_ptr<osg::Node>& node,
-    Resource::ResourceSystem* resourceSystem, const osg::Vec4f& glowColor, float glowDuration) {
+osg::ref_ptr<GlowUpdater> addEnchantedGlow(
+    const osg::ref_ptr<osg::Node>& node,
+    Resource::ResourceSystem* resourceSystem,
+    const osg::Vec4f& glowColor,
+    float glowDuration
+) {
     std::vector<osg::ref_ptr<osg::Texture2D>> textures;
     for (const VFS::Path::Normalized& name : glowTextureNames) {
         osg::ref_ptr<osg::Image> image = resourceSystem->getImageManager()->getModelImage(name);
@@ -221,18 +237,26 @@ osg::ref_ptr<GlowUpdater> addEnchantedGlow(const osg::ref_ptr<osg::Node>& node,
         node->setStateSet(writableStateSet);
     }
     writableStateSet->setTextureAttribute(
-        static_cast<std::uint32_t>(texUnit), textures.front(), osg::StateAttribute::ON);
+        static_cast<std::uint32_t>(texUnit), textures.front(), osg::StateAttribute::ON
+    );
     writableStateSet->setTextureAttribute(
-        static_cast<std::uint32_t>(texUnit), new TextureType("envMap"), osg::StateAttribute::ON);
+        static_cast<std::uint32_t>(texUnit), new TextureType("envMap"), osg::StateAttribute::ON
+    );
     writableStateSet->addUniform(new osg::Uniform("envMapColor", glowColor));
     resourceSystem->getSceneManager()->recreateShaders(node);
 
     return glowUpdater;
 }
 
-void attachAlphaToCoverageFriendlyFramebufferToCamera(osg::Camera* camera, osg::Camera::BufferComponent buffer,
-    osg::Texture* texture, std::uint32_t level, std::uint32_t face, bool mipMapGeneration,
-    bool addMSAAIntermediateTarget) {
+void attachAlphaToCoverageFriendlyFramebufferToCamera(
+    osg::Camera* camera,
+    osg::Camera::BufferComponent buffer,
+    osg::Texture* texture,
+    std::uint32_t level,
+    std::uint32_t face,
+    bool mipMapGeneration,
+    bool addMSAAIntermediateTarget
+) {
     std::uint32_t samples = 0;
     std::uint32_t colourSamples = 0;
     if (addMSAAIntermediateTarget) {

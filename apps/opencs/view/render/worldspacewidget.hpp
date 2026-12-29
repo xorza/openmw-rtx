@@ -186,7 +186,8 @@ public:
 
     template <typename Tag>
     std::optional<WorldspaceHitResult> checkTag(
-        const osgUtil::LineSegmentIntersector::Intersection& intersection) const;
+        const osgUtil::LineSegmentIntersector::Intersection& intersection
+    ) const;
 
     std::tuple<osg::Vec3d, osg::Vec3d, osg::Vec3d> getStartEndDirection(std::int32_t pointX, std::int32_t pointY) const;
 

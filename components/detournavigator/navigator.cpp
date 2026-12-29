@@ -11,7 +11,10 @@
 namespace DetourNavigator
 {
 std::unique_ptr<Navigator> makeNavigator(
-    const Settings& settings, const std::filesystem::path& cachePath, Resource::CacheBudget& budget) {
+    const Settings& settings,
+    const std::filesystem::path& cachePath,
+    Resource::CacheBudget& budget
+) {
     DetourNavigator::RecastGlobalAllocator::init();
 
     std::unique_ptr<NavMeshTileStore> store;

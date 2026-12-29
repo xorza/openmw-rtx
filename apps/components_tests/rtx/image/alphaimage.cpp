@@ -340,15 +340,20 @@ TEST(RtxAlphaImageTest, reachesSolidIsTrueOnlyWhereSomeTexelIsFullyOpaque) {
 /// an image's levels to.
 std::size_t countedBytes(GLenum spelling, std::uint32_t width, std::uint32_t height) {
     return osg::Image::computeImageSizeInBytes(
-        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, spelling, GL_UNSIGNED_BYTE, 1);
+        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, spelling, GL_UNSIGNED_BYTE, 1
+    );
 }
 
 /// One BC7 block in its sRGB spelling, `width` by `height` texels of it in the image, as `makeBlockImage` hands
 /// one over.
 osg::ref_ptr<osg::Image> makeBc7Image(
-    std::uint32_t width, std::uint32_t height, const std::array<std::byte, 16>& block) {
+    std::uint32_t width,
+    std::uint32_t height,
+    const std::array<std::byte, 16>& block
+) {
     return Testing::makeImageOf(
-        "block.dds", width, height, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Testing::fileBytesOf(block));
+        "block.dds", width, height, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, Testing::fileBytesOf(block)
+    );
 }
 
 /// One block of `spelling`, `width` by `height` texels of it in the image — fewer than four
@@ -356,7 +361,11 @@ osg::ref_ptr<osg::Image> makeBc7Image(
 /// block is handed over whole, as the DDS loader hands over a file's: `allocateImage` counts
 /// a level under four texels a side by its texels, four bytes of a two-by-two BC3's sixteen.
 osg::ref_ptr<osg::Image> makeBlockImage(
-    GLenum spelling, std::uint32_t width, std::uint32_t height, std::initializer_list<std::uint8_t> bytes) {
+    GLenum spelling,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::initializer_list<std::uint8_t> bytes
+) {
     return Testing::makeImageOf("block.dds", width, height, spelling, std::span(bytes.begin(), bytes.size()));
 }
 
@@ -374,41 +383,53 @@ osg::ref_ptr<osg::Image> makeBlockImage(
 TEST(RtxAlphaImageTest, aBlockFormatReachesSolidByItsBlocksAndNeverByItsPadding) {
     ContentPreprocessor content;
 
-    EXPECT_TRUE(content
+    EXPECT_TRUE(
+        content
             .facts(*makeBlockImage(
-                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0xFF, 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF }))
-            .mReachesSolid)
-        << "descending endpoints: four colours and no hole";
-    EXPECT_FALSE(content
+                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0xFF, 0xFF, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF }
+            ))
+            .mReachesSolid
+    ) << "descending endpoints: four colours and no hole";
+    EXPECT_FALSE(
+        content
             .facts(*makeBlockImage(
-                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }))
-            .mReachesSolid)
-        << "ascending endpoints and every index three: all hole";
-    EXPECT_TRUE(content
+                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF }
+            ))
+            .mReachesSolid
+    ) << "ascending endpoints and every index three: all hole";
+    EXPECT_TRUE(
+        content
             .facts(*makeBlockImage(
-                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFC, 0xFF, 0xFF, 0xFF }))
-            .mReachesSolid)
-        << "ascending endpoints and one index nought: one texel of paint";
+                GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFC, 0xFF, 0xFF, 0xFF }
+            ))
+            .mReachesSolid
+    ) << "ascending endpoints and one index nought: one texel of paint";
 
     // Where OpenSceneGraph counts the level short of its block, `describeImage` refuses the
     // image, and a refused image answers what changes nothing about how the surface is traced.
     const bool wholeBlock = countedBytes(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 2, 2) == 16;
-    EXPECT_EQ(content
-                  .facts(*makeBlockImage(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 2, 2,
-                      { 0, 200, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }))
-                  .mReachesSolid,
-        !wholeBlock)
-        << "the 255 is in the padding";
-    EXPECT_TRUE(content
+    EXPECT_EQ(
+        content
             .facts(*makeBlockImage(
-                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 0, 200, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }))
-            .mReachesSolid)
-        << "the same block whole: texel three is in the picture";
-    EXPECT_FALSE(content
+                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 2, 2, { 0, 200, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+            ))
+            .mReachesSolid,
+        !wholeBlock
+    ) << "the 255 is in the padding";
+    EXPECT_TRUE(
+        content
             .facts(*makeBlockImage(
-                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 200, 0, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }))
-            .mReachesSolid)
-        << "descending from 200, index seven is a step of the ramp and nothing reaches 255";
+                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 0, 200, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+            ))
+            .mReachesSolid
+    ) << "the same block whole: texel three is in the picture";
+    EXPECT_FALSE(
+        content
+            .facts(*makeBlockImage(
+                GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 200, 0, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+            ))
+            .mReachesSolid
+    ) << "descending from 200, index seven is a step of the ramp and nothing reaches 255";
 
     // BC7, its blocks decoded whole: the shared block's alpha peaks at 254; a mode 6 block whose second
     // endpoint's alpha is 127 and p-bit 1, 255, chosen by texel three alone, the first endpoint's 254 in
@@ -450,32 +471,43 @@ TEST(RtxAlphaImageTest, alphaRangeIsTheLowestAndTheHighestTexelOfThePicture) {
     EXPECT_FLOAT_EQ(content.facts(*makeAlphaImage({ 0, 255, 128, 64 })).mCutMisstates, 191.0f / 447.0f);
     EXPECT_EQ(content.facts(*makeAlphaImage({ 0, 255, 255, 0 })).mCutMisstates, 0.0f);
     EXPECT_EQ(content.facts(*makeAlphaImage({ 0, 0, 0, 0 })).mCutMisstates, 0.0f);
-    EXPECT_EQ(range(makeBlockImage(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4,
-                  { 200, 40, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 })),
-        (Range{ 40, 200 }))
-        << "eight entries";
-    EXPECT_EQ(range(makeBlockImage(
-                  GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 40, 200, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })),
-        (Range{ 40, 200 }))
-        << "six entries, and neither end named";
-    EXPECT_EQ(range(makeBlockImage(
-                  GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 40, 200, 0x0E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })),
-        (Range{ 0, 200 }))
-        << "six entries, and nought named";
-    EXPECT_EQ(range(makeBlockImage(
-                  GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF })),
-        (Range{ 0, 0 }))
-        << "a BC1 block all hole";
+    EXPECT_EQ(
+        range(makeBlockImage(
+            GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4,
+            { 200, 40, 0x88, 0x88, 0x88, 0x88, 0x88, 0x88, 0, 0, 0, 0, 0, 0, 0, 0 }
+        )),
+        (Range{ 40, 200 })
+    ) << "eight entries";
+    EXPECT_EQ(
+        range(makeBlockImage(
+            GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 40, 200, 0x01, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+        )),
+        (Range{ 40, 200 })
+    ) << "six entries, and neither end named";
+    EXPECT_EQ(
+        range(makeBlockImage(
+            GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 4, 4, { 40, 200, 0x0E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+        )),
+        (Range{ 0, 200 })
+    ) << "six entries, and nought named";
+    EXPECT_EQ(
+        range(
+            makeBlockImage(GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, 4, 4, { 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF })
+        ),
+        (Range{ 0, 0 })
+    ) << "a BC1 block all hole";
     EXPECT_EQ(range(makeBc7Image(4, 4, Testing::sharedBc7Block())), (Range{ 1, 254 }))
         << "BC7, the shared block's last texel and the rest";
 
     // Refused where OpenSceneGraph counts the level short of its block, and a refused image is
     // bounded by the whole byte range, which bounds whatever it holds.
     const bool wholeBlock = countedBytes(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 2, 2) == 16;
-    EXPECT_EQ(range(makeBlockImage(
-                  GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 2, 2, { 0, 200, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 })),
-        wholeBlock ? (Range{ 200, 200 }) : (Range{ 0, 255 }))
-        << "the 255 is in the padding";
+    EXPECT_EQ(
+        range(makeBlockImage(
+            GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 2, 2, { 0, 200, 0x09, 0x9E, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
+        )),
+        wholeBlock ? (Range{ 200, 200 }) : (Range{ 0, 255 })
+    ) << "the 255 is in the padding";
 }
 
 /// The second image a preprocessor reads costs the heap nothing, and reads as itself. `MaterialResolver`

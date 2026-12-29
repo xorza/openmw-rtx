@@ -122,8 +122,12 @@ private:
     void selectTerrainTextures(const std::pair<std::int32_t, std::int32_t>& texCoords, std::uint8_t selectMode);
 
     /// \brief Push texture edits to command macro
-    void pushEditToCommand(CSMWorld::LandTexturesColumn::DataType& newLandGrid, CSMDoc::Document& document,
-        CSMWorld::IdTable& landTable, const std::string& cellId);
+    void pushEditToCommand(
+        CSMWorld::LandTexturesColumn::DataType& newLandGrid,
+        CSMDoc::Document& document,
+        CSMWorld::IdTable& landTable,
+        const std::string& cellId
+    );
 
     /// \brief Create new cell and land if needed
     bool allowLandTextureEditing(const std::string& cellId, CSMWorld::CommandMacro* macro = nullptr);

@@ -51,7 +51,8 @@ std::ios_base::seekdir getSeekDir(FileHandle& self, std::string_view whence) {
     }
 
     throw std::runtime_error(
-        "Error when handling '" + self.mFileName + "': invalid seek direction: '" + std::string(whence) + "'.");
+        "Error when handling '" + self.mFileName + "': invalid seek direction: '" + std::string(whence) + "'."
+    );
 }
 
 std::size_t getBytesLeftInStream(Files::IStreamPtr& file) {
@@ -179,7 +180,8 @@ sol::table initVFSPackage(const Context& context) {
             auto off = offset.value_or(0);
 
             return seek(lua, self, std::ios_base::cur, off);
-        });
+        }
+    );
     fileHandle["lines"] = [](sol::this_main_state lua, const sol::main_object& self) {
         if (!self.is<FileHandle*>()) {
             throw std::runtime_error("self should be a file handle");
@@ -267,8 +269,10 @@ sol::table initVFSPackage(const Context& context) {
                     continue;
                 }
 
-                throw std::runtime_error("Error when handling '" + self.mFileName + "': bad argument #"
-                    + std::to_string(i + 1) + " to 'read' (invalid format)");
+                throw std::runtime_error(
+                    "Error when handling '" + self.mFileName + "': bad argument #" + std::to_string(i + 1)
+                    + " to 'read' (invalid format)"
+                );
             } else if (args[static_cast<std::ptrdiff_t>(i)].is<std::int32_t>()) {
                 std::int32_t number = args[static_cast<std::ptrdiff_t>(i)].as<std::int32_t>();
                 auto result = readCharactersFromFile(lua, self, static_cast<std::size_t>(number));
@@ -316,7 +320,8 @@ sol::table initVFSPackage(const Context& context) {
 
             return "closed file";
         },
-        [](const sol::object&) -> sol::object { return sol::nil; });
+        [](const sol::object&) -> sol::object { return sol::nil; }
+    );
 
     api["fileExists"]
         = [vfs](std::string_view fileName) -> bool { return vfs->exists(VFS::Path::Normalized(fileName)); };

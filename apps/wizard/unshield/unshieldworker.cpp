@@ -158,8 +158,10 @@ bool Wizard::UnshieldWorker::setupSettings() {
     const auto iniPath = Files::pathFromQString(getIniPath());
     std::ifstream file(iniPath);
     if (file.fail()) {
-        emit error(tr("Failed to open Morrowind configuration file!"),
-            tr("Opening %1 failed: %2.").arg(getIniPath(), std::generic_category().message(errno).c_str()));
+        emit error(
+            tr("Failed to open Morrowind configuration file!"),
+            tr("Opening %1 failed: %2.").arg(getIniPath(), std::generic_category().message(errno).c_str())
+        );
         return false;
     }
 
@@ -176,14 +178,18 @@ bool Wizard::UnshieldWorker::writeSettings() {
     const auto iniPath = Files::pathFromQString(getIniPath());
     std::ifstream file(iniPath);
     if (file.fail()) {
-        emit error(tr("Failed to open Morrowind configuration file!"),
-            tr("Opening %1 failed: %2.").arg(getIniPath(), std::generic_category().message(errno).c_str()));
+        emit error(
+            tr("Failed to open Morrowind configuration file!"),
+            tr("Opening %1 failed: %2.").arg(getIniPath(), std::generic_category().message(errno).c_str())
+        );
         return false;
     }
 
     if (!mIniSettings.writeFile(getIniPath(), file, mIniEncoding)) {
-        emit error(tr("Failed to write Morrowind configuration file!"),
-            tr("Writing to %1 failed: %2.").arg(getIniPath(), std::generic_category().message(errno).c_str()));
+        emit error(
+            tr("Failed to write Morrowind configuration file!"),
+            tr("Writing to %1 failed: %2.").arg(getIniPath(), std::generic_category().message(errno).c_str())
+        );
         return false;
     }
 
@@ -196,7 +202,8 @@ bool Wizard::UnshieldWorker::removeDirectory(const QString& dirName) {
 
     if (dir.exists(dirName)) {
         QFileInfoList list(dir.entryInfoList(
-            QDir::NoDotAndDotDot | QDir::System | QDir::Hidden | QDir::AllDirs | QDir::Files, QDir::DirsFirst));
+            QDir::NoDotAndDotDot | QDir::System | QDir::Hidden | QDir::AllDirs | QDir::Files, QDir::DirsFirst
+        ));
         for (const QFileInfo& info : list) {
             if (info.isDir()) {
                 result = removeDirectory(info.absoluteFilePath());
@@ -259,7 +266,8 @@ bool Wizard::UnshieldWorker::copyDirectory(const QString& source, const QString&
     }
 
     QFileInfoList list(sourceDir.entryInfoList(
-        QDir::NoDotAndDotDot | QDir::System | QDir::Hidden | QDir::AllDirs | QDir::Files, QDir::DirsFirst));
+        QDir::NoDotAndDotDot | QDir::System | QDir::Hidden | QDir::AllDirs | QDir::Files, QDir::DirsFirst
+    ));
 
     for (const QFileInfo& info : list) {
         QString relativePath(info.absoluteFilePath());
@@ -286,12 +294,21 @@ bool Wizard::UnshieldWorker::copyDirectory(const QString& source, const QString&
 }
 
 bool Wizard::UnshieldWorker::installFile(
-    const QString& fileName, const QString& path, Qt::MatchFlags flags, bool keepSource) {
+    const QString& fileName,
+    const QString& path,
+    Qt::MatchFlags flags,
+    bool keepSource
+) {
     return installFiles(fileName, path, flags, keepSource, true);
 }
 
 bool Wizard::UnshieldWorker::installFiles(
-    const QString& fileName, const QString& path, Qt::MatchFlags flags, bool keepSource, bool single) {
+    const QString& fileName,
+    const QString& path,
+    Qt::MatchFlags flags,
+    bool keepSource,
+    bool single
+) {
     QDir dir(path);
 
     if (!dir.exists()) {
@@ -317,7 +334,11 @@ bool Wizard::UnshieldWorker::installFiles(
 }
 
 bool Wizard::UnshieldWorker::installDirectories(
-    const QString& dirName, const QString& path, bool recursive, bool keepSource) {
+    const QString& dirName,
+    const QString& path,
+    bool recursive,
+    bool keepSource
+) {
     QDir dir(path);
 
     if (!dir.exists()) {
@@ -552,13 +573,15 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
 
     if (!temp.mkdir(name)) {
         emit error(
-            tr("Cannot create temporary directory!"), tr("Failed to create %1.").arg(temp.absoluteFilePath(name)));
+            tr("Cannot create temporary directory!"), tr("Failed to create %1.").arg(temp.absoluteFilePath(name))
+        );
         return false;
     }
 
     if (!temp.cd(name)) {
-        emit error(tr("Cannot move into temporary directory!"),
-            tr("Failed to move into %1.").arg(temp.absoluteFilePath(name)));
+        emit error(
+            tr("Cannot move into temporary directory!"), tr("Failed to move into %1.").arg(temp.absoluteFilePath(name))
+        );
         return false;
     }
 
@@ -579,7 +602,8 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
     for (const QString& dir : directories) {
         if (!installDirectories(dir, temp.absolutePath())) {
             emit error(
-                tr("Could not install directory!"), tr("Installing %1 to %2 failed.").arg(dir, temp.absolutePath()));
+                tr("Could not install directory!"), tr("Installing %1 to %2 failed.").arg(dir, temp.absolutePath())
+            );
             return false;
         }
     }
@@ -588,7 +612,8 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
     for (const QString& dir : directories) {
         if (!installDirectories(dir, info.absolutePath(), false, true)) {
             emit error(
-                tr("Could not install directory!"), tr("Installing %1 to %2 failed.").arg(dir, info.absolutePath()));
+                tr("Could not install directory!"), tr("Installing %1 to %2 failed.").arg(dir, info.absolutePath())
+            );
             return false;
         }
     }
@@ -617,8 +642,10 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
 
         // Copy Morrowind configuration file
         if (!installFile(QStringLiteral("Morrowind.ini"), temp.absolutePath())) {
-            emit error(tr("Could not install Morrowind configuration file!"),
-                tr("Failed to install %1.").arg(QStringLiteral("Morrowind.ini")));
+            emit error(
+                tr("Could not install Morrowind configuration file!"),
+                tr("Failed to install %1.").arg(QStringLiteral("Morrowind.ini"))
+            );
             return false;
         }
 
@@ -637,8 +664,10 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
         if (sounds.exists()) {
             emit textChanged(tr("Installing: Sound directory"));
             if (!copyDirectory(sounds.absoluteFilePath(), dest)) {
-                emit error(tr("Could not install directory!"),
-                    tr("Installing %1 to %2 failed.").arg(sounds.absoluteFilePath(), dest));
+                emit error(
+                    tr("Could not install directory!"),
+                    tr("Installing %1 to %2 failed.").arg(sounds.absoluteFilePath(), dest)
+                );
                 return false;
             }
         }
@@ -659,8 +688,10 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
 
         if (original.exists()) {
             if (!installFile(QStringLiteral("Tribunal.esm"), temp.absolutePath())) {
-                emit error(tr("Could not find Tribunal patch file!"),
-                    tr("Failed to find %1.").arg(QStringLiteral("Tribunal.esm")));
+                emit error(
+                    tr("Could not find Tribunal patch file!"),
+                    tr("Failed to find %1.").arg(QStringLiteral("Tribunal.esm"))
+                );
                 return false;
             }
         }
@@ -694,8 +725,10 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
         emit textChanged(tr("Installing: %1 directory").arg(dataDirInfo.fileName()));
 
         if (!copyDirectory(dataDirInfo.absoluteFilePath(), getPath())) {
-            emit error(tr("Could not install directory!"),
-                tr("Installing %1 to %2 failed.").arg(dataDirInfo.absoluteFilePath(), getPath()));
+            emit error(
+                tr("Could not install directory!"),
+                tr("Installing %1 to %2 failed.").arg(dataDirInfo.absoluteFilePath(), getPath())
+            );
             return false;
         }
     }
@@ -705,7 +738,12 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
 }
 
 bool Wizard::UnshieldWorker::extractFile(
-    Unshield* unshield, const QString& destination, const QString& prefix, std::int32_t index, std::int32_t counter) {
+    Unshield* unshield,
+    const QString& destination,
+    const QString& prefix,
+    std::int32_t index,
+    std::int32_t counter
+) {
     bool success = false;
     std::int32_t directory = unshield_file_directory(unshield, index);
 
@@ -730,7 +768,8 @@ bool Wizard::UnshieldWorker::extractFile(
 
     // Calculate the percentage done
     auto progress = static_cast<std::int32_t>(
-        ((static_cast<float>(counter) / static_cast<float>(unshield_file_count(unshield))) * 100));
+        ((static_cast<float>(counter) / static_cast<float>(unshield_file_count(unshield))) * 100)
+    );
 
     if (getComponentDone(Wizard::Component_Morrowind)) {
         progress = progress + 100;
@@ -787,8 +826,10 @@ bool Wizard::UnshieldWorker::extractCab(const QString& cabFile, const QString& d
                 if (!success) {
                     QString name(QString::fromUtf8(unshield_file_name(unshield, j)));
 
-                    emit error(tr("Failed to extract %1.").arg(name),
-                        tr("Complete path: %1").arg(destination + QDir::separator() + name));
+                    emit error(
+                        tr("Failed to extract %1.").arg(name),
+                        tr("Complete path: %1").arg(destination + QDir::separator() + name)
+                    );
 
                     unshield_close(unshield);
                     return false;
@@ -807,8 +848,14 @@ QString Wizard::UnshieldWorker::findFile(const QString& fileName, const QString&
     return findFiles(fileName, path).first();
 }
 
-QStringList Wizard::UnshieldWorker::findFiles(const QString& fileName, const QString& path, std::int32_t depth,
-    bool recursive, bool directories, Qt::MatchFlags flags) {
+QStringList Wizard::UnshieldWorker::findFiles(
+    const QString& fileName,
+    const QString& path,
+    std::int32_t depth,
+    bool recursive,
+    bool directories,
+    Qt::MatchFlags flags
+) {
     constexpr std::int32_t maximumDepth = 10;
 
     if (depth >= maximumDepth) {

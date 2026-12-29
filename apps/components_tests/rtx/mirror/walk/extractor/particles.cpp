@@ -71,8 +71,10 @@ namespace
 TEST_F(RtxSceneExtractorTest, aParticleSystemPlacesSpritesAndNoMesh) {
     // Scaled by two and moved a hundred along x, so the radius and the position each prove a
     // different half of the transform.
-    const Plume plume = makePlume(osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::translate(100.0, 0.0, 0.0),
-        /*additive=*/true);
+    const Plume plume = makePlume(
+        osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::translate(100.0, 0.0, 0.0),
+        /*additive=*/true
+    );
 
     emit(*plume.mParticles, osg::Vec3f(0.0f, 0.0f, 5.0f), 3.0f, osg::Vec4f(1.0f, 0.5f, 0.25f, 0.5f));
     emit(*plume.mParticles, osg::Vec3f(0.0f, 0.0f, 9.0f), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
@@ -186,9 +188,10 @@ TEST_F(RtxSceneExtractorTest, aMaterialThatIgnoresTheVertexIsReadInsteadOfThePar
 TEST_F(RtxSceneExtractorTest, aQuadHangsOnTheAxisItsOwnParticleCarries) {
     // Turned a quarter turn about z and doubled, so the axis proves the turn and the radius
     // proves the scale.
-    const Plume rain
-        = makePlume(osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::rotate(osg::PI_2, osg::Vec3d(0.0, 0.0, 1.0)),
-            /*additive=*/false);
+    const Plume rain = makePlume(
+        osg::Matrix::scale(2.0, 2.0, 2.0) * osg::Matrix::rotate(osg::PI_2, osg::Vec3d(0.0, 0.0, 1.0)),
+        /*additive=*/false
+    );
 
     // Morrowind's own rain shape: an across axis squashed to a tenth against an axis
     // pointing straight down.
@@ -252,7 +255,8 @@ TEST_F(RtxSceneExtractorTest, theBlendTellsAFlameFromSmoke) {
         = [&identities](osg::BlendFunc::BlendFuncMode source, osg::BlendFunc::BlendFuncMode destination) {
               const Plume plume = makePlume(osg::Matrix::identity(), false);
               plume.mRoot->getOrCreateStateSet()->setAttributeAndModes(
-                  new osg::BlendFunc(source, destination), osg::StateAttribute::ON);
+                  new osg::BlendFunc(source, destination), osg::StateAttribute::ON
+              );
               emit(*plume.mParticles, osg::Vec3f(), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 0.25f));
 
               Rtx::SceneDesc scene(identities);

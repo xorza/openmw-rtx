@@ -97,8 +97,10 @@ struct KeyMapT
             nif->readVectorOfRecords(count, readTCBKey, tcbKeys);
             generateTCBTangents(tcbKeys);
             for (TCBKey<T>& tcbKey : tcbKeys) {
-                mKeys.emplace_back(tcbKey.mTime,
-                    KeyType{ std::move(tcbKey.mValue), std::move(tcbKey.mInTan), std::move(tcbKey.mOutTan) });
+                mKeys.emplace_back(
+                    tcbKey.mTime,
+                    KeyType{ std::move(tcbKey.mValue), std::move(tcbKey.mInTan), std::move(tcbKey.mOutTan) }
+                );
             }
         } else if (mInterpolationType == InterpolationType_XYZ) {
             // XYZ keys aren't actually read here.
@@ -109,7 +111,8 @@ struct KeyMapT
             //         InterpolationType_XYZ.
         } else if (count != 0) {
             throw Nif::Exception(
-                "Unhandled interpolation type: " + std::to_string(mInterpolationType), nif->getFile().getFilename());
+                "Unhandled interpolation type: " + std::to_string(mInterpolationType), nif->getFile().getFilename()
+            );
         }
 
         // Note: NetImmerse does NOT sort keys or remove duplicates

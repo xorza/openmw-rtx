@@ -26,8 +26,9 @@ constexpr std::pair<std::string_view, GameFormat> gameFormatNames[] = {
 std::istream& operator>>(std::istream& stream, GameFormat& format) {
     std::string name;
     stream >> name;
-    const auto it = std::ranges::find_if(
-        gameFormatNames, [&](const auto& entry) { return Misc::StringUtils::ciEqual(entry.first, name); });
+    const auto it = std::ranges::find_if(gameFormatNames, [&](const auto& entry) {
+        return Misc::StringUtils::ciEqual(entry.first, name);
+    });
     if (it == std::end(gameFormatNames)) {
         stream.setstate(std::ios::failbit);
     } else {
@@ -42,7 +43,9 @@ std::ostream& operator<<(std::ostream& stream, GameFormat format) {
 }
 
 std::optional<GameFormat> getGameFormatFromMasters(
-    std::span<const MasterData> masters, std::span<const GameFormat> masterFormats) {
+    std::span<const MasterData> masters,
+    std::span<const GameFormat> masterFormats
+) {
     static constexpr std::pair<std::string_view, GameFormat> ambiguousMainFiles[] = {
         { "Fallout3.esm", GameFormat::FO3 },
         { "Skyrim.esm", GameFormat::TES5 },
@@ -66,8 +69,12 @@ std::optional<GameFormat> getGameFormatFromMasters(
     return std::nullopt;
 }
 
-GameFormat getGameFormat(std::uint32_t version, std::optional<std::uint16_t> headerFormVersion,
-    std::span<const MasterData> masters, std::span<const GameFormat> masterFormats) {
+GameFormat getGameFormat(
+    std::uint32_t version,
+    std::optional<std::uint16_t> headerFormVersion,
+    std::span<const MasterData> masters,
+    std::span<const GameFormat> masterFormats
+) {
     switch (version) {
         case VER_120:
         case VER_130:

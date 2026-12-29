@@ -55,7 +55,10 @@ void CSVRender::UnpagedWorldspaceWidget::update() {
 }
 
 CSVRender::UnpagedWorldspaceWidget::UnpagedWorldspaceWidget(
-    std::string cellId, CSMDoc::Document& document, QWidget* parent)
+    std::string cellId,
+    CSMDoc::Document& document,
+    QWidget* parent
+)
     : WorldspaceWidget(document, parent)
     , mDocument(document)
     , mCellId(std::move(cellId)) {
@@ -65,11 +68,13 @@ CSVRender::UnpagedWorldspaceWidget::UnpagedWorldspaceWidget(
         = &document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Referenceables);
 
     connect(mCellsModel, &CSMWorld::IdTable::dataChanged, this, &UnpagedWorldspaceWidget::cellDataChanged);
-    connect(mCellsModel, &CSMWorld::IdTable::rowsAboutToBeRemoved, this,
-        &UnpagedWorldspaceWidget::cellRowsAboutToBeRemoved);
+    connect(
+        mCellsModel, &CSMWorld::IdTable::rowsAboutToBeRemoved, this, &UnpagedWorldspaceWidget::cellRowsAboutToBeRemoved
+    );
 
     connect(
-        &document.getData(), &CSMWorld::Data::assetTablesChanged, this, &UnpagedWorldspaceWidget::assetTablesChanged);
+        &document.getData(), &CSMWorld::Data::assetTablesChanged, this, &UnpagedWorldspaceWidget::assetTablesChanged
+    );
 
     update();
 
@@ -92,7 +97,10 @@ void CSVRender::UnpagedWorldspaceWidget::cellDataChanged(const QModelIndex& topL
 }
 
 void CSVRender::UnpagedWorldspaceWidget::cellRowsAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     QModelIndex cellIndex = mCellsModel->getModelIndex(mCellId, 0);
 
     if (cellIndex.row() >= start && cellIndex.row() <= end) {
@@ -107,7 +115,9 @@ void CSVRender::UnpagedWorldspaceWidget::assetTablesChanged() {
 }
 
 bool CSVRender::UnpagedWorldspaceWidget::handleDrop(
-    const std::vector<CSMWorld::UniversalId>& universalIdData, DropType type) {
+    const std::vector<CSMWorld::UniversalId>& universalIdData,
+    DropType type
+) {
     if (WorldspaceWidget::handleDrop(universalIdData, type)) {
         return true;
     }
@@ -161,12 +171,18 @@ void CSVRender::UnpagedWorldspaceWidget::selectAllWithSameParentId(std::int32_t 
 }
 
 void CSVRender::UnpagedWorldspaceWidget::selectInsideCube(
-    const osg::Vec3d& pointA, const osg::Vec3d& pointB, DragMode dragMode) {
+    const osg::Vec3d& pointA,
+    const osg::Vec3d& pointB,
+    DragMode dragMode
+) {
     mCell->selectInsideCube(pointA, pointB, dragMode);
 }
 
 void CSVRender::UnpagedWorldspaceWidget::selectWithinDistance(
-    const osg::Vec3d& point, float distance, DragMode dragMode) {
+    const osg::Vec3d& point,
+    float distance,
+    DragMode dragMode
+) {
     mCell->selectWithinDistance(point, distance, dragMode);
 }
 
@@ -187,7 +203,8 @@ osg::ref_ptr<CSVRender::TagBase> CSVRender::UnpagedWorldspaceWidget::getSnapTarg
 }
 
 std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::UnpagedWorldspaceWidget::getSelection(
-    std::uint32_t elementMask) const {
+    std::uint32_t elementMask
+) const {
     return mCell->getSelection(elementMask);
 }
 
@@ -200,7 +217,8 @@ void CSVRender::UnpagedWorldspaceWidget::unhideAll() const {
 }
 
 std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::UnpagedWorldspaceWidget::getEdited(
-    std::uint32_t elementMask) const {
+    std::uint32_t elementMask
+) const {
     return mCell->getEdited(elementMask);
 }
 
@@ -214,7 +232,9 @@ void CSVRender::UnpagedWorldspaceWidget::reset(std::uint32_t elementMask) {
 }
 
 void CSVRender::UnpagedWorldspaceWidget::referenceableDataChanged(
-    const QModelIndex& topLeft, const QModelIndex& bottomRight) {
+    const QModelIndex& topLeft,
+    const QModelIndex& bottomRight
+) {
     if (mCell.get()) {
         if (mCell.get()->referenceableDataChanged(topLeft, bottomRight)) {
             flagAsModified();
@@ -223,7 +243,10 @@ void CSVRender::UnpagedWorldspaceWidget::referenceableDataChanged(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::referenceableAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     if (mCell.get()) {
         if (mCell.get()->referenceableAboutToBeRemoved(parent, start, end)) {
             flagAsModified();
@@ -232,7 +255,10 @@ void CSVRender::UnpagedWorldspaceWidget::referenceableAboutToBeRemoved(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::referenceableAdded(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     if (mCell.get()) {
         QModelIndex topLeft = mReferenceablesModel->index(start, 0);
         QModelIndex bottomRight = mReferenceablesModel->index(end, mReferenceablesModel->columnCount());
@@ -244,7 +270,9 @@ void CSVRender::UnpagedWorldspaceWidget::referenceableAdded(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::referenceDataChanged(
-    const QModelIndex& topLeft, const QModelIndex& bottomRight) {
+    const QModelIndex& topLeft,
+    const QModelIndex& bottomRight
+) {
     if (mCell.get()) {
         if (mCell.get()->referenceDataChanged(topLeft, bottomRight)) {
             flagAsModified();
@@ -253,7 +281,10 @@ void CSVRender::UnpagedWorldspaceWidget::referenceDataChanged(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::referenceAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     if (mCell.get()) {
         if (mCell.get()->referenceAboutToBeRemoved(parent, start, end)) {
             flagAsModified();
@@ -262,7 +293,10 @@ void CSVRender::UnpagedWorldspaceWidget::referenceAboutToBeRemoved(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::referenceAdded(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     if (mCell.get()) {
         if (mCell.get()->referenceAdded(parent, start, end)) {
             flagAsModified();
@@ -271,7 +305,9 @@ void CSVRender::UnpagedWorldspaceWidget::referenceAdded(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::pathgridDataChanged(
-    const QModelIndex& topLeft, const QModelIndex& bottomRight) {
+    const QModelIndex& topLeft,
+    const QModelIndex& bottomRight
+) {
     const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& pathgrids = mDocument.getData().getPathgrids();
 
     std::int32_t rowStart = -1;
@@ -296,7 +332,10 @@ void CSVRender::UnpagedWorldspaceWidget::pathgridDataChanged(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::pathgridAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& pathgrids = mDocument.getData().getPathgrids();
 
     if (!parent.isValid()) {
@@ -313,7 +352,10 @@ void CSVRender::UnpagedWorldspaceWidget::pathgridAboutToBeRemoved(
 }
 
 void CSVRender::UnpagedWorldspaceWidget::pathgridAdded(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     const CSMWorld::SubCellCollection<CSMWorld::Pathgrid>& pathgrids = mDocument.getData().getPathgrids();
 
     if (!parent.isValid()) {
@@ -347,7 +389,8 @@ std::string CSVRender::UnpagedWorldspaceWidget::getStartupInstruction() {
 }
 
 CSVRender::WorldspaceWidget::DropRequirements CSVRender::UnpagedWorldspaceWidget::getDropRequirements(
-    CSVRender::WorldspaceWidget::DropType type) const {
+    CSVRender::WorldspaceWidget::DropType type
+) const {
     DropRequirements requirements = WorldspaceWidget::getDropRequirements(type);
 
     if (requirements != ignored) {

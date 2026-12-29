@@ -525,13 +525,23 @@ private:
 
     std::uint32_t emit(spv::Op op, std::uint32_t type, std::uint32_t result, std::vector<std::uint32_t> operands);
     std::uint32_t make(spv::Op op, std::uint32_t type, std::vector<std::uint32_t> operands);
-    std::uint32_t glsl(std::uint32_t type, GLSLstd450 which, std::vector<std::uint32_t> operands,
-        std::optional<std::uint32_t> result = std::nullopt);
+    std::uint32_t glsl(
+        std::uint32_t type,
+        GLSLstd450 which,
+        std::vector<std::uint32_t> operands,
+        std::optional<std::uint32_t> result = std::nullopt
+    );
     std::vector<std::uint32_t> split(std::uint32_t value);
-    std::uint32_t sumOfProducts(std::span<const std::uint32_t> left, std::span<const std::uint32_t> right,
-        std::optional<std::uint32_t> result = std::nullopt);
-    void perComponent(std::uint32_t type, std::uint32_t result,
-        const std::function<std::uint32_t(std::uint32_t component, std::uint32_t into)>& component);
+    std::uint32_t sumOfProducts(
+        std::span<const std::uint32_t> left,
+        std::span<const std::uint32_t> right,
+        std::optional<std::uint32_t> result = std::nullopt
+    );
+    void perComponent(
+        std::uint32_t type,
+        std::uint32_t result,
+        const std::function<std::uint32_t(std::uint32_t component, std::uint32_t into)>& component
+    );
     void verify() const;
 };
 
@@ -551,9 +561,12 @@ void Pinner::read(std::span<const std::uint32_t> words) {
         const spv::Op op = read.getOp();
         if (nameOf(op) == "Unknown") {
             throw Rtx::InputError(
-                std::format("opcode {} is newer than the SPIR-V headers this build has, so what it computes cannot "
-                            "be pinned; build against the headers that name it",
-                    static_cast<std::uint32_t>(op)));
+                std::format(
+                    "opcode {} is newer than the SPIR-V headers this build has, so what it computes cannot "
+                    "be pinned; build against the headers that name it",
+                    static_cast<std::uint32_t>(op)
+                )
+            );
         }
 
         inFunctions = inFunctions || op == spv::OpFunction;
@@ -782,7 +795,8 @@ void Pinner::rewriteOne(const OwnedInstruction& instruction) {
                     elements.reserve(leftShape.mCount);
                     for (std::uint32_t inner = 0; inner < leftShape.mCount; ++inner) {
                         elements.push_back(
-                            make(spv::OpCompositeExtract, scalarOf(leftShape.mPart), { left, inner, row }));
+                            make(spv::OpCompositeExtract, scalarOf(leftShape.mPart), { left, inner, row })
+                        );
                     }
                     rows.push_back(sumOfProducts(elements, vector));
                 }
@@ -795,8 +809,10 @@ void Pinner::rewriteOne(const OwnedInstruction& instruction) {
         case spv::OpFRem: {
             const std::uint32_t x = operandAt(instruction, 2);
             const std::uint32_t y = operandAt(instruction, 3);
-            const std::uint32_t whole = glsl(type(), instruction.mOp == spv::OpFMod ? GLSLstd450Floor : GLSLstd450Trunc,
-                { make(spv::OpFDiv, type(), { x, y }) });
+            const std::uint32_t whole = glsl(
+                type(), instruction.mOp == spv::OpFMod ? GLSLstd450Floor : GLSLstd450Trunc,
+                { make(spv::OpFDiv, type(), { x, y }) }
+            );
             emit(spv::OpFSub, type(), result(), { x, make(spv::OpFMul, type(), { y, whole }) });
             return;
         }
@@ -867,15 +883,19 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
         case Treatment::Unknown:
             refuse(instruction, std::format("GLSL.std.450 instruction {} is not one the set defines", which));
         case Treatment::Unpinned:
-            refuse(instruction,
+            refuse(
+                instruction,
                 "it is inherited from a formula whose order the compile chooses and nothing here rewrites "
-                "it yet; write it out in the shader or teach Rtx::pinModule its order");
+                "it yet; write it out in the shader or teach Rtx::pinModule its order"
+            );
         case Treatment::Interpolation:
             refuse(instruction, "interpolation is the rasterizer's and nothing here pins it");
         case Treatment::Fused:
-            refuse(instruction,
+            refuse(
+                instruction,
                 "a compile may round it once or twice, and only a device with SPV_KHR_fma is bound to once; "
-                "write the product and the sum, or the exact error of a product the way turns.glsl does");
+                "write the product and the sum, or the exact error of a product the way turns.glsl does"
+            );
         case Treatment::Lowered:
             break;
     }
@@ -936,8 +956,10 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
             perComponent(type, result, [&](std::uint32_t at, std::uint32_t into) {
                 const std::uint32_t i = (at + 1) % 3;
                 const std::uint32_t j = (at + 2) % 3;
-                return emit(spv::OpFSub, scalar, into,
-                    { make(spv::OpFMul, scalar, { a[i], b[j] }), make(spv::OpFMul, scalar, { a[j], b[i] }) });
+                return emit(
+                    spv::OpFSub, scalar, into,
+                    { make(spv::OpFMul, scalar, { a[i], b[j] }), make(spv::OpFMul, scalar, { a[j], b[i] }) }
+                );
             });
             return;
         }
@@ -962,9 +984,10 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
             const std::uint32_t two = floatConstant(scalar, 2.0f);
             const std::uint32_t three = floatConstant(scalar, 3.0f);
             perComponent(type, result, [&](std::uint32_t at, std::uint32_t into) {
-                const std::uint32_t along = make(spv::OpFDiv, scalar,
-                    { make(spv::OpFSub, scalar, { x[at], low[at] }),
-                        make(spv::OpFSub, scalar, { high[at], low[at] }) });
+                const std::uint32_t along = make(
+                    spv::OpFDiv, scalar,
+                    { make(spv::OpFSub, scalar, { x[at], low[at] }), make(spv::OpFSub, scalar, { high[at], low[at] }) }
+                );
                 const std::uint32_t t = glsl(scalar, GLSLstd450NClamp, { along, zero, one });
                 const std::uint32_t shape = make(spv::OpFSub, scalar, { three, make(spv::OpFMul, scalar, { two, t }) });
                 return emit(spv::OpFMul, scalar, into, { make(spv::OpFMul, scalar, { t, t }), shape });
@@ -978,7 +1001,8 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
                 = make(spv::OpFMul, scalar, { floatConstant(scalar, 2.0f), sumOfProducts(normal, incident) });
             perComponent(type, result, [&](std::uint32_t at, std::uint32_t into) {
                 return emit(
-                    spv::OpFSub, scalar, into, { incident[at], make(spv::OpFMul, scalar, { twice, normal[at] }) });
+                    spv::OpFSub, scalar, into, { incident[at], make(spv::OpFMul, scalar, { twice, normal[at] }) }
+                );
             });
             return;
         }
@@ -991,15 +1015,19 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
             const std::uint32_t cosine = sumOfProducts(normal, incident);
             const std::uint32_t across
                 = make(spv::OpFSub, scalar, { one, make(spv::OpFMul, scalar, { cosine, cosine }) });
-            const std::uint32_t k = make(spv::OpFSub, scalar,
-                { one, make(spv::OpFMul, scalar, { make(spv::OpFMul, scalar, { eta, eta }), across }) });
+            const std::uint32_t k = make(
+                spv::OpFSub, scalar,
+                { one, make(spv::OpFMul, scalar, { make(spv::OpFMul, scalar, { eta, eta }), across }) }
+            );
             const std::uint32_t inside = make(spv::OpFOrdLessThan, boolType(), { k, zero });
             const std::uint32_t root = glsl(scalar, GLSLstd450Sqrt, { glsl(scalar, GLSLstd450NMax, { k, zero }) });
             const std::uint32_t bend = make(spv::OpFAdd, scalar, { make(spv::OpFMul, scalar, { eta, cosine }), root });
             perComponent(type, result, [&](std::uint32_t at, std::uint32_t into) {
-                const std::uint32_t refracted = make(spv::OpFSub, scalar,
+                const std::uint32_t refracted = make(
+                    spv::OpFSub, scalar,
                     { make(spv::OpFMul, scalar, { eta, incident[at] }),
-                        make(spv::OpFMul, scalar, { bend, normal[at] }) });
+                        make(spv::OpFMul, scalar, { bend, normal[at] }) }
+                );
                 return emit(spv::OpSelect, scalar, into, { inside, zero, refracted });
             });
             return;
@@ -1015,7 +1043,8 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
             const std::uint32_t facing = make(spv::OpFOrdLessThan, truth, { cosine, floatConstant(scalar, 0.0f) });
             perComponent(type, result, [&](std::uint32_t at, std::uint32_t into) {
                 return emit(
-                    spv::OpSelect, scalar, into, { facing, normal[at], make(spv::OpFNegate, scalar, { normal[at] }) });
+                    spv::OpSelect, scalar, into, { facing, normal[at], make(spv::OpFNegate, scalar, { normal[at] }) }
+                );
             });
             return;
         }
@@ -1025,8 +1054,10 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
             const std::uint32_t one = floatConstant(scalar, 1.0f);
             const bool sine = which == GLSLstd450Asin;
             perComponent(type, result, [&](std::uint32_t at, std::uint32_t into) {
-                const std::uint32_t other = glsl(scalar, GLSLstd450Sqrt,
-                    { make(spv::OpFSub, scalar, { one, make(spv::OpFMul, scalar, { x[at], x[at] }) }) });
+                const std::uint32_t other = glsl(
+                    scalar, GLSLstd450Sqrt,
+                    { make(spv::OpFSub, scalar, { one, make(spv::OpFMul, scalar, { x[at], x[at] }) }) }
+                );
                 return glsl(scalar, GLSLstd450Atan2, { sine ? x[at] : other, sine ? other : x[at] }, into);
             });
             return;
@@ -1075,8 +1106,10 @@ std::vector<std::uint32_t> Pinner::assemble() {
     for (const std::uint32_t entry : mEntryPoints) {
         for (const std::uint32_t width : widths) {
             if (!mPreserved.contains(std::pair(entry, width))) {
-                preserved.push_back(OwnedInstruction{
-                    spv::OpExecutionMode, { entry, spv::ExecutionModeSignedZeroInfNanPreserve, width } });
+                preserved.push_back(
+                    OwnedInstruction{
+                        spv::OpExecutionMode, { entry, spv::ExecutionModeSignedZeroInfNanPreserve, width } }
+                );
             }
         }
     }
@@ -1099,7 +1132,8 @@ std::vector<std::uint32_t> Pinner::assemble() {
         for (const std::uint32_t entry : mEntryPoints) {
             if (!mReconverges.contains(entry)) {
                 reconverging.push_back(
-                    OwnedInstruction{ spv::OpExecutionMode, { entry, spv::ExecutionModeMaximallyReconvergesKHR } });
+                    OwnedInstruction{ spv::OpExecutionMode, { entry, spv::ExecutionModeMaximallyReconvergesKHR } }
+                );
             }
         }
     }
@@ -1164,8 +1198,10 @@ std::vector<std::uint32_t> Pinner::assemble() {
 
     std::vector<std::uint32_t> words(mHeader.begin(), mHeader.end());
     const auto write = [&](const OwnedInstruction& instruction) {
-        words.push_back(static_cast<std::uint32_t>(instruction.mOperands.size() + 1) << spv::WordCountShift
-            | static_cast<std::uint32_t>(instruction.mOp));
+        words.push_back(
+            static_cast<std::uint32_t>(instruction.mOperands.size() + 1) << spv::WordCountShift
+            | static_cast<std::uint32_t>(instruction.mOp)
+        );
         words.insert(words.end(), instruction.mOperands.begin(), instruction.mOperands.end());
     };
     for (const OwnedInstruction& instruction : global) {
@@ -1260,8 +1296,11 @@ std::uint32_t Pinner::scalarOf(const std::uint32_t type) const {
 std::uint32_t Pinner::floatConstant(std::uint32_t type, float value) {
     if (typeNamed(type).mWidth != 32) {
         throw Rtx::InputError(
-            std::format("a rewrite needs a constant of the {}-bit float %{}, and only 32 bits are pinned",
-                typeNamed(type).mWidth, type));
+            std::format(
+                "a rewrite needs a constant of the {}-bit float %{}, and only 32 bits are pinned",
+                typeNamed(type).mWidth, type
+            )
+        );
     }
 
     const auto bits = std::bit_cast<std::uint32_t>(value);
@@ -1456,7 +1495,11 @@ std::uint32_t Pinner::make(spv::Op op, std::uint32_t type, std::vector<std::uint
 }
 
 std::uint32_t Pinner::glsl(
-    std::uint32_t type, GLSLstd450 which, std::vector<std::uint32_t> operands, std::optional<std::uint32_t> result) {
+    std::uint32_t type,
+    GLSLstd450 which,
+    std::vector<std::uint32_t> operands,
+    std::optional<std::uint32_t> result
+) {
     operands.insert(operands.begin(), { glslSet(), static_cast<std::uint32_t>(which) });
     return emit(spv::OpExtInst, type, result.has_value() ? *result : fresh(), std::move(operands));
 }
@@ -1480,7 +1523,10 @@ std::vector<std::uint32_t> Pinner::split(std::uint32_t value) {
 }
 
 std::uint32_t Pinner::sumOfProducts(
-    std::span<const std::uint32_t> left, std::span<const std::uint32_t> right, std::optional<std::uint32_t> result) {
+    std::span<const std::uint32_t> left,
+    std::span<const std::uint32_t> right,
+    std::optional<std::uint32_t> result
+) {
     const std::uint32_t scalar = typeOfValue(left[0]);
     if (typeNamed(scalar).mWidth != 32) {
         throw Rtx::InputError("a rewrite of a sum of products over a float that is not 32 bits wide");
@@ -1499,8 +1545,11 @@ std::uint32_t Pinner::sumOfProducts(
     return sum;
 }
 
-void Pinner::perComponent(std::uint32_t type, std::uint32_t result,
-    const std::function<std::uint32_t(std::uint32_t component, std::uint32_t into)>& component) {
+void Pinner::perComponent(
+    std::uint32_t type,
+    std::uint32_t result,
+    const std::function<std::uint32_t(std::uint32_t component, std::uint32_t into)>& component
+) {
     const Type& shape = typeNamed(type);
     if (shape.mKind == Kind::Float) {
         component(0, result);
@@ -1590,7 +1639,8 @@ std::vector<std::uint32_t> withoutRayQueryReconvergence(const std::span<const st
     });
 
     std::vector<std::uint32_t> kept(
-        module.begin(), module.begin() + static_cast<std::ptrdiff_t>(std::min(module.size(), sSpirvHeaderWords)));
+        module.begin(), module.begin() + static_cast<std::ptrdiff_t>(std::min(module.size(), sSpirvHeaderWords))
+    );
     kept.reserve(module.size());
     forEachInstruction(module, [&](const Instruction& instruction) {
         const bool reconverges = instruction.getOp() == spv::OpExecutionMode

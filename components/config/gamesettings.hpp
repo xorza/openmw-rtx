@@ -82,8 +82,12 @@ public:
     bool containsValue(const QString& key, const QString& value) const;
 
     bool readFile(QTextStream& stream, const QString& context, bool ignoreContent = false);
-    bool readFile(QTextStream& stream, QMultiMap<QString, SettingValue>& settings, const QString& context,
-        bool ignoreContent = false);
+    bool readFile(
+        QTextStream& stream,
+        QMultiMap<QString, SettingValue>& settings,
+        const QString& context,
+        bool ignoreContent = false
+    );
     bool readUserFile(QTextStream& stream, const QString& context, bool ignoreContent = false);
 
     bool writeFile(QTextStream& stream);
@@ -91,7 +95,10 @@ public:
 
     QList<SettingValue> getArchiveList() const;
     void setContentList(
-        const QList<SettingValue>& dirNames, const QList<SettingValue>& archiveNames, const QStringList& fileNames);
+        const QList<SettingValue>& dirNames,
+        const QList<SettingValue>& archiveNames,
+        const QStringList& fileNames
+    );
     QList<SettingValue> getContentList() const;
 
     const QString& getUserContext() const { return mContexts.back(); }

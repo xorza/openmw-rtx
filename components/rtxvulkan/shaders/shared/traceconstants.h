@@ -96,8 +96,10 @@ RTX_SHADER bool usesBounceWeight(uint kind) {
 /// 28 turns, which leaves it some 3.9 times the walk.
 const uint WALK_TURNS = 2048u;
 #ifdef RTX_HOST
-static_assert(WALK_TURNS <= 0x1fffu,
-    "a pending water pixel's record holds its layer in 13 bits and its turns in 16 (`STAGE_WATER_PENDING`)");
+static_assert(
+    WALK_TURNS <= 0x1fffu,
+    "a pending water pixel's record holds its layer in 13 bits and its turns in 16 (`STAGE_WATER_PENDING`)"
+);
 #endif
 
 /// What an instance's shader-table offset holds: its material's kind, `Rtx::MaterialKind`, which

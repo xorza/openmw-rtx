@@ -26,8 +26,12 @@ CSMWorld::IdTable& CSVWorld::StartScriptCreator::getStartScriptsTable() const {
     return getData().getTableModel<CSMWorld::IdTable>(getCollectionId());
 }
 
-CSVWorld::StartScriptCreator::StartScriptCreator(CSMWorld::Data& worldData, QUndoStack& undoStack,
-    const CSMWorld::UniversalId& id, CSMWorld::IdCompletionManager& completionManager)
+CSVWorld::StartScriptCreator::StartScriptCreator(
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    const CSMWorld::UniversalId& id,
+    CSMWorld::IdCompletionManager& completionManager
+)
     : GenericCreator(worldData, undoStack, id) {
     setManualEditing(false);
 
@@ -85,6 +89,8 @@ void CSVWorld::StartScriptCreator::scriptChanged() {
 }
 
 CSVWorld::Creator* CSVWorld::StartScriptCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id
+) const {
     return new StartScriptCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

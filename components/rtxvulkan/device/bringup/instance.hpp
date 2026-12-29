@@ -56,8 +56,11 @@ public:
     /// @param extraExtensions what a feature needs besides, such as NGX's: each enabled where
     ///        the loader offers it and left out where it does not, so `auto` can fall back to
     ///        the other upscaler; the feature then refuses where it is created, naming why.
-    Instance(const ValidationOptions& options, std::span<const char* const> surfaceExtensions,
-        std::span<const std::string> extraExtensions = {});
+    Instance(
+        const ValidationOptions& options,
+        std::span<const char* const> surfaceExtensions,
+        std::span<const std::string> extraExtensions = {}
+    );
 
     /// The version the Vulkan loader offers, loading it into the process the first time it is
     /// asked, or nought where the system has none. Nothing loads it before: no program imports it,
@@ -117,7 +120,8 @@ private:
     /// The debug messenger, ended before the instance it was made on, through the function
     /// the instance answered for it: a layer's entry points are the instance's own, not the
     /// one load's.
-    Handled<VkDebugUtilsMessengerEXT,
+    Handled<
+        VkDebugUtilsMessengerEXT,
         EndedWith<VkInstance, VkDebugUtilsMessengerEXT, PFN_vkDestroyDebugUtilsMessengerEXT>>
         mMessenger;
     std::uint32_t mApiVersion = 0;

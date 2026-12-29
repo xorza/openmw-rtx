@@ -21,7 +21,10 @@ std::unique_ptr<Terrain::RefCollector> TracedGroundcover::makeCollector() const 
 }
 
 void TracedGroundcover::collect(
-    const osg::Vec2i& cell, Terrain::RefCollector& collector, std::vector<Terrain::PagedCellRef>& into) const {
+    const osg::Vec2i& cell,
+    Terrain::RefCollector& collector,
+    std::vector<Terrain::PagedCellRef>& into
+) const {
     if (mDensity <= 0.0f) {
         return;
     }

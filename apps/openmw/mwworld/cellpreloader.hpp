@@ -48,8 +48,13 @@ class CellPreloader
 public:
     /// @param renderer told each model a cell's preload loaded, on the preload worker
     ///        (`MWRender::Renderer::notePreloaded`).
-    CellPreloader(Resource::ResourceSystem* resourceSystem, Resource::BulletShapeManager* bulletShapeManager,
-        Terrain::World* terrain, MWRender::LandManager* landManager, MWRender::Renderer* renderer);
+    CellPreloader(
+        Resource::ResourceSystem* resourceSystem,
+        Resource::BulletShapeManager* bulletShapeManager,
+        Terrain::World* terrain,
+        MWRender::LandManager* landManager,
+        MWRender::Renderer* renderer
+    );
     ~CellPreloader();
     CellPreloader(const CellPreloader&) = delete;
     CellPreloader& operator=(const CellPreloader&) = delete;

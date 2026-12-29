@@ -45,11 +45,13 @@ std::size_t MipPyramid::layOutLike(const std::span<const MipLevel> shape, const 
     std::size_t bytes = 0;
     for (const MipLevel& level : shape) {
         assert(bytes <= std::numeric_limits<std::uint32_t>::max() && "a level laid out past a 32-bit offset");
-        mLevels.push_back(MipLevel{
-            .mOffset = static_cast<std::uint32_t>(bytes),
-            .mWidth = level.mWidth,
-            .mHeight = level.mHeight,
-        });
+        mLevels.push_back(
+            MipLevel{
+                .mOffset = static_cast<std::uint32_t>(bytes),
+                .mWidth = level.mWidth,
+                .mHeight = level.mHeight,
+            }
+        );
 
         bytes += laid.levelBytes(level.mWidth, level.mHeight);
     }

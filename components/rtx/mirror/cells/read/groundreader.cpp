@@ -82,8 +82,12 @@ osg::Vec4f GroundReader::maskTransform(const std::int32_t tileCount) {
     return osg::Vec4f(scale, scale, (nudge - 0.5f) * scale + 0.5f, (-nudge - 0.5f) * scale + 0.5f);
 }
 
-void GroundReader::copyGrid(Terrain::BufferCache& buffers, const std::uint32_t verts,
-    std::vector<std::uint32_t>& indices, std::vector<osg::Vec2f>& corners) {
+void GroundReader::copyGrid(
+    Terrain::BufferCache& buffers,
+    const std::uint32_t verts,
+    std::vector<std::uint32_t>& indices,
+    std::vector<osg::Vec2f>& corners
+) {
     // The rasterizer's own triangles and corners, with no stitching flags: a vertex is
     // `col * verts + row`, which is the order `fillVertexBuffers` writes them in, and the
     // diamond alternates which diagonal a quad is split along — so a slope is cut the way the
@@ -186,8 +190,10 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
             layer.mWeights.mCount = static_cast<std::uint32_t>(into.mWeights.size()) - layer.mWeights.mOffset;
             layer.mRow.mMaskWidth = static_cast<std::uint32_t>(mask.s());
             layer.mRow.mMaskHeight = static_cast<std::uint32_t>(mask.t());
-            assert(layer.mWeights.mCount == layer.mRow.mMaskWidth * layer.mRow.mMaskHeight
-                && "a mask read to a length that is not its grid's area");
+            assert(
+                layer.mWeights.mCount == layer.mRow.mMaskWidth * layer.mRow.mMaskHeight
+                && "a mask read to a length that is not its grid's area"
+            );
 
             // An ESM4 blend map is sampled as it stands: `createPasses` attaches no matrix
             // for one, and the row keeps the identity it started with.

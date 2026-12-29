@@ -45,14 +45,21 @@
 namespace MWMechanics
 {
 CastSpell::CastSpell(
-    const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const bool fromProjectile, const bool scriptedSpell)
+    const MWWorld::Ptr& caster,
+    const MWWorld::Ptr& target,
+    const bool fromProjectile,
+    const bool scriptedSpell
+)
     : mCaster(caster)
     , mTarget(target)
     , mFromProjectile(fromProjectile)
     , mScriptedSpell(scriptedSpell) {}
 
 void CastSpell::explodeSpell(
-    const ESM::EffectList& effects, const MWWorld::Ptr& ignore, ESM::RangeType rangeType) const {
+    const ESM::EffectList& effects,
+    const MWWorld::Ptr& ignore,
+    ESM::RangeType rangeType
+) const {
     const auto world = MWBase::Environment::get().getWorld();
     std::map<MWWorld::Ptr, std::vector<ESM::IndexedENAMstruct>> toApply;
     for (const ESM::IndexedENAMstruct& effectInfo : effects.mList) {
@@ -86,13 +93,17 @@ void CastSpell::explodeSpell(
 
         if (effectInfo.mData.mArea <= 0) {
             if (effectInfo.mData.mRange == ESM::RT_Target) {
-                world->spawnEffect(Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture,
-                    mHitPosition, 1.0f);
+                world->spawnEffect(
+                    Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture, mHitPosition,
+                    1.0f
+                );
             }
             continue;
         } else {
-            world->spawnEffect(Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture,
-                mHitPosition, static_cast<float>(effectInfo.mData.mArea * 2));
+            world->spawnEffect(
+                Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture, mHitPosition,
+                static_cast<float>(effectInfo.mData.mArea * 2)
+            );
         }
 
         // Play explosion sound (make sure to use NoTrack, since we will delete the projectile now)
@@ -101,15 +112,18 @@ void CastSpell::explodeSpell(
             if (!effect->mAreaSound.empty()) {
                 sndMgr->playSound3D(Misc::Convert::toGlm(mHitPosition), effect->mAreaSound, 1.0f, 1.0f);
             } else {
-                sndMgr->playSound3D(Misc::Convert::toGlm(mHitPosition),
-                    world->getStore().get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mAreaSound, 1.0f, 1.0f);
+                sndMgr->playSound3D(
+                    Misc::Convert::toGlm(mHitPosition),
+                    world->getStore().get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mAreaSound, 1.0f, 1.0f
+                );
             }
         }
         // Get the actors in range of the effect
         std::vector<MWWorld::Ptr> objects;
         static const auto unitsPerFoot = static_cast<std::int32_t>(std::ceil(Constants::UnitsPerFoot));
         MWBase::Environment::get().getMechanicsManager()->getObjectsInRange(
-            mHitPosition, static_cast<float>(effectInfo.mData.mArea * unitsPerFoot), objects);
+            mHitPosition, static_cast<float>(effectInfo.mData.mArea * unitsPerFoot), objects
+        );
         for (const MWWorld::Ptr& affected : objects) {
             // Ignore actors without collisions here, otherwise it will be possible to hit actors outside processing
             // range.
@@ -158,7 +172,11 @@ void CastSpell::launchMagicBolt() const {
 }
 
 void CastSpell::inflict(
-    const MWWorld::Ptr& target, const ESM::EffectList& effects, ESM::RangeType range, bool exploded) const {
+    const MWWorld::Ptr& target,
+    const ESM::EffectList& effects,
+    ESM::RangeType range,
+    bool exploded
+) const {
     const bool targetIsActor = !target.isEmpty() && target.getClass().isActor();
 
     // If none of the effects need to apply, we can early-out
@@ -217,7 +235,8 @@ void CastSpell::inflict(
     }
 
     MWBase::Environment::get().getLuaManager()->applyMagicEffects(
-        mId, mCaster, mItem, target, toApply, mScriptedSpell, false, mFlags & ESM::ActiveSpells::Flag_Stackable, false);
+        mId, mCaster, mItem, target, toApply, mScriptedSpell, false, mFlags & ESM::ActiveSpells::Flag_Stackable, false
+    );
 
     if (!exploded) {
         explodeSpell(effects, target, range);
@@ -466,7 +485,8 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
         MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(mCaster);
         if (animation) {
             animation->addEffect(
-                castStaticModel.value(), effect->mId.getRefIdString(), false, {}, effect->mParticle.getOriginal());
+                castStaticModel.value(), effect->mId.getRefIdString(), false, {}, effect->mParticle.getOriginal()
+            );
         } else {
             // If the caster has no animation, add the effect directly to the effectManager
             // We must scale and position it manually
@@ -493,7 +513,8 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
             }
             scale = std::max(scale, 1.f);
             MWBase::Environment::get().getWorld()->spawnEffect(
-                castStaticModel, effect->mParticle.getOriginal(), pos, scale);
+                castStaticModel, effect->mParticle.getOriginal(), pos, scale
+            );
         }
 
         if (animation && !mCaster.getClass().isActor()) {
@@ -507,7 +528,8 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
             sndMgr->playSound3D(mCaster, effect->mCastSound, 1.0f, 1.0f);
         } else {
             sndMgr->playSound3D(
-                mCaster, store.get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mCastSound, 1.0f, 1.0f);
+                mCaster, store.get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mCastSound, 1.0f, 1.0f
+            );
         }
     }
 }
@@ -520,7 +542,8 @@ void playEffects(const MWWorld::Ptr& target, const ESM::MagicEffect& magicEffect
             sndMgr->playSound3D(target, magicEffect.mHitSound, 1.0f, 1.0f);
         } else {
             sndMgr->playSound3D(
-                target, store->get<ESM::Skill>().find(magicEffect.mData.mSchool)->mSchool->mHitSound, 1.0f, 1.0f);
+                target, store->get<ESM::Skill>().find(magicEffect.mData.mSchool)->mSchool->mHitSound, 1.0f, 1.0f
+            );
         }
     }
 
@@ -539,8 +562,9 @@ void playEffects(const MWWorld::Ptr& target, const ESM::MagicEffect& magicEffect
         if (playNonLooping || loop) {
             const VFS::Path::Normalized castStaticModel
                 = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
-            anim->addEffect(castStaticModel.value(), magicEffect.mId.getRefIdString(), loop, {},
-                magicEffect.mParticle.getOriginal());
+            anim->addEffect(
+                castStaticModel.value(), magicEffect.mId.getRefIdString(), loop, {}, magicEffect.mParticle.getOriginal()
+            );
         }
     }
 }

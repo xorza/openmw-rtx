@@ -44,8 +44,13 @@ public:
 
     /// The key of the tile `recastMesh` makes for `agentBounds` at `tilePosition` of `worldspace`: a digest of
     /// everything Recast builds it from, the mesh's triangles among them.
-    static ContentStore::Key keyOf(const RecastSettings& settings, const AgentBounds& agentBounds,
-        ESM::RefId worldspace, const TilePosition& tilePosition, const RecastMesh& recastMesh);
+    static ContentStore::Key keyOf(
+        const RecastSettings& settings,
+        const AgentBounds& agentBounds,
+        ESM::RefId worldspace,
+        const TilePosition& tilePosition,
+        const RecastMesh& recastMesh
+    );
 
     /// The tile stored under `key`, or nothing. A payload that does not read is discarded, and the tile made
     /// again in its place is written.

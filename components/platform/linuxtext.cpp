@@ -81,7 +81,8 @@ std::optional<float> hugePageShare(std::string_view rollup) {
         return std::nullopt;
     }
     return static_cast<float>(
-        static_cast<double>(*transparent + *reserved) / static_cast<double>(*anonymous + *reserved));
+        static_cast<double>(*transparent + *reserved) / static_cast<double>(*anonymous + *reserved)
+    );
 }
 
 std::optional<std::vector<std::uint32_t>> parseCpuList(std::string_view text) {

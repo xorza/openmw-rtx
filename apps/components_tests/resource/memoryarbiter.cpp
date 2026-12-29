@@ -33,7 +33,8 @@ SystemSampler::Sources systemOf(const Result<std::uint64_t, Platform::MemoryUnre
         .mHeap =
             [] {
                 return std::optional(
-                    Platform::HeapHeld{ .mTaken = 2 * sGiB, .mInUse = 2 * sGiB - sGiB / 2, .mArenas = {} });
+                    Platform::HeapHeld{ .mTaken = 2 * sGiB, .mInUse = 2 * sGiB - sGiB / 2, .mArenas = {} }
+                );
             } };
 }
 
@@ -58,7 +59,8 @@ TEST(ResourceMemoryArbiterTest, aTickDerivesTheCachesBudgetAndTheDevicesBoundFro
     EXPECT_EQ(budget.getBytes(), CacheBudget::sUnbounded);
     // How long each read took is kept, the slowest since the last ask: a read held for 3 ms is at least that.
     CacheBudget slowBudget(0);
-    MemoryArbiter slow(slowBudget,
+    MemoryArbiter slow(
+        slowBudget,
         SystemSampler::Sources{ .mAvailable = []() -> Result<std::uint64_t, Platform::MemoryUnread> {
                                    const std::chrono::steady_clock::time_point until
                                        = std::chrono::steady_clock::now() + std::chrono::milliseconds(3);
@@ -66,7 +68,8 @@ TEST(ResourceMemoryArbiterTest, aTickDerivesTheCachesBudgetAndTheDevicesBoundFro
                                    }
                                    return 6 * sGiB;
                                },
-            .mHeap = [] { return std::optional<Platform::HeapHeld>(); } });
+            .mHeap = [] { return std::optional<Platform::HeapHeld>(); } }
+    );
     slow.tick(std::chrono::steady_clock::time_point{});
     EXPECT_GE(slow.takeSlowestRead(), std::chrono::milliseconds(3));
     EXPECT_EQ(slow.takeSlowestRead(), std::chrono::nanoseconds{}) << "taken";
@@ -88,12 +91,14 @@ TEST(ResourceMemoryArbiterTest, aTickDestroysTheEvictedBeforeItReads) {
     ASSERT_FALSE(first.expired()) << "evicted, and alive until a tick";
 
     bool destroyedFirst = false;
-    MemoryArbiter arbiter(budget,
+    MemoryArbiter arbiter(
+        budget,
         SystemSampler::Sources{ .mAvailable = [&]() -> Result<std::uint64_t, Platform::MemoryUnread> {
                                    destroyedFirst = first.expired();
                                    return Err{ Platform::MemoryUnread::Unstated };
                                },
-            .mHeap = [] { return std::optional<Platform::HeapHeld>(); } });
+            .mHeap = [] { return std::optional<Platform::HeapHeld>(); } }
+    );
     arbiter.tick(std::chrono::steady_clock::time_point{});
     EXPECT_TRUE(destroyedFirst);
 }

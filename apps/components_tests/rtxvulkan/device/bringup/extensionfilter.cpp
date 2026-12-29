@@ -16,8 +16,10 @@ TEST(RtxExtensionFilterTest, anExtensionTheDeviceOffersSurvivesEvenWhenItIsNotAn
     const std::vector<std::string> requested{ "VK_NVX_binary_import", "VK_KHR_swapchain", "VK_EXT_missing" };
     const std::vector<std::string_view> offered{ "VK_KHR_swapchain", "VK_NVX_binary_import" };
 
-    EXPECT_EQ(filterOfferedExtensions(requested, offered),
-        (std::vector<std::string>{ "VK_NVX_binary_import", "VK_KHR_swapchain" }));
+    EXPECT_EQ(
+        filterOfferedExtensions(requested, offered),
+        (std::vector<std::string>{ "VK_NVX_binary_import", "VK_KHR_swapchain" })
+    );
 }
 
 TEST(RtxExtensionFilterTest, nothingOfferedLeavesNothing) {

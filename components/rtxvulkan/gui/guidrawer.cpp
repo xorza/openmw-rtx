@@ -26,7 +26,8 @@ GuiDrawer::GuiDrawer(const Device& device)
     , mSlots([&](FrameSlot) {
         return Slot{ .mCommands = device.getPool().lend(1),
             .mVertices = GrowableBuffer(
-                device.getMakers(), BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices") };
+                device.getMakers(), BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "gui vertices"
+            ) };
     }) {}
 
 void GuiDrawer::drawInto(const VkFormat format) {
@@ -69,26 +70,34 @@ void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const Gui
     mDraws.reserve(batches.size() + 1);
     // The picture's view is filled in as the draw is recorded, against the picture it is
     // recorded over: a target remade between the two would leave a view of an image gone.
-    mDraws.push_back(GuiDraw{ .mTexture = VK_NULL_HANDLE,
-        .mFirstVertex = 0,
-        .mVertexCount = first,
-        .mBlend = Blend::None,
-        .mSource = AlphaForm::Straight,
-        .mLayout = VK_IMAGE_LAYOUT_GENERAL });
+    mDraws.push_back(
+        GuiDraw{ .mTexture = VK_NULL_HANDLE,
+            .mFirstVertex = 0,
+            .mVertexCount = first,
+            .mBlend = Blend::None,
+            .mSource = AlphaForm::Straight,
+            .mLayout = VK_IMAGE_LAYOUT_GENERAL }
+    );
     // Every upload recorded so far goes ahead of the submit that draws, before a view of what it wrote is read.
     mTextures.handOver();
     for (const GuiBatch& batch : batches) {
         // A slot nothing holds would be a null descriptor, which is undefined and not blank.
         assert(mTextures.holds(batch.mTexture) && "a batch names a texture this renderer does not hold");
-        mDraws.push_back(GuiDraw{ mTextures.getView(batch.mTexture), first + batch.mFirstVertex, batch.mVertexCount,
-            batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over, mTextures.alphaOf(batch.mTexture) });
+        mDraws.push_back(
+            GuiDraw{ mTextures.getView(batch.mTexture), first + batch.mFirstVertex, batch.mVertexCount,
+                batch.mBlend == GuiBlend::Additive ? Blend::Additive : Blend::Over, mTextures.alphaOf(batch.mTexture) }
+        );
     }
 
     mPrepared = true;
 }
 
 void GuiDrawer::record(
-    const VkCommandBuffer commands, const Image& picture, const Image& shown, const ImageUse& shownAfter) {
+    const VkCommandBuffer commands,
+    const Image& picture,
+    const Image& shown,
+    const ImageUse& shownAfter
+) {
     assert(mPrepared && "an interface recorded that was never prepared");
     assert(mPass.has_value() && "an interface drawn into nobody said what");
     const Slot& slot = mSlots.at(mSlot);
@@ -111,8 +120,9 @@ void GuiDrawer::record(
 void GuiDrawer::present(Presenter& presenter, const Image& picture, const Image& shown) {
     // **Left where the present reads it**, so the draw's last barrier is the one the present needs.
     const ImageUse& read = presenter.getFrameUse();
-    const bool presented = presenter.present(
-        shown, read, [&](const VkCommandBuffer commands) { record(commands, picture, shown, read); });
+    const bool presented = presenter.present(shown, read, [&](const VkCommandBuffer commands) {
+        record(commands, picture, shown, read);
+    });
     if (!presented) {
         submit(picture, shown);
     }

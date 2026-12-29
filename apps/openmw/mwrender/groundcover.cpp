@@ -35,9 +35,11 @@ using value_type = osgUtil::CullVisitor::value_type;
 
 // From OSG's CullVisitor.cpp
 inline value_type distance(const osg::Vec3& coord, const osg::Matrix& matrix) {
-    return -(static_cast<value_type>(coord[0]) * static_cast<value_type>(matrix(0, 2))
+    return -(
+        static_cast<value_type>(coord[0]) * static_cast<value_type>(matrix(0, 2))
         + static_cast<value_type>(coord[1]) * static_cast<value_type>(matrix(1, 2))
-        + static_cast<value_type>(coord[2]) * static_cast<value_type>(matrix(2, 2)) + matrix(3, 2));
+        + static_cast<value_type>(coord[2]) * static_cast<value_type>(matrix(2, 2)) + matrix(3, 2)
+    );
 }
 
 inline osg::Matrix computeInstanceMatrix(const Groundcover::GroundcoverEntry& entry, const osg::Vec3& chunkPosition) {
@@ -61,8 +63,11 @@ osg::Polytope::PlaneList getPlanesCrossingDrawable(const osg::Polytope& drawable
 class InstancedComputeNearFarCullCallback : public osg::DrawableCullCallback
 {
 public:
-    explicit InstancedComputeNearFarCullCallback(std::span<const Groundcover::GroundcoverEntry> instances,
-        const osg::Vec3& chunkPosition, const osg::BoundingBox& instanceBounds)
+    explicit InstancedComputeNearFarCullCallback(
+        std::span<const Groundcover::GroundcoverEntry> instances,
+        const osg::Vec3& chunkPosition,
+        const osg::BoundingBox& instanceBounds
+    )
         : mInstanceMatrices()
         , mInstanceBounds(instanceBounds) {
         mInstanceMatrices.reserve(instances.size());
@@ -290,8 +295,15 @@ inline bool isInChunkBorders(ESM::CellRef& ref, osg::Vec2f& minBound, osg::Vec2f
 }
 } // namespace
 
-osg::ref_ptr<osg::Node> Groundcover::getChunk(float size, const osg::Vec2f& center, std::uint8_t lod,
-    std::uint32_t lodFlags, bool activeGrid, const osg::Vec3f& viewPoint, bool compile) {
+osg::ref_ptr<osg::Node> Groundcover::getChunk(
+    float size,
+    const osg::Vec2f& center,
+    std::uint8_t lod,
+    std::uint32_t lodFlags,
+    bool activeGrid,
+    const osg::Vec3f& viewPoint,
+    bool compile
+) {
     if (lod > getMaxLodLevel()) {
         return nullptr;
     }
@@ -309,7 +321,11 @@ osg::ref_ptr<osg::Node> Groundcover::getChunk(float size, const osg::Vec2f& cent
 }
 
 Groundcover::Groundcover(
-    Resource::SceneManager* sceneManager, float density, float viewDistance, const MWWorld::GroundcoverStore& store)
+    Resource::SceneManager* sceneManager,
+    float density,
+    float viewDistance,
+    const MWWorld::GroundcoverStore& store
+)
     : Resource::NodeResourceManager<GroundcoverChunkId>(nullptr, Settings::cells().mCacheExpiryDelay)
     , mSceneManager(sceneManager)
     , mDensity(density)
@@ -343,8 +359,10 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
     osg::Vec2f maxBound = (center + osg::Vec2f(size / 2.f, size / 2.f));
     DensityCalculator calculator(mDensity);
     ESM::ReadersCache readers;
-    osg::Vec2i startCell = osg::Vec2i(static_cast<std::int32_t>(std::floor(center.x() - size / 2.f)),
-        static_cast<std::int32_t>(std::floor(center.y() - size / 2.f)));
+    osg::Vec2i startCell = osg::Vec2i(
+        static_cast<std::int32_t>(std::floor(center.x() - size / 2.f)),
+        static_cast<std::int32_t>(std::floor(center.y() - size / 2.f))
+    );
     for (std::int32_t cellX = startCell.x(); static_cast<float>(cellX) < static_cast<float>(startCell.x()) + size;
         ++cellX) {
         for (std::int32_t cellY = startCell.y(); static_cast<float>(cellY) < static_cast<float>(startCell.y()) + size;
@@ -399,9 +417,10 @@ osg::ref_ptr<osg::Node> Groundcover::createChunk(InstanceMap& instances, const o
     osg::Vec3f worldCenter = osg::Vec3f(center.x(), center.y(), 0) * ESM::Land::REAL_SIZE;
     for (const auto& [model, entries] : instances) {
         const osg::Node* temp = mSceneManager->getTemplate(model);
-        osg::ref_ptr<osg::Node> node
-            = static_cast<osg::Node*>(temp->clone(osg::CopyOp::DEEP_COPY_NODES | osg::CopyOp::DEEP_COPY_DRAWABLES
-                | osg::CopyOp::DEEP_COPY_USERDATA | osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES));
+        osg::ref_ptr<osg::Node> node = static_cast<osg::Node*>(temp->clone(
+            osg::CopyOp::DEEP_COPY_NODES | osg::CopyOp::DEEP_COPY_DRAWABLES | osg::CopyOp::DEEP_COPY_USERDATA
+            | osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES
+        ));
 
         // Keep link to original mesh to keep it in cache
         SceneUtil::addTemplateRef(*group, temp);

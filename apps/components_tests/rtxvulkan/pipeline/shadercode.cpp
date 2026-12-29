@@ -92,11 +92,13 @@ ModuleTables tablesOf(const Device& device, const char* module) {
         std::vector<VkDescriptorSetLayoutBinding> declared;
         for (const ModuleBinding& bound : bindings) {
             if (bound.mSet == set && !(set == Shaders::SET_PASS && bound.mBinding == Shaders::BIND_CENSUS)) {
-                declared.push_back(VkDescriptorSetLayoutBinding{ .binding = bound.mBinding,
-                    .descriptorType = typeOf(bound.mKind),
-                    .descriptorCount = std::max(bound.mCount, 1u),
-                    .stageFlags = VK_SHADER_STAGE_ALL,
-                    .pImmutableSamplers = nullptr });
+                declared.push_back(
+                    VkDescriptorSetLayoutBinding{ .binding = bound.mBinding,
+                        .descriptorType = typeOf(bound.mKind),
+                        .descriptorCount = std::max(bound.mCount, 1u),
+                        .stageFlags = VK_SHADER_STAGE_ALL,
+                        .pImmutableSamplers = nullptr }
+                );
             }
         }
         std::ranges::sort(declared, {}, &VkDescriptorSetLayoutBinding::binding);
@@ -132,13 +134,21 @@ TEST_F(RtxShaderCodeTest, aFileIsReadOnceAndEveryStageNamingItSharesTheRead) {
     const ModuleTables emittersTables = tablesOf(device, "spriteemitters.rgen.spv");
     const ModuleTables visibilityTables = tablesOf(device, "visibility.comp.spv");
 
-    const void* emitters = code.stage("spriteemitters.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR, named(emittersTables),
-        emittersTables.mPush, emittersTables.mWords);
-    const void* visibility = code.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, named(visibilityTables),
-        visibilityTables.mPush, visibilityTables.mWords);
-    EXPECT_EQ(code.stage("spriteemitters.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR, named(emittersTables),
-                  emittersTables.mPush, emittersTables.mWords),
-        emitters);
+    const void* emitters = code.stage(
+        "spriteemitters.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR, named(emittersTables), emittersTables.mPush,
+        emittersTables.mWords
+    );
+    const void* visibility = code.stage(
+        "visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, named(visibilityTables), visibilityTables.mPush,
+        visibilityTables.mWords
+    );
+    EXPECT_EQ(
+        code.stage(
+            "spriteemitters.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR, named(emittersTables), emittersTables.mPush,
+            emittersTables.mWords
+        ),
+        emitters
+    );
     EXPECT_NE(visibility, emitters);
 
     // **The set's words, not a copy**, but where the driver is handed a ray-query module without its
@@ -157,7 +167,8 @@ TEST_F(RtxShaderCodeTest, aFileIsReadOnceAndEveryStageNamingItSharesTheRead) {
 
     if (device.getLogical().namesObjects()) {
         EXPECT_STREQ(
-            static_cast<const VkDebugUtilsObjectNameInfoEXT*>(emitters)->pObjectName, "spriteemitters.rgen.spv");
+            static_cast<const VkDebugUtilsObjectNameInfoEXT*>(emitters)->pObjectName, "spriteemitters.rgen.spv"
+        );
     }
 }
 
@@ -171,9 +182,11 @@ TEST_F(RtxShaderCodeTest, aFileThatIsNotSpirvIsRejectedRatherThanHandedToTheDriv
     Testing::expectDies(
         [&] {
             static_cast<void>(
-                none.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, SetTables{}, VkPushConstantRange{}, {}));
+                none.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, SetTables{}, VkPushConstantRange{}, {})
+            );
         },
-        "a stage of a module its shader code was not made to read");
+        "a stage of a module its shader code was not made to read"
+    );
 }
 
 /// **A stage whose module states its bindings otherwise than the layout ends the process,
@@ -189,11 +202,13 @@ TEST_F(RtxShaderCodeTest, aStageWhoseModuleDisagreesWithItsLayoutEndsTheProcessN
         [&] {
             const ShaderCode code(device, sVisibility);
             static_cast<void>(
-                code.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, sets, tables.mPush, tables.mWords));
+                code.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, sets, tables.mPush, tables.mWords)
+            );
         },
         // `.+` for the number: gtest reads its own syntax on Windows, which has no bracket
         // class, and POSIX's elsewhere, which has no `\d`.
-        "visibility.comp.spv: binding .+ of set 0 is in the module and not in the layout");
+        "visibility.comp.spv: binding .+ of set 0 is in the module and not in the layout"
+    );
 
     // **And a word list cut short**, which left the last constant at its GLSL default.
     const std::span<const std::uint32_t> cut(tables.mWords.data(), tables.mWords.size() - 1);
@@ -201,9 +216,11 @@ TEST_F(RtxShaderCodeTest, aStageWhoseModuleDisagreesWithItsLayoutEndsTheProcessN
         [&] {
             const ShaderCode code(device, sVisibility);
             static_cast<void>(
-                code.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, named(tables), tables.mPush, cut));
+                code.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT, named(tables), tables.mPush, cut)
+            );
         },
-        "visibility.comp.spv: specialization constant .+ is past the .+ words the stage is handed");
+        "visibility.comp.spv: specialization constant .+ is past the .+ words the stage is handed"
+    );
 }
 } // namespace
 } // namespace Rtx

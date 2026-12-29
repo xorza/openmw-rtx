@@ -104,9 +104,13 @@ sol::table registerUiApi(const Context& context) {
     MWBase::WindowManager* windowManager = MWBase::Environment::get().getWindowManager();
 
     sol::table api(lua, sol::create);
-    api["CursorMode"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWBase::CursorMode>(lua,
-        { { "CONFINED", MWBase::CursorMode::Confined }, { "FREE", MWBase::CursorMode::Free },
-            { "LOCKED", MWBase::CursorMode::Locked } }));
+    api["CursorMode"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWBase::CursorMode>(
+            lua,
+            { { "CONFINED", MWBase::CursorMode::Confined }, { "FREE", MWBase::CursorMode::Free },
+                { "LOCKED", MWBase::CursorMode::Locked } }
+        )
+    );
     api["setCursorMode"] = [luaManager = context.mLuaManager](MWBase::CursorMode mode) {
         luaManager->addAction([mode] { MWBase::Environment::get().getInputManager()->setCursorMode(mode); });
     };
@@ -148,13 +152,17 @@ sol::table registerUiApi(const Context& context) {
     api["_showInteractiveMessage"] = [windowManager](std::string_view message, const sol::optional<sol::table>&) {
         windowManager->scriptMessageBox(message, { "#{Interface:OK}" });
     };
-    api["CONSOLE_COLOR"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string, Misc::Color>(lua,
-        {
-            { "Default", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Default.substr(1)) },
-            { "Error", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Error.substr(1)) },
-            { "Success", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Success.substr(1)) },
-            { "Info", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Info.substr(1)) },
-        }));
+    api["CONSOLE_COLOR"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string, Misc::Color>(
+            lua,
+            {
+                { "Default", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Default.substr(1)) },
+                { "Error", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Error.substr(1)) },
+                { "Success", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Success.substr(1)) },
+                { "Info", Misc::Color::fromHex(MWBase::WindowManager::sConsoleColor_Info.substr(1)) },
+            }
+        )
+    );
     api["printToConsole"] = [luaManager = context.mLuaManager](std::string_view message, const Misc::Color& color) {
         luaManager->addInGameConsoleMessage(std::format("{}\n", message), color);
     };
@@ -169,8 +177,9 @@ sol::table registerUiApi(const Context& context) {
             if (!obj.is<LObject>()) {
                 throw std::runtime_error("Game object expected");
             }
-            luaManager->addAction(
-                [windowManager, obj = obj.as<LObject>()] { windowManager->setConsoleSelectedObject(obj.ptr()); });
+            luaManager->addAction([windowManager, obj = obj.as<LObject>()] {
+                windowManager->setConsoleSelectedObject(obj.ptr());
+            });
         }
     };
     api["content"] = LuaUi::loadContentConstructor(context.mLua);
@@ -250,8 +259,10 @@ sol::table registerUiApi(const Context& context) {
                 e->mState = LuaUi::Element::Update;
             }
         });
-        luaManager->addAction([menu]() { LuaUi::Element::forEach(menu, [](LuaUi::Element* e) { e->update(); }); },
-            "Update all menu UI elements");
+        luaManager->addAction(
+            [menu]() { LuaUi::Element::forEach(menu, [](LuaUi::Element* e) { e->update(); }); },
+            "Update all menu UI elements"
+        );
     };
     api["_getMenuTransparency"] = []() -> float { return Settings::gui().mMenuTransparency; };
 
@@ -275,7 +286,8 @@ sol::table registerUiApi(const Context& context) {
                 }
                 LuaUi::Layer::insert(index + 1, name, options);
             },
-            "Insert after UI layer");
+            "Insert after UI layer"
+        );
     };
     layersTable["insertBefore"] = [context](std::string beforeName, std::string name, const sol::object& opt) {
         LuaUi::Layer::Options options{};
@@ -288,7 +300,8 @@ sol::table registerUiApi(const Context& context) {
                 }
                 LuaUi::Layer::insert(index, name, options);
             },
-            "Insert before UI layer");
+            "Insert before UI layer"
+        );
     };
     sol::table layers = LuaUtil::makeReadOnly(layersTable);
     sol::table layersMeta = layers[sol::metatable_key];
@@ -298,7 +311,8 @@ sol::table registerUiApi(const Context& context) {
             index = static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index)));
             return LuaUi::Layer(index);
         },
-        [layersTable](const sol::object& self, std::string_view key) { return layersTable.raw_get<sol::object>(key); });
+        [layersTable](const sol::object& self, std::string_view key) { return layersTable.raw_get<sol::object>(key); }
+    );
     {
         auto pairs = [layers](const sol::object&) {
             auto next = [](const sol::table& l, std::size_t i) -> sol::optional<std::tuple<std::size_t, LuaUi::Layer>> {
@@ -321,9 +335,13 @@ sol::table registerUiApi(const Context& context) {
     }
     api["TYPE"] = LuaUtil::makeStrictReadOnly(typeTable);
 
-    api["ALIGNMENT"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, LuaUi::Alignment>(lua,
-        { { "Start", LuaUi::Alignment::Start }, { "Center", LuaUi::Alignment::Center },
-            { "End", LuaUi::Alignment::End } }));
+    api["ALIGNMENT"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, LuaUi::Alignment>(
+            lua,
+            { { "Start", LuaUi::Alignment::Start }, { "Center", LuaUi::Alignment::Center },
+                { "End", LuaUi::Alignment::End } }
+        )
+    );
 
     api["registerSettingsPage"] = &LuaUi::registerSettingsPage;
     api["removeSettingsPage"] = &LuaUi::removeSettingsPage;
@@ -392,10 +410,11 @@ sol::table registerUiApi(const Context& context) {
 
         auto cursor = luaManager->uiResourceManager()->registerCursor(std::move(data));
         luaManager->addAction([cursor] {
-            MWBase::Environment::get().getWindowManager()->createLuaCursor(cursor->resourceName(),
-                std::string(cursor->mPath), static_cast<std::int32_t>(cursor->mSize.x),
+            MWBase::Environment::get().getWindowManager()->createLuaCursor(
+                cursor->resourceName(), std::string(cursor->mPath), static_cast<std::int32_t>(cursor->mSize.x),
                 static_cast<std::int32_t>(cursor->mSize.y), static_cast<std::int32_t>(cursor->mHotspot.x),
-                static_cast<std::int32_t>(cursor->mHotspot.y), -cursor->mRotation * 180.0 / std::numbers::pi);
+                static_cast<std::int32_t>(cursor->mHotspot.y), -cursor->mRotation * 180.0 / std::numbers::pi
+            );
             auto updateCursors = [](LuaUi::Element* element) {
                 if (element->mRoot) {
                     element->mRoot->updateCursors();
@@ -458,7 +477,8 @@ sol::table registerUiApi(const Context& context) {
                   for (MWGui::GuiMode mode : newStack) {
                       if (!isAllowedWithoutGame(mode)) {
                           throw std::logic_error(
-                              std::format("Can't open UI mode {} when no game is loaded", modeToName.at(mode)));
+                              std::format("Can't open UI mode {} when no game is loaded", modeToName.at(mode))
+                          );
                       }
                   }
               }
@@ -485,7 +505,8 @@ sol::table registerUiApi(const Context& context) {
                           windowManager->pushGuiMode(newStack[i], ptr);
                       }
                   },
-                  "Set UI modes");
+                  "Set UI modes"
+              );
           };
     api["_getAllWindowIds"] = [windowManager](sol::this_state thisState) {
         sol::table res(thisState, sol::create);
@@ -524,7 +545,8 @@ sol::table initUserInterfacePackage(const Context& context) {
             return std::format("TextureResource[{}]", resource.mPath.value());
         };
         textureResource["path"] = sol::readonly_property(
-            [](const LuaUi::TextureResource& resource) -> std::string_view { return resource.mPath; });
+            [](const LuaUi::TextureResource& resource) -> std::string_view { return resource.mPath; }
+        );
         textureResource["offset"]
             = sol::readonly_property([](const LuaUi::TextureResource& resource) { return resource.mOffset; });
         textureResource["size"]
@@ -534,10 +556,12 @@ sol::table initUserInterfacePackage(const Context& context) {
         cursorResource[sol::meta_function::equal_to] = &LuaUi::CursorResource::operator==;
         cursorResource[sol::meta_function::to_string]
             = [](const LuaUi::CursorResource& resource) { return "CursorResource[" + resource.mName + "]"; };
-        cursorResource["name"] = sol::readonly_property(
-            [](const LuaUi::CursorResource& resource) -> std::string_view { return resource.mName; });
-        cursorResource["path"] = sol::readonly_property(
-            [](const LuaUi::CursorResource& resource) -> std::string_view { return resource.mPath; });
+        cursorResource["name"] = sol::readonly_property([](const LuaUi::CursorResource& resource) -> std::string_view {
+            return resource.mName;
+        });
+        cursorResource["path"] = sol::readonly_property([](const LuaUi::CursorResource& resource) -> std::string_view {
+            return resource.mPath;
+        });
         cursorResource["size"]
             = sol::readonly_property([](const LuaUi::CursorResource& resource) { return resource.mSize; });
         cursorResource["hotspot"]
@@ -554,8 +578,10 @@ sol::table initUserInterfacePackage(const Context& context) {
             }
             return res.str();
         };
-        uiElement["layout"] = sol::property([](const LuaUi::Element& element) { return element.mLayout; },
-            [](LuaUi::Element& element, const sol::main_table& layout) { element.mLayout = layout; });
+        uiElement["layout"] = sol::property(
+            [](const LuaUi::Element& element) { return element.mLayout; },
+            [](LuaUi::Element& element, const sol::main_table& layout) { element.mLayout = layout; }
+        );
         uiElement["update"] = [luaManager = context.mLuaManager](const std::shared_ptr<LuaUi::Element>& element) {
             if (element->mState != LuaUi::Element::Created) {
                 return;

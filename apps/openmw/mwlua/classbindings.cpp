@@ -78,7 +78,8 @@ void setFromTable(ESM::Class& cls, std::size_t size, ClassStatMapper mapper, con
         for (std::size_t i = 0; i < size; ++i) {
             if (i < length) {
                 mapper(cls, i) = ESM::RefId::deserializeText(
-                    table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))));
+                    table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i)))
+                );
             } else {
                 mapper(cls, i) = {};
             }
@@ -87,11 +88,13 @@ void setFromTable(ESM::Class& cls, std::size_t size, ClassStatMapper mapper, con
 }
 
 auto addStatArray(std::size_t size, ClassStatMapper mapper) {
-    return sol::property([=](const MutableRecord<ESM::Class>& rec) { return ClassStatArray{ rec, mapper, size }; },
+    return sol::property(
+        [=](const MutableRecord<ESM::Class>& rec) { return ClassStatArray{ rec, mapper, size }; },
         [=](MutableRecord<ESM::Class>& rec, const sol::object& value) {
             ESM::Class& cls = rec.find();
             setFromTable(cls, size, mapper, value);
-        });
+        }
+    );
 }
 
 std::int32_t getSpecialization(std::string_view id) {
@@ -140,15 +143,18 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         record["specialization"] = sol::property(
             [](const MutableRecord<ESM::Class>& rec) -> std::string_view {
                 return ESM::Class::specializationIndexToLuaId.at(
-                    static_cast<std::size_t>(rec.find().mData.mSpecialization));
+                    static_cast<std::size_t>(rec.find().mData.mSpecialization)
+                );
             },
             [](MutableRecord<ESM::Class>& rec, std::string_view value) {
                 ESM::Class& cls = rec.find();
                 cls.mData.mSpecialization = getSpecialization(value);
-            });
+            }
+        );
     } else {
-        record["attributes"] = sol::readonly_property(
-            [lua](const ESM::Class& rec) -> sol::table { return createReadOnlyRefIdTable(lua, rec.mData.mAttribute); });
+        record["attributes"] = sol::readonly_property([lua](const ESM::Class& rec) -> sol::table {
+            return createReadOnlyRefIdTable(lua, rec.mData.mAttribute);
+        });
         record["majorSkills"] = sol::readonly_property([lua](const ESM::Class& rec) -> sol::table {
             return createReadOnlyRefIdTable(lua, rec.mData.mMajorSkills);
         });

@@ -21,7 +21,13 @@ class UniversalId;
 namespace CSMTools
 {
 void effectListCheck(
-    const std::vector<ESM::IndexedENAMstruct>& list, CSMDoc::Messages& messages, const CSMWorld::UniversalId& id);
+    const std::vector<ESM::IndexedENAMstruct>& list,
+    CSMDoc::Messages& messages,
+    const CSMWorld::UniversalId& id
+);
 void ingredientEffectListCheck(
-    const ESM::Ingredient& ingredient, CSMDoc::Messages& messages, const CSMWorld::UniversalId& id);
+    const ESM::Ingredient& ingredient,
+    CSMDoc::Messages& messages,
+    const CSMWorld::UniversalId& id
+);
 } // namespace CSMTools

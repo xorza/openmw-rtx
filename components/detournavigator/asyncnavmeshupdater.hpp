@@ -74,8 +74,12 @@ struct Job
     std::unique_ptr<PreparedNavMeshData> mStoredNavMeshData;
     std::unique_ptr<PreparedNavMeshData> mGeneratedNavMeshData;
 
-    Job(const AgentBounds& agentBounds, std::weak_ptr<GuardedNavMeshCacheItem> navMeshCacheItem, ESM::RefId worldspace,
-        const TilePosition& changedTile, ChangeType changeType, std::chrono::steady_clock::time_point processTime);
+    Job(const AgentBounds& agentBounds,
+        std::weak_ptr<GuardedNavMeshCacheItem> navMeshCacheItem,
+        ESM::RefId worldspace,
+        const TilePosition& changedTile,
+        ChangeType changeType,
+        std::chrono::steady_clock::time_point processTime);
 };
 
 using JobIt = std::list<Job>::iterator;
@@ -258,13 +262,23 @@ class AsyncNavMeshUpdater
 {
 public:
     /// @param clock what a job's delay is timed by, which outlives the updater.
-    AsyncNavMeshUpdater(const Settings& settings, TileCachedRecastMeshManager& recastMeshManager,
-        OffMeshConnectionsManager& offMeshConnectionsManager, std::unique_ptr<NavMeshTileStore>&& store,
-        Resource::CacheBudget& budget, const Clock& clock = steadyClock());
+    AsyncNavMeshUpdater(
+        const Settings& settings,
+        TileCachedRecastMeshManager& recastMeshManager,
+        OffMeshConnectionsManager& offMeshConnectionsManager,
+        std::unique_ptr<NavMeshTileStore>&& store,
+        Resource::CacheBudget& budget,
+        const Clock& clock = steadyClock()
+    );
     ~AsyncNavMeshUpdater();
 
-    void post(const AgentBounds& agentBounds, const SharedNavMeshCacheItem& navMeshCacheItem,
-        const TilePosition& playerTile, ESM::RefId worldspace, const std::map<TilePosition, ChangeType>& changedTiles);
+    void post(
+        const AgentBounds& agentBounds,
+        const SharedNavMeshCacheItem& navMeshCacheItem,
+        const TilePosition& playerTile,
+        ESM::RefId worldspace,
+        const std::map<TilePosition, ChangeType>& changedTiles
+    );
 
     void wait(WaitConditionType waitConditionType, Loading::Listener* listener);
 
@@ -312,7 +326,9 @@ private:
     inline JobStatus processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem);
 
     inline JobStatus handleUpdateNavMeshStatus(
-        UpdateNavMeshStatus status, const GuardedNavMeshCacheItem& navMeshCacheItem);
+        UpdateNavMeshStatus status,
+        const GuardedNavMeshCacheItem& navMeshCacheItem
+    );
 
     inline JobIt getNextJob() noexcept;
 

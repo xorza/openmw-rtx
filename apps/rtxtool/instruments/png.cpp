@@ -47,15 +47,21 @@ std::string textChunk(const std::string_view keyword, const std::string_view tex
     std::string chunk;
     appendBigEndian(chunk, static_cast<std::uint32_t>(body.size() - 4));
     chunk += body;
-    appendBigEndian(chunk,
+    appendBigEndian(
+        chunk,
         static_cast<std::uint32_t>(
-            crc32(crc32(0L, nullptr, 0), reinterpret_cast<const Bytef*>(body.data()), static_cast<uInt>(body.size()))));
+            crc32(crc32(0L, nullptr, 0), reinterpret_cast<const Bytef*>(body.data()), static_cast<uInt>(body.size()))
+        )
+    );
     return chunk;
 }
 
 /// `image` as a PNG at `path`, with `description` as its text where there is one.
 Result<void, std::string> writeImage(
-    const std::filesystem::path& path, const osg::Image& image, const std::string_view description) {
+    const std::filesystem::path& path,
+    const osg::Image& image,
+    const std::string_view description
+) {
     // zlib's fastest level: a 1080p frame in 60 ms against 260 at the plugin's default, for a
     // file a fifth larger — and a run that keeps every frame writes hundreds of them.
     const osg::ref_ptr<osgDB::Options> options = new osgDB::Options("PNG_COMPRESSION 1");
@@ -76,8 +82,10 @@ Result<void, std::string> writeImage(
     std::string bytes = std::move(encoded).str();
     if (!description.empty()) {
         constexpr std::size_t endChunk = 12;
-        Crash::contract(bytes.size() > endChunk && bytes.compare(bytes.size() - 8, 4, "IEND") == 0,
-            "the PNG plugin wrote a file that does not end in IEND");
+        Crash::contract(
+            bytes.size() > endChunk && bytes.compare(bytes.size() - 8, 4, "IEND") == 0,
+            "the PNG plugin wrote a file that does not end in IEND"
+        );
         bytes.insert(bytes.size() - endChunk, textChunk("Description", description));
     }
 
@@ -92,29 +100,44 @@ PngImage::PngImage(const std::uint32_t width, const std::uint32_t height, std::v
     assert(mSamples.size() == std::size_t{ mWidth } * mHeight * 4 && "a picture of another size than it says");
 }
 
-Result<void, std::string> writePng(const std::filesystem::path& path, std::uint32_t width, std::uint32_t height,
-    std::span<const std::uint8_t> pixels, const std::string_view description) {
+Result<void, std::string> writePng(
+    const std::filesystem::path& path,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::span<const std::uint8_t> pixels,
+    const std::string_view description
+) {
     // The one conversion of a traced picture to OpenSceneGraph's rows, at its own size.
-    const osg::ref_ptr<osg::Image> image
-        = Rtx::frameImage(Rtx::TracedFrame{ .mWidth = width, .mHeight = height, .mPixels = pixels },
-            static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), Rtx::RowOrder::BottomFirst);
+    const osg::ref_ptr<osg::Image> image = Rtx::frameImage(
+        Rtx::TracedFrame{ .mWidth = width, .mHeight = height, .mPixels = pixels }, static_cast<std::int32_t>(width),
+        static_cast<std::int32_t>(height), Rtx::RowOrder::BottomFirst
+    );
     Crash::contract(image != nullptr, "a picture written from fewer pixels than its size");
     return writeImage(path, *image, description);
 }
 
-Result<void, std::string> writePng(const std::filesystem::path& path, const std::uint32_t width,
-    const std::uint32_t height, const std::span<const std::uint16_t> samples, const std::string_view description) {
+Result<void, std::string> writePng(
+    const std::filesystem::path& path,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::span<const std::uint16_t> samples,
+    const std::string_view description
+) {
     const std::size_t row = std::size_t{ width } * 4;
-    Crash::contract(width > 0 && height > 0 && samples.size() >= row * height,
-        "a picture written from fewer samples than its size");
+    Crash::contract(
+        width > 0 && height > 0 && samples.size() >= row * height, "a picture written from fewer samples than its size"
+    );
 
     // OSG's rows start at the bottom, as `frameImage` turns an eight-bit picture's.
     const osg::ref_ptr<osg::Image> image = new osg::Image;
     image->allocateImage(
-        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, GL_RGBA, GL_UNSIGNED_SHORT);
+        static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, GL_RGBA, GL_UNSIGNED_SHORT
+    );
     for (std::uint32_t y = 0; y < height; ++y) {
-        std::memcpy(image->data(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(height - 1 - y))),
-            samples.data() + row * y, row * sizeof(std::uint16_t));
+        std::memcpy(
+            image->data(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(height - 1 - y))),
+            samples.data() + row * y, row * sizeof(std::uint16_t)
+        );
     }
     return writeImage(path, *image, description);
 }

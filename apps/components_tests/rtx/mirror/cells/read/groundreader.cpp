@@ -217,8 +217,13 @@ public:
         }
     }
 
-    void getBlendmaps(float, const osg::Vec2f&, ImageVector& blendmaps, std::vector<Terrain::LayerInfo>& layers,
-        ESM::RefId) override {
+    void getBlendmaps(
+        float,
+        const osg::Vec2f&,
+        ImageVector& blendmaps,
+        std::vector<Terrain::LayerInfo>& layers,
+        ESM::RefId
+    ) override {
         layers.push_back(Terrain::LayerInfo{ VFS::Path::Normalized("ground0.dds"), {}, false, false });
         layers.push_back(Terrain::LayerInfo{ VFS::Path::Normalized("ground1.dds"), {}, false, false });
         blendmaps.push_back(mAlpha);
@@ -253,9 +258,11 @@ TEST(RtxGroundReaderTest, aBlendMapReadsTheSameOnTheRowPathAndTheFallback) {
         const std::span<const float> weights = layer.mWeights.in(std::span<const float>(ground.mWeights));
         for (std::int32_t row = 0; row < 16; ++row) {
             for (std::int32_t column = 0; column < 16; ++column) {
-                ASSERT_EQ(weights[static_cast<std::size_t>(row * 16 + column)],
-                    image.getColor(static_cast<std::uint32_t>(column), static_cast<std::uint32_t>(row)).a())
-                    << "texel " << column << ", " << row << " of " << image.getPixelFormat();
+                ASSERT_EQ(
+                    weights[static_cast<std::size_t>(row * 16 + column)],
+                    image.getColor(static_cast<std::uint32_t>(column), static_cast<std::uint32_t>(row)).a()
+                ) << "texel "
+                  << column << ", " << row << " of " << image.getPixelFormat();
             }
         }
     };

@@ -81,7 +81,10 @@ public:
     LocalMapBase(const LocalMapBase&) = delete;
     LocalMapBase& operator=(const LocalMapBase&) = delete;
     void init(
-        MyGUI::ScrollView* widget, MyGUI::ImageBox* compass, std::int32_t cellDistance = Constants::CellGridRadius);
+        MyGUI::ScrollView* widget,
+        MyGUI::ImageBox* compass,
+        std::int32_t cellDistance = Constants::CellGridRadius
+    );
 
     void setActiveCell(const MWWorld::Cell& cell);
     void requestMapRender(const MWWorld::CellStore* cell);
@@ -170,7 +173,11 @@ protected:
     MyGUI::IntPoint getPosition(std::int32_t cellX, std::int32_t cellY, float nx, float ny) const;
     MyGUI::IntPoint getMarkerPosition(float worldX, float worldY, MarkerUserData& markerPos) const;
     MyGUI::IntCoord getMarkerCoordinates(
-        float worldX, float worldY, MarkerUserData& markerPos, std::uint16_t markerSize) const;
+        float worldX,
+        float worldY,
+        MarkerUserData& markerPos,
+        std::uint16_t markerSize
+    ) const;
     MarkerWidget* createDoorMarker(const std::string& name, float x, float y) const;
     void updateMarkerCoordinates(MyGUI::Widget* widget, std::uint16_t markerSize) const;
 
@@ -236,8 +243,12 @@ private:
 class MapWindow : public MWGui::WindowPinnableBase, public LocalMapBase, public NoDrop
 {
 public:
-    MapWindow(CustomMarkerCollection& customMarkers, DragAndDrop* drag, MWRender::LocalMap* localMapRender,
-        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue);
+    MapWindow(
+        CustomMarkerCollection& customMarkers,
+        DragAndDrop* drag,
+        MWRender::LocalMap* localMapRender,
+        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue
+    );
     ~MapWindow() override;
 
     void setCellName(const std::string& cellName);

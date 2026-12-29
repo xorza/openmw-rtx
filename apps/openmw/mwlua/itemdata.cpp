@@ -49,7 +49,8 @@ public:
         } else if (mObject.isSelfObject()) {
             SelfObject* obj = mObject.asSelfObject();
             obj->cacheStat(
-                *context.mLuaManager, SelfObject::CachedStat{ &ItemData::setValue, std::monostate{}, prop }, value);
+                *context.mLuaManager, SelfObject::CachedStat{ &ItemData::setValue, std::monostate{}, prop }, value
+            );
         } else {
             throw std::runtime_error("Only global or self scripts can set the value");
         }
@@ -60,8 +61,10 @@ public:
             if (ptr.mRef->getType() == ESM::REC_LIGH) {
                 return sol::make_object(context.mLua->unsafeState(), ptr.getClass().getRemainingUsageTime(ptr));
             } else if (ptr.getClass().hasItemHealth(ptr)) {
-                return sol::make_object(context.mLua->unsafeState(),
-                    static_cast<float>(ptr.getClass().getItemHealth(ptr)) + ptr.getCellRef().getChargeIntRemainder());
+                return sol::make_object(
+                    context.mLua->unsafeState(),
+                    static_cast<float>(ptr.getClass().getItemHealth(ptr)) + ptr.getCellRef().getChargeIntRemainder()
+                );
             }
         } else if (prop == "enchantmentCharge") {
             const ESM::RefId& enchantmentName = ptr.getClass().getEnchantment(ptr);
@@ -161,8 +164,10 @@ void addItemDataBindings(sol::table& item, const Context& context) {
     };
 
     for (std::string_view prop : properties) {
-        itemData[prop] = sol::property([context, prop](const ItemData& stat) { return stat.get(context, prop); },
-            [context, prop](const ItemData& stat, const sol::object& value) { stat.set(context, prop, value); });
+        itemData[prop] = sol::property(
+            [context, prop](const ItemData& stat) { return stat.get(context, prop); },
+            [context, prop](const ItemData& stat, const sol::object& value) { stat.set(context, prop, value); }
+        );
     }
 }
 } // namespace MWLua

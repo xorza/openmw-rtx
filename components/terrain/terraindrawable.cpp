@@ -32,8 +32,10 @@ void TerrainDrawable::accept(osg::NodeVisitor& nv) {
 namespace
 {
 inline float distance(const osg::Vec3& coord, const osg::Matrix& matrix) {
-    return -(coord[0] * static_cast<float>(matrix(0, 2)) + coord[1] * static_cast<float>(matrix(1, 2))
-        + coord[2] * static_cast<float>(matrix(2, 2)) + static_cast<float>(matrix(3, 2)));
+    return -(
+        coord[0] * static_cast<float>(matrix(0, 2)) + coord[1] * static_cast<float>(matrix(1, 2))
+        + coord[2] * static_cast<float>(matrix(2, 2)) + static_cast<float>(matrix(3, 2))
+    );
 }
 
 // canot use ClusterCullingCallback::cull: viewpoint != eyepoint

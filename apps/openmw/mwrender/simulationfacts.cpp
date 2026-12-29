@@ -24,12 +24,14 @@ FramePlace placeOf(const MWWorld::Cell& cell) {
     return FramePlace{
         .mLocation = cell.isQuasiExterior() ? Location::QuasiExterior : Location::Interior,
         .mRoom = cell.isQuasiExterior() ? std::nullopt
-                                        : std::optional(ESM::Cell::AMBIstruct{
-                                              .mAmbient = mood.mAmbiantColor,
-                                              .mSunlight = mood.mDirectionalColor,
-                                              .mFog = mood.mFogColor,
-                                              .mFogDensity = mood.mFogDensity,
-                                          }),
+                                        : std::optional(
+                                              ESM::Cell::AMBIstruct{
+                                                  .mAmbient = mood.mAmbiantColor,
+                                                  .mSunlight = mood.mDirectionalColor,
+                                                  .mFog = mood.mFogColor,
+                                                  .mFogDensity = mood.mFogDensity,
+                                              }
+                                          ),
     };
 }
 

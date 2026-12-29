@@ -60,7 +60,8 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_NoGame) {
             runtime.getContext().report(
-                "Use TestInteriorCells from the main menu, when there is no active game session.");
+                "Use TestInteriorCells from the main menu, when there is no active game session."
+            );
             return;
         }
 

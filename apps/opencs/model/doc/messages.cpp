@@ -34,7 +34,11 @@ CSMDoc::Messages::Messages(Message::Severity defaultSeverity)
     : mDefault(defaultSeverity) {}
 
 void CSMDoc::Messages::add(
-    const CSMWorld::UniversalId& id, const std::string& message, const std::string& hint, Message::Severity severity) {
+    const CSMWorld::UniversalId& id,
+    const std::string& message,
+    const std::string& hint,
+    Message::Severity severity
+) {
     if (severity == Message::Severity_Default) {
         severity = mDefault;
     }

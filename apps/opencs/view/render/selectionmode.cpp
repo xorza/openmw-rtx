@@ -17,11 +17,15 @@ class SceneToolbar;
 namespace CSVRender
 {
 SelectionMode::SelectionMode(
-    CSVWidget::SceneToolbar* parent, WorldspaceWidget& worldspaceWidget, std::uint32_t interactionMask)
+    CSVWidget::SceneToolbar* parent,
+    WorldspaceWidget& worldspaceWidget,
+    std::uint32_t interactionMask
+)
     : SceneToolMode(parent, "Selection mode")
     , mWorldspaceWidget(worldspaceWidget)
     , mInteractionMask(interactionMask) {
-    addButton(":scenetoolbar/selection-mode-cube", "cube-centre",
+    addButton(
+        ":scenetoolbar/selection-mode-cube", "cube-centre",
         "Centred cube"
         "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
         "select "
@@ -29,8 +33,10 @@ SelectionMode::SelectionMode(
         "<li>The selection cube is aligned to the word space axis</li>"
         "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
         "starting on an instance will have the same effect</li>"
-        "</ul>");
-    addButton(":scenetoolbar/selection-mode-cube-corner", "cube-corner",
+        "</ul>"
+    );
+    addButton(
+        ":scenetoolbar/selection-mode-cube-corner", "cube-corner",
         "Cube corner to corner"
         "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
         "select "
@@ -38,15 +44,18 @@ SelectionMode::SelectionMode(
         "<li>The selection cube is aligned to the word space axis</li>"
         "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
         "starting on an instance will have the same effect</li>"
-        "</ul>");
-    addButton(":scenetoolbar/selection-mode-cube-sphere", "sphere",
+        "</ul>"
+    );
+    addButton(
+        ":scenetoolbar/selection-mode-cube-sphere", "sphere",
         "Centred sphere"
         "<ul><li>Drag with {scene-select-primary} for primary select or {scene-select-secondary} for secondary "
         "select  "
         "from the centre of the selection sphere outwards</li>"
         "<li>If context selection mode is enabled, a drag with {scene-edit-primary} or {scene-edit-secondary} not "
         "starting on an instance will have the same effect</li>"
-        "</ul>");
+        "</ul>"
+    );
 
     mSelectAll = new QAction("Select all", this);
     mDeselectAll = new QAction("Clear selection", this);

@@ -122,7 +122,8 @@ ReviewDialog::ReviewDialog()
         mControllerButtons.mB = "#{Interface:Back}";
         mControllerButtons.mX = "#{Interface:Done}";
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {}))
+        );
     }
 }
 
@@ -253,7 +254,8 @@ void ReviewDialog::configureSkills(const std::vector<ESM::RefId>& major, const s
 
 void ReviewDialog::addSeparator(MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2) {
     auto* separator = mSkillView->createWidget<MyGUI::ImageBox>(
-        "MW_HLine", MyGUI::IntCoord(10, coord1.top, coord1.width + coord2.width - 4, 18), MyGUI::Align::Default);
+        "MW_HLine", MyGUI::IntCoord(10, coord1.top, coord1.width + coord2.width - 4, 18), MyGUI::Align::Default
+    );
     separator->eventMouseWheel += MyGUI::newDelegate(this, &ReviewDialog::onMouseWheel);
 
     mSkillWidgets.push_back(separator);
@@ -263,8 +265,10 @@ void ReviewDialog::addSeparator(MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2
 }
 
 void ReviewDialog::addGroup(std::string_view label, MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2) {
-    auto* groupWidget = mSkillView->createWidget<MyGUI::TextBox>("SandBrightText",
-        MyGUI::IntCoord(0, coord1.top, coord1.width + coord2.width, coord1.height), MyGUI::Align::Default);
+    auto* groupWidget = mSkillView->createWidget<MyGUI::TextBox>(
+        "SandBrightText", MyGUI::IntCoord(0, coord1.top, coord1.width + coord2.width, coord1.height),
+        MyGUI::Align::Default
+    );
     groupWidget->eventMouseWheel += MyGUI::newDelegate(this, &ReviewDialog::onMouseWheel);
     groupWidget->setCaption(MyGUI::UString(label));
     mSkillWidgets.push_back(groupWidget);
@@ -274,8 +278,13 @@ void ReviewDialog::addGroup(std::string_view label, MyGUI::IntCoord& coord1, MyG
     coord2.top += lineHeight;
 }
 
-MyGUI::TextBox* ReviewDialog::addValueItem(std::string_view text, const std::string& value, const std::string& state,
-    MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2) {
+MyGUI::TextBox* ReviewDialog::addValueItem(
+    std::string_view text,
+    const std::string& value,
+    const std::string& state,
+    MyGUI::IntCoord& coord1,
+    MyGUI::IntCoord& coord2
+) {
     MyGUI::TextBox* skillNameWidget = nullptr;
     MyGUI::TextBox* skillValueWidget = nullptr;
 
@@ -302,7 +311,8 @@ void ReviewDialog::addItem(const std::string& text, MyGUI::IntCoord& coord1, MyG
     MyGUI::TextBox* skillNameWidget = nullptr;
 
     skillNameWidget = mSkillView->createWidget<MyGUI::TextBox>(
-        "SandText", coord1 + MyGUI::IntSize(coord2.width, 0), MyGUI::Align::Default);
+        "SandText", coord1 + MyGUI::IntSize(coord2.width, 0), MyGUI::Align::Default
+    );
     skillNameWidget->setCaption(text);
     skillNameWidget->eventMouseWheel += MyGUI::newDelegate(this, &ReviewDialog::onMouseWheel);
 
@@ -315,7 +325,8 @@ void ReviewDialog::addItem(const std::string& text, MyGUI::IntCoord& coord1, MyG
 
 void ReviewDialog::addItem(const ESM::Spell* spell, MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2) {
     auto widget = mSkillView->createWidget<Widgets::MWSpell>(
-        "MW_StatName", coord1 + MyGUI::IntSize(coord2.width, 0), MyGUI::Align::Default);
+        "MW_StatName", coord1 + MyGUI::IntSize(coord2.width, 0), MyGUI::Align::Default
+    );
     widget->setSpellId(spell->mId);
     widget->setUserString("ToolTipType", "Spell");
     widget->setUserString("Spell", spell->mId.serialize());
@@ -328,15 +339,21 @@ void ReviewDialog::addItem(const ESM::Spell* spell, MyGUI::IntCoord& coord1, MyG
     coord2.top += lineHeight;
 }
 
-void ReviewDialog::addSkills(const std::vector<ESM::RefId>& skills, const std::string& titleId,
-    const std::string& titleDefault, MyGUI::IntCoord& coord1, MyGUI::IntCoord& coord2) {
+void ReviewDialog::addSkills(
+    const std::vector<ESM::RefId>& skills,
+    const std::string& titleId,
+    const std::string& titleDefault,
+    MyGUI::IntCoord& coord1,
+    MyGUI::IntCoord& coord2
+) {
     // Add a line separator if there are items above
     if (!mSkillWidgets.empty()) {
         addSeparator(coord1, coord2);
     }
 
     addGroup(
-        MWBase::Environment::get().getWindowManager()->getGameSettingString(titleId, titleDefault), coord1, coord2);
+        MWBase::Environment::get().getWindowManager()->getGameSettingString(titleId, titleDefault), coord1, coord2
+    );
 
     for (const ESM::RefId& skillId : skills) {
         const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().search(skillId);
@@ -361,11 +378,13 @@ void ReviewDialog::addSkills(const std::vector<ESM::RefId>& skills, const std::s
             state = "decreased";
         }
         MyGUI::TextBox* widget = addValueItem(
-            skill->mName, MyGUI::utility::toString(static_cast<std::int32_t>(modified)), state, coord1, coord2);
+            skill->mName, MyGUI::utility::toString(static_cast<std::int32_t>(modified)), state, coord1, coord2
+        );
 
         for (std::int32_t i = 0; i < 2; ++i) {
             ToolTips::createSkillToolTip(
-                mSkillWidgets[mSkillWidgets.size() - 1 - static_cast<std::size_t>(i)], skill->mId);
+                mSkillWidgets[mSkillWidgets.size() - 1 - static_cast<std::size_t>(i)], skill->mId
+            );
         }
 
         mSkillWidgetMap[skill->mId] = widget;
@@ -438,8 +457,9 @@ void ReviewDialog::updateSkillArea() {
     if (!mSkillWidgets.empty()) {
         addSeparator(coord1, coord2);
     }
-    addGroup(MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypeAbility", "Abilities"), coord1,
-        coord2);
+    addGroup(
+        MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypeAbility", "Abilities"), coord1, coord2
+    );
     for (const ESM::Spell* spell : spells) {
         if (spell->mData.mType == ESM::Spell::ST_Ability) {
             addItem(spell, coord1, coord2);
@@ -448,7 +468,8 @@ void ReviewDialog::updateSkillArea() {
 
     addSeparator(coord1, coord2);
     addGroup(
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypePower", "Powers"), coord1, coord2);
+        MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypePower", "Powers"), coord1, coord2
+    );
     for (const ESM::Spell* spell : spells) {
         if (spell->mData.mType == ESM::Spell::ST_Power) {
             addItem(spell, coord1, coord2);
@@ -457,7 +478,8 @@ void ReviewDialog::updateSkillArea() {
 
     addSeparator(coord1, coord2);
     addGroup(
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypeSpell", "Spells"), coord1, coord2);
+        MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypeSpell", "Spells"), coord1, coord2
+    );
     for (const ESM::Spell* spell : spells) {
         if (spell->mData.mType == ESM::Spell::ST_Spell) {
             addItem(spell, coord1, coord2);
@@ -502,7 +524,8 @@ void ReviewDialog::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
         mSkillView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
         mSkillView->setViewOffset(
-            MyGUI::IntPoint(0, static_cast<std::int32_t>(mSkillView->getViewOffset().top + rel * 0.3)));
+            MyGUI::IntPoint(0, static_cast<std::int32_t>(mSkillView->getViewOffset().top + rel * 0.3))
+        );
     }
 }
 

@@ -62,9 +62,9 @@ namespace
 {
 /// A layer to hang a deck on, standing in for what the cloud mesh is read for. Morrowind's
 /// own comes to 0.711 tiles up at a curvature of 0.057; the numbers here are only distinct.
-const Rtx::CloudShell sShell{
-    .mTiles = osg::Vec2f(0.75f, -0.75f), .mCurvature = 0.06f, .mRings = osg::Vec3f(1.0f, 1.5f, 2.0f)
-};
+const Rtx::CloudShell sShell{ .mTiles = osg::Vec2f(0.75f, -0.75f),
+    .mCurvature = 0.06f,
+    .mRings = osg::Vec3f(1.0f, 1.5f, 2.0f) };
 
 /// The shipped meshes, and two weathers' sheets with a third naming the first's again: Clear's
 /// and Cloudy's are one file, which the sky holds once, and Overcast's is the other.
@@ -99,20 +99,23 @@ TEST(RtxSkyBuilderTest, aCloudBlendIsPassedThroughAndOneOutsideAShareIsAContract
 
     const osg::Vec3f north(0.0f, 1.0f, 0.0f);
     const auto deck = [&](float blend) {
-        return describeClouds(Rtx::CloudCrossing{ .mSheet = sClear,
-                                  .mNext = sRain,
-                                  .mBlend = blend,
-                                  .mDirection = north,
-                                  .mNextDirection = north,
-                                  .mScroll = 0.0f },
-            sLight, textures);
+        return describeClouds(
+            Rtx::CloudCrossing{ .mSheet = sClear,
+                .mNext = sRain,
+                .mBlend = blend,
+                .mDirection = north,
+                .mNextDirection = north,
+                .mScroll = 0.0f },
+            sLight, textures
+        );
     };
 
     EXPECT_EQ(deck(0.25f).mBlend, 0.25f);
     EXPECT_EQ(deck(0.0f).mBlend, 0.0f);
     EXPECT_EQ(deck(1.0f).mBlend, 1.0f);
     Testing::expectAssertDies(
-        [&] { deck(std::numeric_limits<float>::quiet_NaN()); }, "a cloud blend the reader did not clean");
+        [&] { deck(std::numeric_limits<float>::quiet_NaN()); }, "a cloud blend the reader did not clean"
+    );
     Testing::expectAssertDies([&] { deck(7.0f); }, "a cloud blend the reader did not clean");
 }
 
@@ -136,13 +139,15 @@ TEST(RtxSkyBuilderTest, aWeatherWithNoCloudTextureGetsNoDeck) {
     EXPECT_EQ(textures.drawable(1), nullptr);
 
     const osg::Vec3f north(0.0f, 1.0f, 0.0f);
-    const Rtx::Shaders::CloudDeck none = describeClouds(Rtx::CloudCrossing{ .mSheet = Rtx::sNoSheet,
-                                                            .mNext = Rtx::sNoSheet,
-                                                            .mBlend = 0.0f,
-                                                            .mDirection = north,
-                                                            .mNextDirection = north,
-                                                            .mScroll = 0.0f },
-        sLight, textures);
+    const Rtx::Shaders::CloudDeck none = describeClouds(
+        Rtx::CloudCrossing{ .mSheet = Rtx::sNoSheet,
+            .mNext = Rtx::sNoSheet,
+            .mBlend = 0.0f,
+            .mDirection = north,
+            .mNextDirection = north,
+            .mScroll = 0.0f },
+        sLight, textures
+    );
 
     EXPECT_EQ(none.mOpacity, 0.0f) << "nothing to draw, said the way an interior says it";
     EXPECT_EQ(none.mTexture, Rtx::Shaders::NO_TEXTURE);
@@ -151,15 +156,19 @@ TEST(RtxSkyBuilderTest, aWeatherWithNoCloudTextureGetsNoDeck) {
     // weather names.
     SkyContent unhung = textures;
     unhung.mShell = Rtx::CloudShell{};
-    EXPECT_EQ(describeClouds(Rtx::CloudCrossing{ .mSheet = sClear,
-                                 .mNext = sClear,
-                                 .mBlend = 0.0f,
-                                 .mDirection = north,
-                                 .mNextDirection = north,
-                                 .mScroll = 0.0f },
-                  sLight, unhung)
-                  .mOpacity,
-        0.0f);
+    EXPECT_EQ(
+        describeClouds(
+            Rtx::CloudCrossing{ .mSheet = sClear,
+                .mNext = sClear,
+                .mBlend = 0.0f,
+                .mDirection = north,
+                .mNextDirection = north,
+                .mScroll = 0.0f },
+            sLight, unhung
+        )
+            .mOpacity,
+        0.0f
+    );
 }
 
 /// A deck is lit by what stands over it, and its own body is what keeps the sun off its base.
@@ -232,13 +241,15 @@ TEST(RtxSkyBuilderTest, theLayersOwnShapeReachesTheShader) {
     textures.mShell = sShell;
 
     const osg::Vec3f north(0.0f, 1.0f, 0.0f);
-    const Rtx::Shaders::CloudDeck deck = describeClouds(Rtx::CloudCrossing{ .mSheet = sClear,
-                                                            .mNext = sClear,
-                                                            .mBlend = 0.0f,
-                                                            .mDirection = north,
-                                                            .mNextDirection = north,
-                                                            .mScroll = 0.0f },
-        sLight, textures);
+    const Rtx::Shaders::CloudDeck deck = describeClouds(
+        Rtx::CloudCrossing{ .mSheet = sClear,
+            .mNext = sClear,
+            .mBlend = 0.0f,
+            .mDirection = north,
+            .mNextDirection = north,
+            .mScroll = 0.0f },
+        sLight, textures
+    );
 
     EXPECT_EQ(deck.mCurvature, sShell.mCurvature);
     EXPECT_EQ(deck.mRings, sShell.mRings);
@@ -267,13 +278,15 @@ TEST(RtxSkyBuilderTest, eachSheetIsTurnedByItsOwnWeathersStorm) {
     const osg::Vec3f north(0.0f, 1.0f, 0.0f);
     const osg::Vec3f east(1.0f, 0.0f, 0.0f);
 
-    const Rtx::Shaders::CloudDeck deck = describeClouds(Rtx::CloudCrossing{ .mSheet = sClear,
-                                                            .mNext = sRain,
-                                                            .mBlend = 0.5f,
-                                                            .mDirection = north,
-                                                            .mNextDirection = east,
-                                                            .mScroll = 0.0f },
-        sLight, textures);
+    const Rtx::Shaders::CloudDeck deck = describeClouds(
+        Rtx::CloudCrossing{ .mSheet = sClear,
+            .mNext = sRain,
+            .mBlend = 0.5f,
+            .mDirection = north,
+            .mNextDirection = east,
+            .mScroll = 0.0f },
+        sLight, textures
+    );
 
     EXPECT_EQ(deck.mBearing, osg::Vec2f(1.0f, 0.0f)) << "due north is no turn at all";
     EXPECT_EQ(deck.mNextBearing, osg::Vec2f(0.0f, 1.0f)) << "and due east is a quarter of one";
@@ -281,13 +294,15 @@ TEST(RtxSkyBuilderTest, eachSheetIsTurnedByItsOwnWeathersStorm) {
     // **A direction nobody stated is zero, and a bearing of zero collapses the whole sheet
     // onto one texel.** `WeatherResult` names the weather ahead's storm only while one is
     // arriving, and leaves the field where the last transition left it otherwise.
-    const Rtx::Shaders::CloudDeck settled = describeClouds(Rtx::CloudCrossing{ .mSheet = sClear,
-                                                               .mNext = sRain,
-                                                               .mBlend = 0.5f,
-                                                               .mDirection = north,
-                                                               .mNextDirection = osg::Vec3f(),
-                                                               .mScroll = 0.0f },
-        sLight, textures);
+    const Rtx::Shaders::CloudDeck settled = describeClouds(
+        Rtx::CloudCrossing{ .mSheet = sClear,
+            .mNext = sRain,
+            .mBlend = 0.5f,
+            .mDirection = north,
+            .mNextDirection = osg::Vec3f(),
+            .mScroll = 0.0f },
+        sLight, textures
+    );
 
     EXPECT_EQ(settled.mNextBearing, osg::Vec2f(1.0f, 0.0f)) << "which reads as due north";
 }
@@ -308,13 +323,15 @@ TEST(RtxSkyBuilderTest, theLevelASheetIsReadAgainstCrossesWithTheSheet) {
 
     const osg::Vec3f north(0.0f, 1.0f, 0.0f);
     const auto deck = [&](std::uint32_t next, float blend) {
-        return describeClouds(Rtx::CloudCrossing{ .mSheet = sClear,
-                                  .mNext = next,
-                                  .mBlend = blend,
-                                  .mDirection = north,
-                                  .mNextDirection = north,
-                                  .mScroll = 0.0f },
-            sLight, textures);
+        return describeClouds(
+            Rtx::CloudCrossing{ .mSheet = sClear,
+                .mNext = next,
+                .mBlend = blend,
+                .mDirection = north,
+                .mNextDirection = north,
+                .mScroll = 0.0f },
+            sLight, textures
+        );
     };
 
     EXPECT_EQ(deck(sRain, 0.0f).mMean, 0.4f);
@@ -340,13 +357,15 @@ TEST(RtxSkyBuilderTest, aDeckOutOfNoneFadesInAsTheArrivingSheetDoes) {
 
     const osg::Vec3f north(0.0f, 1.0f, 0.0f);
     const auto deck = [&](std::uint32_t near, std::uint32_t ahead) {
-        return describeClouds(Rtx::CloudCrossing{ .mSheet = near,
-                                  .mNext = ahead,
-                                  .mBlend = 0.25f,
-                                  .mDirection = north,
-                                  .mNextDirection = north,
-                                  .mScroll = 0.0f },
-            sLight, textures);
+        return describeClouds(
+            Rtx::CloudCrossing{ .mSheet = near,
+                .mNext = ahead,
+                .mBlend = 0.25f,
+                .mDirection = north,
+                .mNextDirection = north,
+                .mScroll = 0.0f },
+            sLight, textures
+        );
     };
 
     struct Case
@@ -560,8 +579,9 @@ public:
     void hold(VFS::Path::NormalizedView path, osg::ref_ptr<osg::Node> node) {
         // In place of what the key held, as a load of a key let go of would.
         mCache->removeFromObjectCache(path.value());
-        mCache->getOrLoad(
-            path.value(), [&] { return Resource::Loaded<osg::ref_ptr<osg::Node>>{ .mValue = std::move(node) }; });
+        mCache->getOrLoad(path.value(), [&] {
+            return Resource::Loaded<osg::ref_ptr<osg::Node>>{ .mValue = std::move(node) };
+        });
     }
 };
 
@@ -618,8 +638,10 @@ TEST(RtxSkyBuilderTest, aStarSheetThisCannotUploadIsRefusedByNameAndLeftOut) {
     EXPECT_EQ(scene.refusals().count(Refused::SkyLayer), 1u);
     EXPECT_EQ(Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/star_rgb.dds")), sNoRow)
         << "a slot the upload would stand in for";
-    EXPECT_EQ(sky.value().mPatches[0].mTexture,
-        Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/star_rgba.dds")));
+    EXPECT_EQ(
+        sky.value().mPatches[0].mTexture,
+        Testing::findFile(scene.textures(), VFS::Path::NormalizedView("textures/star_rgba.dds"))
+    );
     EXPECT_NE(sky.value().mPatches[0].mTexture, sNoRow);
     EXPECT_EQ(sky.value().mPatches[1].mTexture, sNoRow) << "the refused sheet took a patch";
 
@@ -642,9 +664,10 @@ TEST(RtxSkyBuilderTest, aSkyMeshTheArchivesDoNotHoldIsNamedAndTheSkyGoesOnWithou
     ThreadContent thread;
     std::vector<ReadingHold> holds;
 
-    const Result<NightSky, std::string> night
-        = readNightSky(scene, scenes.get(), VFS::Path::NormalizedView("meshes/sky_night_02.nif"),
-            VFS::Path::NormalizedView("meshes/sky_night_01.nif"), thread, holds);
+    const Result<NightSky, std::string> night = readNightSky(
+        scene, scenes.get(), VFS::Path::NormalizedView("meshes/sky_night_02.nif"),
+        VFS::Path::NormalizedView("meshes/sky_night_01.nif"), thread, holds
+    );
     ASSERT_FALSE(night.isOk()) << "a missing star dome was read as no stars";
     EXPECT_EQ(night.error(), "the archives hold neither it nor \"meshes/sky_night_01.nif\"");
 

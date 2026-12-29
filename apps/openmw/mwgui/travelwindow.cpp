@@ -55,8 +55,10 @@ void TravelWindow::addDestination(const ESM::RefId& name, const ESM::Position& p
         price = gmst.find("fMagesGuildTravel")->mValue.getInteger();
     } else {
         const ESM::Position playerPos = player.getRefData().getPosition();
-        double d = std::sqrt(std::pow(pos.pos[0] - playerPos.pos[0], 2) + std::pow(pos.pos[1] - playerPos.pos[1], 2)
-            + std::pow(pos.pos[2] - playerPos.pos[2], 2));
+        double d = std::sqrt(
+            std::pow(pos.pos[0] - playerPos.pos[0], 2) + std::pow(pos.pos[1] - playerPos.pos[1], 2)
+            + std::pow(pos.pos[2] - playerPos.pos[2], 2)
+        );
         float fTravelMult = gmst.find("fTravelMult")->mValue.getFloat();
         if (fTravelMult != 0) {
             price = static_cast<std::int32_t>(d / static_cast<double>(fTravelMult));
@@ -78,7 +80,8 @@ void TravelWindow::addDestination(const ESM::RefId& name, const ESM::Position& p
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
 
     auto* toAdd = mDestinationsView->createWidget<MyGUI::Button>(
-        "SandTextButton", 0, mCurrentY, 200, lineHeight, MyGUI::Align::Default);
+        "SandTextButton", 0, mCurrentY, 200, lineHeight, MyGUI::Align::Default
+    );
     toAdd->setEnabled(price <= playerGold);
     mCurrentY += lineHeight;
     if (interior) {
@@ -159,7 +162,8 @@ void TravelWindow::setPtr(const MWWorld::Ptr& actor) {
     // scrollbar is hidden
     mDestinationsView->setVisibleVScroll(false);
     mDestinationsView->setCanvasSize(
-        MyGUI::IntSize(mDestinationsView->getWidth(), std::max(mDestinationsView->getHeight(), mCurrentY)));
+        MyGUI::IntSize(mDestinationsView->getWidth(), std::max(mDestinationsView->getHeight(), mCurrentY))
+    );
     mDestinationsView->setVisibleVScroll(true);
 }
 
@@ -241,9 +245,14 @@ void TravelWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
     if (static_cast<float>(mDestinationsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mDestinationsView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
-        mDestinationsView->setViewOffset(MyGUI::IntPoint(0,
-            static_cast<std::int32_t>(
-                static_cast<float>(mDestinationsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+        mDestinationsView->setViewOffset(
+            MyGUI::IntPoint(
+                0,
+                static_cast<std::int32_t>(
+                    static_cast<float>(mDestinationsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f
+                )
+            )
+        );
     }
 }
 
@@ -279,7 +288,8 @@ bool TravelWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     } else {
         const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
         mDestinationsView->setViewOffset(
-            MyGUI::IntPoint(0, -lineHeight * static_cast<std::int32_t>(mControllerFocus - 5)));
+            MyGUI::IntPoint(0, -lineHeight * static_cast<std::int32_t>(mControllerFocus - 5))
+        );
     }
 
     return true;

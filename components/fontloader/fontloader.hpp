@@ -46,8 +46,13 @@ public:
     /// @param data what a TrueType font's file is held in, for every rasterization after the
     /// load to read again (`MyGUIPlatform::DataManager::hold`).
     /// @param exportFonts export the converted fonts (Images and XML with glyph metrics) to files?
-    FontLoader(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUIPlatform::DataManager& data, const FontFit& fit,
-        bool exportFonts);
+    FontLoader(
+        ToUTF8::FromType encoding,
+        const VFS::Manager* vfs,
+        MyGUIPlatform::DataManager& data,
+        const FontFit& fit,
+        bool exportFonts
+    );
 
     FontLoader(const FontLoader&) = delete;
     FontLoader& operator=(const FontLoader&) = delete;

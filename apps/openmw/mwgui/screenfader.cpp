@@ -75,7 +75,10 @@ void FadeOp::finish() {
 }
 
 ScreenFader::ScreenFader(
-    const std::string& texturePath, const std::string& layout, const MyGUI::FloatCoord& texCoordOverride)
+    const std::string& texturePath,
+    const std::string& layout,
+    const MyGUI::FloatCoord& texCoordOverride
+)
     : WindowBase(layout)
     , mCurrentAlpha(0.f)
     , mFactor(1.f)
@@ -87,10 +90,13 @@ ScreenFader::ScreenFader(
         imageBox->setImageTexture(texturePath);
         const MyGUI::IntSize imageSize = imageBox->getImageSize();
         imageBox->setImageCoord(
-            MyGUI::IntCoord(static_cast<std::int32_t>(texCoordOverride.left * static_cast<float>(imageSize.width)),
+            MyGUI::IntCoord(
+                static_cast<std::int32_t>(texCoordOverride.left * static_cast<float>(imageSize.width)),
                 static_cast<std::int32_t>(texCoordOverride.top * static_cast<float>(imageSize.height)),
                 static_cast<std::int32_t>(texCoordOverride.width * static_cast<float>(imageSize.width)),
-                static_cast<std::int32_t>(texCoordOverride.height * static_cast<float>(imageSize.height))));
+                static_cast<std::int32_t>(texCoordOverride.height * static_cast<float>(imageSize.height))
+            )
+        );
     }
 }
 

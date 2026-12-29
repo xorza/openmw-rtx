@@ -103,7 +103,11 @@ const GraphicsPipeline<NoConstants>& GuiPass::pipelineFor(const GuiDraw& draw) c
 }
 
 void GuiPass::record(
-    VkCommandBuffer commands, const Image& target, const Buffer& vertices, std::span<const GuiDraw> draws) const {
+    VkCommandBuffer commands,
+    const Image& target,
+    const Buffer& vertices,
+    std::span<const GuiDraw> draws
+) const {
     assert(!draws.empty() && "an interface drawn over no picture");
     assert(draws.front().mBlend == Blend::None && "an interface drawn over no picture");
 

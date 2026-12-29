@@ -74,7 +74,8 @@ TEST(RtxShadowTest, theLampsShareIsHeldWholeAtNoughtAndOneAndBelowNoughtWhereASu
     const auto stepOf = [](const float held) { return std::lround(held * 65535.0f); };
     const auto throughTheUnorm = [&](const float share, const bool lobed) {
         return Shaders::unpackLampedShare(
-            static_cast<float>(stepOf(Shaders::packLampedShare(share, lobed))) / 65535.0f, lobed);
+            static_cast<float>(stepOf(Shaders::packLampedShare(share, lobed))) / 65535.0f, lobed
+        );
     };
 
     for (const float share : { 0.0f, 0.25f, 1.0f }) {

@@ -30,6 +30,7 @@ void addMutableModelProperty(sol::usertype<MutableRecord<T>>& recordType) {
         [](MutableRecord<T>& mutRec, std::string_view path) {
             T& recordValue = mutRec.find();
             recordValue.mModel = Misc::ResourceHelpers::meshPathForESM3(path);
-        });
+        }
+    );
 }
 } // namespace MWLua

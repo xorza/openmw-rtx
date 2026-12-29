@@ -67,17 +67,39 @@ class OpenALOutput : public SoundOutput
     std::unique_ptr<DefaultDeviceThread> mDefaultDeviceThread;
 
     void initCommon2D(ALuint source, const glm::vec3& pos, ALfloat gain, ALfloat pitch, bool loop, bool useenv);
-    void initCommon3D(ALuint source, const glm::vec3& pos, const glm::vec3& vel, ALfloat mindist, ALfloat maxdist,
-        ALfloat gain, ALfloat pitch, bool loop, bool useenv);
+    void initCommon3D(
+        ALuint source,
+        const glm::vec3& pos,
+        const glm::vec3& vel,
+        ALfloat mindist,
+        ALfloat maxdist,
+        ALfloat gain,
+        ALfloat pitch,
+        bool loop,
+        bool useenv
+    );
 
-    void updateCommon(ALuint source, const glm::vec3& pos, const glm::vec3& vel, ALfloat maxdist, ALfloat gain,
-        ALfloat pitch, bool useenv);
+    void updateCommon(
+        ALuint source,
+        const glm::vec3& pos,
+        const glm::vec3& vel,
+        ALfloat maxdist,
+        ALfloat gain,
+        ALfloat pitch,
+        bool useenv
+    );
 
     float getTimeScaledPitch(SoundBase* sound);
 
     // `noexcept`, as OpenAL's callback type is: nothing may unwind into the library's thread.
     static void eventCallback(
-        ALenum eventType, ALuint object, ALuint param, ALsizei length, const ALchar* message, void* userParam) noexcept;
+        ALenum eventType,
+        ALuint object,
+        ALuint param,
+        ALsizei length,
+        const ALchar* message,
+        void* userParam
+    ) noexcept;
 
     void onDisconnect();
 
@@ -111,8 +133,13 @@ public:
     void startUpdate() override;
     void finishUpdate() override;
 
-    void updateListener(const glm::vec3& pos, const glm::vec3& atdir, const glm::vec3& updir, const glm::vec3& vel,
-        Environment env) override;
+    void updateListener(
+        const glm::vec3& pos,
+        const glm::vec3& atdir,
+        const glm::vec3& updir,
+        const glm::vec3& vel,
+        Environment env
+    ) override;
 
     void pauseSounds(std::int32_t types) override;
     void resumeSounds(std::int32_t types) override;

@@ -22,8 +22,10 @@ namespace
 std::size_t readOrThrow(const File::Handle file, const std::size_t offset, char* const into, const std::size_t size) {
     const Result<std::size_t, std::error_code> got = File::readAt(file, offset, into, size);
     if (!got.isOk()) {
-        throw std::system_error(got.error(),
-            "An attempt to read " + std::to_string(size) + " bytes at " + std::to_string(offset) + " failed");
+        throw std::system_error(
+            got.error(),
+            "An attempt to read " + std::to_string(size) + " bytes at " + std::to_string(offset) + " failed"
+        );
     }
     return got.value();
 }
@@ -77,7 +79,10 @@ std::streamsize ConstrainedFileStreamBuf::xsgetn(char* const into, const std::st
 }
 
 std::streambuf::pos_type ConstrainedFileStreamBuf::seekoff(
-    off_type offset, std::ios_base::seekdir whence, std::ios_base::openmode mode) {
+    off_type offset,
+    std::ios_base::seekdir whence,
+    std::ios_base::openmode mode
+) {
     switch (whence) {
         case std::ios_base::beg:
             return seekTo(offset, mode);

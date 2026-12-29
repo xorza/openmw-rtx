@@ -48,19 +48,36 @@ namespace MWWorld
 class ProjectileManager
 {
 public:
-    ProjectileManager(osg::Group* parent, Resource::ResourceSystem* resourceSystem,
-        MWRender::RenderingManager* rendering, MWPhysics::PhysicsSystem* physics);
+    ProjectileManager(
+        osg::Group* parent,
+        Resource::ResourceSystem* resourceSystem,
+        MWRender::RenderingManager* rendering,
+        MWPhysics::PhysicsSystem* physics
+    );
     ~ProjectileManager() = default;
     ProjectileManager(const ProjectileManager&) = delete;
     ProjectileManager& operator=(const ProjectileManager&) = delete;
 
     /// If caster is an actor, the bolt is aimed at movingTarget if given, otherwise the actor's facing orientation
     /// is used. If caster is not an actor, fallbackDirection is used.
-    void launchMagicBolt(const ESM::RefId& spellId, const MWWorld::Ptr& caster, const osg::Vec3f& fallbackDirection,
-        ESM::RefNum item, const std::optional<MWMechanics::MovingTarget>& movingTarget);
+    void launchMagicBolt(
+        const ESM::RefId& spellId,
+        const MWWorld::Ptr& caster,
+        const osg::Vec3f& fallbackDirection,
+        ESM::RefNum item,
+        const std::optional<MWMechanics::MovingTarget>& movingTarget
+    );
 
-    void launchProjectile(const MWWorld::Ptr& actor, const MWWorld::ConstPtr& projectile, const osg::Vec3f& pos,
-        const osg::Quat& orient, const MWWorld::Ptr& bow, float speed, float attackStrength, float attackWindUp);
+    void launchProjectile(
+        const MWWorld::Ptr& actor,
+        const MWWorld::ConstPtr& projectile,
+        const osg::Vec3f& pos,
+        const osg::Quat& orient,
+        const MWWorld::Ptr& bow,
+        float speed,
+        float attackStrength,
+        float attackWindUp
+    );
 
     void updateCasters();
 
@@ -140,8 +157,16 @@ private:
     void moveProjectiles(float duration);
     void moveMagicBolts(float duration);
 
-    void createModel(State& state, VFS::Path::NormalizedView model, const osg::Vec3f& pos, const osg::Quat& orient,
-        bool rotate, bool createLight, osg::Vec4 lightDiffuseColor, VFS::Path::NormalizedView texture = {});
+    void createModel(
+        State& state,
+        VFS::Path::NormalizedView model,
+        const osg::Vec3f& pos,
+        const osg::Quat& orient,
+        bool rotate,
+        bool createLight,
+        osg::Vec4 lightDiffuseColor,
+        VFS::Path::NormalizedView texture = {}
+    );
     void update(State& state, float duration);
 };
 

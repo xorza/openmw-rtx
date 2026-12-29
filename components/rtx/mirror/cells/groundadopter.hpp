@@ -28,8 +28,13 @@ public:
 
     /// Adopts `ground`, the ground of the cell at `cell`, into `stands`, which holds none: nothing where the
     /// land stands nothing. Held `Kept` until `retier`. `around` says whether it shades from its stack.
-    void adopt(const PreparedGround& ground, const osg::Vec2i& cell, HeldGround& stands, const WorldAround& around,
-        ExtractionStats& stats);
+    void adopt(
+        const PreparedGround& ground,
+        const osg::Vec2i& cell,
+        HeldGround& stands,
+        const WorldAround& around,
+        ExtractionStats& stats
+    );
 
     /// Takes the ground's holds again at `tier` where they stand at another, the new before the old goes.
     void retier(HeldGround& ground, HoldTier tier);

@@ -217,9 +217,20 @@ class MoonModel
 {
 public:
     explicit MoonModel(const std::string& name);
-    MoonModel(float fadeInStart, float fadeInFinish, float fadeOutStart, float fadeOutFinish, float axisOffset,
-        float speed, float dailyIncrement, float fadeStartAngle, float fadeEndAngle, float moonShadowEarlyFadeAngle,
-        float sunriseHour, float sunsetHour);
+    MoonModel(
+        float fadeInStart,
+        float fadeInFinish,
+        float fadeOutStart,
+        float fadeOutFinish,
+        float axisOffset,
+        float speed,
+        float dailyIncrement,
+        float fadeStartAngle,
+        float fadeEndAngle,
+        float moonShadowEarlyFadeAngle,
+        float sunriseHour,
+        float sunsetHour
+    );
 
     MWRender::MoonState calculateState(const TimeStamp& gameTime) const;
 
@@ -313,7 +324,10 @@ class WeatherManager
 public:
     // Have to pass fallback and Store, can't use singleton since World isn't fully constructed yet at the time
     WeatherManager(
-        MWRender::RenderingManager& rendering, MWWorld::ESMStore& store, MWWorld::WeatherStore& weatherStore);
+        MWRender::RenderingManager& rendering,
+        MWWorld::ESMStore& store,
+        MWWorld::WeatherStore& weatherStore
+    );
     ~WeatherManager();
 
     // A copy's reference members would name the original's sky.
@@ -454,9 +468,17 @@ private:
     void addWeatherTransition(ESM::RefId weatherID);
 
     MWRender::WeatherResult calculateWeatherResult(
-        const float gameHour, const float elapsedSeconds, const bool isPaused) const;
+        const float gameHour,
+        const float elapsedSeconds,
+        const bool isPaused
+    ) const;
     MWRender::WeatherResult calculateResult(const Weather& current, const float gameHour, const bool isPaused) const;
-    MWRender::WeatherResult calculateTransitionResult(const Weather& currentWeather, const Weather& nextWeather,
-        const float factor, const float gameHour, const bool isPaused) const;
+    MWRender::WeatherResult calculateTransitionResult(
+        const Weather& currentWeather,
+        const Weather& nextWeather,
+        const float factor,
+        const float gameHour,
+        const bool isPaused
+    ) const;
 };
 } // namespace MWWorld

@@ -9,13 +9,17 @@ namespace Rtx
 osg::Vec2f CellGrid::gapsTo(const osg::Vec2i& cell, const osg::Vec3f& eye) const {
     const float low = static_cast<float>(cell.x()) * mCellSize;
     const float lowY = static_cast<float>(cell.y()) * mCellSize;
-    return osg::Vec2f(std::max({ low - eye.x(), eye.x() - (low + mCellSize), 0.0f }),
-        std::max({ lowY - eye.y(), eye.y() - (lowY + mCellSize), 0.0f }));
+    return osg::Vec2f(
+        std::max({ low - eye.x(), eye.x() - (low + mCellSize), 0.0f }),
+        std::max({ lowY - eye.y(), eye.y() - (lowY + mCellSize), 0.0f })
+    );
 }
 
 osg::Vec2i CellGrid::cellOf(const osg::Vec3f& position) const {
-    return osg::Vec2i(static_cast<std::int32_t>(std::floor(position.x() / mCellSize)),
-        static_cast<std::int32_t>(std::floor(position.y() / mCellSize)));
+    return osg::Vec2i(
+        static_cast<std::int32_t>(std::floor(position.x() / mCellSize)),
+        static_cast<std::int32_t>(std::floor(position.y() / mCellSize))
+    );
 }
 
 bool CellGrid::withinReach(const osg::Vec2i& cell, const osg::Vec3f& eye, const float radius) const {

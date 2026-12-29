@@ -27,7 +27,10 @@ FrameDescribed FrameDescriber::describe(const FrameRequest& request, const Scene
 }
 
 Shaders::VisibilityConstants FrameDescriber::describePicture(
-    const Viewpoint& view, const SceneOrigin& origin, const GuiTraceOptions& options) {
+    const Viewpoint& view,
+    const SceneOrigin& origin,
+    const GuiTraceOptions& options
+) {
     Shaders::VisibilityConstants camera = constantsFor(view, origin);
     camera.mSun = Shaders::sunSource(options.mLight.mDirection, options.mLight.mIrradiance);
     camera.mAmbient = options.mLight.mAmbient;
@@ -50,7 +53,10 @@ FramePast FrameDescriber::takePast(const HistoryLoss loss) {
 }
 
 std::optional<FrameBefore> FrameDescriber::reprojectingFrom(
-    const FramePast& past, const Shaders::VisibilityConstants& stated, const SceneOrigin& origin) const {
+    const FramePast& past,
+    const Shaders::VisibilityConstants& stated,
+    const SceneOrigin& origin
+) const {
     if (past.mReprojectionLost) {
         return std::nullopt;
     }
@@ -63,8 +69,11 @@ std::optional<FrameBefore> FrameDescriber::reprojectingFrom(
     return FrameBefore{ .mBlock = mPrevious->mBlock, .mEyeMotion = osg::Vec3f(moved) };
 }
 
-void FrameDescriber::traced(const Shaders::VisibilityConstants& stated, const Shaders::VisibilityConstants& sampled,
-    const SceneOrigin& origin) {
+void FrameDescriber::traced(
+    const Shaders::VisibilityConstants& stated,
+    const Shaders::VisibilityConstants& sampled,
+    const SceneOrigin& origin
+) {
     mPrevious = Traced{ .mBlock = previousOf(stated, sampled), .mAbout = origin };
 }
 

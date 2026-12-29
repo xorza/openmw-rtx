@@ -58,26 +58,30 @@ const SceneFrame& FrameDescriber::make(const FrameSources& sources, const FrameP
     mEye.mProjectionMatrix = mProjection;
     mEye.mProjectionShift = mProjectionShift;
 
-    mFrame.emplace(SceneFrame{
-        .mScene = sources.mScene,
-        .mWhen = sources.mWhen,
-        .mSky = sources.mSimulation.mSky,
-        .mPrecipitation = sources.mPrecipitation,
-        .mWorld = mWorld,
-        .mEye = mEye,
-        .mTerrain = sources.mTerrain,
-        .mObjectStorage = sources.mObjectStorage,
-        .mDeltaTime = stepped.mDeltaTime,
-        .mPaused = stepped.mPaused,
-        .mJumped = stepped.mJumped,
-        .mRings = stepped.mRings,
-    });
+    mFrame.emplace(
+        SceneFrame{
+            .mScene = sources.mScene,
+            .mWhen = sources.mWhen,
+            .mSky = sources.mSimulation.mSky,
+            .mPrecipitation = sources.mPrecipitation,
+            .mWorld = mWorld,
+            .mEye = mEye,
+            .mTerrain = sources.mTerrain,
+            .mObjectStorage = sources.mObjectStorage,
+            .mDeltaTime = stepped.mDeltaTime,
+            .mPaused = stepped.mPaused,
+            .mJumped = stepped.mJumped,
+            .mRings = stepped.mRings,
+        }
+    );
     return *mFrame;
 }
 
 const SceneFrame& FrameDescriber::describeWith(const FrameSources& sources, const std::span<const WaterRing> rings) {
-    const SceneFrame& frame = make(sources, sources.mSimulation.mPlayerPlace,
-        Stepped{ .mDeltaTime = mDeltaTime, .mPaused = mPaused, .mJumped = mJumped, .mRings = rings });
+    const SceneFrame& frame = make(
+        sources, sources.mSimulation.mPlayerPlace,
+        Stepped{ .mDeltaTime = mDeltaTime, .mPaused = mPaused, .mJumped = mJumped, .mRings = rings }
+    );
 
     // **A frame no update stepped stood still.** The engine updates the world only while a game
     // runs, and describes every frame: the main menu's kept the last step it was handed, or

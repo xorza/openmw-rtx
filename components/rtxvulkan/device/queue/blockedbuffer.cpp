@@ -4,8 +4,13 @@
 
 namespace Rtx
 {
-BlockedBuffer::BlockedBuffer(const DeviceMakers makers, const std::uint32_t blockSize, const std::uint32_t stride,
-    const VkBufferUsageFlags usage, const std::string_view name)
+BlockedBuffer::BlockedBuffer(
+    const DeviceMakers makers,
+    const std::uint32_t blockSize,
+    const std::uint32_t stride,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+)
     : mRun(makers, blockSize, stride, usage, name) {
     if constexpr (sDebugNames) {
         mTableName = std::string(name) + " blocks";

@@ -81,7 +81,10 @@ NavMeshCacheItem::NavMeshCacheItem(std::size_t generation, const Settings& setti
 }
 
 UpdateNavMeshStatus NavMeshCacheItem::updateTile(
-    const TilePosition& position, NavMeshTilesCache::Value&& cached, NavMeshData&& navMeshData) {
+    const TilePosition& position,
+    NavMeshTilesCache::Value&& cached,
+    NavMeshData&& navMeshData
+) {
     const dtMeshTile* currentTile = getTile(mImpl, position);
     if (currentTile != nullptr
         && asNavMeshTileConstView(*currentTile) == asNavMeshTileConstView(navMeshData.mValue.get())) {
@@ -94,7 +97,8 @@ UpdateNavMeshStatus NavMeshCacheItem::updateTile(
         auto tile = mUsedTiles.find(position);
         if (tile == mUsedTiles.end()) {
             mUsedTiles.emplace_hint(
-                tile, position, Tile{ Version{ mVersion.mRevision, 1 }, std::move(cached), std::move(navMeshData) });
+                tile, position, Tile{ Version{ mVersion.mRevision, 1 }, std::move(cached), std::move(navMeshData) }
+            );
         } else {
             ++tile->second.mVersion.mRevision;
             tile->second.mCached = std::move(cached);

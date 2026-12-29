@@ -65,8 +65,12 @@ public:
 
         mA = modelOf(Testing::makeQuad(), "textures/tx_a.dds");
         osg::ref_ptr<osg::Geometry> raised = Testing::makeQuad();
-        raised->setVertexArray(Testing::makePositions({ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 0.0f, 1.0f),
-            osg::Vec3f(2.0f, 2.0f, 1.0f), osg::Vec3f(0.0f, 2.0f, 1.0f) }));
+        raised->setVertexArray(
+            Testing::makePositions(
+                { osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 0.0f, 1.0f), osg::Vec3f(2.0f, 2.0f, 1.0f),
+                    osg::Vec3f(0.0f, 2.0f, 1.0f) }
+            )
+        );
         mB = modelOf(raised, "textures/tx_b.dds");
     }
 
@@ -173,7 +177,10 @@ Prepared prepareContent(const PreparationSetup& setup, PreparationContent conten
 }
 
 Prepared prepare(
-    const PreparationSetup& setup, std::vector<std::string> models, std::vector<PreparationLayer> layers = {}) {
+    const PreparationSetup& setup,
+    std::vector<std::string> models,
+    std::vector<PreparationLayer> layers = {}
+) {
     return prepareContent(setup, PreparationContent{ .mModels = std::move(models), .mLayers = std::move(layers) });
 }
 
@@ -333,9 +340,11 @@ TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
         = PreparationManifest::read(ContentPreparation::manifestOf(store), ContentPreparation::signatureOf(setup));
     const std::vector<PreparationManifest::Entry> entries = filed.entriesOf("meshes/colour.nif");
     ASSERT_EQ(entries.size(), 1u);
-    EXPECT_EQ(entries[0].mFiles,
+    EXPECT_EQ(
+        entries[0].mFiles,
         (std::vector<std::string>{
-            "meshes/colour.nif", "textures/tx_frame0.dds", "textures/tx_frame1.dds", "textures/tx_rest.dds" }));
+            "meshes/colour.nif", "textures/tx_frame0.dds", "textures/tx_frame1.dds", "textures/tx_rest.dds" })
+    );
     const std::set<std::string> letGo = content.takeLetGo();
     for (const char* file : { "textures/tx_frame0.dds", "textures/tx_frame1.dds" }) {
         EXPECT_TRUE(letGo.contains(file)) << file << ", a frame's file let go of with the model's others";
@@ -534,13 +543,16 @@ TEST(RtxContentPreparationTest, aTextureHungAtRunTimeIsReadAsAColour) {
     EXPECT_EQ(prepareContent(setup, hung).mWalked, 1u) << "the texture whose file moved";
 
     const Prepared asNormals = prepare(
-        setup, {}, { PreparationLayer{ .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } });
+        setup, {}, { PreparationLayer{ .mDiffuse = "textures/tx_ground.dds", .mNormal = "textures/tx_rock_n.dds" } }
+    );
     EXPECT_EQ(asNormals.mChains, 2u);
     EXPECT_EQ(asNormals.mChainsFound, 0u) << "the texture's chain was a normal map's, where it is read a colour";
 
-    const Prepared both = prepareContent(setup,
+    const Prepared both = prepareContent(
+        setup,
         PreparationContent{ .mLayers = { PreparationLayer{ .mDiffuse = "textures/tx_ground.dds" } },
-            .mTextures = { "textures/tx_ground.dds", "textures/tx_ground.dds" } });
+            .mTextures = { "textures/tx_ground.dds", "textures/tx_ground.dds" } }
+    );
     EXPECT_EQ(both.mWalked, 1u) << "a layer and a texture of one file, and the texture named twice";
     EXPECT_EQ(both.mChains, 1u);
     EXPECT_EQ(both.mChainsFound, 1u) << "the ground's colour, made with the layer above";

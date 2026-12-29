@@ -40,8 +40,9 @@ TEST(RtxTangentTest, theAxesComeBackExactlyWithTheirHandedness) {
     for (const osg::Vec3f& axis : axes) {
         for (const float handedness : { 1.0f, -1.0f }) {
             EXPECT_EQ(
-                Shaders::unpackTangent(Shaders::packTangent(axis, handedness < 0.0f)), osg::Vec4f(axis, handedness))
-                << axis.x() << ' ' << axis.y() << ' ' << axis.z() << ' ' << handedness;
+                Shaders::unpackTangent(Shaders::packTangent(axis, handedness < 0.0f)), osg::Vec4f(axis, handedness)
+            ) << axis.x()
+              << ' ' << axis.y() << ' ' << axis.z() << ' ' << handedness;
         }
     }
 }

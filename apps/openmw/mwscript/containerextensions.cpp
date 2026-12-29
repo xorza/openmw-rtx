@@ -45,7 +45,11 @@ void addToStore(const MWWorld::Ptr& itemPtr, std::int32_t count, MWWorld::Contai
 }
 
 void addRandomToStore(
-    const MWWorld::Ptr& itemPtr, std::int32_t count, MWWorld::ContainerStore& store, bool topLevel = true) {
+    const MWWorld::Ptr& itemPtr,
+    std::int32_t count,
+    MWWorld::ContainerStore& store,
+    bool topLevel = true
+) {
     if (itemPtr.getType() == ESM::ItemLevList::sRecordId) {
         const ESM::ItemLevList* levItemList = itemPtr.get<ESM::ItemLevList>()->mBase;
 

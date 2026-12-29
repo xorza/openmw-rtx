@@ -50,7 +50,9 @@ public:
     /// tick after the stamp then reads as older than the index. A file whose time is the future's, on a share
     /// whose clock runs ahead, is never settled.
     static constexpr bool isSettled(
-        const std::filesystem::file_time_type modified, const std::filesystem::file_time_type stamped) {
+        const std::filesystem::file_time_type modified,
+        const std::filesystem::file_time_type stamped
+    ) {
         return stamped - modified >= sSettledAfter;
     }
 

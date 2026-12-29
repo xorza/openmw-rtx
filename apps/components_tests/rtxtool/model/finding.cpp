@@ -117,15 +117,23 @@ TEST(RtxFindingTest, aHitchIsKeyedByItsLegAndItsLeadingStretch) {
     EXPECT_EQ(key, "led by walk on leg-2");
 
     const ClosedSpan span{ .mSpend = spend, .mArrived = 3 };
-    EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4 }),
-        "77.4 ms after 24.4: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3");
-    EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mLoaded = 2 }),
-        "77.4 ms after 24.4, the game loading 2 cells: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3");
-    EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mLoaded = 2, .mHeldMs = 41.25 }),
+    EXPECT_EQ(
+        describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4 }),
+        "77.4 ms after 24.4: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3"
+    );
+    EXPECT_EQ(
+        describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mLoaded = 2 }),
+        "77.4 ms after 24.4, the game loading 2 cells: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3"
+    );
+    EXPECT_EQ(
+        describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mLoaded = 2, .mHeldMs = 41.25 }),
         "77.4 ms after 24.4, the game loading 2 cells, its crossing held 41.2 ms: 3 meshes arrived, walk 60.0 "
-        "update 52.4 finish 10.3");
-    EXPECT_EQ(describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mHeldMs = 8.0 }),
-        "77.4 ms after 24.4, its crossing held 8.0 ms: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3");
+        "update 52.4 finish 10.3"
+    );
+    EXPECT_EQ(
+        describeHitch(HitchMet{ .mSpan = span, .mLastMs = 24.4, .mHeldMs = 8.0 }),
+        "77.4 ms after 24.4, its crossing held 8.0 ms: 3 meshes arrived, walk 60.0 update 52.4 finish 10.3"
+    );
 }
 
 /// **Past its bound a finding is counted as dropped, by kind**, so the run's memory holds whatever the content
@@ -200,7 +208,8 @@ TEST(RtxFindingTest, whatTheContentIsKnownToMeetFailsNoRun) {
         "detail = a texture \"textures/tx_neck.dds\"\n"
         "[a blend no trace makes]\n"
         "kind = refused\n"
-        "detail = a surface's state \"textures/well.dds\"\n");
+        "detail = a surface's state \"textures/well.dds\"\n"
+    );
     ASSERT_EQ(expected.getEntries().size(), 2u);
     EXPECT_EQ(expected.getEntries()[0].mName, "the neck's colour is a normal map");
     EXPECT_TRUE(expected.expects(FindingKind::Refused, "a texture \"textures/tx_neck.dds\""));
@@ -215,9 +224,10 @@ TEST(RtxFindingTest, whatTheContentIsKnownToMeetFailsNoRun) {
     const std::string known = describeFindings(table);
     EXPECT_EQ(countFindings(table), (FindingCounts{ .mFaults = 0, .mCosts = 0, .mExpected = 1 }));
     EXPECT_NE(known.find("tour findings: 0 faults, 0 costs and marks, 1 expected\n"), std::string::npos) << known;
-    EXPECT_NE(known.find("UNMET [a blend no trace makes] refused: a surface's state \"textures/well.dds\"\n"),
-        std::string::npos)
-        << known;
+    EXPECT_NE(
+        known.find("UNMET [a blend no trace makes] refused: a surface's state \"textures/well.dds\"\n"),
+        std::string::npos
+    ) << known;
     EXPECT_NE(known.find("known refused: a texture \"textures/tx_neck.dds\"\n"), std::string::npos) << known;
 
     table.add(FindingKind::Refused, "a texture \"textures/tx_other.dds\"", placeAt("leg-2", 0));
@@ -244,8 +254,10 @@ TEST(RtxFindingTest, theReportPutsTheFaultsFirst) {
     hitch.mStood.mSky.mDay = 2;
     hitch.mSky = FindingSky{ .mLeft = Rtx::Weather::Rain, .mArriving = Rtx::Weather::Snow, .mCrossed = 0.25f };
     table.add(FindingKind::Hitch, "led by walk on leg-1", placeAt("leg-1", 1), FindingMet{ .mMs = 30.0 });
-    table.add(FindingKind::Hitch, "led by update on leg-2-land-0,1", hitch,
-        FindingMet{ .mMs = 90.0, .mNote = "90.0 ms after 20.0: 3 meshes arrived, update 80.0" });
+    table.add(
+        FindingKind::Hitch, "led by update on leg-2-land-0,1", hitch,
+        FindingMet{ .mMs = 90.0, .mNote = "90.0 ms after 20.0: 3 meshes arrived, update 80.0" }
+    );
     table.add(FindingKind::LegFailed, "leg-3: stalled", placeAt("leg-3", 0));
     for (std::size_t at = 0; at < FindingTable::sMost; ++at) {
         table.add(FindingKind::LogWarning, std::to_string(at), placeAt("leg-1", 0));
@@ -264,16 +276,23 @@ TEST(RtxFindingTest, theReportPutsTheFaultsFirst) {
     // **The counts as the record states them**, a line a tour's driver reads in place of the report's
     // wording: what stands in the table, the dropped left to the report.
     EXPECT_EQ(countFindings(table), (FindingCounts{ .mFaults = 1, .mCosts = 2048, .mExpected = 0 }));
-    EXPECT_EQ(recordFindingsLine(countFindings(table)),
-        "{\"findings\": {\"faults\": 1, \"costs\": 2048, \"expected\": 0}}\n");
-    EXPECT_NE(text.find("tour findings: 1 faults, 2048 costs and marks, 0 expected, past the table's bound: 3 "
-                        "log-warning\n"),
-        std::string::npos)
-        << text;
-    EXPECT_NE(text.find("  worst at leg-2-land-0,1 frame 40, day 3 18:30 under Rain to Snow 25%\n"
-                        "  90.0 ms after 20.0: 3 meshes arrived, update 80.0\n"),
-        std::string::npos)
-        << text;
+    EXPECT_EQ(
+        recordFindingsLine(countFindings(table)), "{\"findings\": {\"faults\": 1, \"costs\": 2048, \"expected\": 0}}\n"
+    );
+    EXPECT_NE(
+        text.find(
+            "tour findings: 1 faults, 2048 costs and marks, 0 expected, past the table's bound: 3 "
+            "log-warning\n"
+        ),
+        std::string::npos
+    ) << text;
+    EXPECT_NE(
+        text.find(
+            "  worst at leg-2-land-0,1 frame 40, day 3 18:30 under Rain to Snow 25%\n"
+            "  90.0 ms after 20.0: 3 meshes arrived, update 80.0\n"
+        ),
+        std::string::npos
+    ) << text;
     EXPECT_NE(text.find("cell = 0,1"), std::string::npos) << "the block to stand there again\n" << text;
 }
 
@@ -299,10 +318,12 @@ TEST(RtxFindingTest, theClosingPassGrowsPastATenth) {
         again.*figure = value;
         return describeGrowth(first, again);
     };
-    EXPECT_EQ(with(&SoakFigures::mVerticesUsed, 1101u),
+    EXPECT_EQ(
+        with(&SoakFigures::mVerticesUsed, 1101u),
         "the first leg again came to 1101 vertices in use against 1000, 3000 indices against 3000, 100 "
         "instances against 100, 200.0 MiB of live structures against 200.0, 400 textures named against 400, "
-        "and a 6.00 ms median frame against 6.00");
+        "and a 6.00 ms median frame against 6.00"
+    );
     EXPECT_NE(with(&SoakFigures::mIndicesUsed, 3301u), std::nullopt);
     EXPECT_NE(with(&SoakFigures::mInstances, 111u), std::nullopt);
     EXPECT_NE(with(&SoakFigures::mStructureLiveBytes, 221 * mebibyte), std::nullopt);

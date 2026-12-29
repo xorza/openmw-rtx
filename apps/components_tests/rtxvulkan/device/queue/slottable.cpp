@@ -290,8 +290,9 @@ TEST_F(RtxSlotTableTest, aTableThatKeepsGrowingDoublesRatherThanFollowingEachRow
 /// buries the one it had made, and each copy of blocks alone buries nothing, where it made and buried a table
 /// of addresses nothing read.
 TEST_F(RtxSlotTableTest, blocksOweEveryRunNamedSinceThatCopyWasLastFilled) {
-    SlotBlocks<Row> blocks(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+    SlotBlocks<Row> blocks(
+        getDevice().getMakers(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks"
+    );
     Batch setup(getPool());
     blocks.reserve(setup, 128);
     setup.flush();
@@ -305,8 +306,10 @@ TEST_F(RtxSlotTableTest, blocksOweEveryRunNamedSinceThatCopyWasLastFilled) {
         EXPECT_EQ(getDevice().getGraveyard().getHeldCount() - buried, 2u);
         growing.flush();
 
-        SlotBlocks<Row, BlockRun> joined(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
-            VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "joined blocks");
+        SlotBlocks<Row, BlockRun> joined(
+            getDevice().getMakers(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+            "joined blocks"
+        );
         Batch first(getPool());
         joined.reserve(first, 128);
         first.flush();
@@ -338,8 +341,9 @@ TEST_F(RtxSlotTableTest, blocksOweEveryRunNamedSinceThatCopyWasLastFilled) {
 /// A value settled in two steps names its run on both, and a block table's run is a mesh's
 /// vertices — so the second copy is the whole mesh again for a picture that cannot differ.
 TEST_F(RtxSlotTableTest, blocksCopyARunNamedTwiceOnce) {
-    SlotBlocks<Row> blocks(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+    SlotBlocks<Row> blocks(
+        getDevice().getMakers(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks"
+    );
     Batch setup(getPool());
     blocks.reserve(setup, 128);
     setup.flush();
@@ -365,8 +369,9 @@ TEST_F(RtxSlotTableTest, blocksCopyARunNamedTwiceOnce) {
 
 /// `settle` says a copy holds everything there is, which is how a load ends.
 TEST_F(RtxSlotTableTest, settlingSaysACopyHoldsEverythingThereIs) {
-    SlotBlocks<Row> blocks(getDevice().getMakers(), 2, 64, sizeof(std::uint32_t),
-        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks");
+    SlotBlocks<Row> blocks(
+        getDevice().getMakers(), 2, 64, sizeof(std::uint32_t), VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "test blocks"
+    );
     Batch setup(getPool());
     blocks.reserve(setup, 128);
     setup.flush();

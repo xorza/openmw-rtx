@@ -63,8 +63,9 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
             const float heightX = colOffset * ESM4::Land::sHeightScale;
             mMinHeight = std::min(mMinHeight, heightX);
             mMaxHeight = std::max(mMaxHeight, heightX);
-            mHeightsData[static_cast<std::size_t>(x)
-                + static_cast<std::size_t>(y) * static_cast<std::size_t>(mLandSize)] = heightX;
+            mHeightsData
+                [static_cast<std::size_t>(x) + static_cast<std::size_t>(y) * static_cast<std::size_t>(mLandSize)]
+                = heightX;
         }
     }
 

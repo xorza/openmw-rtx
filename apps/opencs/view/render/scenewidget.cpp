@@ -97,7 +97,10 @@ namespace CSVRender
 {
 
 RenderWidget::RenderWidget(
-    const std::shared_ptr<Resource::ResourceSystem>& resourceSystem, QWidget* parent, Qt::WindowFlags f)
+    const std::shared_ptr<Resource::ResourceSystem>& resourceSystem,
+    QWidget* parent,
+    Qt::WindowFlags f
+)
     : QWidget(parent, f)
     , mRootNode(nullptr) {
     mView = new osgViewer::View;
@@ -154,7 +157,8 @@ RenderWidget::RenderWidget(
     mRootNode->getOrCreateStateSet()->setAttribute(Shader::RemovedAlphaFunc::getInstance(GL_ALWAYS));
     mRootNode->getOrCreateStateSet()->setMode(GL_ALPHA_TEST, osg::StateAttribute::OFF);
     mRootNode->getOrCreateStateSet()->setMode(
-        GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE);
+        GL_LIGHTING, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE
+    );
 
     SceneUtil::initTexMatForStateSet(*mRootNode->getOrCreateStateSet());
 
@@ -213,7 +217,11 @@ void RenderWidget::toggleRenderStats() {
 // ---------------------------------------------------
 
 SceneWidget::SceneWidget(
-    std::shared_ptr<Resource::ResourceSystem> resourceSystem, QWidget* parent, Qt::WindowFlags f, bool retrieveInput)
+    std::shared_ptr<Resource::ResourceSystem> resourceSystem,
+    QWidget* parent,
+    Qt::WindowFlags f,
+    bool retrieveInput
+)
     : RenderWidget(resourceSystem, parent, f)
     , mResourceSystem(std::move(resourceSystem))
     , mHasDefaultAmbient(false)
@@ -303,8 +311,10 @@ osg::ref_ptr<osg::Geometry> SceneWidget::createGradientRectangle(QColor& bgColou
 
     // Opaque, as the 1.0f the colours were written with before they became bytes meant, and not 1 of 255.
     const auto opaqueBytes = [](const QColor& colour) {
-        return osg::Vec4ub(static_cast<std::uint8_t>(colour.red()), static_cast<std::uint8_t>(colour.green()),
-            static_cast<std::uint8_t>(colour.blue()), std::numeric_limits<std::uint8_t>::max());
+        return osg::Vec4ub(
+            static_cast<std::uint8_t>(colour.red()), static_cast<std::uint8_t>(colour.green()),
+            static_cast<std::uint8_t>(colour.blue()), std::numeric_limits<std::uint8_t>::max()
+        );
     };
     osg::ref_ptr<osg::Vec4ubArray> colours = new osg::Vec4ubArray;
     colours->push_back(opaqueBytes(gradientColour));
@@ -421,7 +431,8 @@ void SceneWidget::selectLightingMode(const std::string& mode) {
         // Fall back to using the clear color for the camera
         mView->getCamera()->setClearMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         mView->getCamera()->setClearColor(
-            osg::Vec4(backgroundColour.redF(), backgroundColour.greenF(), backgroundColour.blueF(), 1.0f));
+            osg::Vec4(backgroundColour.redF(), backgroundColour.greenF(), backgroundColour.blueF(), 1.0f)
+        );
         if (mGradientCamera.get() != nullptr && mView->getCamera()->containsNode(mGradientCamera.get())) {
             // Remove the child to prevent the gradient from rendering
             mView->getCamera()->removeChild(mGradientCamera.get());
@@ -433,22 +444,28 @@ CSVWidget::SceneToolMode* SceneWidget::makeLightingSelector(CSVWidget::SceneTool
     auto* tool = new CSVWidget::SceneToolMode(parent, "Lighting Mode");
 
     /// \todo replace icons
-    tool->addButton(":scenetoolbar/day", "day",
+    tool->addButton(
+        ":scenetoolbar/day", "day",
         "Day"
         "<ul><li>Cell specific ambient in interiors</li>"
         "<li>Low ambient in exteriors</li>"
         "<li>Strong directional light source</li>"
-        "<li>This mode closely resembles day time in-game</li></ul>");
-    tool->addButton(":scenetoolbar/night", "night",
+        "<li>This mode closely resembles day time in-game</li></ul>"
+    );
+    tool->addButton(
+        ":scenetoolbar/night", "night",
         "Night"
         "<ul><li>Cell specific ambient in interiors</li>"
         "<li>Low ambient in exteriors</li>"
         "<li>Weak directional light source</li>"
-        "<li>This mode closely resembles night time in-game</li></ul>");
-    tool->addButton(":scenetoolbar/bright", "bright",
+        "<li>This mode closely resembles night time in-game</li></ul>"
+    );
+    tool->addButton(
+        ":scenetoolbar/bright", "bright",
         "Bright"
         "<ul><li>Maximum ambient</li>"
-        "<li>Strong directional light source</li></ul>");
+        "<li>Strong directional light source</li></ul>"
+    );
 
     connect(tool, &CSVWidget::SceneToolMode::modeChanged, this, &SceneWidget::selectLightingMode);
 
@@ -467,7 +484,8 @@ void SceneWidget::setExterior(bool isExterior) {
 void SceneWidget::mouseMoveEvent(QMouseEvent* event) {
     QPointF pos = event->position();
     mCurrentCamControl->handleMouseMoveEvent(
-        static_cast<std::int32_t>(pos.x() - mPrevMouse.x()), static_cast<std::int32_t>(pos.y() - mPrevMouse.y()));
+        static_cast<std::int32_t>(pos.x() - mPrevMouse.x()), static_cast<std::int32_t>(pos.y() - mPrevMouse.y())
+    );
 
     mPrevMouse = pos;
 }
@@ -566,8 +584,10 @@ void RenderWidget::updateCameraParameters(double overrideAspect) {
 
         mView->getCamera()->setProjectionMatrixAsOrtho(-halfW, halfW, -halfH, halfH, nearDist, farDist);
     } else {
-        mView->getCamera()->setProjectionMatrixAsPerspective(CSMPrefs::get()["Rendering"]["camera-fov"].toInt(),
-            static_cast<double>(width()) / static_cast<double>(height()), nearDist, farDist);
+        mView->getCamera()->setProjectionMatrixAsPerspective(
+            CSMPrefs::get()["Rendering"]["camera-fov"].toInt(),
+            static_cast<double>(width()) / static_cast<double>(height()), nearDist, farDist
+        );
     }
 
     mSharedUniformStateUpdater->setScreenRes(static_cast<float>(width()), static_cast<float>(height()));

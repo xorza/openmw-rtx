@@ -17,7 +17,10 @@ Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(const Device& device, c
 }
 
 Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(
-    const Device& device, const ShaderCode& code, const ComputePipelineSpec& spec) {
+    const Device& device,
+    const ShaderCode& code,
+    const ComputePipelineSpec& spec
+) {
     const PipelineLayout& layout = spec.mLayout;
     const std::string_view module = spec.mModule;
     const std::span<const std::uint32_t> specialization = spec.mSpecialization;
@@ -56,10 +59,13 @@ Owned<VkPipeline, vkDestroyPipeline> makeComputePipeline(
             .basePipelineIndex = 0,
         };
     VkPipeline made = VK_NULL_HANDLE;
-    checkVk(device.getLogical(),
+    checkVk(
+        device.getLogical(),
         vkCreateComputePipelines(
-            device.getLogical().getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made),
-        "vkCreateComputePipelines");
+            device.getLogical().getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made
+        ),
+        "vkCreateComputePipelines"
+    );
     Owned<VkPipeline, vkDestroyPipeline> handle(device.getGraveyard(), made);
 
     creation.finish(handle.get());

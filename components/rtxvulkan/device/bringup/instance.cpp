@@ -35,23 +35,28 @@ bool loadLoader() {
 }
 
 bool hasLayer(const char* name) {
-    const std::vector<VkLayerProperties> layers = enumerateVk<VkLayerProperties>("vkEnumerateInstanceLayerProperties",
-        [](std::uint32_t* count, VkLayerProperties* into) { return vkEnumerateInstanceLayerProperties(count, into); });
+    const std::vector<VkLayerProperties> layers = enumerateVk<VkLayerProperties>(
+        "vkEnumerateInstanceLayerProperties",
+        [](std::uint32_t* count, VkLayerProperties* into) { return vkEnumerateInstanceLayerProperties(count, into); }
+    );
 
-    return std::any_of(layers.begin(), layers.end(),
-        [&](const VkLayerProperties& layer) { return std::strcmp(layer.layerName, name) == 0; });
+    return std::any_of(layers.begin(), layers.end(), [&](const VkLayerProperties& layer) {
+        return std::strcmp(layer.layerName, name) == 0;
+    });
 }
 
 std::vector<VkExtensionProperties> loaderExtensions() {
     return enumerateVk<VkExtensionProperties>(
         "vkEnumerateInstanceExtensionProperties", [](std::uint32_t* count, VkExtensionProperties* into) {
             return vkEnumerateInstanceExtensionProperties(nullptr, count, into);
-        });
+        }
+    );
 }
 
 bool offers(std::span<const VkExtensionProperties> extensions, const char* name) {
-    return std::any_of(extensions.begin(), extensions.end(),
-        [&](const VkExtensionProperties& extension) { return std::strcmp(extension.extensionName, name) == 0; });
+    return std::any_of(extensions.begin(), extensions.end(), [&](const VkExtensionProperties& extension) {
+        return std::strcmp(extension.extensionName, name) == 0;
+    });
 }
 } // namespace
 
@@ -112,8 +117,11 @@ LayerAsk askOfLayer(const ValidationOptions& options) {
     return ask;
 }
 
-Instance::Instance(const ValidationOptions& options, const std::span<const char* const> surfaceExtensions,
-    const std::span<const std::string> extraExtensions)
+Instance::Instance(
+    const ValidationOptions& options,
+    const std::span<const char* const> surfaceExtensions,
+    const std::span<const std::string> extraExtensions
+)
     : mWatchesSubmits(options.mWatchSubmits) {
     const Crash::NoteScope noted("making the Vulkan instance");
     mApiVersion = requireLoader();
@@ -276,23 +284,28 @@ Instance::Instance(const ValidationOptions& options, const std::span<const char*
     };
     for (const auto& [name, held] : sameForEvery) {
         if (vkGetInstanceProcAddr(mHandle.get(), name) != held) {
-            throw Unsupported(std::string("the Vulkan loader answers ") + name
-                + " differently for each instance, which this renderer does not support");
+            throw Unsupported(
+                std::string("the Vulkan loader answers ") + name
+                + " differently for each instance, which this renderer does not support"
+            );
         }
     }
 
     if (validation) {
         const auto create = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
-            vkGetInstanceProcAddr(mHandle.get(), "vkCreateDebugUtilsMessengerEXT"));
+            vkGetInstanceProcAddr(mHandle.get(), "vkCreateDebugUtilsMessengerEXT")
+        );
         const auto destroy = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
-            vkGetInstanceProcAddr(mHandle.get(), "vkDestroyDebugUtilsMessengerEXT"));
+            vkGetInstanceProcAddr(mHandle.get(), "vkDestroyDebugUtilsMessengerEXT")
+        );
         if (create == nullptr || destroy == nullptr) {
             throw Unsupported("the validation layer is loaded but the debug messenger's entry points are missing");
         }
 
         VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
         checkVkWithoutDevice(
-            create(mHandle.get(), &messengerInfo, nullptr, &messenger), "vkCreateDebugUtilsMessengerEXT");
+            create(mHandle.get(), &messengerInfo, nullptr, &messenger), "vkCreateDebugUtilsMessengerEXT"
+        );
         mMessenger = decltype(mMessenger)({ mHandle.get(), destroy }, messenger);
     }
 }

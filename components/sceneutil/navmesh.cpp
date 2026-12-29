@@ -37,7 +37,12 @@ float distancePtLine2d(const float* pt, const float* p, const float* q) {
 // Copied from
 // https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L40-L118
 void drawPolyBoundaries(
-    duDebugDraw* dd, const dtMeshTile* tile, const std::uint32_t col, const float linew, bool inner) {
+    duDebugDraw* dd,
+    const dtMeshTile* tile,
+    const std::uint32_t col,
+    const float linew,
+    bool inner
+) {
     static const float thr = 0.01f * 0.01f;
 
     dd->begin(DU_DRAW_LINES, linew);
@@ -146,8 +151,14 @@ std::uint32_t heatToColor(float heat, std::int32_t alpha) {
 
 // Based on
 // https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L120-L235
-void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* query, const dtMeshTile* tile,
-    std::uint8_t flags, float heat) {
+void drawMeshTile(
+    duDebugDraw* dd,
+    const dtNavMesh& mesh,
+    const dtNavMeshQuery* query,
+    const dtMeshTile* tile,
+    std::uint8_t flags,
+    float heat
+) {
     using namespace SceneUtil;
 
     dtPolyRef base = mesh.getPolyRefBase(tile);
@@ -188,7 +199,8 @@ void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* 
                     dd->vertex(&tile->verts[static_cast<std::ptrdiff_t>(p->verts[t[k]] * 3)], col);
                 } else {
                     dd->vertex(
-                        &tile->detailVerts[(static_cast<std::size_t>(pd->vertBase + t[k] - p->vertCount) * 3)], col);
+                        &tile->detailVerts[(static_cast<std::size_t>(pd->vertBase + t[k] - p->vertCount) * 3)], col
+                    );
                 }
             }
         }
@@ -251,8 +263,10 @@ void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* 
             dd->vertex(con->pos[3], con->pos[4] + 0.2f, con->pos[5], duRGBA(0, 48, 64, 196));
 
             // Connection arc.
-            duAppendArc(dd, con->pos[0], con->pos[1], con->pos[2], con->pos[3], con->pos[4], con->pos[5], 0.25f,
-                (con->flags & 1) ? 0.6f : 0, 0.6f, col);
+            duAppendArc(
+                dd, con->pos[0], con->pos[1], con->pos[2], con->pos[3], con->pos[4], con->pos[5], 0.25f,
+                (con->flags & 1) ? 0.6f : 0, 0.6f, col
+            );
         }
         dd->end();
     }
@@ -271,9 +285,15 @@ void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* 
 
 namespace SceneUtil
 {
-osg::ref_ptr<osg::Group> createNavMeshTileGroup(const dtNavMesh& navMesh, const dtMeshTile& meshTile,
-    const DetourNavigator::Settings& settings, const osg::ref_ptr<osg::StateSet>& debugDrawStateSet, std::uint8_t flags,
-    std::uint32_t minSalt, std::uint32_t maxSalt) {
+osg::ref_ptr<osg::Group> createNavMeshTileGroup(
+    const dtNavMesh& navMesh,
+    const dtMeshTile& meshTile,
+    const DetourNavigator::Settings& settings,
+    const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
+    std::uint8_t flags,
+    std::uint32_t minSalt,
+    std::uint32_t maxSalt
+) {
     if (meshTile.header == nullptr) {
         return nullptr;
     }

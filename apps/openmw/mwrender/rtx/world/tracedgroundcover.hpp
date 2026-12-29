@@ -39,8 +39,11 @@ public:
 
     std::unique_ptr<Terrain::RefCollector> makeCollector() const override;
 
-    void collect(const osg::Vec2i& cell, Terrain::RefCollector& collector,
-        std::vector<Terrain::PagedCellRef>& into) const override;
+    void collect(
+        const osg::Vec2i& cell,
+        Terrain::RefCollector& collector,
+        std::vector<Terrain::PagedCellRef>& into
+    ) const override;
 
     VFS::Path::NormalizedView modelOf(const ESM::RefId& record) const override;
 

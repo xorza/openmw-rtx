@@ -59,7 +59,8 @@ private:
         stateset->setAttributeAndModes(mProgram, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
         stateset->setTextureAttribute(0, mDummyTexture);
         stateset->setRenderBinDetails(
-            osg::StateSet::OPAQUE_BIN, "RenderBin", osg::StateSet::OVERRIDE_PROTECTED_RENDERBIN_DETAILS);
+            osg::StateSet::OPAQUE_BIN, "RenderBin", osg::StateSet::OVERRIDE_PROTECTED_RENDERBIN_DETAILS
+        );
     }
     void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override {
         osg::Camera* camera = nv->asCullVisitor()->getCurrentCamera();
@@ -75,7 +76,11 @@ private:
 namespace MWRender
 {
 PrecipitationOccluder::PrecipitationOccluder(
-    osg::Group* skyNode, osg::Group* sceneNode, osg::Group* rootNode, osg::Camera* camera)
+    osg::Group* skyNode,
+    osg::Group* sceneNode,
+    osg::Group* rootNode,
+    osg::Camera* camera
+)
     : mSkyNode(skyNode)
     , mSceneNode(sceneNode)
     , mRootNode(rootNode)
@@ -127,13 +132,15 @@ void PrecipitationOccluder::update() {
 
     if (SceneUtil::AutoDepth::isReversed()) {
         mCamera->setProjectionMatrix(
-            SceneUtil::getReversedZProjectionMatrixAsOrtho(left, right, bottom, top, near, far));
+            SceneUtil::getReversedZProjectionMatrixAsOrtho(left, right, bottom, top, near, far)
+        );
     } else {
         mCamera->setProjectionMatrix(osg::Matrixf::ortho(left, right, bottom, top, near, far));
     }
 
     mCamera->setViewMatrixAsLookAt(
-        osg::Vec3(pos.x(), pos.y(), zmax), osg::Vec3(pos.x(), pos.y(), zmin), osg::Vec3(0, 1, 0));
+        osg::Vec3(pos.x(), pos.y(), zmax), osg::Vec3(pos.x(), pos.y(), zmin), osg::Vec3(0, 1, 0)
+    );
 }
 
 void PrecipitationOccluder::enable() {

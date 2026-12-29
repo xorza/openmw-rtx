@@ -21,9 +21,11 @@ ProcessHold::ProcessHold(std::uint32_t id)
     : mId(id) {
     // Ending and waiting need `PROCESS_TERMINATE` and `SYNCHRONIZE`; the rest are what `ProcessSnapshotWin`
     // reads a hang's dump with: the memory, a suspension, and the exit code.
-    const HANDLE handle = OpenProcess(PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_SUSPEND_RESUME
-            | PROCESS_DUP_HANDLE | PROCESS_TERMINATE | SYNCHRONIZE,
-        FALSE, static_cast<DWORD>(id));
+    const HANDLE handle = OpenProcess(
+        PROCESS_QUERY_INFORMATION | PROCESS_VM_READ | PROCESS_SUSPEND_RESUME | PROCESS_DUP_HANDLE | PROCESS_TERMINATE
+            | SYNCHRONIZE,
+        FALSE, static_cast<DWORD>(id)
+    );
     // The handle kept as the integer `UniqueHold` holds.
     if (handle != nullptr) {
         mHeld = UniqueHold<Closing>(reinterpret_cast<std::intptr_t>(handle));

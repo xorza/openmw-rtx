@@ -323,10 +323,14 @@ TEST(RtxMoonBuilderTest, theDiscIsHandedTheLightThePhaseAndTheSunMake) {
     EXPECT_NEAR(described(1.75f * osg::PIf, sun).mLunar, 0.5020075f, 1e-5f) << "a waxing gibbous";
     EXPECT_EQ(described(2.0f * osg::PIf, sun).mLunar, 1.0f)
         << "a whole turn round, which an unspecified phase is, is full";
-    expectNear(described(0.5f * osg::PIf, osg::Vec3f(0.8f, -0.6f, 0.0f)).mLitFrom, osg::Vec3f(0.8f, -0.6f, 0.0f),
-        "a quarter under another sun");
-    expectNear(described(0.5f * osg::PIf, osg::Vec3f(0.0f, 0.0f, 1.0f)).mLitFrom, osg::Vec3f(1.0f, 0.0f, 0.0f),
-        "a sun behind the moon");
+    expectNear(
+        described(0.5f * osg::PIf, osg::Vec3f(0.8f, -0.6f, 0.0f)).mLitFrom, osg::Vec3f(0.8f, -0.6f, 0.0f),
+        "a quarter under another sun"
+    );
+    expectNear(
+        described(0.5f * osg::PIf, osg::Vec3f(0.0f, 0.0f, 1.0f)).mLitFrom, osg::Vec3f(1.0f, 0.0f, 0.0f),
+        "a sun behind the moon"
+    );
 
     EXPECT_NEAR(described(0.25f * osg::PIf, sun).mLunar, 0.5020075f, 1e-5f);
     EXPECT_EQ(described(osg::PIf, sun).mLunar, 0.0f) << "new";
@@ -439,7 +443,8 @@ TEST(RtxMoonBuilderTest, secundaDeliversTheShareOfTheSkyItCovers) {
 TEST(RtxMoonBuilderTest, aQuarterMoonLightsATenthOfWhatAFullOneDoes) {
     const auto lightAt = [](Sky::MoonPhase phase) {
         return luminanceOf(
-            placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, static_cast<float>(phase), /*alpha=*/1.0f).mIrradiance);
+            placeMoon(configured(), Moon::Masser, 90.0f, 35.0f, static_cast<float>(phase), /*alpha=*/1.0f).mIrradiance
+        );
     };
 
     EXPECT_NEAR(lightAt(Sky::MoonPhase::ThirdQuarter) / lightAt(Sky::MoonPhase::Full), 0.090997f, 1e-5f);

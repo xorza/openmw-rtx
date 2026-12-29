@@ -27,7 +27,8 @@ struct ShaderManagerTest : Test
     void withShaderFile(const std::string& suffix, const std::string& content, F&& f) {
         auto subdir = std::filesystem::path("lib")
             / std::filesystem::path(
-                std::string(UnitTest::GetInstance()->current_test_info()->name()) + suffix + ".vert");
+                std::string(UnitTest::GetInstance()->current_test_info()->name()) + suffix + ".vert"
+            );
         auto path = TestingOpenMW::outputFilePathWithSubDir(subdir);
         {
             std::ofstream stream(path);

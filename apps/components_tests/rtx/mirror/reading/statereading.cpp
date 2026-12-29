@@ -238,8 +238,10 @@ TEST(RtxStateReadingTest, alphaTestingAndBlendingReadAsTheLoaderWroteThem) {
     EXPECT_EQ(material.mAlphaTest.mPasses, Shaders::ALPHA_PASSES_ABOVE);
 
     osg::ref_ptr<osg::StateSet> visited = new osg::StateSet;
-    visited->setAttribute(Shader::RemovedAlphaFunc::getInstance(osg::AlphaFunc::GREATER),
-        osg::StateAttribute::ON | osg::StateAttribute::PROTECTED);
+    visited->setAttribute(
+        Shader::RemovedAlphaFunc::getInstance(osg::AlphaFunc::GREATER),
+        osg::StateAttribute::ON | osg::StateAttribute::PROTECTED
+    );
     visited->addUniform(new osg::Uniform("alphaRef", 64.0f / 255.0f));
 
     material = SurfaceDescription{};
@@ -742,12 +744,14 @@ TEST(RtxStateReadingTest, aUniformIsFoundByNameWithItsFlagsAndAllocatesNothing) 
     const osg::StateSet::RefUniformPair* foundAlpha = nullptr;
     const osg::StateSet::RefUniformPair* foundNamed = nullptr;
     const osg::StateSet::RefUniformPair* missing = nullptr;
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        foundAlpha = findUniform(*stateSet, "alpha");
-        foundNamed = findUniform(*stateSet, "aVeryLongUniformNameHere");
-        missing = findUniform(*stateSet, "alphaRef");
-    }),
-        0u);
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            foundAlpha = findUniform(*stateSet, "alpha");
+            foundNamed = findUniform(*stateSet, "aVeryLongUniformNameHere");
+            missing = findUniform(*stateSet, "alphaRef");
+        }),
+        0u
+    );
 
     ASSERT_NE(foundAlpha, nullptr);
     EXPECT_EQ(foundAlpha->first.get(), alpha.get());

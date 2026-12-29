@@ -144,6 +144,8 @@ struct Land
 
 void loadLandRecordData(std::int32_t dataTypes, ESMReader& reader, LandRecordData& data);
 
-void generateWnam(const std::array<float, LandRecordData::sLandNumVerts>& heights,
-    std::array<std::int8_t, Land::sGlobalMapLodSize>& wnam);
+void generateWnam(
+    const std::array<float, LandRecordData::sLandNumVerts>& heights,
+    std::array<std::int8_t, Land::sGlobalMapLodSize>& wnam
+);
 } // namespace ESM

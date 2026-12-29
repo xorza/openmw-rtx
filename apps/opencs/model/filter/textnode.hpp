@@ -22,8 +22,11 @@ class TextNode : public LeafNode
 public:
     TextNode(std::int32_t columnId, std::string text);
 
-    bool test(const CSMWorld::IdTableBase& table, std::int32_t row,
-        const std::map<std::int32_t, std::int32_t>& columns) const override;
+    bool test(
+        const CSMWorld::IdTableBase& table,
+        std::int32_t row,
+        const std::map<std::int32_t, std::int32_t>& columns
+    ) const override;
     ///< \return Can the specified table row pass through to filter?
     /// \param columns column ID to column index mapping
 

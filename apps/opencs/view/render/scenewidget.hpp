@@ -68,8 +68,11 @@ class RenderWidget : public QWidget
     Q_OBJECT
 
 public:
-    explicit RenderWidget(const std::shared_ptr<Resource::ResourceSystem>& resourceSystem, QWidget* parent = nullptr,
-        Qt::WindowFlags f = Qt::WindowFlags());
+    explicit RenderWidget(
+        const std::shared_ptr<Resource::ResourceSystem>& resourceSystem,
+        QWidget* parent = nullptr,
+        Qt::WindowFlags f = Qt::WindowFlags()
+    );
     ~RenderWidget() override;
 
     /// Initiates a request to redraw the view
@@ -104,8 +107,12 @@ class SceneWidget : public RenderWidget
 {
     Q_OBJECT
 public:
-    explicit SceneWidget(std::shared_ptr<Resource::ResourceSystem> resourceSystem, QWidget* parent = nullptr,
-        Qt::WindowFlags f = Qt::WindowFlags(), bool retrieveInput = true);
+    explicit SceneWidget(
+        std::shared_ptr<Resource::ResourceSystem> resourceSystem,
+        QWidget* parent = nullptr,
+        Qt::WindowFlags f = Qt::WindowFlags(),
+        bool retrieveInput = true
+    );
     ~SceneWidget() override;
 
     CSVWidget::SceneToolMode* makeLightingSelector(CSVWidget::SceneToolbar* parent);

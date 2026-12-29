@@ -35,8 +35,13 @@ using GetNodeTransformRelativeToBase
 class Object final : public PtrHolder
 {
 public:
-    Object(const MWWorld::Ptr& ptr, std::shared_ptr<Resource::BulletShapeInstance> shapeInstance,
-        const osg::Quat& rotation, std::int32_t collisionType, PhysicsTaskScheduler* scheduler);
+    Object(
+        const MWWorld::Ptr& ptr,
+        std::shared_ptr<Resource::BulletShapeInstance> shapeInstance,
+        const osg::Quat& rotation,
+        std::int32_t collisionType,
+        PhysicsTaskScheduler* scheduler
+    );
     ~Object() override;
 
     const std::shared_ptr<Resource::BulletShapeInstance>& getShapeInstance() const;

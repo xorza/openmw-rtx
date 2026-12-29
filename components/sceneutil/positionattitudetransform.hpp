@@ -14,7 +14,9 @@ public:
     PositionAttitudeTransform();
 
     PositionAttitudeTransform(
-        const PositionAttitudeTransform& pat, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
+        const PositionAttitudeTransform& pat,
+        const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY
+    )
         : Transform(pat, copyop)
         , _position(pat._position)
         , _attitude(pat._attitude)

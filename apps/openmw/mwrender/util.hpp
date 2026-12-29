@@ -20,7 +20,10 @@ namespace MWRender
 // of the .NIF file's root node, if it had a NiTexturingProperty. Used for applying "particle textures" to magic
 // effects.
 void overrideFirstRootTexture(
-    VFS::Path::NormalizedView texture, Resource::ResourceSystem* resourceSystem, osg::Node& node);
+    VFS::Path::NormalizedView texture,
+    Resource::ResourceSystem* resourceSystem,
+    osg::Node& node
+);
 
 void overrideTexture(VFS::Path::NormalizedView texture, Resource::ResourceSystem* resourceSystem, osg::Node& node);
 

@@ -84,7 +84,8 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
     EXPECT_EQ(shared[5], "Crash: note of thread 12632, which crashed: reading ~");
     EXPECT_EQ(Crash::title(thrown, anybody), "Crash: could not write ~/Documents/a.txt or C:/Users/xavier/b.txt");
     EXPECT_EQ(
-        Crash::title(thrown, player), "Crash: could not write C:/USERS/X/Documents/a.txt or C:/Users/xavier/b.txt");
+        Crash::title(thrown, player), "Crash: could not write C:/USERS/X/Documents/a.txt or C:/Users/xavier/b.txt"
+    );
     lines.clear();
     Crash::summarise(thrown, lines, player);
     EXPECT_EQ(lines[5], "Crash: note of thread 12632, which crashed: reading C:\\Users\\x") << "the player's own";
@@ -156,7 +157,8 @@ TEST(CrashSummaryTest, aTerminateNamesWhatWasThrown) {
         throw std::runtime_error("a storage that cannot be read");
     } catch (...) {
         EXPECT_EQ(
-            Crash::terminateReason(reason), "std::terminate on an uncaught exception: a storage that cannot be read");
+            Crash::terminateReason(reason), "std::terminate on an uncaught exception: a storage that cannot be read"
+        );
     }
 
     try {

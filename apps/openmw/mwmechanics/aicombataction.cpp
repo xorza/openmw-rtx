@@ -68,7 +68,8 @@ void ActionEnchantedItem::prepare(const MWWorld::Ptr& actor) {
 
 float ActionEnchantedItem::getCombatRange(bool& isRanged) const {
     const ESM::Enchantment* enchantment = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(
-        mItem->getClass().getEnchantment(*mItem));
+        mItem->getClass().getEnchantment(*mItem)
+    );
     std::int32_t types = getRangeTypes(enchantment->mEffects);
 
     isRanged = (types & RangeTypes::Target) | (types & RangeTypes::Self);
@@ -227,8 +228,10 @@ float getDistanceMinusHalfExtents(const MWWorld::Ptr& actor1, const MWWorld::Ptr
         dist -= std::abs(actor1Pos.z() - actor2Pos.z());
     }
 
-    return (dist - MWBase::Environment::get().getWorld()->getHalfExtents(actor1).y()
-        - MWBase::Environment::get().getWorld()->getHalfExtents(actor2).y());
+    return (
+        dist - MWBase::Environment::get().getWorld()->getHalfExtents(actor1).y()
+        - MWBase::Environment::get().getWorld()->getHalfExtents(actor2).y()
+    );
 }
 
 float getMaxAttackDistance(const MWWorld::Ptr& actor) {
@@ -271,7 +274,8 @@ float getMaxAttackDistance(const MWWorld::Ptr& actor) {
                 if (effectIt.mData.mRange == ESM::RT_Target) {
                     const ESM::MagicEffect* effect
                         = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(
-                            effectIt.mData.mEffectID);
+                            effectIt.mData.mEffectID
+                        );
                     dist = effect->mData.mSpeed;
                     break;
                 }
@@ -285,7 +289,8 @@ float getMaxAttackDistance(const MWWorld::Ptr& actor) {
                     if (effectIt.mData.mRange == ESM::RT_Target) {
                         const ESM::MagicEffect* effect
                             = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(
-                                effectIt.mData.mEffectID);
+                                effectIt.mData.mEffectID
+                            );
                         dist = effect->mData.mSpeed;
                         break;
                     }
@@ -368,9 +373,11 @@ bool canFight(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
             float attackDistance = getMaxAttackDistance(actor);
             if ((attackDistance + actorPos.pos[2]) < enemyPos.pos[2]) {
                 if (enemy.getCell()->isExterior()) {
-                    if (attackDistance < (enemyPos.pos[2]
+                    if (attackDistance
+                        < (enemyPos.pos[2]
                             - MWBase::Environment::get().getWorld()->getTerrainHeightAt(
-                                enemyPos.asVec3(), enemy.getCell()->getCell()->getWorldSpace()))) {
+                                enemyPos.asVec3(), enemy.getCell()->getCell()->getWorldSpace()
+                            ))) {
                         return false;
                     }
                 }

@@ -81,7 +81,8 @@ void discardSections(SPTStream& stream, std::int32_t endSection) {
                 break;
             default:
                 throw std::runtime_error(
-                    std::format("Unknown section {} in discarded block ending at {}", section, endSection));
+                    std::format("Unknown section {} in discarded block ending at {}", section, endSection)
+                );
         }
     }
 }

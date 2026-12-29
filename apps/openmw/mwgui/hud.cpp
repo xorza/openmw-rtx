@@ -106,7 +106,8 @@ HUD::HUD(CustomMarkerCollection& customMarkers, DragAndDrop* dragAndDrop, MWRend
     // The oldest widget of a non-overlapped layer gets the mouse first,
     // so on the HUD layer this one would take it from Lua elements that replace the hidden HUD.
     mWorldInput = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
-        {}, 0, 0, viewSize.width, viewSize.height, MyGUI::Align::Stretch, "WorldInput");
+        {}, 0, 0, viewSize.width, viewSize.height, MyGUI::Align::Stretch, "WorldInput"
+    );
     mWorldInput->setVisible(false);
     mWorldInput->eventMouseButtonClick += MyGUI::newDelegate(this, &HUD::onWorldClicked);
     mWorldInput->eventMouseMove += MyGUI::newDelegate(this, &HUD::onWorldMouseOver);
@@ -345,9 +346,11 @@ void HUD::setSelectedSpell(const ESM::RefId& spellId, std::int32_t successChance
     if (!spell->mEffects.mList.empty()) {
         // use the icon of the first effect
         const ESM::MagicEffect* effect = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(
-            spell->mEffects.mList.front().mData.mEffectID);
+            spell->mEffects.mList.front().mData.mEffectID
+        );
         const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
-            effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS());
+            effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
+        );
         mSpellImage->setSpellIcon(iconPath);
     } else {
         mSpellImage->setSpellIcon({});
@@ -458,7 +461,8 @@ void HUD::setMouseEmulationCursorVisible(bool visible) {
 
 void HUD::setMouseEmulationCursorPosition(std::int32_t left, std::int32_t top) {
     mMouseEmulationCursor->setPosition(
-        left - mMouseEmulationCursor->getWidth() / 2, top - mMouseEmulationCursor->getHeight() / 2);
+        left - mMouseEmulationCursor->getWidth() / 2, top - mMouseEmulationCursor->getHeight() / 2
+    );
 }
 
 void HUD::setWorldInputVisible(bool visible) {
@@ -536,7 +540,8 @@ void HUD::updatePositions() {
     }
 
     mEffectBox->setPosition(
-        (viewSize.width - mEffectBoxBaseRight) - mEffectBox->getWidth() + effectsDx, mEffectBox->getTop());
+        (viewSize.width - mEffectBoxBaseRight) - mEffectBox->getWidth() + effectsDx, mEffectBox->getTop()
+    );
 }
 
 void HUD::updateEnemyHealthBar() {

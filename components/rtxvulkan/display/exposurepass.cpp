@@ -37,19 +37,35 @@ ExposurePass::ExposurePass(const Device& device)
     , mHistogramPipeline(device, { .mLayout = mHistogramLayout, .mModule = "histogram.comp.spv", .mName = "histogram" })
     , mReduceLayout(computeLayout<Shaders::ExposureConstants>(device, sReduceBindings))
     , mReducePipeline(device, { .mLayout = mReduceLayout, .mModule = "exposure.comp.spv", .mName = "exposure" })
-    , mHistogram(Buffer::deviceLocal(device.getMakers(), Shaders::EXPOSURE_BINS * sizeof(std::uint32_t),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "histogram"))
+    , mHistogram(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              Shaders::EXPOSURE_BINS * sizeof(std::uint32_t),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "histogram"
+          )
+      )
     // `TRANSFER_SRC` because the exposure is the whole of what this pass produces and so the
     // only thing a reader can check it by, as `BloomPass` says of its levels. Addressed, because the
     // trace reads either as `GpuTables::mShownExposure`.
-    , mExposure(Buffer::deviceLocal(device.getMakers(), sizeof(float),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT
-              | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-          "exposure"))
-    , mPicture(Buffer::deviceLocal(device.getMakers(), sizeof(float),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
-              | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
-          "picture exposure")) {
+    , mExposure(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(float),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT
+                  | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+              "exposure"
+          )
+      )
+    , mPicture(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(float),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT
+                  | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT,
+              "picture exposure"
+          )
+      ) {
     // **A day's, before any frame**: the pyramid's first halving and the trace's glows read what the
     // frame before ended on (`BloomPass::record`, `GpuTables::mShownExposure`), and the first
     // frame has none. A buffer nobody wrote is whatever the allocation held. And a picture's
@@ -98,8 +114,10 @@ void ExposurePass::record(VkCommandBuffer commands, const Metering& what, GpuTim
         .mFrame = what.mFrameNumber,
     };
 
-    dispatch(commands, mHistogramPipeline, binning, extent,
-        Groups::covering(extent.mWidth, extent.mHeight, Shaders::HISTOGRAM_WORKGROUP));
+    dispatch(
+        commands, mHistogramPipeline, binning, extent,
+        Groups::covering(extent.mWidth, extent.mHeight, Shaders::HISTOGRAM_WORKGROUP)
+    );
 
     // The reduction has to see every pixel's contribution before it divides by the total, which
     // is what this dispatch boundary is for.

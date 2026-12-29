@@ -91,8 +91,10 @@ struct SpriteShadeConstants
 
 #ifdef RTX_HOST
 
-static_assert(offsetof(SpriteShadeConstants, mLights) + sizeof(uint) == 48,
-    "SpriteShadeConstants must be scalar-packed on every side");
+static_assert(
+    offsetof(SpriteShadeConstants, mLights) + sizeof(uint) == 48,
+    "SpriteShadeConstants must be scalar-packed on every side"
+);
 }
 
 #endif

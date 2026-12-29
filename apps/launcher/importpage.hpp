@@ -26,8 +26,12 @@ class ImportPage : public QWidget, private Ui::ImportPage
     Q_OBJECT
 
 public:
-    explicit ImportPage(const Files::ConfigurationManager& cfg, Config::GameSettings& gameSettings,
-        Config::LauncherSettings& launcherSettings, MainDialog* parent = nullptr);
+    explicit ImportPage(
+        const Files::ConfigurationManager& cfg,
+        Config::GameSettings& gameSettings,
+        Config::LauncherSettings& launcherSettings,
+        MainDialog* parent = nullptr
+    );
     ~ImportPage() override;
 
     void saveSettings();

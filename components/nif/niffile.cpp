@@ -540,8 +540,9 @@ void Reader::parse(Files::IStreamPtr&& stream) {
         "NetImmerse File Format",
         "Gamebryo File Format",
     };
-    const bool supportedHeader = std::any_of(verStrings.begin(), verStrings.end(),
-        [&](const std::string& verString) { return head.starts_with(verString); });
+    const bool supportedHeader = std::any_of(verStrings.begin(), verStrings.end(), [&](const std::string& verString) {
+        return head.starts_with(verString);
+    });
     if (!supportedHeader) {
         throw Nif::Exception("Invalid NIF header: " + head, mFilename);
     }

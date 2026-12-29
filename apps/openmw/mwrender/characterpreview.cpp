@@ -26,9 +26,15 @@
 namespace MWRender
 {
 
-CharacterPreview::CharacterPreview(Renderer& renderer, Resource::ResourceSystem* resourceSystem,
-    const MWWorld::Ptr& character, std::int32_t sizeX, std::int32_t sizeY, const osg::Vec3f& position,
-    const osg::Vec3f& lookAt)
+CharacterPreview::CharacterPreview(
+    Renderer& renderer,
+    Resource::ResourceSystem* resourceSystem,
+    const MWWorld::Ptr& character,
+    std::int32_t sizeX,
+    std::int32_t sizeY,
+    const osg::Vec3f& position,
+    const osg::Vec3f& lookAt
+)
     : mResourceSystem(resourceSystem)
     , mScene(new osg::Group)
     , mPosition(position)
@@ -95,8 +101,10 @@ MyGUI::ITexture& CharacterPreview::getTexture() {
 void CharacterPreview::rebuild() {
     mAnimation = nullptr;
 
-    mAnimation = std::make_unique<NpcAnimation>(mCharacter, mNode, mResourceSystem, true,
-        (renderHeadOnly() ? NpcAnimation::VM_HeadOnly : NpcAnimation::VM_Normal));
+    mAnimation = std::make_unique<NpcAnimation>(
+        mCharacter, mNode, mResourceSystem, true,
+        (renderHeadOnly() ? NpcAnimation::VM_HeadOnly : NpcAnimation::VM_Normal)
+    );
 
     onSetup();
 
@@ -110,7 +118,10 @@ void CharacterPreview::redraw() {
 // --------------------------------------------------------------------------------------------------
 
 InventoryPreview::InventoryPreview(
-    Renderer& renderer, Resource::ResourceSystem* resourceSystem, const MWWorld::Ptr& character)
+    Renderer& renderer,
+    Resource::ResourceSystem* resourceSystem,
+    const MWWorld::Ptr& character
+)
     : CharacterPreview(renderer, resourceSystem, character, 512, 1024, osg::Vec3f(0, 700, 71), osg::Vec3f(0, 0, 71)) {}
 
 void InventoryPreview::setViewport(std::int32_t sizeX, std::int32_t sizeY) {
@@ -173,8 +184,10 @@ void InventoryPreview::update() {
     MWWorld::ConstContainerStoreIterator torch = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
     if (torch != inv.end() && torch->getType() == ESM::Light::sRecordId && showCarriedLeft) {
         if (!mAnimation->getInfo("torch")) {
-            mAnimation->play("torch", 2, BlendMask::BlendMask_LeftArm, false, 1.0f, "start", "stop", 0.0f,
-                std::numeric_limits<std::uint32_t>::max(), true);
+            mAnimation->play(
+                "torch", 2, BlendMask::BlendMask_LeftArm, false, 1.0f, "start", "stop", 0.0f,
+                std::numeric_limits<std::uint32_t>::max(), true
+            );
         }
     } else if (mAnimation->getInfo("torch")) {
         mAnimation->disable("torch");
@@ -221,7 +234,14 @@ void InventoryPreview::onSetup() {
 
 RaceSelectionPreview::RaceSelectionPreview(Renderer& renderer, Resource::ResourceSystem* resourceSystem)
     : CharacterPreview(
-          renderer, resourceSystem, MWMechanics::getPlayer(), 512, 512, osg::Vec3f(0, 125, 8), osg::Vec3f(0, 0, 8))
+          renderer,
+          resourceSystem,
+          MWMechanics::getPlayer(),
+          512,
+          512,
+          osg::Vec3f(0, 125, 8),
+          osg::Vec3f(0, 0, 8)
+      )
     , mBase(*mCharacter.get<ESM::NPC>()->mBase)
     , mRef(ESM::makeBlankCellRef(), &mBase)
     , mPitchRadians(osg::DegreesToRadians(6.f)) {
@@ -246,8 +266,12 @@ void RaceSelectionPreview::setPrototype(const ESM::NPC& proto) {
 class UpdateCameraCallback : public SceneUtil::NodeCallback<UpdateCameraCallback>
 {
 public:
-    UpdateCameraCallback(OffscreenView& view, osg::ref_ptr<const osg::Node> nodeToFollow, const osg::Vec3& posOffset,
-        const osg::Vec3& lookAtOffset)
+    UpdateCameraCallback(
+        OffscreenView& view,
+        osg::ref_ptr<const osg::Node> nodeToFollow,
+        const osg::Vec3& posOffset,
+        const osg::Vec3& lookAtOffset
+    )
         : mView(view)
         , mNodeToFollow(std::move(nodeToFollow))
         , mPosOffset(posOffset)

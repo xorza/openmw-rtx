@@ -82,7 +82,8 @@ class OpToggleFogOfWar : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
-            MWBase::Environment::get().getWindowManager()->toggleFogOfWar() ? "Fog of war -> On" : "Fog of war -> Off");
+            MWBase::Environment::get().getWindowManager()->toggleFogOfWar() ? "Fog of war -> On" : "Fog of war -> Off"
+        );
     }
 };
 
@@ -91,7 +92,8 @@ class OpToggleFullHelp : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         runtime.getContext().report(
-            MWBase::Environment::get().getWindowManager()->toggleFullHelp() ? "Full help -> On" : "Full help -> Off");
+            MWBase::Environment::get().getWindowManager()->toggleFullHelp() ? "Full help -> On" : "Full help -> Off"
+        );
     }
 };
 
@@ -182,7 +184,8 @@ class OpToggleMenus : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         bool state = MWBase::Environment::get().getWindowManager()->setHudVisibility(
-            !MWBase::Environment::get().getWindowManager()->isHudVisible());
+            !MWBase::Environment::get().getWindowManager()->isHudVisible()
+        );
         runtime.getContext().report(state ? "GUI -> On" : "GUI -> Off");
 
         if (!state) {

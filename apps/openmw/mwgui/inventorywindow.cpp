@@ -84,8 +84,9 @@ InventoryWindow::InventoryWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTra
     , mGuiMode(GM_Inventory)
     , mLastXSize(0)
     , mLastYSize(0)
-    , mPreview(MWBase::Environment::get().getWorld()->getRenderingManager()->createInventoryPreview(
-          MWMechanics::getPlayer()))
+    , mPreview(
+          MWBase::Environment::get().getWorld()->getRenderingManager()->createInventoryPreview(MWMechanics::getPlayer())
+      )
     , mTrading(false)
     , mUpdateNextFrame(false)
     , mPendingControllerAction(ControllerAction::None) {
@@ -134,13 +135,15 @@ InventoryWindow::InventoryWindow(DragAndDrop& dragAndDrop, ItemTransfer& itemTra
         image->setVisible(true);
         image->setUserString("Hidden", "false");
         image->setImageTexture(
-            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER));
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+        );
 
         getWidget(image, "BtnR1Image");
         image->setVisible(true);
         image->setUserString("Hidden", "false");
         image->setImageTexture(
-            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+        );
 
         mControllerButtons.mR3 = "#{Interface:Info}";
     }
@@ -153,10 +156,13 @@ InventoryWindow::~InventoryWindow() = default;
 void InventoryWindow::adjustPanes() {
     const float aspect = 0.5; // fixed aspect ratio for the avatar image
     std::int32_t leftPaneWidth = static_cast<std::int32_t>(
-        static_cast<float>((mMainWidget->getSize().height - 44 - mArmorRating->getHeight())) * aspect);
+        static_cast<float>((mMainWidget->getSize().height - 44 - mArmorRating->getHeight())) * aspect
+    );
     mLeftPane->setSize(leftPaneWidth, mMainWidget->getSize().height - 44);
-    mRightPane->setCoord(mLeftPane->getPosition().left + leftPaneWidth + 4, mRightPane->getPosition().top,
-        mMainWidget->getSize().width - 12 - leftPaneWidth - 15, mMainWidget->getSize().height - 44);
+    mRightPane->setCoord(
+        mLeftPane->getPosition().left + leftPaneWidth + 4, mRightPane->getPosition().top,
+        mMainWidget->getSize().width - 12 - leftPaneWidth - 15, mMainWidget->getSize().height - 44
+    );
 }
 
 void InventoryWindow::updatePlayer() {
@@ -225,7 +231,8 @@ void InventoryWindow::setGuiMode(GuiMode mode) {
 
     mGuiMode = mode;
     setPinButtonVisible(
-        mode != GM_Container && mode != GM_Companion && mode != GM_Barter && !Settings::gui().mControllerMenus);
+        mode != GM_Container && mode != GM_Companion && mode != GM_Barter && !Settings::gui().mControllerMenus
+    );
 
     if (placeForMode()) {
         updatePreviewSize();
@@ -237,10 +244,14 @@ bool InventoryWindow::placeForMode() {
     const WindowRectSettingValues& rect = settings.mIsMaximized ? settings.mMaximized : settings.mRegular;
 
     MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-    MyGUI::IntPoint pos(static_cast<std::int32_t>(rect.mX * static_cast<float>(viewSize.width)),
-        static_cast<std::int32_t>(rect.mY * static_cast<float>(viewSize.height)));
-    MyGUI::IntSize size(static_cast<std::int32_t>(rect.mW * static_cast<float>(viewSize.width)),
-        static_cast<std::int32_t>(rect.mH * static_cast<float>(viewSize.height)));
+    MyGUI::IntPoint pos(
+        static_cast<std::int32_t>(rect.mX * static_cast<float>(viewSize.width)),
+        static_cast<std::int32_t>(rect.mY * static_cast<float>(viewSize.height))
+    );
+    MyGUI::IntSize size(
+        static_cast<std::int32_t>(rect.mW * static_cast<float>(viewSize.width)),
+        static_cast<std::int32_t>(rect.mH * static_cast<float>(viewSize.height))
+    );
 
     bool needUpdate = (size.width != mMainWidget->getWidth() || size.height != mMainWidget->getHeight());
 
@@ -850,7 +861,8 @@ void InventoryWindow::pickUpObject(MWWorld::Ptr object) {
         mItemView->update();
     } else {
         mDragAndDrop->startDrag(
-            static_cast<std::int32_t>(i), mSortModel, mTradeModel, mItemView, static_cast<std::size_t>(count));
+            static_cast<std::int32_t>(i), mSortModel, mTradeModel, mItemView, static_cast<std::size_t>(count)
+        );
     }
 
     MWBase::Environment::get().getWindowManager()->updateSpellWindow();
@@ -894,7 +906,8 @@ void InventoryWindow::cycle(bool next) {
     for (std::size_t i = 0; i < model.getItemCount(); ++i) {
         cycled += incr;
         cycled = static_cast<ItemModel::ModelIndex>(
-            (static_cast<std::size_t>(cycled) + model.getItemCount()) % model.getItemCount());
+            (static_cast<std::size_t>(cycled) + model.getItemCount()) % model.getItemCount()
+        );
 
         MWWorld::Ptr item = model.getItem(cycled).mBase;
 
@@ -934,10 +947,15 @@ MyGUI::IntSize InventoryWindow::getPreviewViewportSize() const {
     const MyGUI::IntSize previewWindowSize = mAvatarImage->getSize();
     const float scale = MWBase::Environment::get().getWindowManager()->getScalingFactor();
 
-    return MyGUI::IntSize(std::min(mPreview->getTextureWidth(),
-                              static_cast<std::int32_t>(static_cast<float>(previewWindowSize.width) * scale)),
-        std::min(mPreview->getTextureHeight(),
-            static_cast<std::int32_t>(static_cast<float>(previewWindowSize.height) * scale)));
+    return MyGUI::IntSize(
+        std::min(
+            mPreview->getTextureWidth(), static_cast<std::int32_t>(static_cast<float>(previewWindowSize.width) * scale)
+        ),
+        std::min(
+            mPreview->getTextureHeight(),
+            static_cast<std::int32_t>(static_cast<float>(previewWindowSize.height) * scale)
+        )
+    );
 }
 
 osg::Vec2i InventoryWindow::mapPreviewWindowToViewport(std::int32_t x, std::int32_t y) const {
@@ -946,8 +964,10 @@ osg::Vec2i InventoryWindow::mapPreviewWindowToViewport(std::int32_t x, std::int3
     const float normalisedY = static_cast<float>(y) / std::max(1.f, static_cast<float>(previewWindowSize.height));
 
     const MyGUI::IntSize viewport = getPreviewViewportSize();
-    return osg::Vec2i(static_cast<std::int32_t>(normalisedX * static_cast<float>((viewport.width - 1))),
-        static_cast<std::int32_t>((1 - normalisedY) * static_cast<float>((viewport.height - 1))));
+    return osg::Vec2i(
+        static_cast<std::int32_t>(normalisedX * static_cast<float>((viewport.width - 1))),
+        static_cast<std::int32_t>((1 - normalisedY) * static_cast<float>((viewport.height - 1)))
+    );
 }
 
 ControllerButtons* InventoryWindow::getControllerButtons() {
@@ -1004,13 +1024,15 @@ bool InventoryWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
             // Take all. Pass the button press to the container window and let it do the
             // logic of taking all.
             MWGui::ContainerWindow* containerWindow = static_cast<MWGui::ContainerWindow*>(
-                MWBase::Environment::get().getWindowManager()->getGuiModeWindows(mGuiMode).at(0));
+                MWBase::Environment::get().getWindowManager()->getGuiModeWindows(mGuiMode).at(0)
+            );
             containerWindow->onControllerButtonEvent(arg);
         } else if (mGuiMode == MWGui::GM_Barter) {
             // Offer. Pass the button press to the barter window and let it do the logic
             // of making an offer.
             MWGui::TradeWindow* tradeWindow = static_cast<MWGui::TradeWindow*>(
-                MWBase::Environment::get().getWindowManager()->getGuiModeWindows(mGuiMode).at(1));
+                MWBase::Environment::get().getWindowManager()->getGuiModeWindows(mGuiMode).at(1)
+            );
             tradeWindow->onControllerButtonEvent(arg);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {

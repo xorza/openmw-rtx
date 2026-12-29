@@ -63,11 +63,13 @@ TEST(RtxPathCharsTest, aPathKeptInsideTheRoomTakesNothingFromTheHeap) {
     const std::string whole(PathChars::sBlock, 'y');
     PathChars::Kept first;
     PathChars::Kept second;
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        first = chars.keep(whole);
-        second = chars.keep("textures/past_the_first_block.dds");
-    }),
-        0u);
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            first = chars.keep(whole);
+            second = chars.keep("textures/past_the_first_block.dds");
+        }),
+        0u
+    );
     EXPECT_EQ(second.mRun.mOffset, PathChars::sBlock);
     EXPECT_EQ(second.mPath, "textures/past_the_first_block.dds");
 }

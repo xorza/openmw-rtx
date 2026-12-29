@@ -97,8 +97,9 @@ std::size_t WorkQueue::getNumItems() const {
 }
 
 std::size_t WorkQueue::getNumActiveThreads() const {
-    return std::accumulate(
-        mThreads.begin(), mThreads.end(), 0u, [](auto r, const auto& t) { return r + t->isActive(); });
+    return std::accumulate(mThreads.begin(), mThreads.end(), 0u, [](auto r, const auto& t) {
+        return r + t->isActive();
+    });
 }
 
 WorkThread::WorkThread(WorkQueue& workQueue)

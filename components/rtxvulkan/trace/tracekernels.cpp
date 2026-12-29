@@ -157,22 +157,29 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
     for (std::size_t stage = 0; stage < sStages.size(); ++stage) {
         for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple) {
             mCanonical[stage][tuple] = static_cast<std::uint8_t>(canonicalOf(
-                mCode->specConstantsOf(sStages[stage].mModule), static_cast<Stage>(stage), TraceTuple::at(tuple))
+                mCode->specConstantsOf(sStages[stage].mModule), static_cast<Stage>(stage), TraceTuple::at(tuple)
+            )
                     .index());
         }
     }
-    assert(!reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_MAPS)
-        && "the froxels' kernel reads the maps, and is made a sea alone");
-    assert(!reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_RELIEF)
-        && "the froxels' kernel reads the relief, and is made a sea alone");
+    assert(
+        !reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_MAPS)
+        && "the froxels' kernel reads the maps, and is made a sea alone"
+    );
+    assert(
+        !reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_RELIEF)
+        && "the froxels' kernel reads the relief, and is made a sea alone"
+    );
 
     const auto whole = static_cast<std::uint8_t>(TraceTuple{}.index());
     std::vector<Slot> slots;
     slots.reserve(sDrawing);
     for (std::size_t stage = 0; stage < sStages.size(); ++stage) {
-        slots.push_back(Slot{ .mKind = KernelKind::Stage,
-            .mStage = static_cast<std::uint8_t>(stage),
-            .mTuple = mCanonical[stage][whole] });
+        slots.push_back(
+            Slot{ .mKind = KernelKind::Stage,
+                .mStage = static_cast<std::uint8_t>(stage),
+                .mTuple = mCanonical[stage][whole] }
+        );
     }
     slots.push_back(Slot{ .mKind = KernelKind::Scatter, .mTuple = whole });
 
@@ -191,7 +198,8 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
         [&](const std::size_t at) {
             make(slots[at]);
             job.advance();
-        });
+        }
+    );
 
     // A table stopped half way is not one to answer a wait with.
     if (stop.stop_requested()) {
@@ -210,8 +218,9 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
         // By a predicate and not by the value: Clang calls three bytes with a defaulted `==` trivially
         // equality comparable, which sends MSVC's `find` to its vectorized search, and that one refuses an
         // element of any size but 1, 2, 4 or 8 bytes at the build.
-        auto found = static_cast<std::size_t>(
-            std::ranges::find_if(slots, [&](const Slot& named) { return named == slot; }) - slots.begin());
+        auto found = static_cast<std::size_t>(std::ranges::find_if(slots, [&](const Slot& named) {
+            return named == slot;
+        }) - slots.begin());
         if (found == slots.size()) {
             slots.push_back(slot);
             waiting.push_back(0);
@@ -234,13 +243,16 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
             if (madeFor(sStages[stage].mWhen, tuple) && mStages[stage][canonical] == nullptr) {
                 name(
                     Slot{ .mKind = KernelKind::Stage, .mStage = static_cast<std::uint8_t>(stage), .mTuple = canonical },
-                    at);
+                    at
+                );
             }
         }
         if (!tuple.mSea) {
-            name(Slot{ .mKind = KernelKind::Scatter,
-                     .mTuple = static_cast<std::uint8_t>(TraceTuple{ .mSea = false }.index()) },
-                at);
+            name(
+                Slot{ .mKind = KernelKind::Scatter,
+                    .mTuple = static_cast<std::uint8_t>(TraceTuple{ .mSea = false }.index()) },
+                at
+            );
         }
     }
 
@@ -291,7 +303,8 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
                     land(tuple);
                 }
             }
-        });
+        }
+    );
 
     if (stop.stop_requested()) {
         throw std::runtime_error("the tuple compile was stopped");
@@ -302,19 +315,23 @@ void TraceKernels::make(const Slot& slot) {
     const TraceTuple tuple = TraceTuple::at(slot.mTuple);
     const auto launch
         = [&](const std::string_view module, const std::string_view name, const std::span<const std::uint32_t> words) {
-              return std::make_unique<TracePipeline<NoConstants>>(mDevice, *mCode,
+              return std::make_unique<TracePipeline<NoConstants>>(
+                  mDevice, *mCode,
                   TracePipelineSpec{
-                      .mLayout = mLayouts.mLaunches, .mRaygen = module, .mName = name, .mSpecialization = words });
+                      .mLayout = mLayouts.mLaunches, .mRaygen = module, .mName = name, .mSpecialization = words }
+              );
           };
 
     const auto dispatch = [&](const std::string_view module, const std::string_view name,
                               const std::span<const std::uint32_t> words, const SubgroupSize lanes) {
-        return std::make_unique<ComputePipeline<Shaders::StageConstants>>(mDevice, *mCode,
+        return std::make_unique<ComputePipeline<Shaders::StageConstants>>(
+            mDevice, *mCode,
             ComputePipelineSpec{ .mLayout = mLayouts.mStages,
                 .mModule = module,
                 .mName = name,
                 .mSpecialization = words,
-                .mLanes = lanes });
+                .mLanes = lanes }
+        );
     };
 
     // The row of a kernel no tuple changes, which says what it runs and what it is listed as.
@@ -340,13 +357,14 @@ void TraceKernels::make(const Slot& slot) {
 
             // 32 lanes for a stage that traces (`SubgroupSize`); the lamp lists' tiles trace nothing and are no
             // multiple of it across.
-            mStages[slot.mStage][slot.mTuple]
-                = std::make_unique<ComputePipeline<Shaders::StageConstants>>(mDevice, *mCode,
-                    ComputePipelineSpec{ .mLayout = mLayouts.mStages,
-                        .mModule = row.mModule,
-                        .mName = name,
-                        .mSpecialization = words,
-                        .mLanes = row.mRuns == StageRuns::LampTiles ? SubgroupSize::Driver : SubgroupSize::ThirtyTwo });
+            mStages[slot.mStage][slot.mTuple] = std::make_unique<ComputePipeline<Shaders::StageConstants>>(
+                mDevice, *mCode,
+                ComputePipelineSpec{ .mLayout = mLayouts.mStages,
+                    .mModule = row.mModule,
+                    .mName = name,
+                    .mSpecialization = words,
+                    .mLanes = row.mRuns == StageRuns::LampTiles ? SubgroupSize::Driver : SubgroupSize::ThirtyTwo }
+            );
             return;
         }
         case KernelKind::Scatter: {
@@ -354,7 +372,8 @@ void TraceKernels::make(const Slot& slot) {
             words[Shaders::SPEC_COUNTING] = mOptions.mCounting ? 1u : 0u;
             words[Shaders::SPEC_UPSCALE_MASKS] = mOptions.mMasks == UpscaleMasks::Written ? 1u : 0u;
             mScatter[tuple.mSea ? 1 : 0] = dispatch(
-                sScatterModule, tuple.mSea ? "fog scatter sea" : "fog scatter", words, SubgroupSize::ThirtyTwo);
+                sScatterModule, tuple.mSea ? "fog scatter sea" : "fog scatter", words, SubgroupSize::ThirtyTwo
+            );
             return;
         }
         case KernelKind::Depth:
@@ -367,11 +386,13 @@ void TraceKernels::make(const Slot& slot) {
             mSpriteEmitters = launch(single().mModule, single().mName, sWholeTuple);
             return;
         case KernelKind::Composite:
-            mSpriteComposite = std::make_unique<TracePipeline<Shaders::PuffConstants>>(mDevice, *mCode,
+            mSpriteComposite = std::make_unique<TracePipeline<Shaders::PuffConstants>>(
+                mDevice, *mCode,
                 TracePipelineSpec{ .mLayout = mLayouts.mComposite,
                     .mRaygen = single().mModule,
                     .mName = single().mName,
-                    .mSpecialization = sWholeTuple });
+                    .mSpecialization = sWholeTuple }
+            );
             return;
         case KernelKind::Integrate:
             mIntegrate = dispatch(single().mModule, single().mName, sWholeTuple, SubgroupSize::Driver);
@@ -423,7 +444,10 @@ const ComputePipeline<Shaders::StageConstants>& TraceKernels::stage(const Stage 
 }
 
 const ComputePipeline<Shaders::StageConstants>& TraceKernels::stage(
-    const Stage stage, const TraceTuple frame, const StageClass kind) const {
+    const Stage stage,
+    const TraceTuple frame,
+    const StageClass kind
+) const {
     const TraceTuple own = frame.forClass(kind);
     return this->stage(stage, isMade(own) ? own : frame);
 }

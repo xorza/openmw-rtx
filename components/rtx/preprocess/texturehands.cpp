@@ -91,8 +91,12 @@ ImageShape shapeOfTexels(const TextureData& texels) {
 }
 } // namespace
 
-TextureHands::TextureHands(ContentStore::Store* const store, BufferPool& pool, const std::size_t hands,
-    const Resource::MemoryArbiter* const memory)
+TextureHands::TextureHands(
+    ContentStore::Store* const store,
+    BufferPool& pool,
+    const std::size_t hands,
+    const Resource::MemoryArbiter* const memory
+)
     : mStore(store)
     , mPool(pool)
     , mAdmission(memory) {
@@ -131,7 +135,8 @@ std::size_t pooledBytesOf(const FeedRequest& request) {
             ? ConversionPass::madeLayout(
                   ConversionPass::Input{
                       .mImage = file, .mPartner = *request.mPartner, .mEncoding = request.mEncoding },
-                  form)
+                  form
+              )
             : ChainPass::madeLayout(ChainPass::Input{ .mImage = file, .mEncoding = request.mEncoding }, form);
         if (!layout.has_value()) {
             continue;
@@ -434,6 +439,7 @@ void TextureHands::serve(Hand& hand, const std::stop_token& stop) {
             // map held some 106 MB on its thread for the session, and of two hands that missed at once neither
             // was the one hand in a turn that let go.
             hand.mContent.letGoChainScratch();
-        });
+        }
+    );
 }
 } // namespace Rtx

@@ -67,7 +67,11 @@ public:
     /// Updates and runs the package (Should run every frame)
     /// \return Package completed?
     virtual bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) = 0;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) = 0;
 
     /// Returns the TypeID of the AiPackage
     /// \see enum TypeId
@@ -131,16 +135,27 @@ public:
 protected:
     /// Handles path building and shortcutting with obstacles avoiding
     /** \return If the actor has arrived at his destination **/
-    bool pathTo(const MWWorld::Ptr& actor, const osg::Vec3f& dest, float duration,
-        MWWorld::MovementDirectionFlags supportedMovementDirections, float destTolerance = 0.0f,
-        float endTolerance = 0.0f, PathType pathType = PathType::Full);
+    bool pathTo(
+        const MWWorld::Ptr& actor,
+        const osg::Vec3f& dest,
+        float duration,
+        MWWorld::MovementDirectionFlags supportedMovementDirections,
+        float destTolerance = 0.0f,
+        float endTolerance = 0.0f,
+        PathType pathType = PathType::Full
+    );
 
     /// Check if there aren't any obstacles along the path to make shortcut possible
     /// If a shortcut is possible then path will be cleared and filled with the destination point.
     /// \param destInLOS If not nullptr function will return ray cast check result
     /// \return If can shortcut the path
-    bool shortcutPath(const osg::Vec3f& startPoint, const osg::Vec3f& endPoint, const MWWorld::Ptr& actor,
-        bool* destInLOS, bool isPathClear);
+    bool shortcutPath(
+        const osg::Vec3f& startPoint,
+        const osg::Vec3f& endPoint,
+        const MWWorld::Ptr& actor,
+        bool* destInLOS,
+        bool isPathClear
+    );
 
     /// Check if the way to the destination is clear, taking into account actor speed
     bool checkWayIsClearForActor(const osg::Vec3f& startPoint, const osg::Vec3f& endPoint, const MWWorld::Ptr& actor);

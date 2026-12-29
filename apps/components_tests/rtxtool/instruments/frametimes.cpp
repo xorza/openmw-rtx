@@ -89,11 +89,13 @@ TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAc
 
     std::ifstream read(file);
     std::string text((std::istreambuf_iterator<char>(read)), std::istreambuf_iterator<char>());
-    EXPECT_EQ(text,
+    EXPECT_EQ(
+        text,
         "frame finish wait walk preprocess place bake upload trace views present update interface hidden "
         "sleep\n"
         "10.000 4.750 4.500 0.000 0.000 0.000 0.000 0.000 1.250 0.000 0.000 0.000 0.000 0.000 0.000\n"
-        "8.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 1.500 0.000 0.000 2.000 0.000 0.000 0.750\n");
+        "8.000 0.000 0.000 0.000 0.000 0.000 0.000 0.000 1.500 0.000 0.000 2.000 0.000 0.000 0.750\n"
+    );
 
     // A directory nobody made is named rather than written past.
     const std::filesystem::path nowhere = TestingOpenMW::currentTestDirPath() / "no-such-dir" / "frame-times.txt";
@@ -200,10 +202,14 @@ TEST(RtxFrameTimesTest, theTimingsLineUpUnderTheLongestName) {
 
     ASSERT_EQ(lines.size(), 1 + Rtx::sTimingCount) << "the headings and a row a timing";
     EXPECT_EQ(lines[0], "                   median      mean       p95       p99      best     worst");
-    EXPECT_EQ(lines[1 + Rtx::indexOf(Rtx::Timing::Frame)],
-        "  frame ms           4.42      4.73      6.86     13.37      1.64     17.75");
-    EXPECT_EQ(lines[1 + Rtx::indexOf(Rtx::Timing::Preprocess)],
-        "  preprocess ms      0.00      0.01      0.03      0.06      0.00      0.10");
+    EXPECT_EQ(
+        lines[1 + Rtx::indexOf(Rtx::Timing::Frame)],
+        "  frame ms           4.42      4.73      6.86     13.37      1.64     17.75"
+    );
+    EXPECT_EQ(
+        lines[1 + Rtx::indexOf(Rtx::Timing::Preprocess)],
+        "  preprocess ms      0.00      0.01      0.03      0.06      0.00      0.10"
+    );
     for (const std::string_view line : lines) {
         EXPECT_EQ(line.size(), 75u) << line;
     }
@@ -269,14 +275,15 @@ TEST(RtxGpuBreakdownTest, aZoneIsQuotedOverTheWholeRun) {
     EXPECT_TRUE(breakdown.empty());
 
     std::span<const GpuZone> again;
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] {
-        for (std::int32_t frame = 0; frame < 10; ++frame) {
-            breakdown.add(std::span<const Rtx::GpuSpan>(&trace, 1));
-        }
-        again = breakdown.summariseZones();
-    }),
-        0u)
-        << "a second stop grew a row or the summary";
+    EXPECT_EQ(
+        Rtx::Testing::allocationsIn([&] {
+            for (std::int32_t frame = 0; frame < 10; ++frame) {
+                breakdown.add(std::span<const Rtx::GpuSpan>(&trace, 1));
+            }
+            again = breakdown.summariseZones();
+        }),
+        0u
+    ) << "a second stop grew a row or the summary";
 
     ASSERT_EQ(again.size(), 1u) << "a zone the first stop met and this one did not is not quoted";
     EXPECT_EQ(again[0].mZone, Rtx::FrameZone::Trace);
@@ -361,11 +368,13 @@ TEST(RtxGpuBreakdownTest, aZonesCountersAreTheMedianOfItsRuns) {
     EXPECT_DOUBLE_EQ(zones[1].mCounters[3], 0.0) << "past the counters read";
 
     const std::vector<std::string> named(breakdown.counterNames().begin(), breakdown.counterNames().end());
-    EXPECT_EQ(describeCounters(zones, named),
+    EXPECT_EQ(
+        describeCounters(zones, named),
         "  counters, median a run        tlas      trace\n"
         "  VALU Busy                    20.00       5.00\n"
         "  Waves                        70.00     14.34k\n"
-        "  L0 cache hit ratio           40.00          -\n");
+        "  L0 cache hit ratio           40.00          -\n"
+    );
     EXPECT_EQ(describeCounters(zones, {}), "") << "a run that read no counter prints no table";
 }
 
@@ -376,7 +385,8 @@ TEST(RtxGpuBreakdownTest, moreCountersThanAZoneHoldsAreRefusedWhereTheNamesAreTa
     const std::array<double, Rtx::sMaxZoneCounters + 1> read{};
     const std::array<Rtx::GpuSpan, 1> span{ Rtx::GpuSpan{ .mZone = Rtx::FrameZone::Trace, .mMs = 1.0 } };
     Rtx::Testing::expectAssertDies(
-        [&] { GpuBreakdown().add(span, names, read); }, "more counters than a zone holds readings of");
+        [&] { GpuBreakdown().add(span, names, read); }, "more counters than a zone holds readings of"
+    );
 }
 
 /// **A zone opened several times a frame grows nothing inside the run**: room for four frames is
@@ -396,13 +406,14 @@ TEST(RtxGpuBreakdownTest, aZoneOpenedSeveralTimesAFrameGrowsNothingInsideTheRun)
     };
 
     frame(1.0);
-    EXPECT_EQ(Rtx::Testing::allocationsIn([&] {
-        for (const double first : { 4.0, 7.0, 10.0 }) {
-            frame(first);
-        }
-    }),
-        0u)
-        << "a measured frame grew the counters' store";
+    EXPECT_EQ(
+        Rtx::Testing::allocationsIn([&] {
+            for (const double first : { 4.0, 7.0, 10.0 }) {
+                frame(first);
+            }
+        }),
+        0u
+    ) << "a measured frame grew the counters' store";
 
     const std::span<const GpuZone> zones = breakdown.summariseZones();
     ASSERT_EQ(zones.size(), 2u);

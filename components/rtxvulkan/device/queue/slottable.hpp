@@ -210,8 +210,14 @@ class SlotBlocks
 {
 public:
     /// @param slots how many copies a scene keeps; the rest as a copy's own (`BlockRun`).
-    SlotBlocks(const DeviceMakers makers, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
-        VkBufferUsageFlags usage, std::string_view name)
+    SlotBlocks(
+        const DeviceMakers makers,
+        std::uint32_t slots,
+        std::uint32_t blockSize,
+        std::uint32_t stride,
+        VkBufferUsageFlags usage,
+        std::string_view name
+    )
         : mCopies(slots, [&](FrameSlot) { return Blocks(makers, blockSize, stride, usage, name); })
         , mOwed(slots) {}
 

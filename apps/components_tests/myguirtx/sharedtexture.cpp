@@ -141,7 +141,8 @@ TEST(RtxSharedTextureTest, aPictureIsSentAsItsColoursReadInEveryFormat) {
                 const osg::Vec4f colour = image->getColor(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
                 for (std::int32_t channel = 0; channel < 4; ++channel) {
                     read.push_back(
-                        static_cast<std::uint8_t>(std::lround(colour[static_cast<std::uint32_t>(channel)] * 255.0f)));
+                        static_cast<std::uint8_t>(std::lround(colour[static_cast<std::uint32_t>(channel)] * 255.0f))
+                    );
                 }
             }
         }

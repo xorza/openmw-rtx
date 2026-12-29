@@ -67,8 +67,12 @@ public:
     /// at offset zero, where a size of nought declares none (Vulkan takes no empty range); `shared` is
     /// every other set the layout will ever be handed. **The census at `BIND_CENSUS`, where the device
     /// counts**, is added here so no pass declares it and pushed by `pushDescriptors` so no pass writes it.
-    PipelineLayout(const Device& device, std::span<const VkDescriptorSetLayoutBinding> bindings,
-        const VkPushConstantRange& push, const SharedSetLayouts& shared);
+    PipelineLayout(
+        const Device& device,
+        std::span<const VkDescriptorSetLayoutBinding> bindings,
+        const VkPushConstantRange& push,
+        const SharedSetLayouts& shared
+    );
 
     PipelineLayout(const PipelineLayout&) = delete;
     PipelineLayout& operator=(const PipelineLayout&) = delete;

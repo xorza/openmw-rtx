@@ -86,15 +86,24 @@ struct Finished
     }
 };
 
-void add(FrameHashes& run, const std::uint32_t frame, const std::span<const std::uint8_t> pixels,
-    const ScenePartDigests& parts, const Rtx::FrameDigest& digest = digestOf(100),
-    const Rtx::Upscale upscale = Rtx::Upscale::Off) {
+void add(
+    FrameHashes& run,
+    const std::uint32_t frame,
+    const std::span<const std::uint8_t> pixels,
+    const ScenePartDigests& parts,
+    const Rtx::FrameDigest& digest = digestOf(100),
+    const Rtx::Upscale upscale = Rtx::Upscale::Off
+) {
     run.note("somewhere", frame, frame, parts);
     run.picture(Finished{ frame, pixels, digest, upscale }.result());
 }
 
-FrameHashes runOf(const ScenePartDigests& parts, const std::span<const std::uint8_t> pixels,
-    const Rtx::FrameDigest& digest = digestOf(100), const Rtx::Upscale upscale = Rtx::Upscale::Off) {
+FrameHashes runOf(
+    const ScenePartDigests& parts,
+    const std::span<const std::uint8_t> pixels,
+    const Rtx::FrameDigest& digest = digestOf(100),
+    const Rtx::Upscale upscale = Rtx::Upscale::Off
+) {
     FrameHashes run;
     add(run, 1, pixels, parts, digest, upscale);
     return run;
@@ -133,11 +142,12 @@ TEST(RtxFrameHashesTest, onlyThePartThatMovedIsNamed) {
     EXPECT_FALSE(difference.same());
 
     for (std::size_t at = 0; at < difference.mPartsDiffering.size(); ++at) {
-        EXPECT_EQ(difference.mPartsDiffering[at],
+        EXPECT_EQ(
+            difference.mPartsDiffering[at],
             at == static_cast<std::size_t>(ScenePart::Textures) || at == static_cast<std::size_t>(ScenePart::Content)
                 ? 1u
-                : 0u)
-            << nameOf(static_cast<ScenePart>(at));
+                : 0u
+        ) << nameOf(static_cast<ScenePart>(at));
     }
 
     const std::string report = describeDifference(difference);
@@ -231,9 +241,9 @@ TEST(RtxFrameHashesTest, aPictureThatMovedAloneSaysTheSceneDidNot) {
 }
 
 TEST(RtxFrameHashesTest, aPictureThatMovedPastAnUpscalerIsReportedAndNeverAVerdict) {
-    const FrameHashes::ViewDifference difference
-        = onlyView(runOf(partsOf(100), sOtherPixels, digestOf(100), Rtx::Upscale::Quality)
-                .against(plainRun(Rtx::Upscale::Quality)));
+    const FrameHashes::ViewDifference difference = onlyView(
+        runOf(partsOf(100), sOtherPixels, digestOf(100), Rtx::Upscale::Quality).against(plainRun(Rtx::Upscale::Quality))
+    );
 
     EXPECT_TRUE(difference.mDiffering.empty()) << "the picture is the upscaler's";
     EXPECT_EQ(difference.mReconstructedDiffering, std::vector<std::uint32_t>{ 1u });
@@ -297,11 +307,13 @@ TEST(RtxFrameHashesTest, aComposedFrameThatMovedAloneUnderTheDenoiserIsReportedA
     Rtx::FrameDigest secondFiltered = digestOf(100);
     secondFiltered.mDenoiser[static_cast<std::size_t>(Rtx::DenoiserImage::WaveletHistory)] = hashOf(4247);
     twoFrames.picture(
-        Finished{ .mFrame = 2, .mPixels = sPixels, .mDigest = secondFiltered, .mDenoised = true }.result());
+        Finished{ .mFrame = 2, .mPixels = sPixels, .mDigest = secondFiltered, .mDenoised = true }.result()
+    );
     FrameHashes twoReference = denoisedRunOf(sPixels, digestOf(100));
     twoReference.note("somewhere", 2, 2, partsOf(100));
     twoReference.picture(
-        Finished{ .mFrame = 2, .mPixels = sPixels, .mDigest = digestOf(100), .mDenoised = true }.result());
+        Finished{ .mFrame = 2, .mPixels = sPixels, .mDigest = digestOf(100), .mDenoised = true }.result()
+    );
 
     const FrameHashes::ViewDifference underneath = onlyView(twoFrames.against(twoReference));
     for (std::size_t at = 0; at < Rtx::sDenoiserImageCount; ++at) {
@@ -313,14 +325,18 @@ TEST(RtxFrameHashesTest, aComposedFrameThatMovedAloneUnderTheDenoiserIsReportedA
     }
     EXPECT_TRUE(underneath.same()) << "the denoiser's images are never a verdict";
     const std::string named = describeDifference(underneath);
-    EXPECT_NE(named.find("in the order the frame writes them — pane-mean 1, sky-shadow-level1 1, "
-                         "wavelet-history 2, which is not a verdict"),
-        std::string::npos)
-        << named;
+    EXPECT_NE(
+        named.find(
+            "in the order the frame writes them — pane-mean 1, sky-shadow-level1 1, "
+            "wavelet-history 2, which is not a verdict"
+        ),
+        std::string::npos
+    ) << named;
 
-    EXPECT_EQ(onlyView(runOf(partsOf(100), sPixels, filtered).against(plainRun())).mDenoiserDiffering,
-        (std::array<std::uint32_t, Rtx::sDenoiserImageCount>{}))
-        << "an undenoised frame's are not compared";
+    EXPECT_EQ(
+        onlyView(runOf(partsOf(100), sPixels, filtered).against(plainRun())).mDenoiserDiffering,
+        (std::array<std::uint32_t, Rtx::sDenoiserImageCount>{})
+    ) << "an undenoised frame's are not compared";
 
     const FrameHashes::ViewDifference pictureAlone
         = onlyView(denoisedRunOf(sOtherPixels, digestOf(100)).against(reference));
@@ -333,9 +349,10 @@ TEST(RtxFrameHashesTest, aComposedFrameThatMovedAloneUnderTheDenoiserIsReportedA
     EXPECT_TRUE(withTrace.mDiffering.empty());
     EXPECT_FALSE(withTrace.same());
     for (std::size_t column = 0; column < sTracedColumns; ++column) {
-        EXPECT_EQ(withTrace.mTracedDiffering[column],
-            column == Rtx::indexOf(Rtx::Channel::Albedo) || column == Rtx::indexOf(Rtx::Channel::Direct) ? 1u : 0u)
-            << tracedName(column);
+        EXPECT_EQ(
+            withTrace.mTracedDiffering[column],
+            column == Rtx::indexOf(Rtx::Channel::Albedo) || column == Rtx::indexOf(Rtx::Channel::Direct) ? 1u : 0u
+        ) << tracedName(column);
     }
 
     const FrameHashes::ViewDifference unfiltered
@@ -422,9 +439,10 @@ TEST(RtxFrameHashesTest, whatTheFrameHandedTheReconstructionIsAColumnOfItsOwn) {
 
     Rtx::FrameDigest reset = digestOf(100);
     reset.mReset = 1;
-    EXPECT_EQ(onlyView(runOf(partsOf(100), sPixels, reset).against(plainRun())).mTraceDiffering,
-        std::vector<std::uint32_t>{ 1u })
-        << "a reset the reference did not send is a difference";
+    EXPECT_EQ(
+        onlyView(runOf(partsOf(100), sPixels, reset).against(plainRun())).mTraceDiffering,
+        std::vector<std::uint32_t>{ 1u }
+    ) << "a reset the reference did not send is a difference";
 }
 
 /// **A view whose name holds a comma is refused as the file is written**, which a row of
@@ -457,9 +475,11 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
     // Every column comes back: a run against the file that moved one is told so.
     Rtx::FrameDigest moved = digestOf(100);
     moved.mImages[Rtx::indexOf(Rtx::Channel::Direct)] = hashOf(4242);
-    EXPECT_EQ(onlyView(runOf(partsOf(100), sPixels, moved, Rtx::Upscale::Quality).against(read))
-                  .mTracedDiffering[Rtx::indexOf(Rtx::Channel::Direct)],
-        1u);
+    EXPECT_EQ(
+        onlyView(runOf(partsOf(100), sPixels, moved, Rtx::Upscale::Quality).against(read))
+            .mTracedDiffering[Rtx::indexOf(Rtx::Channel::Direct)],
+        1u
+    );
     EXPECT_EQ(onlyView(plainRun().against(read)).mConfigurationDiffering, 1u);
 
     // And whether the denoiser composed it comes back too.
@@ -470,17 +490,20 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
     EXPECT_EQ(onlyView(runOf(partsOf(100), sPixels).against(denoisedRead)).mConfigurationDiffering, 1u);
 
     // And the denoiser's images, an unwritten one as unwritten: a run that wrote it differs.
-    EXPECT_EQ(onlyView(denoisedRunOf(sPixels, digestOf(100)).against(denoisedRead)).mDenoiserDiffering,
-        (std::array<std::uint32_t, Rtx::sDenoiserImageCount>{}));
+    EXPECT_EQ(
+        onlyView(denoisedRunOf(sPixels, digestOf(100)).against(denoisedRead)).mDenoiserDiffering,
+        (std::array<std::uint32_t, Rtx::sDenoiserImageCount>{})
+    );
     Rtx::FrameDigest paned = digestOf(100);
     paned.mDenoiserTaken |= 1u << static_cast<std::size_t>(Rtx::DenoiserImage::PaneMean);
     paned.mDenoiser[static_cast<std::size_t>(Rtx::DenoiserImage::SpecularMean)] = hashOf(4243);
     const FrameHashes::ViewDifference panedAgainst = onlyView(denoisedRunOf(sPixels, paned).against(denoisedRead));
     for (std::size_t at = 0; at < Rtx::sDenoiserImageCount; ++at) {
         const auto image = static_cast<Rtx::DenoiserImage>(at);
-        EXPECT_EQ(panedAgainst.mDenoiserDiffering[at],
-            image == Rtx::DenoiserImage::PaneMean || image == Rtx::DenoiserImage::SpecularMean ? 1u : 0u)
-            << Rtx::sDenoiserImageNames.name(image);
+        EXPECT_EQ(
+            panedAgainst.mDenoiserDiffering[at],
+            image == Rtx::DenoiserImage::PaneMean || image == Rtx::DenoiserImage::SpecularMean ? 1u : 0u
+        ) << Rtx::sDenoiserImageNames.name(image);
     }
     {
         std::ifstream in(denoisedFile);
@@ -501,11 +524,14 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
     }
     EXPECT_EQ(header.substr(0, 45), "hashes 8: view,frame,upscale,denoise,picture,");
     EXPECT_NE(header.find(",g-direct,"), std::string::npos) << header;
-    EXPECT_NE(header.find(",g-puffs,g-shadowed,g-specular,g-pane,g-pane-albedo,g-pane-surface,g-pane-motion,"
-                          "g-upscale-masks,g-fill,g-ambient-albedo,g-lift,g-specular-albedo,g-lamped,"
-                          "g-lamped-share,reconstruction,accumulate-moments,pane-mean,"),
-        std::string::npos)
-        << header;
+    EXPECT_NE(
+        header.find(
+            ",g-puffs,g-shadowed,g-specular,g-pane,g-pane-albedo,g-pane-surface,g-pane-motion,"
+            "g-upscale-masks,g-fill,g-ambient-albedo,g-lift,g-specular-albedo,g-lamped,"
+            "g-lamped-share,reconstruction,accumulate-moments,pane-mean,"
+        ),
+        std::string::npos
+    ) << header;
     EXPECT_NE(header.find(",wavelet-blend,wavelet-fill-blend,positions,"), std::string::npos) << header;
     EXPECT_NE(header.find(",textures,"), std::string::npos) << header;
 }
@@ -585,10 +611,12 @@ TEST(RtxFrameHashesTest, aFileWhoseViewIsOutOfFrameOrderIsRefused) {
     std::getline(in, first);
     std::getline(in, second);
 
-    EXPECT_EQ(Rtx::Testing::refusalOf(
-                  [&] { FrameHashes::parse(header + '\n' + second + '\n' + first + '\n', "hashes.csv"); }),
-        "cannot read hashes.csv: " + first)
-        << "frame 2 before frame 1 of one view";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] {
+            FrameHashes::parse(header + '\n' + second + '\n' + first + '\n', "hashes.csv");
+        }),
+        "cannot read hashes.csv: " + first
+    ) << "frame 2 before frame 1 of one view";
 }
 
 /// **A number is read whole or the file is refused**: a frame of `1x`, and a picture's hash
@@ -626,17 +654,22 @@ TEST(RtxFrameHashesTest, aFileWithAPartialNumberIsRefused) {
     partialHash[pictureAt + pictureLength - 1] = 'g';
 
     for (const std::string& written : { partialFrame, partialHash }) {
-        EXPECT_EQ(Rtx::Testing::refusalOf(
-                      [&] { FrameHashes::parse(std::format("{}\n{}\n", header, written), "hashes.csv"); }),
-            "cannot read hashes.csv: " + written);
+        EXPECT_EQ(
+            Rtx::Testing::refusalOf([&] {
+                FrameHashes::parse(std::format("{}\n{}\n", header, written), "hashes.csv");
+            }),
+            "cannot read hashes.csv: " + written
+        );
     }
 }
 
 TEST(RtxFrameHashesTest, aFileWhoseColumnsAreNotThisBuildsIsRefused) {
     const std::string old = "hashes 3: view,frame,picture,positions\nsomewhere,1," + std::string(32, 'a') + ','
         + std::string(32, 'b') + '\n';
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { FrameHashes::parse(old, "hashes.csv"); }),
-        "cannot read hashes.csv: hashes 3: view,frame,picture,positions");
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { FrameHashes::parse(old, "hashes.csv"); }),
+        "cannot read hashes.csv: hashes 3: view,frame,picture,positions"
+    );
 }
 } // namespace
 } // namespace RtxTool

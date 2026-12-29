@@ -70,7 +70,8 @@ namespace
 void checkGameInitialized(LuaUtil::LuaState* lua) {
     if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame) {
         throw std::runtime_error(
-            "This function cannot be used until the game is fully initialized.\n" + lua->debugTraceback());
+            "This function cannot be used until the game is fully initialized.\n" + lua->debugTraceback()
+        );
     }
 }
 
@@ -114,7 +115,8 @@ void addCellGetters(sol::table& api, const Context& context) {
     };
     api["getCellById"] = [](std::string_view stringId) {
         return GCell{ &MWBase::Environment::get().getWorldModel()->getCell(
-            ESM::RefId::deserializeText(stringId), /*forceLoad=*/false) };
+            ESM::RefId::deserializeText(stringId), /*forceLoad=*/false
+        ) };
     };
     api["getExteriorCell"] = [](std::int32_t x, std::int32_t y, const sol::object& cellOrName) {
         ESM::RefId worldspace;
@@ -130,7 +132,8 @@ void addCellGetters(sol::table& api, const Context& context) {
             worldspace = ESM::Cell::sDefaultWorldspaceId;
         }
         return GCell{ &MWBase::Environment::get().getWorldModel()->getExterior(
-            ESM::ExteriorCellLocation(x, y, worldspace), /*forceLoad=*/false) };
+            ESM::ExteriorCellLocation(x, y, worldspace), /*forceLoad=*/false
+        ) };
     };
 
     const MWWorld::Store<ESM::Cell>* cells3Store = &MWBase::Environment::get().getESMStore()->get<ESM::Cell>();
@@ -175,7 +178,8 @@ sol::table initWorldPackage(const Context& context) {
     api["getObjectsInRange"] = [](const glm::vec3& position, Misc::FiniteFloat range) -> GObjectList {
         std::vector<MWWorld::Ptr> objects;
         MWBase::Environment::get().getMechanicsManager()->getObjectsInRange(
-            Misc::Convert::toOsg(position), range, objects);
+            Misc::Convert::toOsg(position), range, objects
+        );
         GObjectList objList;
         objList.mIds = std::make_shared<std::vector<ObjectId>>();
         objList.mIds->reserve(objects.size());
@@ -307,7 +311,8 @@ sol::table initWorldPackage(const Context& context) {
         [lua = context.mLua](const ESM::Light& light) -> const ESM::Light* {
             checkGameInitialized(lua);
             return MWBase::Environment::get().getESMStore()->insert(light);
-        });
+        }
+    );
 
     api["_runStandardActivationAction"] = [context](const GObject& object, const GObject& actor) {
         if (!object.ptr().getRefData().activate()) {
@@ -319,7 +324,8 @@ sol::table initWorldPackage(const Context& context) {
                 const MWWorld::Ptr& actorPtr = actor.ptr();
                 objPtr.getClass().activate(objPtr, actorPtr)->execute(actorPtr);
             },
-            "_runStandardActivationAction");
+            "_runStandardActivationAction"
+        );
     };
     api["_runStandardUseAction"] = [context](const GObject& object, const GObject& actor, bool force) {
         context.mLuaManager->addAction(
@@ -333,7 +339,8 @@ sol::table initWorldPackage(const Context& context) {
                     action->execute(actorPtr, true);
                 }
             },
-            "_runStandardUseAction");
+            "_runStandardUseAction"
+        );
     };
 
     api["vfx"] = initWorldVfxBindings(context);

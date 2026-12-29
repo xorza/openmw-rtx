@@ -41,14 +41,25 @@ class Container : public MWWorld::RegisteredClass<Container>
     bool canBeHarvested(const MWWorld::ConstPtr& ptr) const;
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
-    void insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override;
-    void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override;
+    void insertObject(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override;
+    void insertObjectPhysics(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override;
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
     ///< \return name or ID; can return an empty string.
@@ -93,6 +104,9 @@ public:
     bool useAnim() const override;
 
     void modifyBaseInventory(
-        const ESM::RefId& containerId, const ESM::RefId& itemId, std::int32_t amount) const override;
+        const ESM::RefId& containerId,
+        const ESM::RefId& itemId,
+        std::int32_t amount
+    ) const override;
 };
 } // namespace MWClass

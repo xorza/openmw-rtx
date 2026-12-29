@@ -102,8 +102,13 @@ class Swapchain
 public:
     /// @param surface what the images are presented to, which outlives this.
     /// @param hdr as `setHdr` takes it.
-    Swapchain(const Device& device, const Surface& surface, VkExtent2D extent, VerticalSync verticalSync,
-        const std::optional<HdrDisplay>& hdr);
+    Swapchain(
+        const Device& device,
+        const Surface& surface,
+        VkExtent2D extent,
+        VerticalSync verticalSync,
+        const std::optional<HdrDisplay>& hdr
+    );
 
     /// Takes the next image into `index` where the answer is `Image`.
     Acquired acquire(VkSemaphore ready, std::uint32_t& index);

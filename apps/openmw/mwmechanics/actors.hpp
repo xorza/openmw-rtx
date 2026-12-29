@@ -116,10 +116,22 @@ public:
 
     void forceStateUpdate(const MWWorld::Ptr& ptr) const;
 
-    bool playAnimationGroup(const MWWorld::Ptr& ptr, std::string_view groupName, std::int32_t mode,
-        std::uint32_t number, bool scripted = false) const;
-    bool playAnimationGroupLua(const MWWorld::Ptr& ptr, std::string_view groupName, std::uint32_t loops, float speed,
-        std::string_view startKey, std::string_view stopKey, bool forceLoop);
+    bool playAnimationGroup(
+        const MWWorld::Ptr& ptr,
+        std::string_view groupName,
+        std::int32_t mode,
+        std::uint32_t number,
+        bool scripted = false
+    ) const;
+    bool playAnimationGroupLua(
+        const MWWorld::Ptr& ptr,
+        std::string_view groupName,
+        std::uint32_t loops,
+        float speed,
+        std::string_view startKey,
+        std::string_view stopKey,
+        bool forceLoop
+    );
     void enableLuaAnimations(const MWWorld::Ptr& ptr, bool enable);
     void skipAnimation(const MWWorld::Ptr& ptr) const;
     bool checkAnimationPlaying(const MWWorld::Ptr& ptr, std::string_view groupName) const;
@@ -142,7 +154,10 @@ public:
     void getActorsFollowing(const MWWorld::Ptr& actor, std::set<MWWorld::Ptr>& out) const;
     /// Recursive version of getActorsSidingWith
     void getActorsSidingWith(
-        const MWWorld::Ptr& actor, std::set<MWWorld::Ptr>& out, bool excludeInfighting = false) const;
+        const MWWorld::Ptr& actor,
+        std::set<MWWorld::Ptr>& out,
+        bool excludeInfighting = false
+    ) const;
 
     /// Get the list of AiFollow::mFollowIndex for all actors following this target
     std::vector<std::int32_t> getActorsFollowingIndices(const MWWorld::Ptr& actor) const;
@@ -201,7 +216,11 @@ private:
                 If one of the combatants is creature it should be actor1.
     */
     void engageCombat(
-        const MWWorld::Ptr& actor1, const MWWorld::Ptr& actor2, SidingCache& cachedAllies, bool againstPlayer) const;
+        const MWWorld::Ptr& actor1,
+        const MWWorld::Ptr& actor2,
+        SidingCache& cachedAllies,
+        bool againstPlayer
+    ) const;
 };
 
 class SidingCache

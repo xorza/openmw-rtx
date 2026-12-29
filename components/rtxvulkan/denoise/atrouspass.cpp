@@ -75,32 +75,44 @@ enum class Fill : std::uint8_t
 };
 
 ComputePipeline<Shaders::AtrousConstants> makeLevel(
-    const Device& device, const PipelineLayout& layout, const Reach reach, const Fill fill) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const Reach reach,
+    const Fill fill
+) {
     // The masks are the composing level's alone, so every other level is made with them off.
     std::array<std::uint32_t, Shaders::ATROUS_SPEC_COUNT> specialization{};
     specialization[Shaders::ATROUS_SPEC_WIDE] = reach == Reach::Wide ? VK_TRUE : VK_FALSE;
     specialization[Shaders::ATROUS_SPEC_FILL] = fill == Fill::Apart ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::AtrousConstants>(device,
+    return ComputePipeline<Shaders::AtrousConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "atrous.comp.spv",
             .mName = reach == Reach::Narrow ? "atrous-narrow"
                 : fill == Fill::Apart       ? "atrous"
                                             : "atrous-no-fill",
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 
 ComputePipeline<Shaders::AtrousConstants> makeComposing(
-    const Device& device, const PipelineLayout& layout, const Reach reach, const UpscaleMasks masks) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const Reach reach,
+    const UpscaleMasks masks
+) {
     std::array<std::uint32_t, Shaders::ATROUS_SPEC_COUNT> specialization{};
     specialization[Shaders::ATROUS_SPEC_WIDE] = reach == Reach::Wide ? VK_TRUE : VK_FALSE;
     // A wide level composes only as the one level of a frame with no bounce, which keeps no fill.
     specialization[Shaders::ATROUS_SPEC_FILL] = reach == Reach::Wide ? VK_FALSE : VK_TRUE;
     specialization[Shaders::ATROUS_SPEC_UPSCALE_MASKS] = masks == UpscaleMasks::Written ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::AtrousConstants>(device,
+    return ComputePipeline<Shaders::AtrousConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "atrouscompose.comp.spv",
             .mName = reach == Reach::Wide ? "atrous-wide-compose" : "atrous-compose",
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 
 /// **One fetch of eight bytes a tap for the surface** (the normal's code and the distance) where a
@@ -120,23 +132,40 @@ AtrousPass::AtrousPass(const Device& device, const UpscaleMasks masks)
     , mComposing(makeComposing(device, mComposingLayout, Reach::Narrow, masks))
     , mWideComposing(makeComposing(device, mComposingLayout, Reach::Wide, masks))
     , mNoShadow(
-          makeStandIn(device.getPool(), toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow")) {}
+          makeStandIn(device.getPool(), toVulkanFormat(SHADOW_VISIBILITY), VK_IMAGE_USAGE_STORAGE_BIT, "no-shadow")
+      ) {}
 
-AtrousPass::Filtered AtrousPass::record(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
-    const GBuffer& buffer, const DenoiseFrame& frame, GpuTimer* timer) const {
+AtrousPass::Filtered AtrousPass::record(
+    VkCommandBuffer commands,
+    const DenoiseHistory::AccumulateImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame,
+    GpuTimer* timer
+) const {
     return *recordLevels(commands, images, buffer, frame, nullptr, timer);
 }
 
-void AtrousPass::recordComposing(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
-    const GBuffer& buffer, const DenoiseFrame& frame, const Composing& composing, GpuTimer* timer) const {
+void AtrousPass::recordComposing(
+    VkCommandBuffer commands,
+    const DenoiseHistory::AccumulateImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame,
+    const Composing& composing,
+    GpuTimer* timer
+) const {
     [[maybe_unused]] const std::optional<Filtered> answered
         = recordLevels(commands, images, buffer, frame, &composing, timer);
     assert(!answered.has_value() && "a composing cascade answered as well");
 }
 
-std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(VkCommandBuffer commands,
-    const DenoiseHistory::AccumulateImages& images, const GBuffer& buffer, const DenoiseFrame& frame,
-    const Composing* composing, GpuTimer* timer) const {
+std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(
+    VkCommandBuffer commands,
+    const DenoiseHistory::AccumulateImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame,
+    const Composing* composing,
+    GpuTimer* timer
+) const {
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mNarrow.getWidth() >= camera.mWidth);
     assert(images.mNarrow.getHeight() >= camera.mHeight);
@@ -186,11 +215,13 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(VkCommandBuffer com
             // read, which needs the stages named and nothing made visible.
             Barriers between(commands);
             for (const Image* image : { bounce[source], bounce[target], fill[source], fill[target] }) {
-                image->addTransition(between,
+                image->addTransition(
+                    between,
                     ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                         VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | sReads },
                     ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
-                        VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | sReads });
+                        VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | sReads }
+                );
             }
 
             between.flush();
@@ -213,39 +244,50 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(VkCommandBuffer com
             writes.image(Shaders::ATROUS_COMPOSE_BIND_DIRECT, buffer.get(Channel::Direct).describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_ALBEDO, buffer.get(Channel::Albedo).describeStorage());
             writes.image(
-                Shaders::ATROUS_COMPOSE_BIND_AMBIENT_ALBEDO, buffer.get(Channel::AmbientAlbedo).describeStorage());
+                Shaders::ATROUS_COMPOSE_BIND_AMBIENT_ALBEDO, buffer.get(Channel::AmbientAlbedo).describeStorage()
+            );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_SHADOWED, buffer.get(Channel::Shadowed).describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_LAMPED, buffer.get(Channel::Lamped).describeStorage());
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_SHADOW,
-                (composing->mSkyShadow != nullptr ? *composing->mSkyShadow : mNoShadow).describeStorage());
-            writes.image(Shaders::ATROUS_COMPOSE_BIND_LAMP_SHADOW,
-                (composing->mLampShadow != nullptr ? *composing->mLampShadow : mNoShadow).describeStorage());
+            writes.image(
+                Shaders::ATROUS_COMPOSE_BIND_SHADOW,
+                (composing->mSkyShadow != nullptr ? *composing->mSkyShadow : mNoShadow).describeStorage()
+            );
+            writes.image(
+                Shaders::ATROUS_COMPOSE_BIND_LAMP_SHADOW,
+                (composing->mLampShadow != nullptr ? *composing->mLampShadow : mNoShadow).describeStorage()
+            );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_SPECULAR, composing->mSpecular.describeStorage());
             writes.image(
-                Shaders::ATROUS_COMPOSE_BIND_SPECULAR_ALBEDO, buffer.get(Channel::SpecularAlbedo).describeStorage());
+                Shaders::ATROUS_COMPOSE_BIND_SPECULAR_ALBEDO, buffer.get(Channel::SpecularAlbedo).describeStorage()
+            );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_PANE, composing->mPane.describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_PANE_ALBEDO, buffer.get(Channel::PaneAlbedo).describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_LIFT, buffer.get(Channel::Lift).describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_COMPOSED, composing->mComposed.describeStorage());
             writes.image(Shaders::ATROUS_COMPOSE_BIND_STAGE_RECORD, buffer.getStageRecord().describeStorage());
             writes.image(
-                Shaders::ATROUS_COMPOSE_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage());
+                Shaders::ATROUS_COMPOSE_BIND_UPSCALE_MASKS, buffer.get(Channel::UpscaleMasks).describeStorage()
+            );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_LAMPED_SHARE, buffer.get(Channel::LampedShare).describeStorage());
 
             // The narrow scratch, which the composing level reads nothing of and writes no level into: the
             // last of four has it for a target it leaves unwritten, and the one level of a frame with no
             // bounce runs from the blend into the history.
             assert(bounce[source] != &images.mNarrow && "the composing level reads the scratch it keeps its light in");
-            assert((pass > 0 || bounce[target] != &images.mNarrow)
-                && "the wide level writes its history over the scratch it keeps its light in");
+            assert(
+                (pass > 0 || bounce[target] != &images.mNarrow)
+                && "the wide level writes its history over the scratch it keeps its light in"
+            );
             writes.image(Shaders::ATROUS_COMPOSE_BIND_SPLIT_LIGHT, images.mNarrow.describeStorage());
         }
 
         level.mStep = 1u << pass;
         level.mFixFrames = pass == 0 && frame.mFilters.mHistoryFix ? Shaders::ACCUMULATE_FIX_FRAMES : 0.0f;
 
-        dispatch(commands, pipeline, writes, level,
-            Groups::covering(camera.mWidth, camera.mHeight, Shaders::ATROUS_WORKGROUP));
+        dispatch(
+            commands, pipeline, writes, level,
+            Groups::covering(camera.mWidth, camera.mHeight, Shaders::ATROUS_WORKGROUP)
+        );
 
         // The next level reads what this one wrote, and writes whichever of the narrow image and
         // the blend it is not reading.
@@ -263,8 +305,10 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(VkCommandBuffer com
     // runs of one doll wrote different bytes over a thousand of its pixels.
     Barriers handed(commands);
     for (const Image* image : { bounce[source], fill[source] }) {
-        image->addTransition(handed, Use::sComputeWrite,
-            ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, sReads });
+        image->addTransition(
+            handed, Use::sComputeWrite,
+            ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, sReads }
+        );
     }
 
     handed.flush();

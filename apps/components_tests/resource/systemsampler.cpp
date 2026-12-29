@@ -80,7 +80,8 @@ TEST(ResourceSystemSamplerTest, theBudgetStandsLevelAcrossAnEvictionBetweenTwoRe
     // rose by 40 leaves 60 with the heap, 660, and 5000 taken in leaves none.
     system.mAvailable = 8340 * sMiB;
     EXPECT_EQ(
-        sampler.sample(at(4s), CacheFlows{ .mDestroyedBytes = 100 * sMiB, .mInsertedBytes = 0 }).mHeapFree, 660 * sMiB);
+        sampler.sample(at(4s), CacheFlows{ .mDestroyedBytes = 100 * sMiB, .mInsertedBytes = 0 }).mHeapFree, 660 * sMiB
+    );
     EXPECT_EQ(sampler.sample(at(5s), CacheFlows{ .mDestroyedBytes = 0, .mInsertedBytes = 5000 * sMiB }).mHeapFree, 0u);
     EXPECT_EQ(system.mHeapAsked, 1u) << "the heap read once in its period";
 
@@ -89,8 +90,8 @@ TEST(ResourceSystemSamplerTest, theBudgetStandsLevelAcrossAnEvictionBetweenTwoRe
     EXPECT_EQ(system.mHeapAsked, 1u);
     system.mHeap = Platform::HeapHeld{ .mTaken = 3000 * sMiB, .mInUse = 2900 * sMiB, .mArenas = {} };
     EXPECT_EQ(
-        sampler.sample(at(30s), CacheFlows{ .mDestroyedBytes = 70 * sMiB, .mInsertedBytes = 0 }).mHeapFree, 100 * sMiB)
-        << "a read replaces what was carried, the flows before it in it already";
+        sampler.sample(at(30s), CacheFlows{ .mDestroyedBytes = 70 * sMiB, .mInsertedBytes = 0 }).mHeapFree, 100 * sMiB
+    ) << "a read replaces what was carried, the flows before it in it already";
     EXPECT_EQ(system.mHeapAsked, 2u);
 }
 

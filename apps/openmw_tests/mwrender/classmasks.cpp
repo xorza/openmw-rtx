@@ -26,17 +26,21 @@ TEST(MWRenderClassMasksTest, aViewsMaskSaysWhichClassesItMeetsAndWhetherLampsLig
     EXPECT_FALSE(billboards.mLamps);
 
     const ViewDescription eye = describeView(~0u);
-    EXPECT_EQ(eye.mRayMask,
+    EXPECT_EQ(
+        eye.mRayMask,
         Rtx::classBit(Rtx::InstanceClass::Static) | Rtx::classBit(Rtx::InstanceClass::Actor)
             | Rtx::classBit(Rtx::InstanceClass::Effect) | Rtx::classBit(Rtx::InstanceClass::FirstPerson)
-            | Rtx::Shaders::MASK_WATER | Rtx::Shaders::MASK_PARTICLE);
+            | Rtx::Shaders::MASK_WATER | Rtx::Shaders::MASK_PARTICLE
+    );
     EXPECT_TRUE(eye.mLamps);
 
     // `tws`: the statics' class goes, and the player keeps the actors' class on.
     const ViewDescription hidden = describeView(~sToggleWorldMask);
-    EXPECT_EQ(hidden.mRayMask,
+    EXPECT_EQ(
+        hidden.mRayMask,
         Rtx::classBit(Rtx::InstanceClass::Actor) | Rtx::classBit(Rtx::InstanceClass::Effect)
-            | Rtx::classBit(Rtx::InstanceClass::FirstPerson) | Rtx::Shaders::MASK_WATER | Rtx::Shaders::MASK_PARTICLE);
+            | Rtx::classBit(Rtx::InstanceClass::FirstPerson) | Rtx::Shaders::MASK_WATER | Rtx::Shaders::MASK_PARTICLE
+    );
     EXPECT_TRUE(hidden.mLamps);
 }
 } // namespace

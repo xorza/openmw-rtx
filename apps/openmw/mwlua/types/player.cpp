@@ -171,7 +171,8 @@ void addJournalClassTopicsListBindings(sol::state_view& lua, const MWBase::Journ
                     return { iterator->first.serializeText(), &((iterator++)->second) };
                 }
                 return { sol::nullopt, nullptr };
-            });
+            }
+        );
     };
 }
 
@@ -183,8 +184,9 @@ void addJournalClassTopicBindings(sol::state_view& lua, const MWBase::Journal* j
     topicBindingsClass["id"]
         = sol::readonly_property([](const MWDialogue::Topic& topic) { return topic.getTopic().serializeText(); });
     topicBindingsClass["name"] = sol::readonly_property([](const MWDialogue::Topic& topic) { return topic.getName(); });
-    topicBindingsClass["entries"] = sol::readonly_property(
-        [](const MWDialogue::Topic& topic) { return MWLua::TopicEntries{ topic.getTopic() }; });
+    topicBindingsClass["entries"] = sol::readonly_property([](const MWDialogue::Topic& topic) {
+        return MWLua::TopicEntries{ topic.getTopic() };
+    });
 }
 
 void addJournalClassTopicEntriesListBindings(sol::state_view& lua, const MWBase::Journal* journal) {
@@ -217,12 +219,15 @@ void addJournalClassTopicEntryBindings(sol::state_view& lua, const MWBase::Journ
     topicEntryBindingsClass[sol::meta_function::to_string] = [](const MWDialogue::Entry& topicEntry) {
         return "MWDialogue_Journal_Topic_WrittenEntry: " + topicEntry.mInfoId.toDebugString();
     };
-    topicEntryBindingsClass["id"] = sol::readonly_property(
-        [](const MWDialogue::Entry& topicEntry) { return topicEntry.mInfoId.serializeText(); });
+    topicEntryBindingsClass["id"] = sol::readonly_property([](const MWDialogue::Entry& topicEntry) {
+        return topicEntry.mInfoId.serializeText();
+    });
     topicEntryBindingsClass["text"] = sol::readonly_property(
-        [](const MWDialogue::Entry& topicEntry) -> std::string_view { return topicEntry.mText; });
+        [](const MWDialogue::Entry& topicEntry) -> std::string_view { return topicEntry.mText; }
+    );
     topicEntryBindingsClass["actor"] = sol::readonly_property(
-        [](const MWDialogue::Entry& topicEntry) -> std::string_view { return topicEntry.mActorName; });
+        [](const MWDialogue::Entry& topicEntry) -> std::string_view { return topicEntry.mActorName; }
+    );
 }
 
 void addJournalClassJournalEntriesListBindings(sol::state_view& lua, const MWBase::Journal* journal) {
@@ -251,18 +256,23 @@ void addJournalClassJournalEntryBindings(sol::state_view& lua, const MWBase::Jou
     journalEntryBindingsClass[sol::meta_function::to_string] = [](const MWDialogue::StampedJournalEntry& journalEntry) {
         return "MWDialogue_Journal_WrittenEntry: " + journalEntry.mTopic.toDebugString();
     };
-    journalEntryBindingsClass["id"] = sol::readonly_property(
-        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mInfoId.serializeText(); });
+    journalEntryBindingsClass["id"] = sol::readonly_property([](const MWDialogue::StampedJournalEntry& journalEntry) {
+        return journalEntry.mInfoId.serializeText();
+    });
     journalEntryBindingsClass["text"] = sol::readonly_property(
-        [](const MWDialogue::StampedJournalEntry& journalEntry) -> std::string_view { return journalEntry.mText; });
+        [](const MWDialogue::StampedJournalEntry& journalEntry) -> std::string_view { return journalEntry.mText; }
+    );
     journalEntryBindingsClass["questId"] = sol::readonly_property(
-        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mTopic.serializeText(); });
+        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mTopic.serializeText(); }
+    );
     journalEntryBindingsClass["day"]
         = sol::readonly_property([](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mDay; });
     journalEntryBindingsClass["month"] = sol::readonly_property(
-        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mMonth + 1; });
+        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mMonth + 1; }
+    );
     journalEntryBindingsClass["dayOfMonth"] = sol::readonly_property(
-        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mDayOfMonth; });
+        [](const MWDialogue::StampedJournalEntry& journalEntry) { return journalEntry.mDayOfMonth; }
+    );
 }
 
 void addJournalEntryBindings(sol::table& playerBindings, sol::state_view lua, const MWBase::Journal* journal) {
@@ -335,7 +345,8 @@ void addPlayerBindings(sol::table player, const Context& context) {
         }
         context.mLuaManager->addAction(
             [self, stage] { MWBase::Environment::get().getJournal()->setJournalIndex(self.mQuestId, stage); },
-            "setQuestStageAction");
+            "setQuestStageAction"
+        );
     };
     quest["stage"] = sol::property(getQuestStage, setQuestStage);
 
@@ -356,8 +367,10 @@ void addPlayerBindings(sol::table player, const Context& context) {
             }
             context.mLuaManager->addAction(
                 [q, finished, journal] { journal->getOrStartQuest(q.mQuestId).setFinished(finished); },
-                "setQuestFinishedAction");
-        });
+                "setQuestFinishedAction"
+            );
+        }
+    );
     quest["addJournalEntry"] = [context](const Quest& q, std::int32_t stage, sol::optional<GObject> actor) {
         if (!q.mMutable) {
             throw std::runtime_error("Can only be used in global or player scripts!");
@@ -372,11 +385,13 @@ void addPlayerBindings(sol::table player, const Context& context) {
                 }
                 MWBase::Environment::get().getJournal()->addEntry(q.mQuestId, stage, actorPtr);
             },
-            "addJournalEntryAction");
+            "addJournalEntryAction"
+        );
     };
 
-    player["CONTROL_SWITCH"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua,
+    player["CONTROL_SWITCH"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::string_view>(
+            lua,
             {
                 { "Controls", "playercontrols" },
                 { "Fighting", "playerfighting" },
@@ -385,7 +400,9 @@ void addPlayerBindings(sol::table player, const Context& context) {
                 { "Magic", "playermagic" },
                 { "ViewMode", "playerviewswitch" },
                 { "VanityMode", "vanitymode" },
-            }));
+            }
+        )
+    );
 
     MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
     player["getControlSwitch"] = [input](const Object& object, std::string_view key) {
@@ -451,14 +468,17 @@ void addPlayerBindings(sol::table player, const Context& context) {
         return MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sCharGenState) == -1;
     };
 
-    player["OFFENSE_TYPE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(context.sol(),
+    player["OFFENSE_TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            context.sol(),
             { { "Theft", MWBase::MechanicsManager::OffenseType::OT_Theft },
                 { "Assault", MWBase::MechanicsManager::OffenseType::OT_Assault },
                 { "Murder", MWBase::MechanicsManager::OffenseType::OT_Murder },
                 { "Trespassing", MWBase::MechanicsManager::OffenseType::OT_Trespassing },
                 { "SleepingInOwnedBed", MWBase::MechanicsManager::OffenseType::OT_SleepingInOwnedBed },
-                { "Pickpocket", MWBase::MechanicsManager::OffenseType::OT_Pickpocket } }));
+                { "Pickpocket", MWBase::MechanicsManager::OffenseType::OT_Pickpocket } }
+        )
+    );
     player["_runStandardCommitCrime"] = [](const Object& o, const sol::optional<Object>& victim, std::int32_t type,
                                             std::string_view faction, std::int32_t arg = 0, bool victimAware = false) {
         verifyPlayer(o);
@@ -483,7 +503,8 @@ void addPlayerBindings(sol::table player, const Context& context) {
             victimObj = victim->ptrOrEmpty();
         }
         return MWBase::Environment::get().getMechanicsManager()->commitCrime(
-            o.ptr(), victimObj, static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware);
+            o.ptr(), victimObj, static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware
+        );
     };
 
     player["birthSigns"] = initBirthSignRecordBindings(context);

@@ -52,7 +52,11 @@ void CSMWorld::InfoCollection::load(const Info& value, bool base) {
 }
 
 void CSMWorld::InfoCollection::load(
-    ESM::ESMReader& reader, bool base, const ESM::Dialogue& dialogue, InfoOrderByTopic& infoOrders) {
+    ESM::ESMReader& reader,
+    bool base,
+    const ESM::Dialogue& dialogue,
+    InfoOrderByTopic& infoOrders
+) {
     Info info;
     bool isDeleted = false;
 

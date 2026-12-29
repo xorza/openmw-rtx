@@ -57,8 +57,9 @@ std::uint64_t readerRoomOf(const Rtx::ReaderMemory& reader) {
 /// each stop's end measured names.
 template <class Key>
 const BenchPlace* peakOf(const std::vector<BenchPlace>& places, Key key) {
-    const auto peak = std::max_element(
-        places.begin(), places.end(), [&](const BenchPlace& a, const BenchPlace& b) { return key(a) < key(b); });
+    const auto peak = std::max_element(places.begin(), places.end(), [&](const BenchPlace& a, const BenchPlace& b) {
+        return key(a) < key(b);
+    });
     return peak == places.end() || key(*peak) == 0 ? nullptr : &*peak;
 }
 
@@ -68,9 +69,11 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
     std::string out;
     if (const BenchPlace* const peak
         = peakOf(places, [](const BenchPlace& place) { return heldByUse(place.mHeld.mDevice.mUses); })) {
-        out += std::format("the device held at most {:.1f} MiB by use, at {}: {}\n",
+        out += std::format(
+            "the device held at most {:.1f} MiB by use, at {}: {}\n",
             Rtx::mebibytes(heldByUse(peak->mHeld.mDevice.mUses)), peak->mView,
-            Rtx::describeUses(peak->mHeld.mDevice.mUses));
+            Rtx::describeUses(peak->mHeld.mDevice.mUses)
+        );
     }
 
     if (const BenchPlace* const peak = peakOf(places, [](const BenchPlace& place) {
@@ -84,28 +87,34 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
             content.mVertexEnd / 1e6, content.mIndexEnd / 1e6, peak->mView, content.mRestingVertices / 1e6,
             content.mRestingIndices / 1e6, (content.mVertexEnd - content.mVerticesUsed) / 1e6,
             (content.mIndexEnd - content.mIndicesUsed) / 1e6, content.mVertexHoles, content.mIndexHoles,
-            Rtx::mebibytes(content.mGeometryBytes), Rtx::mebibytes(peak->mHeld.mScene.mGeometryBytes));
+            Rtx::mebibytes(content.mGeometryBytes), Rtx::mebibytes(peak->mHeld.mScene.mGeometryBytes)
+        );
     }
 
     if (const BenchPlace* const peak
         = peakOf(places, [](const BenchPlace& place) { return unstoodOf(place.mHeld.mContent.mRing).mMeshes; })) {
         const Unstood unstood = unstoodOf(peak->mHeld.mContent.mRing);
-        out += std::format("the ring held at most {} meshes standing in no placement, {:.2f} M vertices, at {}\n",
-            unstood.mMeshes, static_cast<double>(unstood.mVertices) / 1e6, peak->mView);
+        out += std::format(
+            "the ring held at most {} meshes standing in no placement, {:.2f} M vertices, at {}\n", unstood.mMeshes,
+            static_cast<double>(unstood.mVertices) / 1e6, peak->mView
+        );
     }
 
     if (const BenchPlace* const peak
         = peakOf(places, [](const BenchPlace& place) { return readerRoomOf(place.mHeld.mContent.mReader); })) {
         const Rtx::ReaderMemory& reader = peak->mHeld.mContent.mReader;
-        out += std::format("the reader held at most {:.1f} MiB of room for {:.1f} MiB of models, at {}\n",
+        out += std::format(
+            "the reader held at most {:.1f} MiB of room for {:.1f} MiB of models, at {}\n",
             Rtx::mebibytes(readerRoomOf(reader)), Rtx::mebibytes(reader.mLentContentBytes + reader.mFiledContentBytes),
-            peak->mView);
+            peak->mView
+        );
     }
 
     if (const BenchPlace* const peak
         = peakOf(places, [](const BenchPlace& place) { return place.mHeld.mGame.mLoadedCells; })) {
         out += std::format(
-            "the game held at most {} cell stores loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView);
+            "the game held at most {} cell stores loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView
+        );
     }
 
     return out.empty() ? out : "\n" + out;
@@ -143,8 +152,9 @@ void RunRecord::begin(const SessionRequest& request, const Counters& start) {
 }
 
 void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& request) {
-    mHeader.mKeepsFrames = std::ranges::any_of(
-        stops, [](const Stop& stop) { return stop.mActions.mHash || stop.mActions.mFilm.has_value(); });
+    mHeader.mKeepsFrames = std::ranges::any_of(stops, [](const Stop& stop) {
+        return stop.mActions.mHash || stop.mActions.mFilm.has_value();
+    });
     mHeader.mTurnsWeather
         = std::ranges::any_of(stops, [](const Stop& stop) { return !stop.mSchedule.mTurnThrough.empty(); });
 
@@ -205,8 +215,10 @@ void RunRecord::add(BenchPlace place) {
 
     // **What the place spent**, its loading with its frames: the first from the program's start, and each after
     // it since the place before.
-    mReport += describeCounted(mPlaces.size() == 1 ? "  since the program started" : "  since the place before",
-        spentAt(mPlaces.size() - 1), added.mHeld.mCaches);
+    mReport += describeCounted(
+        mPlaces.size() == 1 ? "  since the program started" : "  since the place before", spentAt(mPlaces.size() - 1),
+        added.mHeld.mCaches
+    );
 }
 
 Counters RunRecord::spentAt(const std::size_t place) const {
@@ -227,8 +239,10 @@ void RunRecord::checked(const Check check, const bool held) {
 }
 
 void RunRecord::skip(const Stop& stop, const std::string_view why) {
-    mReport += std::format("\n{}: passed over, {}{}\n", stop.mPlace.mName.empty() ? "unnamed" : stop.mPlace.mName, why,
-        stop.mWhenAbsent == WhenAbsent::Fails ? "" : ", which a run of every view does not fail on");
+    mReport += std::format(
+        "\n{}: passed over, {}{}\n", stop.mPlace.mName.empty() ? "unnamed" : stop.mPlace.mName, why,
+        stop.mWhenAbsent == WhenAbsent::Fails ? "" : ", which a run of every view does not fail on"
+    );
     mPassedOver.push_back(stop.mPlace.mName);
     if (stop.mWhenAbsent == WhenAbsent::Fails) {
         fail();
@@ -267,7 +281,8 @@ void RunRecord::finish(const SessionRequest& request) {
         mReport += std::format(
             "\nthe kernel compacted memory {} times during the run, each a stalled allocation: "
             "a worst frame may be one\n",
-            *stalls);
+            *stalls
+        );
     }
 
     // **What the process held of the system's memory at its peak**, resident and elsewhere together, the first
@@ -275,15 +290,19 @@ void RunRecord::finish(const SessionRequest& request) {
     if (const BenchPlace* const peak = peakOf(mPlaces, [](const BenchPlace& place) {
             return place.mHeld.mHost.has_value() ? place.mHeld.mHost->mMemory.anonymousBytes() : 0;
         })) {
-        mReport += std::format("\nthe process's anonymous memory at its most, at {}:\n{}", peak->mView,
-            describeHostMemory(*peak->mHeld.mHost));
+        mReport += std::format(
+            "\nthe process's anonymous memory at its most, at {}:\n{}", peak->mView,
+            describeHostMemory(*peak->mHeld.mHost)
+        );
     }
 
     // **What the whole run spent**, the program's start with it: a run of one place has said it.
     if (mPlaces.size() > 1) {
         mReport += '\n'
-            + describeCounted("over the run, from the program's start", mPlaces.back().mCounted.since(mStart),
-                mPlaces.back().mHeld.mCaches);
+            + describeCounted(
+                "over the run, from the program's start", mPlaces.back().mCounted.since(mStart),
+                mPlaces.back().mHeld.mCaches
+            );
     }
 
     // **Each figure a stop's end measured, at the run's peak**, with the stop that found it: the device by use,
@@ -299,7 +318,8 @@ void RunRecord::finish(const SessionRequest& request) {
     const RecordFiles* const files = filesOf(request.mPurpose);
     if (files != nullptr && !files->mHashes.empty() && wrote(mHashes.write(files->mHashes))) {
         mReport += std::format(
-            "\nwrote {} frame hashes to {}\n", mHashes.frameCount(), Files::pathToUnicodeString(files->mHashes));
+            "\nwrote {} frame hashes to {}\n", mHashes.frameCount(), Files::pathToUnicodeString(files->mHashes)
+        );
     }
 
     if (!request.mAgainst.empty()) {

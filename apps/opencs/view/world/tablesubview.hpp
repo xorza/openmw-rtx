@@ -28,8 +28,12 @@ protected:
     Table* getCurrentTable() override;
 
 public:
-    TableSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory,
-        bool sorting);
+    TableSubView(
+        const CSMWorld::UniversalId& id,
+        CSMDoc::Document& document,
+        const CreatorFactoryBase& creatorFactory,
+        bool sorting
+    );
 
     void setEditLock(bool locked) override;
 

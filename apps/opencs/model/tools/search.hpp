@@ -53,17 +53,36 @@ private:
 
     bool isSearchable(CSMWorld::ColumnBase::Display display) const;
 
-    void searchCell(const CSMWorld::IdTableBase* model, const QModelIndex& index, const CSMWorld::UniversalId& id,
-        CSMDoc::Messages& messages) const;
+    void searchCell(
+        const CSMWorld::IdTableBase* model,
+        const QModelIndex& index,
+        const CSMWorld::UniversalId& id,
+        CSMDoc::Messages& messages
+    ) const;
 
-    void searchTextCell(const CSMWorld::IdTableBase* model, const QModelIndex& index, const CSMWorld::UniversalId& id,
-        bool writable, CSMDoc::Messages& messages) const;
+    void searchTextCell(
+        const CSMWorld::IdTableBase* model,
+        const QModelIndex& index,
+        const CSMWorld::UniversalId& id,
+        bool writable,
+        CSMDoc::Messages& messages
+    ) const;
 
-    void searchRegExCell(const CSMWorld::IdTableBase* model, const QModelIndex& index, const CSMWorld::UniversalId& id,
-        bool writable, CSMDoc::Messages& messages) const;
+    void searchRegExCell(
+        const CSMWorld::IdTableBase* model,
+        const QModelIndex& index,
+        const CSMWorld::UniversalId& id,
+        bool writable,
+        CSMDoc::Messages& messages
+    ) const;
 
-    void searchRecordStateCell(const CSMWorld::IdTableBase* model, const QModelIndex& index,
-        const CSMWorld::UniversalId& id, bool writable, CSMDoc::Messages& messages) const;
+    void searchRecordStateCell(
+        const CSMWorld::IdTableBase* model,
+        const QModelIndex& index,
+        const CSMWorld::UniversalId& id,
+        bool writable,
+        CSMDoc::Messages& messages
+    ) const;
 
     // Location of a search match, serialized into CSMDoc::Message::mHint.
     struct Hint
@@ -81,8 +100,13 @@ private:
         static std::optional<Hint> tryParse(const std::string& hint);
     };
 
-    static Hint makeHint(const CSMWorld::IdTableBase* model, const QModelIndex& index, bool writable, std::int32_t pos,
-        std::int32_t length);
+    static Hint makeHint(
+        const CSMWorld::IdTableBase* model,
+        const QModelIndex& index,
+        bool writable,
+        std::int32_t pos,
+        std::int32_t length
+    );
 
     QString formatDescription(const QString& description, std::int32_t pos, std::int32_t length) const;
 
@@ -90,7 +114,10 @@ private:
 
     // Check if the model still matches the search result.
     bool isHintValid(
-        const CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id, const std::string& messageHint) const;
+        const CSMWorld::IdTableBase* model,
+        const CSMWorld::UniversalId& id,
+        const std::string& messageHint
+    ) const;
 
 public:
     Search();
@@ -114,8 +141,13 @@ public:
     // Return true if a replacement command was added to the undo stack.
     //
     // Call configure() for the model before replacing.
-    bool replace(QUndoStack& undoStack, CSMWorld::IdTableBase* model, const CSMWorld::UniversalId& id,
-        const std::string& messageHint, const std::string& replaceText) const;
+    bool replace(
+        QUndoStack& undoStack,
+        CSMWorld::IdTableBase* model,
+        const CSMWorld::UniversalId& id,
+        const std::string& messageHint,
+        const std::string& replaceText
+    ) const;
 };
 } // namespace CSMTools
 

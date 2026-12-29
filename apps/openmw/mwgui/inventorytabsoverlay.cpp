@@ -27,11 +27,13 @@ InventoryTabsOverlay::InventoryTabsOverlay()
     MyGUI::ImageBox* image = nullptr;
     getWidget(image, "BtnL2Image");
     image->setImageTexture(
-        MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+        MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_GAMEPAD_AXIS_LEFT_TRIGGER)
+    );
 
     getWidget(image, "BtnR2Image");
     image->setImageTexture(
-        MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
+        MWBase::Environment::get().getInputManager()->getControllerAxisIcon(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)
+    );
 }
 
 std::int32_t InventoryTabsOverlay::getHeight() {

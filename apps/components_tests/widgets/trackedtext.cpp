@@ -33,7 +33,8 @@ namespace
 {
 MyGUI::TextBox* makeText(std::string_view font, std::int32_t top) {
     auto* const text = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>(
-        "SandText", MyGUI::IntCoord(10, top, 300, 30), MyGUI::Align::Default, "Windows");
+        "SandText", MyGUI::IntCoord(10, top, 300, 30), MyGUI::Align::Default, "Windows"
+    );
     text->setFontName(font);
     text->setCaption("Abc");
     return text;
@@ -41,7 +42,8 @@ MyGUI::TextBox* makeText(std::string_view font, std::int32_t top) {
 
 std::uint32_t atlasOf(std::string_view font) {
     return dynamic_cast<const MyGUIRtx::SlotTexture&>(
-        *MyGUI::FontManager::getInstance().getByName(font)->getTextureFont())
+        *MyGUI::FontManager::getInstance().getByName(font)->getTextureFont()
+    )
         .getSlot()
         .at();
 }
@@ -87,7 +89,8 @@ TEST(FontUsersTest, afterAFitEveryTextDrawsAgainstItsFontsNewAtlas) {
     // To 3 and not 2: a default font's atlas twice the side with every glyph twice the size
     // puts each glyph at the same fraction of it, and would draw old corners as new ones.
     gui.getFonts().fit(
-        FontFit{ .mRaster = 3.0f, .mView = MyGUI::IntSize(341, 256), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 3.0f, .mView = MyGUI::IntSize(341, 256), .mFontSize = gui.getFonts().getFontSize() }
+    );
 
     const Rtx::Testing::DrawnGui drawn = gui.draw();
     std::set<std::uint32_t> drawnAgainst;
@@ -108,9 +111,11 @@ TEST(FontUsersTest, afterAFitEveryTextDrawsAgainstItsFontsNewAtlas) {
         for (std::uint32_t at = batch.mFirstVertex; at < batch.mFirstVertex + 6; ++at) {
             corners.emplace(drawn.mVertices[at].mU, drawn.mVertices[at].mV);
         }
-        EXPECT_EQ(corners,
+        EXPECT_EQ(
+            corners,
             (std::set<std::pair<float, float>>{
-                { a.left, a.top }, { a.right, a.top }, { a.left, a.bottom }, { a.right, a.bottom } }));
+                { a.left, a.top }, { a.right, a.top }, { a.left, a.bottom }, { a.right, a.bottom } })
+        );
     }
 }
 
@@ -138,12 +143,14 @@ TEST(FontUsersTest, everyTextAShippedSkinMakesIsTheRegistrys) {
         }
         const std::string skin = resources.current().first;
         auto* const box = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>(
-            skin, MyGUI::IntCoord(0, 0, 100, 20), MyGUI::Align::Default, "Windows");
+            skin, MyGUI::IntCoord(0, 0, 100, 20), MyGUI::Align::Default, "Windows"
+        );
         if (MyGUI::ISubWidgetText* const text = box->getSubWidgetText()) {
             ++skins;
             EXPECT_TRUE(
-                text->castType<TrackedText>(false) != nullptr || text->castType<TrackedSimpleText>(false) != nullptr)
-                << skin << " makes a text the registry does not know";
+                text->castType<TrackedText>(false) != nullptr || text->castType<TrackedSimpleText>(false) != nullptr
+            ) << skin
+              << " makes a text the registry does not know";
         }
         MyGUI::Gui::getInstance().destroyWidget(box);
     }
@@ -158,7 +165,8 @@ TEST(FontUsersTest, aWidgetSizedToItsTextSizesItselfAgainAfterAFit) {
     Rtx::Testing::GuiInstance gui;
     // In a parent, as every label stands: a widget with none is not sized to its text.
     auto* const row = MyGUI::Gui::getInstance().createWidget<MyGUI::Widget>(
-        "", MyGUI::IntCoord(0, 0, 600, 40), MyGUI::Align::Default, "Windows");
+        "", MyGUI::IntCoord(0, 0, 600, 40), MyGUI::Align::Default, "Windows"
+    );
     auto* const label
         = row->createWidget<AutoSizedTextBox>("SandText", MyGUI::IntCoord(10, 10, 10, 10), MyGUI::Align::Default);
     label->setCaption("Mournhold, Vivec and the Ghostfence");
@@ -166,7 +174,8 @@ TEST(FontUsersTest, aWidgetSizedToItsTextSizesItselfAgainAfterAFit) {
     ASSERT_EQ(before, label->getRequestedSize());
 
     gui.getFonts().fit(
-        FontFit{ .mRaster = 3.0f, .mView = MyGUI::IntSize(341, 256), .mFontSize = gui.getFonts().getFontSize() });
+        FontFit{ .mRaster = 3.0f, .mView = MyGUI::IntSize(341, 256), .mFontSize = gui.getFonts().getFontSize() }
+    );
 
     EXPECT_EQ(label->getSize(), label->getRequestedSize());
     EXPECT_NE(label->getSize(), before) << "the fit moved no letter, so the label proves nothing";
@@ -220,7 +229,8 @@ TEST(FontUsersTest, theGamesTextWidgetsGiveTheirTextNoHeightOfTheirOwn) {
     Rtx::Testing::GuiInstance gui({ .mFontSize = 16 });
     MyGUI::TextBox* const box = makeText("DefaultFont", 10);
     auto* const button = MyGUI::Gui::getInstance().createWidget<MyGUI::Button>(
-        "SandText", MyGUI::IntCoord(10, 50, 300, 30), MyGUI::Align::Default, "Windows");
+        "SandText", MyGUI::IntCoord(10, 50, 300, 30), MyGUI::Align::Default, "Windows"
+    );
     button->setFontName("DefaultFont");
     button->setCaption("Abc");
     ASSERT_NE(box->castType<TextBox>(false), nullptr);

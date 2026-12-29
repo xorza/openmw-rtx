@@ -29,8 +29,14 @@ public:
     void close() override;
     void flush() override;
 
-    void log(std::string_view section, MyGUI::LogLevel level, const struct tm* time, std::string_view message,
-        std::string_view file, std::int32_t line) override;
+    void log(
+        std::string_view section,
+        MyGUI::LogLevel level,
+        const struct tm* time,
+        std::string_view message,
+        std::string_view file,
+        std::int32_t line
+    ) override;
 
 private:
     std::ofstream mStream;

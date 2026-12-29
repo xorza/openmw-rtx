@@ -152,7 +152,8 @@ sol::table initCorePackage(const Context& context) {
         if (context.mType != Context::Menu) {
             api["sendGlobalEvent"] = [context](std::string eventName, const sol::object& eventData) {
                 context.mLuaEvents->addGlobalEvent(
-                    { std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) });
+                    { std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) }
+                );
             };
             api["sound"]
                 = context.cachePackage("openmw_core_sound", [context]() { return initCoreSoundBindings(context); });
@@ -162,12 +163,14 @@ sol::table initCorePackage(const Context& context) {
                     throw std::logic_error("Can't send global events when no game is loaded");
                 }
                 context.mLuaEvents->addGlobalEvent(
-                    { std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) });
+                    { std::move(eventName), LuaUtil::serialize(eventData, context.mSerializer) }
+                );
             };
         }
     }
-    api["l10n"] = context.cachePackage("openmw_core_l10n",
-        [lua]() { return LuaUtil::initL10nLoader(lua, MWBase::Environment::get().getL10nManager()); });
+    api["l10n"] = context.cachePackage("openmw_core_l10n", [lua]() {
+        return LuaUtil::initL10nLoader(lua, MWBase::Environment::get().getL10nManager());
+    });
 
     api["getGameDifficulty"] = []() { return Settings::game().mDifficulty.get(); };
 

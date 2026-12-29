@@ -61,7 +61,10 @@ std::optional<Slot> slotOf(const std::optional<TextureStands>& stands) {
 
 /// Whether every layer a chunk's composite reads stands: its diffuse slots, the neutral texel aside.
 bool layersStand(
-    const RowVector<TexturePlanRow, TextureIndex>& textures, const SceneDesc& described, const MaterialIndex chunk) {
+    const RowVector<TexturePlanRow, TextureIndex>& textures,
+    const SceneDesc& described,
+    const MaterialIndex chunk
+) {
     const Material& material = described.materials().getRows()[chunk];
     return std::ranges::all_of(material.mLayers.in(described.materials().getLayers()), [&](const MaterialLayer& layer) {
         return layer.mDiffuse == Shaders::TEXTURE_NEUTRAL
@@ -93,7 +96,8 @@ std::optional<Slot> slotOf(const StructureResident& structure) {
                 return standing.mSlot;
             }
         },
-        structure.mStanding);
+        structure.mStanding
+    );
 }
 
 ClassIndex structureClassOf(const StructureResident& structure) {
@@ -282,8 +286,10 @@ void Residency::openFrame(ResidencyDevice& device, TextureFeed& feed, const std:
             if (arriving->mNow.has_value()) {
                 scene.mDropsOwed.push_back(OwedDrop{ .mTexture = request.mTexture, .mSlot = arriving->mNow->mSlot });
             }
-            scene.mFailed.push_back(FailedRow{
-                .mTexture = request.mTexture, .mGeneration = texture.mGeneration, .mWhy = std::move(failed->mWhy) });
+            scene.mFailed.push_back(
+                FailedRow{
+                    .mTexture = request.mTexture, .mGeneration = texture.mGeneration, .mWhy = std::move(failed->mWhy) }
+            );
             texture.mDeferred.reset();
             stand(scene, request.mTexture, StandingFailed{ .mCause = failed->mCause });
             mPlanStale = true;
@@ -312,11 +318,14 @@ void Residency::openFrame(ResidencyDevice& device, TextureFeed& feed, const std:
             if (scene.mClassAt[request.mTexture][scene.mTexturePlans[request.mTexture].mFloor].isNone()) {
                 if (arriving->mNow.has_value()) {
                     scene.mDropsOwed.push_back(
-                        OwedDrop{ .mTexture = request.mTexture, .mSlot = arriving->mNow->mSlot });
+                        OwedDrop{ .mTexture = request.mTexture, .mSlot = arriving->mNow->mSlot }
+                    );
                 }
-                scene.mFailed.push_back(FailedRow{ .mTexture = request.mTexture,
-                    .mGeneration = texture.mGeneration,
-                    .mWhy = "the device holds none of its shape" });
+                scene.mFailed.push_back(
+                    FailedRow{ .mTexture = request.mTexture,
+                        .mGeneration = texture.mGeneration,
+                        .mWhy = "the device holds none of its shape" }
+                );
                 mDoneWith.push_back(std::move(made));
                 stand(scene, request.mTexture, StandingFailed{ .mCause = Refused::Texture });
                 continue;
@@ -347,7 +356,11 @@ void Residency::openFrame(ResidencyDevice& device, TextureFeed& feed, const std:
 }
 
 void Residency::shapeTexture(
-    Scene& scene, const TextureIndex row, const ImageShape& shape, const ResidencyDevice& device) {
+    Scene& scene,
+    const TextureIndex row,
+    const ImageShape& shape,
+    const ResidencyDevice& device
+) {
     LevelClasses& classes = scene.mClassAt[row];
     assert(shape.mLevels <= classes.size() && "a shape of more levels than a chain holds");
     scene.mTextures[row].mShape = shape;
@@ -469,7 +482,11 @@ void Residency::resetStructure(Scene& scene, const MeshIndex row) {
 }
 
 std::optional<std::string> Residency::describeShape(
-    Scene& scene, const TextureTable& table, const TextureIndex row, const ResidencyDevice& device) {
+    Scene& scene,
+    const TextureTable& table,
+    const TextureIndex row,
+    const ResidencyDevice& device
+) {
     const TextureRow& described = table.getRows()[row];
     TextureResident& texture = scene.mTextures[row];
     TexturePlanRow& plan = scene.mTexturePlans[row];
@@ -486,7 +503,8 @@ std::optional<std::string> Residency::describeShape(
         if (file->mFormat == TextureFormat::Unnamed) {
             const Result<void, std::string> uploadable = checkUploadable(*file->mImage, described.mEncoding);
             return failed(
-                uploadable.isOk() ? std::string("its format is not one this renderer uploads") : uploadable.error());
+                uploadable.isOk() ? std::string("its format is not one this renderer uploads") : uploadable.error()
+            );
         }
         shapeTexture(scene, row, shapeOfFile(*file->mImage, file->mPartner.get(), described.mEncoding), device);
     } else if (const SpriteLightTexture* const bake = std::get_if<SpriteLightTexture>(&described.mSource)) {
@@ -505,19 +523,24 @@ std::optional<std::string> Residency::describeShape(
         constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
         const bool gloss = ground.mMap == GroundMap::Gloss;
         texture.mGroundOf = ground.mGroundOf;
-        shapeTexture(scene, row,
+        shapeTexture(
+            scene, row,
             ImageShape{ .mSource = gloss ? TextureSource::GroundGloss : TextureSource::GroundComposite,
                 .mFormat = gloss ? TextureFormat::Bc7Unorm : TextureFormat::Bc7Srgb,
                 .mWidth = extent,
                 .mHeight = extent,
                 .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) },
-            device);
+            device
+        );
     }
     if (!scene.mClassAt[row][plan.mFloor].isNone()) {
         return std::nullopt;
     }
-    return failed(std::format(
-        "it is {} by {} texels, which this device holds no image of", texture.mShape.mWidth, texture.mShape.mHeight));
+    return failed(
+        std::format(
+            "it is {} by {} texels, which this device holds no image of", texture.mShape.mWidth, texture.mShape.mHeight
+        )
+    );
 }
 
 void Residency::syncTextures(Scene& scene, const HandOver& handing) {
@@ -581,7 +604,8 @@ void Residency::syncTextures(Scene& scene, const HandOver& handing) {
             texture.mGeneration = table.generationOf(row);
             if (std::optional<std::string> why = describeShape(scene, table, row, handing.mDevice)) {
                 scene.mFailed.push_back(
-                    FailedRow{ .mTexture = row, .mGeneration = texture.mGeneration, .mWhy = std::move(*why) });
+                    FailedRow{ .mTexture = row, .mGeneration = texture.mGeneration, .mWhy = std::move(*why) }
+                );
             }
             mPlanStale = true;
         }
@@ -627,9 +651,11 @@ void Residency::syncTextures(Scene& scene, const HandOver& handing) {
             bake.mKind = PlanRowKind::Weighed;
             scene.mTextures[row].mGeneration = table.generationOf(row);
             stand(scene, row, StandingFailed{ .mCause = Refused::Texture });
-            scene.mFailed.push_back(FailedRow{ .mTexture = row,
-                .mGeneration = scene.mTextures[row].mGeneration,
-                .mWhy = "the texture it bakes is no longer held" });
+            scene.mFailed.push_back(
+                FailedRow{ .mTexture = row,
+                    .mGeneration = scene.mTextures[row].mGeneration,
+                    .mWhy = "the texture it bakes is no longer held" }
+            );
             continue;
         }
         ImageShape shape = scene.mTextures[from].mShape;
@@ -722,7 +748,8 @@ void Residency::plan() {
         mPlanScenes.push_back(
             PlanScene{ .mTextures = RowSpan<TexturePlanRow, TextureIndex>(scene.mTexturePlans.items()),
                 .mClassAt = scene.mClassAt.rows(),
-                .mStructures = RowSpan<StructurePlanRow, MeshIndex>(scene.mStructurePlans.items()) });
+                .mStructures = RowSpan<StructurePlanRow, MeshIndex>(scene.mStructurePlans.items()) }
+        );
     }
     const PlanResult planned = mPlan.run(mLedger, mPlanScenes, mReport.mCapBytes);
     mReport.mPlannedBytes = planned.mPlannedBytes;
@@ -766,8 +793,8 @@ bool Residency::ensureRoom(const ClassIndex of, const std::optional<Slot> leavin
     if (!mLedger.isLarge(of) && chunks >= mPlan.getCounts().chunkBytesIn(arena)
         && (mDrainStalled[place]
             || mLedger.drainFor(
-                   arena, mLedger.getSlabPieces(of), OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded })
-                == DrainAnswer::None)) {
+                   arena, mLedger.getSlabPieces(of), OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded }
+               ) == DrainAnswer::None)) {
         mBlocks.wantTransit(place, gives ? ArenaBlocks::RoomUse::Gives : ArenaBlocks::RoomUse::Takes);
     }
     return false;
@@ -816,7 +843,8 @@ void Residency::issueLowerings(Scene& scene, TextureFeed& feed, const Shares& sh
         }
         feed.forget(arriving->mTicket);
         stand(
-            scene, row, arriving->mNow.has_value() ? TextureStanding(*arriving->mNow) : TextureStanding(NotStanding{}));
+            scene, row, arriving->mNow.has_value() ? TextureStanding(*arriving->mNow) : TextureStanding(NotStanding{})
+        );
     }
 
     // Lowerings, which make room: the coarser levels copied on the device into a slot of their class.
@@ -834,13 +862,15 @@ void Residency::issueLowerings(Scene& scene, TextureFeed& feed, const Shares& sh
             continue;
         }
         const Slot to = reserve(of, ownerOf(indexOf(scene), false, row.at()));
-        mOps.push_back(StandImage{ .mTexture = row,
-            .mGeneration = scene.mTextures[row].mGeneration,
-            .mTo = placeOf(to),
-            .mBytes = mLedger.getStrideBytes(of),
-            .mLevel = *plan.mPlanned,
-            .mFrom = stands->mSlot,
-            .mFromLevel = stands->mLevel });
+        mOps.push_back(
+            StandImage{ .mTexture = row,
+                .mGeneration = scene.mTextures[row].mGeneration,
+                .mTo = placeOf(to),
+                .mBytes = mLedger.getStrideBytes(of),
+                .mLevel = *plan.mPlanned,
+                .mFrom = stands->mSlot,
+                .mFromLevel = stands->mLevel }
+        );
         retireAfter(stands->mSlot);
         stand(scene, row, TextureStands{ .mLevel = *plan.mPlanned, .mSlot = to });
         mSpent.mCopyBytes += mLedger.getStrideBytes(of);
@@ -871,30 +901,35 @@ void Residency::issueMoves(Scene& scene, const Shares& shares) {
         const Slot to = reserve(of, mLedger.getOwnerOf(*moving));
         if (owner.mStructure) {
             StructureResident& structure = scene.mStructures[MeshIndex(owner.mRow)];
-            mOps.push_back(CopyStructure{ .mMesh = MeshIndex(owner.mRow),
-                .mGeneration = structure.mGeneration,
-                .mFrom = *moving,
-                .mTo = placeOf(to),
-                .mBytes = mLedger.getStrideBytes(of),
-                .mKind = StructureCopy::Clone });
+            mOps.push_back(
+                CopyStructure{ .mMesh = MeshIndex(owner.mRow),
+                    .mGeneration = structure.mGeneration,
+                    .mFrom = *moving,
+                    .mTo = placeOf(to),
+                    .mBytes = mLedger.getStrideBytes(of),
+                    .mKind = StructureCopy::Clone }
+            );
             std::visit(
                 [&]<class S>(S& standing) {
                     if constexpr (!std::is_same_v<S, NotStanding> && !std::is_same_v<S, StandingFailed>) {
                         standing.mSlot = to;
                     }
                 },
-                structure.mStanding);
+                structure.mStanding
+            );
         } else {
             TextureResident& texture = scene.mTextures[TextureIndex(owner.mRow)];
             auto* arriving = std::get_if<TextureArriving>(&texture.mStanding);
             TextureStands& stands = arriving != nullptr ? *arriving->mNow : std::get<TextureStands>(texture.mStanding);
-            mOps.push_back(StandImage{ .mTexture = TextureIndex(owner.mRow),
-                .mGeneration = texture.mGeneration,
-                .mTo = placeOf(to),
-                .mBytes = mLedger.getStrideBytes(of),
-                .mLevel = stands.mLevel,
-                .mFrom = moving,
-                .mFromLevel = stands.mLevel });
+            mOps.push_back(
+                StandImage{ .mTexture = TextureIndex(owner.mRow),
+                    .mGeneration = texture.mGeneration,
+                    .mTo = placeOf(to),
+                    .mBytes = mLedger.getStrideBytes(of),
+                    .mLevel = stands.mLevel,
+                    .mFrom = moving,
+                    .mFromLevel = stands.mLevel }
+            );
             stands.mSlot = to;
         }
         retireAfter(*moving);
@@ -1018,7 +1053,8 @@ void Residency::issueArrivals(Scene& scene, const HandOver& handing) {
                     retireAfter(now->mSlot);
                 }
                 mTexelsAt.push_back(
-                    TexelsAt{ .mOp = mOps.size(), .mBake = true, .mAt = describeBake(handing.mScene, scene, row) });
+                    TexelsAt{ .mOp = mOps.size(), .mBake = true, .mAt = describeBake(handing.mScene, scene, row) }
+                );
                 mOps.push_back(image);
                 stand(scene, row, TextureStands{ .mLevel = planned, .mSlot = to });
                 continue;
@@ -1067,16 +1103,18 @@ void Residency::issueArrivals(Scene& scene, const HandOver& handing) {
             const TextureRow& described = table.getRows()[row];
             const FileTexture* const file = std::get_if<FileTexture>(&described.mSource);
             const FeedTicket ticket{ mNextTicket };
-            const FeedAdmission admitted = feed.ask(FeedRequest{ .mTicket = ticket,
-                                                        .mScene = indexOf(scene),
-                                                        .mTexture = row,
-                                                        .mGeneration = texture.mGeneration,
-                                                        .mFile = file != nullptr ? file->mImage : nullptr,
-                                                        .mPartner = file != nullptr ? file->mPartner : nullptr,
-                                                        .mEncoding = described.mEncoding,
-                                                        .mShape = texture.mShape,
-                                                        .mLevel = planned },
-                room);
+            const FeedAdmission admitted = feed.ask(
+                FeedRequest{ .mTicket = ticket,
+                    .mScene = indexOf(scene),
+                    .mTexture = row,
+                    .mGeneration = texture.mGeneration,
+                    .mFile = file != nullptr ? file->mImage : nullptr,
+                    .mPartner = file != nullptr ? file->mPartner : nullptr,
+                    .mEncoding = described.mEncoding,
+                    .mShape = texture.mShape,
+                    .mLevel = planned },
+                room
+            );
             if (admitted == FeedAdmission::NoRoom) {
                 room = FeedRoom::Closed;
             }
@@ -1111,13 +1149,17 @@ void Residency::issueStructures(Scene& scene, const Shares& shares) {
                     continue;
                 }
                 const Slot loose = reserve(structure.mLooseClass, ownerOf(indexOf(scene), true, row.at()));
-                mOps.push_back(BuildStructure{ .mMesh = row,
-                    .mGeneration = structure.mGeneration,
-                    .mLoose = placeOf(loose),
-                    .mBytes = structure.mLoosePrice.mBytes });
-                stand(scene, row,
+                mOps.push_back(
+                    BuildStructure{ .mMesh = row,
+                        .mGeneration = structure.mGeneration,
+                        .mLoose = placeOf(loose),
+                        .mBytes = structure.mLoosePrice.mBytes }
+                );
+                stand(
+                    scene, row,
                     structure.mShape.mRefits ? StructureStanding(StructureKept{ .mSlot = loose })
-                                             : StructureStanding(StructureLoose{ .mSlot = loose }));
+                                             : StructureStanding(StructureLoose{ .mSlot = loose })
+                );
                 mSpent.mBuildTriangles += structure.mShape.mTriangles;
                 mReport.mTrianglesBuilt += structure.mShape.mTriangles;
                 continue;
@@ -1138,12 +1180,14 @@ void Residency::issueStructures(Scene& scene, const Shares& shares) {
                 continue;
             }
             const Slot tight = reserve(structure.mTightClass, ownerOf(indexOf(scene), true, row.at()));
-            mOps.push_back(CopyStructure{ .mMesh = row,
-                .mGeneration = structure.mGeneration,
-                .mFrom = loose->mSlot,
-                .mTo = placeOf(tight),
-                .mBytes = mLedger.getStrideBytes(structure.mTightClass),
-                .mKind = StructureCopy::Compact });
+            mOps.push_back(
+                CopyStructure{ .mMesh = row,
+                    .mGeneration = structure.mGeneration,
+                    .mFrom = loose->mSlot,
+                    .mTo = placeOf(tight),
+                    .mBytes = mLedger.getStrideBytes(structure.mTightClass),
+                    .mKind = StructureCopy::Compact }
+            );
             retireAfter(loose->mSlot);
             stand(scene, row, StructureTight{ .mSlot = tight });
             ++mSpent.mTightCopies;
@@ -1192,9 +1236,11 @@ Residency::HandedOver Residency::handOver(const HandOver& handing) {
     for (FailedRow& failed : scene.mFailed) {
         if (handing.mScene.textures().isLive(failed.mTexture)
             && handing.mScene.textures().generationOf(failed.mTexture) == failed.mGeneration) {
-            mRefused.push_back(Refusal{ .mKind = Refused::Texture,
-                .mName = nameOf(handing.mScene.textures().getRows()[failed.mTexture]),
-                .mWhy = std::move(failed.mWhy) });
+            mRefused.push_back(
+                Refusal{ .mKind = Refused::Texture,
+                    .mName = nameOf(handing.mScene.textures().getRows()[failed.mTexture]),
+                    .mWhy = std::move(failed.mWhy) }
+            );
         }
     }
     scene.mFailed.clear();
@@ -1301,11 +1347,13 @@ SceneLack Residency::lackOf(const Scene& scene, const SceneDesc& described) cons
 void Residency::closeFrame(ResidencyDevice& device) {
     assert(mFrameOpen && "a residency frame closed that none opened");
     mFrameOpen = false;
-    mBlocks.close(ArenaBlocks::Closing{ .mDevice = device,
-        .mLedger = mLedger,
-        .mCounts = mPlan.getCounts(),
-        .mCapBytes = mReport.mCapBytes,
-        .mPinned = OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded } });
+    mBlocks.close(
+        ArenaBlocks::Closing{ .mDevice = device,
+            .mLedger = mLedger,
+            .mCounts = mPlan.getCounts(),
+            .mCapBytes = mReport.mCapBytes,
+            .mPinned = OwnerSet{ .mMask = sSceneOfOwner, .mValues = mUnhanded } }
+    );
     assert(mLedger.isConsistent() && "the ledger's states and its counts fell apart");
     mTotals.add(mReport);
 }
@@ -1329,8 +1377,9 @@ bool Residency::holdsRoom(const SceneSlot slot) const {
         })) {
         return true;
     }
-    return std::ranges::any_of(scene->mStructurePlans,
-        [](const StructurePlanRow& structure) { return structure.mStands && !structure.mPlanned; });
+    return std::ranges::any_of(scene->mStructurePlans, [](const StructurePlanRow& structure) {
+        return structure.mStands && !structure.mPlanned;
+    });
 }
 
 bool Residency::owes(const SceneSlot slot) const {
@@ -1345,8 +1394,9 @@ bool Residency::owes(const SceneSlot slot) const {
         || std::ranges::any_of(scene->mStructurePlans, structureWaits)) {
         return true;
     }
-    return std::ranges::any_of(everyRow<MeshIndex>(scene->mStructures.size()),
-        [&](const MeshIndex row) { return structureTightens(scene->mStructures[row], scene->mStructurePlans[row]); });
+    return std::ranges::any_of(everyRow<MeshIndex>(scene->mStructures.size()), [&](const MeshIndex row) {
+        return structureTightens(scene->mStructures[row], scene->mStructurePlans[row]);
+    });
 }
 
 bool Residency::isSettled(const SceneSlot slot, const HoldTier atLeast) const {

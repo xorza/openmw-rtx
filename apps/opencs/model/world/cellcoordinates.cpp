@@ -104,16 +104,20 @@ float CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(std::int32_t vertexGl
 }
 
 std::int32_t CSMWorld::CellCoordinates::vertexGlobalToInCellCoords(std::int32_t vertexGlobal) {
-    return static_cast<std::int32_t>(static_cast<float>(vertexGlobal)
-        - std::floor(static_cast<float>(vertexGlobal) / (ESM::Land::LAND_SIZE - 1)) * (ESM::Land::LAND_SIZE - 1));
+    return static_cast<std::int32_t>(
+        static_cast<float>(vertexGlobal)
+        - std::floor(static_cast<float>(vertexGlobal) / (ESM::Land::LAND_SIZE - 1)) * (ESM::Land::LAND_SIZE - 1)
+    );
 }
 
 std::string CSMWorld::CellCoordinates::textureGlobalToCellId(
-    const std::pair<std::int32_t, std::int32_t>& textureGlobal) {
+    const std::pair<std::int32_t, std::int32_t>& textureGlobal
+) {
     auto x
         = static_cast<std::int32_t>(std::floor(static_cast<float>(textureGlobal.first) / ESM::Land::LAND_TEXTURE_SIZE));
     auto y = static_cast<std::int32_t>(
-        std::floor(static_cast<float>(textureGlobal.second) / ESM::Land::LAND_TEXTURE_SIZE));
+        std::floor(static_cast<float>(textureGlobal.second) / ESM::Land::LAND_TEXTURE_SIZE)
+    );
     return generateId(x, y);
 }
 

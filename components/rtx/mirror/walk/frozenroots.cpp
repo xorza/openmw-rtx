@@ -75,7 +75,12 @@ void FrozenRoots::meet(Frozen& frozen, const std::uint32_t walk) {
 }
 
 bool FrozenRoots::pass(
-    const osg::Node& root, const Face& face, const std::uint32_t walk, const Holders holders, ExtractionStats& stats) {
+    const osg::Node& root,
+    const Face& face,
+    const std::uint32_t walk,
+    const Holders holders,
+    ExtractionStats& stats
+) {
     const auto known = mFrozen.find(&root);
     if (known == mFrozen.end()) {
         return false;
@@ -111,8 +116,14 @@ void FrozenRoots::record(const std::uint32_t instances) {
     mRecorded.clear();
 }
 
-void FrozenRoots::end(const osg::Node& root, const Face& face, const bool changeable, const std::uint32_t walk,
-    const Holders holders, const std::uint32_t instances) {
+void FrozenRoots::end(
+    const osg::Node& root,
+    const Face& face,
+    const bool changeable,
+    const std::uint32_t walk,
+    const Holders holders,
+    const std::uint32_t instances
+) {
     mRecording = false;
     if (changeable || face.mUpdating > 0 || mRecorded.empty()) {
         return;

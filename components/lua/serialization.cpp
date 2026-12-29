@@ -203,8 +203,12 @@ void serializeUserdata(BinaryData& out, const sol::userdata& data, const Userdat
     }
 }
 
-void serialize(BinaryData& out, const sol::object& obj, const UserdataSerializer* customSerializer,
-    std::int32_t recursionCounter) {
+void serialize(
+    BinaryData& out,
+    const sol::object& obj,
+    const UserdataSerializer* customSerializer,
+    std::int32_t recursionCounter
+) {
     if (obj.get_type() == sol::type::lightuserdata) {
         throw std::runtime_error("Light userdata is not allowed to be serialized.");
     }
@@ -238,7 +242,11 @@ void serialize(BinaryData& out, const sol::object& obj, const UserdataSerializer
 }
 
 void deserializeImpl(
-    lua_State* lua, std::string_view& binaryData, const UserdataSerializer* customSerializer, bool readOnly) {
+    lua_State* lua,
+    std::string_view& binaryData,
+    const UserdataSerializer* customSerializer,
+    bool readOnly
+) {
     if (binaryData.empty()) {
         throw std::runtime_error("Unexpected end of serialized data.");
     }
@@ -361,13 +369,18 @@ BinaryData serialize(const sol::object& obj, const UserdataSerializer* customSer
 }
 
 sol::object deserialize(
-    lua_State* lua, std::string_view binaryData, const UserdataSerializer* customSerializer, bool readOnly) {
+    lua_State* lua,
+    std::string_view binaryData,
+    const UserdataSerializer* customSerializer,
+    bool readOnly
+) {
     if (binaryData.empty()) {
         return sol::make_object(lua, sol::nil);
     }
     if (binaryData[0] != FORMAT_VERSION) {
-        throw std::runtime_error("Incorrect version of Lua serialization format: "
-            + std::to_string(static_cast<std::uint8_t>(binaryData[0])));
+        throw std::runtime_error(
+            "Incorrect version of Lua serialization format: " + std::to_string(static_cast<std::uint8_t>(binaryData[0]))
+        );
     }
     binaryData = binaryData.substr(1);
     deserializeImpl(lua, binaryData, customSerializer, readOnly);

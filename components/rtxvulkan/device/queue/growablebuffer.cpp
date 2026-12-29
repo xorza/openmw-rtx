@@ -32,16 +32,23 @@ VkDeviceSize grownBy(const GrowableBuffer::Growth& growth, const VkDeviceSize he
 } // namespace
 
 GrowableBuffer::GrowableBuffer(
-    const DeviceMakers makers, BufferKind kind, VkBufferUsageFlags usage, const char* name, const Growth growth)
+    const DeviceMakers makers,
+    BufferKind kind,
+    VkBufferUsageFlags usage,
+    const char* name,
+    const Growth growth
+)
     : mMakers(makers)
     , mKind(kind)
     , mUsage(usage)
     , mName(name)
     , mGrowth(growth)
-    , mOwed(std::holds_alternative<Doubling>(growth)
+    , mOwed(
+          std::holds_alternative<Doubling>(growth)
                   && (kind == BufferKind::DeviceLocal || kind == BufferKind::HostWritten)
               ? OwedGrowth(makers.getMemory())
-              : OwedGrowth()) {}
+              : OwedGrowth()
+      ) {}
 
 bool GrowableBuffer::ensure(const VkDeviceSize bytes) {
     if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes) {
@@ -65,8 +72,10 @@ void GrowableBuffer::letGo(Batch& batch) {
 }
 
 void GrowableBuffer::ensureKeeping(Batch& batch, const VkDeviceSize bytes) {
-    assert((mUsage & VK_BUFFER_USAGE_TRANSFER_SRC_BIT) != 0 && (mUsage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0
-        && "a table kept across a growth that cannot be copied");
+    assert(
+        (mUsage & VK_BUFFER_USAGE_TRANSFER_SRC_BIT) != 0 && (mUsage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0
+        && "a table kept across a growth that cannot be copied"
+    );
     if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes) {
         return;
     }

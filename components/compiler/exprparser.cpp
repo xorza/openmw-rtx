@@ -214,7 +214,12 @@ bool ExprParser::handleMemberAccess(const std::string& name) {
 }
 
 ExprParser::ExprParser(
-    ErrorHandler& errorHandler, const Context& context, Locals& locals, Literals& literals, bool argument)
+    ErrorHandler& errorHandler,
+    const Context& context,
+    Locals& locals,
+    Literals& literals,
+    bool argument
+)
     : Parser(errorHandler, context)
     , mLocals(locals)
     , mLiterals(literals)
@@ -575,8 +580,13 @@ char ExprParser::append(std::vector<Interpreter::Type_Code>& code) {
     return mOperands[0];
 }
 
-std::int32_t ExprParser::parseArguments(const std::string& arguments, Scanner& scanner,
-    std::vector<Interpreter::Type_Code>& code, std::int32_t ignoreKeyword, bool expectNames) {
+std::int32_t ExprParser::parseArguments(
+    const std::string& arguments,
+    Scanner& scanner,
+    std::vector<Interpreter::Type_Code>& code,
+    std::int32_t ignoreKeyword,
+    bool expectNames
+) {
     bool optional = false;
     std::int32_t optionalCount = 0;
 

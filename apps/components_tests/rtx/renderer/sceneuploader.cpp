@@ -43,7 +43,8 @@ struct Rig
     SceneUpload hand(SceneDesc& scene, const SceneSlot slot = SceneSlot::world()) {
         mResidency.openFrame(mRenderer, mFeed, {});
         const SceneUpload handed = handScene(
-            mRenderer, SceneHanding{ .mSlot = slot, .mScene = scene, .mResidency = mResidency, .mFeed = mFeed });
+            mRenderer, SceneHanding{ .mSlot = slot, .mScene = scene, .mResidency = mResidency, .mFeed = mFeed }
+        );
         mResidency.closeFrame(mRenderer);
         mFeed.nextFrame();
         return handed;

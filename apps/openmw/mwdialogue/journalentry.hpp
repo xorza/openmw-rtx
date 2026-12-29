@@ -71,8 +71,14 @@ struct StampedJournalEntry : public JournalEntry
 
     StampedJournalEntry();
 
-    StampedJournalEntry(const ESM::RefId& topic, const ESM::RefId& infoId, std::int32_t day, std::int32_t month,
-        std::int32_t dayOfMonth, const MWWorld::Ptr& actor);
+    StampedJournalEntry(
+        const ESM::RefId& topic,
+        const ESM::RefId& infoId,
+        std::int32_t day,
+        std::int32_t month,
+        std::int32_t dayOfMonth,
+        const MWWorld::Ptr& actor
+    );
 
     // NOLINTNEXTLINE(google-explicit-constructor)
     StampedJournalEntry(const ESM::JournalEntry& record);

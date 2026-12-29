@@ -184,7 +184,10 @@ public:
     /// Nothing turns where there is no eye, and a billboard stands at the rotation its file was authored with.
     /// @return how many lamps were stood.
     std::uint32_t place(
-        const WorldAround& around, std::span<const osg::Vec3f> predicted, const std::optional<ViewBasis>& eye);
+        const WorldAround& around,
+        std::span<const osg::Vec3f> predicted,
+        const std::optional<ViewBasis>& eye
+    );
 
     /// Appends the reference number of every static standing in the top level.
     void collectStanding(std::vector<ESM::RefNum>& into) const;
@@ -225,12 +228,19 @@ private:
     /// is none.
     template <class Stand>
     void forEachPartOf(
-        const PreparedModel& model, const CellHolds::HeldModel& adopted, const PreparedRef& ref, Stand stand) const;
+        const PreparedModel& model,
+        const CellHolds::HeldModel& adopted,
+        const PreparedRef& ref,
+        Stand stand
+    ) const;
 
     /// Where `part` of `model` stands while its reference stands at `reference`: its place in the model, turned to
     /// the last eye where it stands under a billboard.
     WorldTransform standingOf(
-        const PreparedModel& model, const PreparedPart& part, const osg::Matrixf& reference) const;
+        const PreparedModel& model,
+        const PreparedPart& part,
+        const osg::Matrixf& reference
+    ) const;
 
     /// Turns each of `turned`'s placements in `placements`, a cell's or its grass's, to the last eye, and moves
     /// those that stand.

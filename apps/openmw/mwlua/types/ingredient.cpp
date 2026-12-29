@@ -105,7 +105,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
                         }
                     }
                 }
-            });
+            }
+        );
 
         auto listType = lua.new_usertype<MutableIngredientEffectsList>("ESM3_MutableIngredientEffectsList");
         listType[sol::meta_function::length] = [](const MutableIngredientEffectsList& list) { return numEffects; };
@@ -147,7 +148,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
                           ESM::Ingredient& ingred = item.mIngredient.find();
                           auto& values = ingred.mData.*member;
                           values[item.mIndex] = ESM::RefId::deserializeText(value.value_or(std::string_view()));
-                      });
+                      }
+                  );
               };
         addRefIdProperty(itemType, &ESM::Ingredient::IRDTstruct::mEffectID, "id");
         addRefIdProperty(itemType, &ESM::Ingredient::IRDTstruct::mAttributes, "affectedAttribute");

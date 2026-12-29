@@ -353,8 +353,10 @@ inline constexpr std::array sInstanceCountFields{
     &InstanceCounts::mModMapped,
     &InstanceCounts::mRelief,
 };
-static_assert(sizeof(InstanceCounts) == sInstanceCountFields.size() * sizeof(std::uint32_t),
-    "a count of `InstanceCounts` that `sInstanceCountFields` does not name");
+static_assert(
+    sizeof(InstanceCounts) == sInstanceCountFields.size() * sizeof(std::uint32_t),
+    "a count of `InstanceCounts` that `sInstanceCountFields` does not name"
+);
 
 constexpr InstanceCounts& operator+=(InstanceCounts& sum, const InstanceCounts& more) {
     for (const auto field : sInstanceCountFields) {

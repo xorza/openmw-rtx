@@ -65,10 +65,13 @@ TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
 
     const std::filesystem::path written = TestingOpenMW::outputFilePath("ended-shell-id");
     ASSERT_TRUE(
-        Platform::Process::runShell("powershell -NoProfile -NonInteractive -Command \"Set-Content "
-                                    "-Encoding ascii -LiteralPath '"
-            + Files::pathToUnicodeString(written) + "' -Value $PID\"")
-            .succeeded());
+        Platform::Process::runShell(
+            "powershell -NoProfile -NonInteractive -Command \"Set-Content "
+            "-Encoding ascii -LiteralPath '"
+            + Files::pathToUnicodeString(written) + "' -Value $PID\""
+        )
+            .succeeded()
+    );
     std::uint32_t ended = 0;
     std::ifstream(written) >> ended;
     ASSERT_NE(ended, 0u) << "the shell wrote no id";

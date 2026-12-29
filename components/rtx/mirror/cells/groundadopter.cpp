@@ -24,7 +24,10 @@
 namespace Rtx
 {
 GroundFlattening GroundAdopter::flatteningOf(
-    const osg::Vec2i& cell, const Material& ground, const WorldAround& around) {
+    const osg::Vec2i& cell,
+    const Material& ground,
+    const WorldAround& around
+) {
     if (ground.mLayers.mCount <= 1) {
         return GroundFlattening::None;
     }
@@ -32,8 +35,13 @@ GroundFlattening GroundAdopter::flatteningOf(
     return inActiveGrid(cell, around.mActiveGrid) ? GroundFlattening::Undetailed : GroundFlattening::Every;
 }
 
-void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, HeldGround& stands,
-    const WorldAround& around, ExtractionStats& stats) {
+void GroundAdopter::adopt(
+    const PreparedGround& ground,
+    const osg::Vec2i& cell,
+    HeldGround& stands,
+    const WorldAround& around,
+    ExtractionStats& stats
+) {
     assert(!stands.mStands && "a ground adopted over one still held");
     if (!ground.mStands) {
         return;
@@ -61,7 +69,8 @@ void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, 
         const TextureIndex normal = layer.mNormalPath.empty()
             ? sNoRow
             : mScene.textures().add(
-                  layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat, TextureEncoding::Normal);
+                  layer.mNormalPath, layer.mNormalImage.get(), TextureWrap::Repeat, TextureEncoding::Normal
+              );
         if (normal != sNoRow) {
             row.mNormal = normal.at();
             if (layer.mRelief.has_value()) {
@@ -91,7 +100,8 @@ void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, 
     }
     stands.mStood.mTransform = WorldTransform(osg::Matrixd::translate(osg::Vec3d(ground.mOrigin)));
     stands.mStood.mKey = placementKeyOf(
-        PlacementKeyKind::Ground, { std::bit_cast<std::uint32_t>(cell.x()), std::bit_cast<std::uint32_t>(cell.y()) });
+        PlacementKeyKind::Ground, { std::bit_cast<std::uint32_t>(cell.x()), std::bit_cast<std::uint32_t>(cell.y()) }
+    );
 
     Material material;
     material.mKind = MaterialKind::Terrain;

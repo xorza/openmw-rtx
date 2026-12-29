@@ -82,9 +82,14 @@ using UniqueTextureId = std::pair<std::uint16_t, std::int32_t>;
 class Storage : public Terrain::Storage
 {
 public:
-    explicit Storage(const VFS::Manager* vfs, std::string_view normalMapPattern = {},
-        std::string_view normalHeightMapPattern = {}, bool autoUseNormalMaps = false,
-        std::string_view specularMapPattern = {}, bool autoUseSpecularMaps = false);
+    explicit Storage(
+        const VFS::Manager* vfs,
+        std::string_view normalMapPattern = {},
+        std::string_view normalHeightMapPattern = {},
+        bool autoUseNormalMaps = false,
+        std::string_view specularMapPattern = {},
+        bool autoUseSpecularMaps = false
+    );
 
     // Not implemented in this class, because we need different Store implementations for game and editor
     virtual std::shared_ptr<const LandObject> getLand(ESM::ExteriorCellLocation cellLocation) = 0;
@@ -120,8 +125,15 @@ public:
     /// @param positions buffer to write vertices
     /// @param normals buffer to write vertex normals
     /// @param colours buffer to write vertex colours
-    void fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Vec2f& center, ESM::RefId worldspace,
-        osg::Vec3Array& positions, osg::Vec3Array& normals, osg::Vec4ubArray& colours) override;
+    void fillVertexBuffers(
+        std::int32_t lodLevel,
+        float size,
+        const osg::Vec2f& center,
+        ESM::RefId worldspace,
+        osg::Vec3Array& positions,
+        osg::Vec3Array& normals,
+        osg::Vec4ubArray& colours
+    ) override;
 
     /// Create textures holding layer blend values for a terrain chunk.
     /// @note The terrain chunk shouldn't be larger than one cell since otherwise we might
@@ -131,8 +143,13 @@ public:
     /// @param chunkCenter center of the chunk in cell units
     /// @param blendmaps created blendmaps will be written here
     /// @param layerList names of the layer textures used will be written here
-    void getBlendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
-        std::vector<Terrain::LayerInfo>& layerList, ESM::RefId worldspace) override;
+    void getBlendmaps(
+        float chunkSize,
+        const osg::Vec2f& chunkCenter,
+        ImageVector& blendmaps,
+        std::vector<Terrain::LayerInfo>& layerList,
+        ESM::RefId worldspace
+    ) override;
 
     float getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) override;
 
@@ -152,25 +169,44 @@ public:
         const std::int32_t landSize = data->getLandSize();
         assert(x < landSize);
         assert(y < landSize);
-        return data->getHeights()[static_cast<std::size_t>(y) * static_cast<std::size_t>(landSize)
-            + static_cast<std::size_t>(x)];
+        return data->getHeights()
+            [static_cast<std::size_t>(y) * static_cast<std::size_t>(landSize) + static_cast<std::size_t>(x)];
     }
 
 private:
     const VFS::Manager* mVFS;
 
-    inline void fixNormal(osg::Vec3f& normal, ESM::ExteriorCellLocation cellLocation, std::int32_t col,
-        std::int32_t row, LandCache& cache);
-    inline void fixColour(osg::Vec4ub& color, ESM::ExteriorCellLocation cellLocation, std::int32_t col,
-        std::int32_t row, LandCache& cache);
-    inline void averageNormal(osg::Vec3f& normal, ESM::ExteriorCellLocation cellLocation, std::int32_t col,
-        std::int32_t row, LandCache& cache);
+    inline void fixNormal(
+        osg::Vec3f& normal,
+        ESM::ExteriorCellLocation cellLocation,
+        std::int32_t col,
+        std::int32_t row,
+        LandCache& cache
+    );
+    inline void fixColour(
+        osg::Vec4ub& color,
+        ESM::ExteriorCellLocation cellLocation,
+        std::int32_t col,
+        std::int32_t row,
+        LandCache& cache
+    );
+    inline void averageNormal(
+        osg::Vec3f& normal,
+        ESM::ExteriorCellLocation cellLocation,
+        std::int32_t col,
+        std::int32_t row,
+        LandCache& cache
+    );
 
     inline const LandObject* getLand(ESM::ExteriorCellLocation cellLocation, LandCache& cache);
 
     virtual bool useAlteration() const { return false; }
     virtual void adjustColor(
-        std::int32_t col, std::int32_t row, const ESM::LandData* heightData, osg::Vec4ub& color) const;
+        std::int32_t col,
+        std::int32_t row,
+        const ESM::LandData* heightData,
+        osg::Vec4ub& color
+    ) const;
     virtual float getAlteredHeight(std::int32_t col, std::int32_t row) const;
 
     VFS::Path::Normalized getTextureName(UniqueTextureId id);
@@ -188,8 +224,13 @@ private:
     Terrain::LayerInfo getTextureSetLayerInfo(const ESM4::TextureSet& txst);
     std::optional<Terrain::LayerInfo> getLandTextureLayerInfo(ESM::FormId id);
 
-    void getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
-        std::vector<Terrain::LayerInfo>& layerList, ESM::RefId worldspace);
+    void getEsm4Blendmaps(
+        float chunkSize,
+        const osg::Vec2f& chunkCenter,
+        ImageVector& blendmaps,
+        std::vector<Terrain::LayerInfo>& layerList,
+        ESM::RefId worldspace
+    );
 };
 
 } // namespace ESMTerrain

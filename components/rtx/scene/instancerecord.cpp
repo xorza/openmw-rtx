@@ -190,7 +190,10 @@ void makeInstanceRecords(const SceneDesc& scene, RowVector<InstanceRecord, Place
 }
 
 void updateInstanceRecords(
-    const SceneDesc& scene, RowVector<InstanceRecord, PlacementIndex>& records, std::vector<PlacementIndex>& changed) {
+    const SceneDesc& scene,
+    RowVector<InstanceRecord, PlacementIndex>& records,
+    std::vector<PlacementIndex>& changed
+) {
     records.resize(scene.placements().getRows().size());
     changed.clear();
     changed.reserve(scene.placements().getSettled().size() + scene.placements().getMoved().size());

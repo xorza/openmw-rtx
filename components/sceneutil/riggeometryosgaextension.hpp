@@ -16,7 +16,9 @@ public:
     OsgaRigGeometry();
 
     explicit OsgaRigGeometry(
-        const osgAnimation::RigGeometry& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
+        const osgAnimation::RigGeometry& copy,
+        const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY
+    );
 
     OsgaRigGeometry(const OsgaRigGeometry& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY);
     ~OsgaRigGeometry() override = default;

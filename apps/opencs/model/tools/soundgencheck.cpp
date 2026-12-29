@@ -15,8 +15,11 @@
 #include <components/esm3/loadsndg.hpp>
 #include <components/esm3/loadsoun.hpp>
 
-CSMTools::SoundGenCheckStage::SoundGenCheckStage(const CSMWorld::IdCollection<ESM::SoundGenerator>& soundGens,
-    const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects)
+CSMTools::SoundGenCheckStage::SoundGenCheckStage(
+    const CSMWorld::IdCollection<ESM::SoundGenerator>& soundGens,
+    const CSMWorld::IdCollection<ESM::Sound>& sounds,
+    const CSMWorld::RefIdCollection& objects
+)
     : mSoundGens(soundGens)
     , mSounds(sounds)
     , mObjects(objects) {
@@ -43,11 +46,15 @@ void CSMTools::SoundGenCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
     if (!soundGen.mCreature.empty()) {
         CSMWorld::RefIdData::LocalIndex creatureIndex = mObjects.getDataSet().searchId(soundGen.mCreature);
         if (creatureIndex.first == -1) {
-            messages.add(id, "Creature '" + soundGen.mCreature.getRefIdString() + "' doesn't exist", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Creature '" + soundGen.mCreature.getRefIdString() + "' doesn't exist", "",
+                CSMDoc::Message::Severity_Error
+            );
         } else if (creatureIndex.second != CSMWorld::UniversalId::Type_Creature) {
-            messages.add(id, "'" + soundGen.mCreature.getRefIdString() + "' is not a creature", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "'" + soundGen.mCreature.getRefIdString() + "' is not a creature", "",
+                CSMDoc::Message::Severity_Error
+            );
         }
     }
 
@@ -55,6 +62,7 @@ void CSMTools::SoundGenCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
         messages.add(id, "Sound is missing", "", CSMDoc::Message::Severity_Error);
     } else if (mSounds.searchId(soundGen.mSound) == -1) {
         messages.add(
-            id, "Sound '" + soundGen.mSound.getRefIdString() + "' doesn't exist", "", CSMDoc::Message::Severity_Error);
+            id, "Sound '" + soundGen.mSound.getRefIdString() + "' doesn't exist", "", CSMDoc::Message::Severity_Error
+        );
     }
 }

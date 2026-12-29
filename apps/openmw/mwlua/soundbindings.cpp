@@ -117,7 +117,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             [](T& mutRec, std::string_view path) {
                 ESM::Sound& recordValue = mutRec.find();
                 recordValue.mSound = Misc::ResourceHelpers::soundPathForESM3(path);
-            });
+            }
+        );
     } else {
         record["fileName"] = sol::readonly_property([](const ESM::Sound& rec) -> std::string {
             return Misc::ResourceHelpers::correctSoundPath(VFS::Path::Normalized(rec.mSound));
@@ -140,14 +141,16 @@ sol::table initAmbientPackage(const Context& context) {
         ESM::RefId sound = ESM::RefId::deserializeText(soundId);
 
         MWBase::Environment::get().getSoundManager()->playSound(
-            sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
+            sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset
+        );
     };
     api["playSoundFile"] = [](std::string_view fileName, const sol::optional<sol::table>& options) {
         auto args = getPlaySoundArgs(options);
         auto playMode = getPlayMode(args, false);
 
         MWBase::Environment::get().getSoundManager()->playSound(
-            VFS::Path::Normalized(fileName), args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
+            VFS::Path::Normalized(fileName), args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset
+        );
     };
 
     api["stopSound"] = [](std::string_view soundId) {
@@ -164,7 +167,8 @@ sol::table initAmbientPackage(const Context& context) {
     };
     api["isSoundFilePlaying"] = [](std::string_view fileName) {
         return MWBase::Environment::get().getSoundManager()->getSoundPlaying(
-            MWWorld::Ptr(), VFS::Path::Normalized(fileName));
+            MWWorld::Ptr(), VFS::Path::Normalized(fileName)
+        );
     };
 
     api["streamMusic"] = [](std::string_view fileName, const sol::optional<sol::table>& options) {
@@ -214,10 +218,13 @@ sol::table initCoreSoundBindings(const Context& context) {
               if (objectOrPosition.is<Object>()) {
                   MWWorld::Ptr ptr = getMutablePtrOrThrow(ObjectVariant(objectOrPosition));
                   MWBase::Environment::get().getSoundManager()->playSound3D(
-                      ptr, sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
+                      ptr, sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset
+                  );
               } else if (objectOrPosition.is<glm::vec3>()) {
-                  MWBase::Environment::get().getSoundManager()->playSound3D(objectOrPosition.as<glm::vec3>(), sound,
-                      args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
+                  MWBase::Environment::get().getSoundManager()->playSound3D(
+                      objectOrPosition.as<glm::vec3>(), sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode,
+                      args.mTimeOffset
+                  );
               }
           };
     api["playSoundFile3d"]
@@ -226,8 +233,10 @@ sol::table initCoreSoundBindings(const Context& context) {
               auto playMode = getPlayMode(args, true);
               MWWorld::Ptr ptr = getMutablePtrOrThrow(ObjectVariant(object));
 
-              MWBase::Environment::get().getSoundManager()->playSound3D(ptr, VFS::Path::Normalized(fileName),
-                  args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
+              MWBase::Environment::get().getSoundManager()->playSound3D(
+                  ptr, VFS::Path::Normalized(fileName), args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode,
+                  args.mTimeOffset
+              );
           };
 
     api["stopSound3d"] = [](std::string_view soundId, const sol::object& object) {
@@ -251,7 +260,8 @@ sol::table initCoreSoundBindings(const Context& context) {
     };
 
     api["say"] = [luaManager = context.mLuaManager](
-                     std::string_view fileName, const sol::object& object, sol::optional<std::string_view> text) {
+                     std::string_view fileName, const sol::object& object, sol::optional<std::string_view> text
+                 ) {
         MWWorld::Ptr ptr = getMutablePtrOrThrow(ObjectVariant(object));
         MWBase::Environment::get().getSoundManager()->say(ptr, VFS::Path::Normalized(fileName));
         if (text && Settings::gui().mSubtitles) {

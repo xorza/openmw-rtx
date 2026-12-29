@@ -56,7 +56,8 @@ void writeArchive(const Archive& value, std::ostream& stream) {
 
         stream.write(reinterpret_cast<const char*>(&folderNameSize), sizeof(folderNameSize));
         stream.write(
-            reinterpret_cast<const char*>(folder.mName.data()), static_cast<std::streamsize>(folder.mName.size()));
+            reinterpret_cast<const char*>(folder.mName.data()), static_cast<std::streamsize>(folder.mName.size())
+        );
         stream.put('\0');
 
         for (const FileRecord& file : folder.mFiles) {
@@ -69,7 +70,8 @@ void writeArchive(const Archive& value, std::ostream& stream) {
     for (const NonSSEFolderRecord& folder : value.mFolders) {
         for (const FileRecord& file : folder.mFiles) {
             stream.write(
-                reinterpret_cast<const char*>(file.mName.data()), static_cast<std::streamsize>(file.mName.size()));
+                reinterpret_cast<const char*>(file.mName.data()), static_cast<std::streamsize>(file.mName.size())
+            );
             stream.put('\0');
         }
     }
@@ -147,15 +149,19 @@ TEST(CompressedBSAFileTest, shouldHandleSingleFile) {
     namesBuffer.assign(filePath.begin(), filePath.end());
     namesBuffer.push_back('\0');
 
-    EXPECT_THAT(file.getList(),
-        ElementsAre(BSAFile::FileStruct{
-            .mFileSize = 42,
-            .mOffset = 0,
-            .mHash = BSAFile::Hash{ .mLow = 0, .mHigh = 0 },
-            .mNameOffset = 0,
-            .mNameSize = 15,
-            .mNamesBuffer = &namesBuffer,
-        }));
+    EXPECT_THAT(
+        file.getList(),
+        ElementsAre(
+            BSAFile::FileStruct{
+                .mFileSize = 42,
+                .mOffset = 0,
+                .mHash = BSAFile::Hash{ .mLow = 0, .mHigh = 0 },
+                .mNameOffset = 0,
+                .mNameSize = 15,
+                .mNamesBuffer = &namesBuffer,
+            }
+        )
+    );
 }
 
 TEST(CompressedBSAFileTest, shouldHandleEmptyFileName) {
@@ -266,15 +272,19 @@ TEST(CompressedBSAFileTest, shouldHandleFoldersWithDuplicateHash) {
     namesBuffer.assign(filePath.begin(), filePath.end());
     namesBuffer.push_back('\0');
 
-    EXPECT_THAT(file.getList(),
-        ElementsAre(BSAFile::FileStruct{
-            .mFileSize = 42,
-            .mOffset = 0,
-            .mHash = BSAFile::Hash{ .mLow = 0, .mHigh = 0 },
-            .mNameOffset = 0,
-            .mNameSize = 16,
-            .mNamesBuffer = &namesBuffer,
-        }));
+    EXPECT_THAT(
+        file.getList(),
+        ElementsAre(
+            BSAFile::FileStruct{
+                .mFileSize = 42,
+                .mOffset = 0,
+                .mHash = BSAFile::Hash{ .mLow = 0, .mHigh = 0 },
+                .mNameOffset = 0,
+                .mNameSize = 16,
+                .mNamesBuffer = &namesBuffer,
+            }
+        )
+    );
 }
 
 TEST(CompressedBSAFileTest, shouldHandleFilesWithDuplicateHash) {
@@ -336,15 +346,19 @@ TEST(CompressedBSAFileTest, shouldHandleFilesWithDuplicateHash) {
     namesBuffer.assign(filePath.begin(), filePath.end());
     namesBuffer.push_back('\0');
 
-    EXPECT_THAT(file.getList(),
-        ElementsAre(BSAFile::FileStruct{
-            .mFileSize = 13,
-            .mOffset = 0,
-            .mHash = BSAFile::Hash{ .mLow = 0, .mHigh = 0 },
-            .mNameOffset = 0,
-            .mNameSize = 16,
-            .mNamesBuffer = &namesBuffer,
-        }));
+    EXPECT_THAT(
+        file.getList(),
+        ElementsAre(
+            BSAFile::FileStruct{
+                .mFileSize = 13,
+                .mOffset = 0,
+                .mHash = BSAFile::Hash{ .mLow = 0, .mHigh = 0 },
+                .mNameOffset = 0,
+                .mNameSize = 16,
+                .mNamesBuffer = &namesBuffer,
+            }
+        )
+    );
 }
 } // namespace
 } // namespace Bsa

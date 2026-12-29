@@ -102,7 +102,10 @@ public:
     /// \return Success?
 
     virtual std::int32_t getInsertIndex(
-        const ESM::RefId& id, UniversalId::Type type = UniversalId::Type_None, RecordBase* record = nullptr) const;
+        const ESM::RefId& id,
+        UniversalId::Type type = UniversalId::Type_None,
+        RecordBase* record = nullptr
+    ) const;
     ///< Works like getAppendIndex unless an overloaded method uses the record pointer
     /// to get additional info about the record that results in an alternative index.
 

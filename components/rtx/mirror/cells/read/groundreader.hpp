@@ -47,8 +47,12 @@ public:
 private:
     /// Copies the game's own index and corner buffers for a grid `verts` a side, so that a cell
     /// spans a plain array rather than an `osg::DrawElements` of one of two widths.
-    static void copyGrid(Terrain::BufferCache& buffers, std::uint32_t verts, std::vector<std::uint32_t>& indices,
-        std::vector<osg::Vec2f>& corners);
+    static void copyGrid(
+        Terrain::BufferCache& buffers,
+        std::uint32_t verts,
+        std::vector<std::uint32_t>& indices,
+        std::vector<osg::Vec2f>& corners
+    );
 
     Terrain::Storage& mStorage;
     ESM::RefId mWorldspace;

@@ -87,7 +87,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
     }
 
     void adviseKeyPress(
-        std::string_view name, void (JournalWindowImpl::*handler)(MyGUI::Widget*, MyGUI::KeyCode, MyGUI::Char)) {
+        std::string_view name,
+        void (JournalWindowImpl::*handler)(MyGUI::Widget*, MyGUI::KeyCode, MyGUI::Char)
+    ) {
         getWidget<MyGUI::Widget>(name)->eventKeyButtonPressed += newDelegate(this, handler);
     }
 
@@ -167,8 +169,12 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         if (nextButton->getSize().width == 64) {
             // english button has a 7 pixel wide strip of garbage on its right edge
             nextButton->setSize(64 - 7, nextButton->getSize().height);
-            nextButton->setImageCoord(MyGUI::IntCoord(0, 0, static_cast<std::int32_t>((64 - 7) * nextButtonScale),
-                static_cast<std::int32_t>(static_cast<float>(nextButton->getSize().height) * nextButtonScale)));
+            nextButton->setImageCoord(
+                MyGUI::IntCoord(
+                    0, 0, static_cast<std::int32_t>((64 - 7) * nextButtonScale),
+                    static_cast<std::int32_t>(static_cast<float>(nextButton->getSize().height) * nextButtonScale)
+                )
+            );
         }
 
         if (!questList) {
@@ -204,7 +210,8 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
                 + getWidget<MyGUI::Widget>(CancelBTN)->getSize().width;
 
             getWidget<MyGUI::Widget>(QuestsBTN)->setPosition(
-                cancelRight, getWidget<MyGUI::Widget>(QuestsBTN)->getPosition().top);
+                cancelRight, getWidget<MyGUI::Widget>(QuestsBTN)->getPosition().top
+            );
 
             // Usually Topics, Quests, and Cancel buttons have the 64px width, so we can place the Topics left-up
             // from the Cancel button, and the Quests right-up from the Cancel button. But in some installations,
@@ -212,11 +219,13 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
             // Quests button.
             if (topicsWidth == 64) {
                 getWidget<MyGUI::Widget>(TopicsBTN)->setPosition(
-                    cancelLeft - topicsWidth, getWidget<MyGUI::Widget>(TopicsBTN)->getPosition().top);
+                    cancelLeft - topicsWidth, getWidget<MyGUI::Widget>(TopicsBTN)->getPosition().top
+                );
             } else {
                 std::int32_t questLeft = getWidget<MyGUI::Widget>(QuestsBTN)->getPosition().left;
                 getWidget<MyGUI::Widget>(TopicsBTN)->setPosition(
-                    questLeft - topicsWidth, getWidget<MyGUI::Widget>(TopicsBTN)->getPosition().top);
+                    questLeft - topicsWidth, getWidget<MyGUI::Widget>(TopicsBTN)->getPosition().top
+                );
             }
         }
 
@@ -521,7 +530,8 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
             MyGUI::Button* listItem = list->getItemWidget(list->getItemNameAt(i));
             if (listItem) {
                 listItem->setTextColour(
-                    mButtons.size() == selectedIndex ? MWGui::journalHeaderColour : MyGUI::Colour::Black);
+                    mButtons.size() == selectedIndex ? MWGui::journalHeaderColour : MyGUI::Colour::Black
+                );
                 mButtons.push_back(listItem);
             }
         }
@@ -914,7 +924,10 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
 
 // glue the implementation to the interface
 std::unique_ptr<MWGui::JournalWindow> MWGui::JournalWindow::create(
-    const std::shared_ptr<JournalViewModel>& model, bool questList, ToUTF8::FromType encoding) {
+    const std::shared_ptr<JournalViewModel>& model,
+    bool questList,
+    ToUTF8::FromType encoding
+) {
     return std::make_unique<JournalWindowImpl>(model, questList, encoding);
 }
 

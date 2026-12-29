@@ -68,11 +68,14 @@ void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
         bool global = script.mFlags & ESM::LuaScriptCfg::sGlobal;
         if (global && (script.mFlags & ~ESM::LuaScriptCfg::sMerge) != ESM::LuaScriptCfg::sGlobal) {
             throw std::runtime_error(
-                std::string("Global script can not have local flags: ") + script.mScriptPath.value());
+                std::string("Global script can not have local flags: ") + script.mScriptPath.value()
+            );
         }
         if (global && (!script.mTypes.empty() || !script.mRecords.empty() || !script.mRefs.empty())) {
-            throw std::runtime_error(std::string("Global script can not have per-type and per-object configuration")
-                + script.mScriptPath.value());
+            throw std::runtime_error(
+                std::string("Global script can not have per-type and per-object configuration")
+                + script.mScriptPath.value()
+            );
         }
         auto [it, inserted] = mPathToIndex.emplace(script.mScriptPath, i);
         if (inserted) {
@@ -121,7 +124,8 @@ void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
         for (const ESM::LuaScriptCfg::PerRefCfg& r : s.mRefs) {
             std::string_view data = r.mInitializationData.empty() ? s.mInitializationData : r.mInitializationData;
             mScriptsPerRefNum[ESM::RefNum{ r.mRefnumIndex, r.mRefnumContentFile }].push_back(
-                DetailedConf{ i, r.mAttach, data });
+                DetailedConf{ i, r.mAttach, data }
+            );
         }
     }
 
@@ -156,7 +160,10 @@ ScriptIdsWithInitializationData ScriptsConfiguration::getConfByFlag(ESM::LuaScri
 }
 
 ScriptIdsWithInitializationData ScriptsConfiguration::getLocalConf(
-    std::uint32_t type, const ESM::RefId& recordId, ESM::RefNum refnum) const {
+    std::uint32_t type,
+    const ESM::RefId& recordId,
+    ESM::RefNum refnum
+) const {
     ScriptIdsWithInitializationData res;
     auto typeIt = mScriptsPerType.find(type);
     if (typeIt != mScriptsPerType.end()) {

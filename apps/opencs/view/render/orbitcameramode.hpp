@@ -27,7 +27,11 @@ class OrbitCameraMode : public CSVWidget::ModeButton
 
 public:
     OrbitCameraMode(
-        WorldspaceWidget* worldspaceWidget, const QIcon& icon, const QString& tooltip = "", QWidget* parent = nullptr);
+        WorldspaceWidget* worldspaceWidget,
+        const QIcon& icon,
+        const QString& tooltip = "",
+        QWidget* parent = nullptr
+    );
     ~OrbitCameraMode() override = default;
 
     void activate(CSVWidget::SceneToolbar* toolbar) override;

@@ -24,10 +24,17 @@ inline float getAngularVelocity(const float actorSpeed) {
 
 /// configure rotation settings for an actor to reach this target angle (eventually)
 /// @return have we reached the target angle?
-bool zTurn(const MWWorld::Ptr& actor, float targetAngleRadians,
-    float epsilonRadians = static_cast<float>(osg::DegreesToRadians(0.5)));
+bool zTurn(
+    const MWWorld::Ptr& actor,
+    float targetAngleRadians,
+    float epsilonRadians = static_cast<float>(osg::DegreesToRadians(0.5))
+);
 
-bool smoothTurn(const MWWorld::Ptr& actor, float targetAngleRadians, std::int32_t axis,
-    float epsilonRadians = static_cast<float>(osg::DegreesToRadians(0.5)));
+bool smoothTurn(
+    const MWWorld::Ptr& actor,
+    float targetAngleRadians,
+    std::int32_t axis,
+    float epsilonRadians = static_cast<float>(osg::DegreesToRadians(0.5))
+);
 
 } // namespace MWMechanics

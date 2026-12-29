@@ -34,8 +34,10 @@ TEST(FilesGetHash, shouldClearErrors) {
     std::fill_n(std::back_inserter(content), 1, 'a');
     std::istringstream stream(content);
     stream.exceptions(std::ios::failbit | std::ios::badbit);
-    EXPECT_THAT(getHash(Files::pathToUnicodeString(fileName), stream),
-        ElementsAre(9607679276477937801ull, 16624257681780017498ull));
+    EXPECT_THAT(
+        getHash(Files::pathToUnicodeString(fileName), stream),
+        ElementsAre(9607679276477937801ull, 16624257681780017498ull)
+    );
 }
 
 TEST_P(FilesGetHash, shouldReturnHashForStringStream) {
@@ -58,11 +60,17 @@ TEST_P(FilesGetHash, shouldReturnHashForConstrainedFileStream) {
     EXPECT_EQ(getHash(Files::pathToUnicodeString(file), *stream), GetParam().mHash);
 }
 
-INSTANTIATE_TEST_SUITE_P(Params, FilesGetHash,
-    Values(Params{ 0, { 0, 0 } }, Params{ 1, { 9607679276477937801ull, 16624257681780017498ull } },
+INSTANTIATE_TEST_SUITE_P(
+    Params,
+    FilesGetHash,
+    Values(
+        Params{ 0, { 0, 0 } },
+        Params{ 1, { 9607679276477937801ull, 16624257681780017498ull } },
         Params{ 128, { 15287858148353394424ull, 16818615825966581310ull } },
         Params{ 1000, { 11018119256083894017ull, 6631144854802791578ull } },
         Params{ 4096, { 11972283295181039100ull, 16027670129106775155ull } },
         Params{ 4097, { 16717956291025443060ull, 12856404199748778153ull } },
-        Params{ 5000, { 15775925571142117787ull, 10322955217889622896ull } }));
+        Params{ 5000, { 15775925571142117787ull, 10322955217889622896ull } }
+    )
+);
 } // namespace

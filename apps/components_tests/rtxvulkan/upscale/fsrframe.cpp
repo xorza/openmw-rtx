@@ -32,8 +32,13 @@ Shaders::Camera eyeWithJitter(const osg::Vec2f& jitter) {
 
 /// Quality's eighteen phases at 1920 wide, unless a test names others, after a frame that
 /// sampled at `previous`.
-FsrFrame::Frame frameAt(VkExtent2D render, VkExtent2D output, const osg::Vec2f& jitter,
-    const osg::Vec2f& previous = osg::Vec2f(), std::uint32_t phases = 18) {
+FsrFrame::Frame frameAt(
+    VkExtent2D render,
+    VkExtent2D output,
+    const osg::Vec2f& jitter,
+    const osg::Vec2f& previous = osg::Vec2f(),
+    std::uint32_t phases = 18
+) {
     return FsrFrame::Frame{
         .mRender = render,
         .mOutput = output,
@@ -131,16 +136,20 @@ TEST(RtxFsrFrameTest, theDepthTheCallbacksWriteIsTheViewDepthFsrReadsBack) {
 TEST(RtxFsrFrameTest, aNewPhaseCountIsWalkedToUnlessTheHistoryIsReset) {
     FsrFrame state;
     EXPECT_EQ(
-        state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 18)).mJitterPhases, 18.0f);
+        state.advance(frameAt({ 1280, 720 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 18)).mJitterPhases, 18.0f
+    );
     EXPECT_EQ(
-        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 19.0f);
+        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 19.0f
+    );
     EXPECT_EQ(
-        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 20.0f);
+        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 20.0f
+    );
     EXPECT_EQ(state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 8)).mJitterPhases, 19.0f)
         << "and a step down where the count asked for fell below";
     state.reset();
     EXPECT_EQ(
-        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 32.0f);
+        state.advance(frameAt({ 960, 540 }, { 1920, 1080 }, osg::Vec2f(), osg::Vec2f(), 32)).mJitterPhases, 32.0f
+    );
 }
 
 /// **The pyramids' dispatch is `ffxSpdSetup` over the whole frame, by hand.** A workgroup a

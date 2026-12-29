@@ -19,8 +19,14 @@
 
 namespace MWMechanics
 {
-float rateWeapon(const MWWorld::Ptr& item, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, ESM::RefId typeId,
-    float arrowRating, float boltRating) {
+float rateWeapon(
+    const MWWorld::Ptr& item,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& enemy,
+    ESM::RefId typeId,
+    float arrowRating,
+    float boltRating
+) {
     if (enemy.isEmpty() || item.getType() != ESM::Weapon::sRecordId) {
         return 0.f;
     }
@@ -162,7 +168,11 @@ float rateAmmo(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, ESM::RefId 
 }
 
 float vanillaRateWeaponAndAmmo(
-    const MWWorld::Ptr& weapon, const MWWorld::Ptr& ammo, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
+    const MWWorld::Ptr& weapon,
+    const MWWorld::Ptr& ammo,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& enemy
+) {
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
     static const float fAIMeleeWeaponMult = gmst.find("fAIMeleeWeaponMult")->mValue.getFloat();

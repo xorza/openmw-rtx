@@ -71,6 +71,10 @@ private:
 /// read at rest, whose texture need be no frame of its flipbook, answers as the one a clock turns.
 ///
 /// @param flipbooks what every link's `Shading::mFlipbooks` is a run of.
-std::size_t flippedMaps(std::span<const Shading> shading, std::span<const Flipbook> flipbooks,
-    const SurfaceDescription& described, std::span<FlippedMap> into);
+std::size_t flippedMaps(
+    std::span<const Shading> shading,
+    std::span<const Flipbook> flipbooks,
+    const SurfaceDescription& described,
+    std::span<FlippedMap> into
+);
 } // namespace Rtx

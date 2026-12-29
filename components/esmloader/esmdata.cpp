@@ -65,8 +65,9 @@ auto withStatic(const ESM::RefId& refId, ESM::RecNameInts type, const EsmData& c
 EsmData::~EsmData() {}
 
 VFS::Path::NormalizedView getModel(const EsmData& content, const ESM::RefId& refId, ESM::RecNameInts type) {
-    return withStatic(
-        refId, type, content, [](const auto& v) -> VFS::Path::NormalizedView { return v.mModel.getNormalized(); });
+    return withStatic(refId, type, content, [](const auto& v) -> VFS::Path::NormalizedView {
+        return v.mModel.getNormalized();
+    });
 }
 
 ESM::Variant getGameSetting(const std::vector<ESM::GameSetting>& records, std::string_view id) {

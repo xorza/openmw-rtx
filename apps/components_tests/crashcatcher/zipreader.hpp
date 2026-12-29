@@ -48,7 +48,8 @@ inline std::optional<std::string> readZip(const std::filesystem::path& path, std
             return 0;
         }
         return static_cast<std::uint32_t>(
-            static_cast<std::uint8_t>(bytes[at]) | static_cast<std::uint8_t>(bytes[at + 1]) << 8);
+            static_cast<std::uint8_t>(bytes[at]) | static_cast<std::uint8_t>(bytes[at + 1]) << 8
+        );
     };
     const auto u32 = [&](std::size_t at) { return u16(at) | u16(at + 2) << 16; };
 

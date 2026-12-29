@@ -124,13 +124,17 @@ namespace MWLua
 {
 void addCreatureBindings(sol::table creature, const Context& context) {
     sol::state_view lua = context.sol();
-    creature["TYPE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        {
-            { "Creatures", ESM::Creature::Creatures },
-            { "Daedra", ESM::Creature::Daedra },
-            { "Undead", ESM::Creature::Undead },
-            { "Humanoid", ESM::Creature::Humanoid },
-        }));
+    creature["TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            {
+                { "Creatures", ESM::Creature::Creatures },
+                { "Daedra", ESM::Creature::Daedra },
+                { "Undead", ESM::Creature::Undead },
+                { "Humanoid", ESM::Creature::Humanoid },
+            }
+        )
+    );
     creature["createRecordDraft"] = tableToCreature;
 
     addRecordFunctionBinding<ESM::Creature>(creature, context);
@@ -174,12 +178,14 @@ void addCreatureBindings(sol::table creature, const Context& context) {
         = sol::readonly_property([](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Walks; });
     record["isBiped"]
         = sol::readonly_property([](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Bipedal; });
-    record["isEssential"] = sol::readonly_property(
-        [](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Essential; });
+    record["isEssential"] = sol::readonly_property([](const ESM::Creature& rec) -> bool {
+        return rec.mFlags & ESM::Creature::Essential;
+    });
     record["isRespawning"]
         = sol::readonly_property([](const ESM::Creature& rec) -> bool { return rec.mFlags & ESM::Creature::Respawn; });
-    record["isPersistent"] = sol::readonly_property(
-        [](const ESM::Creature& rec) -> bool { return rec.mRecordFlags & ESM::FLAG_Persistent; });
+    record["isPersistent"] = sol::readonly_property([](const ESM::Creature& rec) -> bool {
+        return rec.mRecordFlags & ESM::FLAG_Persistent;
+    });
     record["bloodType"]
         = sol::readonly_property([](const ESM::Creature& rec) -> std::int32_t { return rec.mBloodType; });
 

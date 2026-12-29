@@ -183,8 +183,14 @@ struct Cell
     */
     static bool getNextRef(ESMReader& esm, CellRef& ref, bool& deleted);
 
-    static bool getNextRef(ESMReader& esm, CellRef& cellRef, bool& deleted, MovedCellRef& movedCellRef, bool& moved,
-        GetNextRefMode mode = GetNextRefMode::LoadAll);
+    static bool getNextRef(
+        ESMReader& esm,
+        CellRef& cellRef,
+        bool& deleted,
+        MovedCellRef& movedCellRef,
+        bool& moved,
+        GetNextRefMode mode = GetNextRefMode::LoadAll
+    );
 
     /* This fetches an MVRF record, which is used to track moved references.
      * Since they are comparably rare, we use a separate method for this.

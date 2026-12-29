@@ -298,15 +298,20 @@ TEST(FrameDescriberTest, aStepIsOneFramesAndAWaitTakesNeitherItNorTheJumps) {
     EXPECT_EQ(stepped.mDeltaTime, 0.25f);
     EXPECT_FALSE(stepped.mPaused);
     EXPECT_EQ(std::vector(stepped.mJumped.begin(), stepped.mJumped.end()), (std::vector<std::uint64_t>{ 10, 20, 30 }));
-    EXPECT_EQ(std::vector(stepped.mRings.begin(), stepped.mRings.end()),
+    EXPECT_EQ(
+        std::vector(stepped.mRings.begin(), stepped.mRings.end()),
         (std::vector{ WaterRing{ .mAt = osg::Vec2d(8.0, 9.0), .mSize = 12.0f },
-            WaterRing{ .mAt = osg::Vec2d(10.0, -5.0), .mSize = 12.0f } }));
+            WaterRing{ .mAt = osg::Vec2d(10.0, -5.0), .mSize = 12.0f } })
+    );
 
     // A jump noted or a wait described while the frame described spans the list would leave it dangling.
     Rtx::Testing::expectAssertDies(
-        [&] { describer.noteJumped(*jumpers[0]); }, "a jump noted while a described frame spans the list");
-    Rtx::Testing::expectAssertDies([&] { describer.describeStill(sources, FramePlace{}); },
-        "a still frame described while the frame described spans the jumps");
+        [&] { describer.noteJumped(*jumpers[0]); }, "a jump noted while a described frame spans the list"
+    );
+    Rtx::Testing::expectAssertDies(
+        [&] { describer.describeStill(sources, FramePlace{}); },
+        "a still frame described while the frame described spans the jumps"
+    );
     describer.frameDrawn();
 
     const SceneFrame& still = describer.describe(sources, wades);

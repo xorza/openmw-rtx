@@ -743,7 +743,8 @@ TEST(RtxSlotLedgerTest, noNewSlabOpensInARunADrainEmpties) {
         holding.reserve(3);
         for (std::uint32_t at = 0; at < 3; ++at) {
             holding.push_back(ledger.reserve(
-                ledger.classOf(SlotKind::Image, (std::uint64_t{ 4 } << at) * sKiB, 1), SlotOwner{ 50 + at }));
+                ledger.classOf(SlotKind::Image, (std::uint64_t{ 4 } << at) * sKiB, 1), SlotOwner{ 50 + at }
+            ));
         }
         const BlockIndex second = chunkOf(ledger, sImages);
         for (std::uint32_t at = 0; at < 16; ++at) {
@@ -764,7 +765,8 @@ TEST(RtxSlotLedgerTest, noNewSlabOpensInARunADrainEmpties) {
             // The second chunk's two pieces taken, the four have nowhere to go.
             for (std::uint32_t at = 0; at < 2; ++at) {
                 const Slot taking = ledger.reserve(
-                    ledger.classOf(SlotKind::Image, (std::uint64_t{ 32 } << at) * sKiB, 1), SlotOwner{ 60 + at });
+                    ledger.classOf(SlotKind::Image, (std::uint64_t{ 32 } << at) * sKiB, 1), SlotOwner{ 60 + at }
+                );
                 EXPECT_EQ(ledger.getBlockOf(taking), second);
             }
             const ClassIndex late = ledger.classOf(SlotKind::Image, 128 * sKiB, 1);
@@ -923,10 +925,12 @@ TEST(RtxSlotLedgerTest, aRunShorterThanAChunkComesOfSlabsPackedOneAtATime) {
             first = chunk == 0 ? arrived : first;
             std::ranges::copy(fill(quarter, 16), std::back_inserter(quarters));
             lone.push_back(
-                fill(ledger.classOf(SlotKind::Image, (std::uint64_t{ 64 } << (2 * chunk)) * sKiB / 16, 1), 1)[0]);
+                fill(ledger.classOf(SlotKind::Image, (std::uint64_t{ 64 } << (2 * chunk)) * sKiB / 16, 1), 1)[0]
+            );
             std::ranges::copy(fill(eighth, 32), std::back_inserter(eighths));
             lone.push_back(
-                fill(ledger.classOf(SlotKind::Image, (std::uint64_t{ 32 } << (2 * chunk)) * sKiB / 16, 1), 1)[0]);
+                fill(ledger.classOf(SlotKind::Image, (std::uint64_t{ 32 } << (2 * chunk)) * sKiB / 16, 1), 1)[0]
+            );
         }
         ASSERT_EQ(ledger.getOffsetOf(lone[1]), 12 * sMiB);
         ASSERT_EQ(ledger.getBlockOf(lone[1]), first);
@@ -1005,7 +1009,8 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             const Slot slot = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
             ledger->leave(slot);
         },
-        "a slot left that was not live");
+        "a slot left that was not live"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
@@ -1013,7 +1018,8 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             ledger->commit(slot);
             ledger->retire(slot, epoch(1));
         },
-        "a slot retired that was not leaving");
+        "a slot retired that was not leaving"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
@@ -1022,7 +1028,8 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             ledger->leave(slot);
             ledger->leave(slot);
         },
-        "a slot left that was not live");
+        "a slot left that was not live"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
@@ -1030,7 +1037,8 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             ledger->commit(slot);
             ledger->commit(slot);
         },
-        "a slot committed that was not reserved");
+        "a slot committed that was not reserved"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
@@ -1038,7 +1046,8 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             ledger->commit(slot);
             ledger->unreserve(slot);
         },
-        "a slot withdrawn that was not reserved");
+        "a slot withdrawn that was not reserved"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
@@ -1052,20 +1061,23 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             ledger->retire(one, epoch(3));
             ledger->retire(two, epoch(2));
         },
-        "a slot retired at an epoch before one retired already");
+        "a slot retired at an epoch before one retired already"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
             std::ignore = ledger->reserve(ledger->classOf(SlotKind::Buffer, 1, 1), SlotOwner{});
         },
-        "a slot reserved in a class with no room");
+        "a slot reserved in a class with no room"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
             const BlockIndex chunk = *ledger->freeChunk(sImages);
             ledger->blockArrived(chunk);
         },
-        "a block arrived that was not asked for");
+        "a block arrived that was not asked for"
+    );
     Testing::expectAssertDies(
         [&] {
             auto ledger = made();
@@ -1073,14 +1085,16 @@ TEST(RtxSlotLedgerTest, everyTransitionAssertsTheStateItLeaves) {
             std::ignore = ledger->reserve(ledger->classOf(SlotKind::Image, 1, 1), SlotOwner{});
             ledger->blockReleased(chunk);
         },
-        "a chunk released with a slab in it");
+        "a chunk released with a slab in it"
+    );
     Testing::expectAssertDies(
         [&] {
             SlotLayout broken = twoArenas();
             broken.mPieceBytes = 3 * sMiB;
             SlotLedger ledger(broken);
         },
-        "a piece of no power of two");
+        "a piece of no power of two"
+    );
 }
 } // namespace
 } // namespace Rtx

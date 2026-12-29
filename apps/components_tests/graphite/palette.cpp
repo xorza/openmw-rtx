@@ -77,8 +77,10 @@ TEST(GraphitePaletteTest, everyPairTheLookPaintsClearsItsFloor) {
 
     Palette muted = sDark;
     muted.mTextMuted = sDark.mElementMid;
-    EXPECT_EQ(missesOf(muted),
-        (std::vector<std::string>{ "text_muted on surround", "text_muted on element", "text_muted on element_mid" }));
+    EXPECT_EQ(
+        missesOf(muted),
+        (std::vector<std::string>{ "text_muted on surround", "text_muted on element", "text_muted on element_mid" })
+    );
 }
 
 /// **The derived colours, each worked out by hand from the table.** The ladder is `#b2b2b2` at

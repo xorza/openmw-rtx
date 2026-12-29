@@ -41,7 +41,9 @@ void setVertexBufferHint(bool enableMultiview, bool allowDisplayListsForMultivie
 
 //! Creates a Texture2D as a texture view into a Texture2DArray
 osg::ref_ptr<osg::Texture2D> createTextureView_Texture2DFromTexture2DArray(
-    osg::Texture2DArray* textureArray, std::int32_t layer);
+    osg::Texture2DArray* textureArray,
+    std::int32_t layer
+);
 
 //! Class that manages the specifics of GL_OVR_Multiview aware framebuffers, separating the layers into separate
 //! framebuffers, and disabling
@@ -92,7 +94,10 @@ void setMultiviewMSAAResolveCallback(osgUtil::RenderStage* renderStage);
 
 //! Sets up or updates multiview matrices for the given stateset
 void setMultiviewMatrices(
-    osg::StateSet* stateset, const std::array<osg::Matrix, 2>& projection, bool createInverseMatrices = false);
+    osg::StateSet* stateset,
+    const std::array<osg::Matrix, 2>& projection,
+    bool createInverseMatrices = false
+);
 
 //! Sets the width/height of a texture by first down-casting it to the appropriate type. Sets depth to 2 always for
 //! Texture2DArray and Texture2DMultisampleArray.
@@ -101,7 +106,10 @@ void setMultiviewCompatibleTextureSize(osg::Texture* tex, std::int32_t w, std::i
 //! Creates a texture (Texture2D, Texture2DMultisample, Texture2DArray, or Texture2DMultisampleArray) based on
 //! multiview settings and sample count.
 osg::ref_ptr<osg::Texture> createMultiviewCompatibleTexture(
-    std::int32_t width, std::int32_t height, std::int32_t samples);
+    std::int32_t width,
+    std::int32_t height,
+    std::int32_t samples
+);
 
 //! Returns a framebuffer attachment from the texture, returning a multiview attachment if the texture is one of
 //! Texture2DArray or Texture2DMultisampleArray
@@ -117,7 +125,10 @@ class MultiviewFramebufferResolve
 {
 public:
     MultiviewFramebufferResolve(
-        osg::FrameBufferObject* msaaFbo, osg::FrameBufferObject* resolveFbo, GLbitfield blitMask);
+        osg::FrameBufferObject* msaaFbo,
+        osg::FrameBufferObject* resolveFbo,
+        GLbitfield blitMask
+    );
 
     void resolveImplementation(osg::State& state);
 
@@ -155,7 +166,11 @@ struct InitialFrustumCallback
     InitialFrustumCallback& operator=(const InitialFrustumCallback&) = delete;
 
     virtual void setInitialFrustum(
-        osg::CullStack& cullStack, osg::BoundingBoxd& bb, bool& nearCulling, bool& farCulling) const = 0;
+        osg::CullStack& cullStack,
+        osg::BoundingBoxd& bb,
+        bool& nearCulling,
+        bool& farCulling
+    ) const = 0;
 
     osg::observer_ptr<osg::Camera> mCamera;
 };

@@ -30,7 +30,12 @@ class ColourSetting final : public TypedSetting<std::string>
 
 public:
     explicit ColourSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     ColourSetting& setTooltip(const std::string& tooltip);
 

@@ -70,7 +70,11 @@ public:
     /// - keyword must be all lower case.
 
     bool isFunction(
-        std::int32_t keyword, ScriptReturn& returnType, ScriptArgs& argumentType, bool& explicitReference) const;
+        std::int32_t keyword,
+        ScriptReturn& returnType,
+        ScriptArgs& argumentType,
+        bool& explicitReference
+    ) const;
     ///< Is this keyword registered with a function? If yes, return return and argument
     /// types.
     /// \param explicitReference In: has explicit reference; Out: set to false, if
@@ -81,8 +85,13 @@ public:
     /// \param explicitReference In: has explicit reference; Out: set to false, if
     /// explicit reference is not available for this instruction.
 
-    void registerFunction(std::string_view keyword, ScriptReturn returnType, std::string_view argumentType,
-        std::int32_t code, std::int32_t codeExplicit = -1);
+    void registerFunction(
+        std::string_view keyword,
+        ScriptReturn returnType,
+        std::string_view argumentType,
+        std::int32_t code,
+        std::int32_t codeExplicit = -1
+    );
     ///< Register a custom function
     /// - keyword must be all lower case.
     /// - keyword must be unique
@@ -90,19 +99,33 @@ public:
     /// \note Currently only segment 3 and segment 5 opcodes are supported.
 
     void registerInstruction(
-        std::string_view keyword, std::string_view argumentType, std::int32_t code, std::int32_t codeExplicit = -1);
+        std::string_view keyword,
+        std::string_view argumentType,
+        std::int32_t code,
+        std::int32_t codeExplicit = -1
+    );
     ///< Register a custom instruction
     /// - keyword must be all lower case.
     /// - keyword must be unique
     /// - if explicit references are not supported, segment5codeExplicit must be set to -1
     /// \note Currently only segment 3 and segment 5 opcodes are supported.
 
-    void generateFunctionCode(std::int32_t keyword, std::vector<Interpreter::Type_Code>& code, Literals& literals,
-        const std::string& id, std::int32_t optionalArguments) const;
+    void generateFunctionCode(
+        std::int32_t keyword,
+        std::vector<Interpreter::Type_Code>& code,
+        Literals& literals,
+        const std::string& id,
+        std::int32_t optionalArguments
+    ) const;
     ///< Append code for function to \a code.
 
-    void generateInstructionCode(std::int32_t keyword, std::vector<Interpreter::Type_Code>& code, Literals& literals,
-        const std::string& id, std::int32_t optionalArguments) const;
+    void generateInstructionCode(
+        std::int32_t keyword,
+        std::vector<Interpreter::Type_Code>& code,
+        Literals& literals,
+        const std::string& id,
+        std::int32_t optionalArguments
+    ) const;
     ///< Append code for function to \a code.
 
     void listKeywords(std::vector<std::string>& keywords) const;

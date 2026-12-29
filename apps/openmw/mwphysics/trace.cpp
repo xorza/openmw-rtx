@@ -14,8 +14,13 @@ namespace MWPhysics
 
 namespace
 {
-ActorConvexCallback sweepHelper(const btCollisionObject* actor, const btVector3& from, const btVector3& to,
-    const btCollisionWorld* world, bool actorFilter) {
+ActorConvexCallback sweepHelper(
+    const btCollisionObject* actor,
+    const btVector3& from,
+    const btVector3& to,
+    const btCollisionWorld* world,
+    bool actorFilter
+) {
     const btTransform& trans = actor->getWorldTransform();
     btTransform transFrom(trans);
     btTransform transTo(trans);
@@ -40,8 +45,13 @@ ActorConvexCallback sweepHelper(const btCollisionObject* actor, const btVector3&
 }
 } // namespace
 
-void ActorTracer::doTrace(const btCollisionObject* actor, const osg::Vec3d& start, const osg::Vec3d& end,
-    const btCollisionWorld* world, bool attemptShortTrace) {
+void ActorTracer::doTrace(
+    const btCollisionObject* actor,
+    const osg::Vec3d& start,
+    const osg::Vec3d& end,
+    const btCollisionWorld* world,
+    bool attemptShortTrace
+) {
     const btVector3 btstart = Misc::Convert::toBullet(start);
     btVector3 btend = Misc::Convert::toBullet(end);
 
@@ -100,9 +110,14 @@ void ActorTracer::doTrace(const btCollisionObject* actor, const osg::Vec3d& star
 }
 
 void ActorTracer::findGround(
-    const Actor* actor, const osg::Vec3d& start, const osg::Vec3d& end, const btCollisionWorld* world) {
+    const Actor* actor,
+    const osg::Vec3d& start,
+    const osg::Vec3d& end,
+    const btCollisionWorld* world
+) {
     const auto traceCallback = sweepHelper(
-        actor->getCollisionObject(), Misc::Convert::toBullet(start), Misc::Convert::toBullet(end), world, true);
+        actor->getCollisionObject(), Misc::Convert::toBullet(start), Misc::Convert::toBullet(end), world, true
+    );
     if (traceCallback.hasHit()) {
         mFraction = static_cast<float>(traceCallback.m_closestHitFraction);
         mPlaneNormal = Misc::Convert::toOsg(traceCallback.m_hitNormalWorld);

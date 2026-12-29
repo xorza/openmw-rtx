@@ -33,7 +33,12 @@ Stepper::Stepper(const btCollisionWorld* colWorld, const btCollisionObject* colO
     , mColObj(colObj) {}
 
 bool Stepper::step(
-    osg::Vec3d& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround, bool firstIteration) {
+    osg::Vec3d& position,
+    osg::Vec3f& velocity,
+    float& remainingTime,
+    const bool& onGround,
+    bool firstIteration
+) {
     if (velocity.x() == 0.0 && velocity.y() == 0.0) {
         return false;
     }
@@ -43,7 +48,8 @@ bool Stepper::step(
     // just prevent stepping on insane geometry.
 
     mUpStepper.doTrace(
-        mColObj, position, position + osg::Vec3f(0.0f, 0.0f, Constants::sStepSizeUp), mColWorld, onGround);
+        mColObj, position, position + osg::Vec3f(0.0f, 0.0f, Constants::sStepSizeUp), mColWorld, onGround
+    );
 
     float upDistance = 0;
     if (!mUpStepper.mHitObject) {
@@ -120,7 +126,8 @@ bool Stepper::step(
             downStepSize = moveDistance + upDistance + sStepSizeDown;
         }
         mDownStepper.doTrace(
-            mColObj, tracerDest, tracerDest + osg::Vec3f(0.0f, 0.0f, -downStepSize), mColWorld, onGround);
+            mColObj, tracerDest, tracerDest + osg::Vec3f(0.0f, 0.0f, -downStepSize), mColWorld, onGround
+        );
 
         // can't step down onto air, non-walkable-slopes, or actors
         // NOTE: using a capsule causes isWalkableSlope (used in canStepDown) to fail on certain geometry that were

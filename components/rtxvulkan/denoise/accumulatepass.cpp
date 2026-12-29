@@ -49,28 +49,38 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ACCUMULATE_CLAMP_BIN
 
 /// The accumulator of place `at` in its pass's array: its fill in the low bit.
 ComputePipeline<Shaders::AccumulateConstants> makeAccumulate(
-    const Device& device, const PipelineLayout& layout, const std::size_t at) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const std::size_t at
+) {
     constexpr std::array<std::string_view, 2> names{ "accumulate-no-fill", "accumulate" };
     std::array<std::uint32_t, Shaders::ACCUMULATE_SPEC_COUNT> specialization{};
     specialization[Shaders::ACCUMULATE_SPEC_FILL] = (at & 1u) != 0 ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::AccumulateConstants>(device,
-        { .mLayout = layout, .mModule = "accumulate.comp.spv", .mName = names[at], .mSpecialization = specialization });
+    return ComputePipeline<Shaders::AccumulateConstants>(
+        device,
+        { .mLayout = layout, .mModule = "accumulate.comp.spv", .mName = names[at], .mSpecialization = specialization }
+    );
 }
 
 /// The clamp of place `at` in its pass's array: its fill in the low bit, and the ring's ceiling in the
 /// next (`ACCUMULATE_CLAMP_SPEC_RING`).
 ComputePipeline<Shaders::AccumulateClampConstants> makeClamp(
-    const Device& device, const PipelineLayout& layout, const std::size_t at) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const std::size_t at
+) {
     constexpr std::array<std::string_view, 4> names{ "accumulate-clamp-no-fill", "accumulate-clamp",
         "accumulate-clamp-ring-no-fill", "accumulate-clamp-ring" };
     std::array<std::uint32_t, Shaders::ACCUMULATE_CLAMP_SPEC_COUNT> specialization{};
     specialization[Shaders::ACCUMULATE_CLAMP_SPEC_RING] = (at & 2u) != 0 ? VK_TRUE : VK_FALSE;
     specialization[Shaders::ACCUMULATE_CLAMP_SPEC_FILL] = (at & 1u) != 0 ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::AccumulateClampConstants>(device,
+    return ComputePipeline<Shaders::AccumulateClampConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "accumulateclamp.comp.spv",
             .mName = names[at],
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 } // namespace
 
@@ -88,11 +98,21 @@ AccumulatePass::AccumulatePass(const Device& device)
     , mPipelines{ makeAccumulate(device, mLayout, 0), makeAccumulate(device, mLayout, 1) }
     , mClamps{ makeClamp(device, mClampLayout, 0), makeClamp(device, mClampLayout, 1),
         makeClamp(device, mClampLayout, 2), makeClamp(device, mClampLayout, 3) }
-    , mLampChanges(Buffer::deviceLocal(device.getMakers(), sizeof(Shaders::GpuLampChange) * Shaders::LAMP_CHANGES_MOST,
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "lamp changes")) {}
+    , mLampChanges(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              sizeof(Shaders::GpuLampChange) * Shaders::LAMP_CHANGES_MOST,
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "lamp changes"
+          )
+      ) {}
 
-void AccumulatePass::record(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
-    const GBuffer& buffer, const DenoiseFrame& frame) const {
+void AccumulatePass::record(
+    VkCommandBuffer commands,
+    const DenoiseHistory::AccumulateImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mBlended.getWidth() >= camera.mWidth);
     assert(images.mBlended.getHeight() >= camera.mHeight);
@@ -130,12 +150,18 @@ void AccumulatePass::record(VkCommandBuffer commands, const DenoiseHistory::Accu
         .mLampChanges = static_cast<std::uint32_t>(frame.mLampChanges.size()),
     };
 
-    dispatch(commands, pipeline, writes, constants,
-        Groups::covering(camera.mWidth, camera.mHeight, Shaders::ACCUMULATE_WORKGROUP));
+    dispatch(
+        commands, pipeline, writes, constants,
+        Groups::covering(camera.mWidth, camera.mHeight, Shaders::ACCUMULATE_WORKGROUP)
+    );
 }
 
-void AccumulatePass::recordClamp(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
-    const GBuffer& buffer, const DenoiseFrame& frame) const {
+void AccumulatePass::recordClamp(
+    VkCommandBuffer commands,
+    const DenoiseHistory::AccumulateImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
 
     const ComputePipeline<Shaders::AccumulateClampConstants>& clamp
@@ -151,10 +177,12 @@ void AccumulatePass::recordClamp(VkCommandBuffer commands, const DenoiseHistory:
     clampWrites.image(Shaders::ACCUMULATE_CLAMP_BIND_MOMENTS, images.mMoments.describeStorage());
     clampWrites.buffer(Shaders::ACCUMULATE_CLAMP_BIND_EXPOSURE, frame.mExposure.describe());
 
-    dispatch(commands, clamp, clampWrites,
+    dispatch(
+        commands, clamp, clampWrites,
         Shaders::AccumulateClampConstants{ .mEyes = frame.mSampled.mEyes,
             .mAntilag = frame.mFilters.mAntilag ? 1u : 0u,
             .mFrame = frame.mSampled.mFrame },
-        Groups::covering(camera.mWidth, camera.mHeight, Shaders::ACCUMULATE_WORKGROUP));
+        Groups::covering(camera.mWidth, camera.mHeight, Shaders::ACCUMULATE_WORKGROUP)
+    );
 }
 } // namespace Rtx

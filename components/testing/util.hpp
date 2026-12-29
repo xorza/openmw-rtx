@@ -24,7 +24,8 @@ namespace TestingOpenMW
 /// tick; the clock keeps apart two runs a reused id would join.
 inline std::filesystem::path outputDir() {
     static const std::string run = std::format(
-        "{}-{}", std::chrono::system_clock::now().time_since_epoch().count(), Platform::Process::currentId());
+        "{}-{}", std::chrono::system_clock::now().time_since_epoch().count(), Platform::Process::currentId()
+    );
     std::filesystem::path dir = std::filesystem::temp_directory_path() / "openmw" / "tests" / run;
     std::filesystem::create_directories(dir);
     return dir;
@@ -107,7 +108,8 @@ inline std::unique_ptr<VFS::Manager> createTestVFS(VFS::FileMap&& files) {
 }
 
 inline std::unique_ptr<VFS::Manager> createTestVFS(
-    std::initializer_list<std::pair<VFS::Path::NormalizedView, VFS::File*>> files) {
+    std::initializer_list<std::pair<VFS::Path::NormalizedView, VFS::File*>> files
+) {
     return createTestVFS(VFS::FileMap(files.begin(), files.end()));
 }
 } // namespace TestingOpenMW

@@ -49,7 +49,10 @@ std::string describeResidency(const ResidencyMost& most);
 /// issued, uploaded and copied in all, what the host staged for the device's buffers and its images, and the
 /// images read back; nothing where nothing crossed and no frame closed.
 std::string describeTraffic(
-    std::string_view lead, const Rtx::ResidencyTotals& residency, const Rtx::DeviceTraffic& device);
+    std::string_view lead,
+    const Rtx::ResidencyTotals& residency,
+    const Rtx::DeviceTraffic& device
+);
 
 /// What the content store read and wrote over a span, a line that opens with `lead`, or nothing where it was
 /// asked nothing.

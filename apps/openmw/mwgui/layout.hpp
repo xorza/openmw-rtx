@@ -41,9 +41,11 @@ public:
         MyGUI::Widget* w = getWidget(name);
         T* cast = w->castType<T>(false);
         if (!cast) {
-            MYGUI_EXCEPT("Error cast : dest type = '" << T::getClassTypeName() << "' source name = '" << w->getName()
-                                                      << "' source type = '" << w->getTypeName() << "' in layout '"
-                                                      << mLayoutName << "'");
+            MYGUI_EXCEPT(
+                "Error cast : dest type = '" << T::getClassTypeName() << "' source name = '" << w->getName()
+                                             << "' source type = '" << w->getTypeName() << "' in layout '"
+                                             << mLayoutName << "'"
+            );
         } else {
             widget = cast;
         }

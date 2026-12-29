@@ -52,7 +52,8 @@ VkDeviceSize alignmentOwedBy(const LogicalDevice& device, const VkBufferUsageFla
     }
     if ((usage & VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR) != 0) {
         owed = std::max<VkDeviceSize>(
-            owed, device.getPhysicalDevice().getProperties().mRayTracingPipeline.shaderGroupBaseAlignment);
+            owed, device.getPhysicalDevice().getProperties().mRayTracingPipeline.shaderGroupBaseAlignment
+        );
     }
     if ((usage & VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR) != 0) {
         owed = std::max(owed, sStructureOffsetAlignment);
@@ -84,8 +85,13 @@ VkBufferCreateInfo Buffer::createInfoOf(const VkDeviceSize size, const VkBufferU
     };
 }
 
-Buffer::Buffer(DeviceMakers makers, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage,
-    const std::string_view name)
+Buffer::Buffer(
+    DeviceMakers makers,
+    const BufferKind kind,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+)
     : mTimeline(&makers.getTimeline())
     , mSize(std::max(size, VkDeviceSize{ 1 }))
     , mKind(kind)
@@ -97,8 +103,10 @@ Buffer::Buffer(DeviceMakers makers, const BufferKind kind, const VkDeviceSize si
 
 void Buffer::bind(const LogicalDevice& device, DeviceMemory&& memory) {
     mMemory = std::move(memory);
-    checkVk(device, vkBindBufferMemory(device.getHandle(), mHandle.get(), mMemory.getHandle(), mMemory.getOffset()),
-        "vkBindBufferMemory");
+    checkVk(
+        device, vkBindBufferMemory(device.getHandle(), mHandle.get(), mMemory.getHandle(), mMemory.getOffset()),
+        "vkBindBufferMemory"
+    );
 
     if (mAddressable) {
         const VkBufferDeviceAddressInfo info{
@@ -111,12 +119,19 @@ void Buffer::bind(const LogicalDevice& device, DeviceMemory&& memory) {
 }
 
 VkDeviceSize Buffer::bytesFor(
-    const LogicalDevice& device, const BufferKind kind, const VkDeviceSize size, const VkBufferUsageFlags usage) {
+    const LogicalDevice& device,
+    const BufferKind kind,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage
+) {
     return requirementsFor(device, size, usageOf(kind, usage)).size;
 }
 
 VkMemoryRequirements Buffer::requirementsFor(
-    const LogicalDevice& device, const VkDeviceSize size, const VkBufferUsageFlags usage) {
+    const LogicalDevice& device,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage
+) {
     const VkBufferCreateInfo create = createInfoOf(std::max(size, VkDeviceSize{ 1 }), usage);
     const VkDeviceBufferMemoryRequirements asked{
         .sType = VK_STRUCTURE_TYPE_DEVICE_BUFFER_MEMORY_REQUIREMENTS,
@@ -130,32 +145,57 @@ VkMemoryRequirements Buffer::requirementsFor(
     return requirements.memoryRequirements;
 }
 
-Buffer Buffer::make(const MemoryUse use, DeviceMakers makers, const BufferKind kind, const VkDeviceSize size,
-    const VkBufferUsageFlags usage, const std::string_view name) {
+Buffer Buffer::make(
+    const MemoryUse use,
+    DeviceMakers makers,
+    const BufferKind kind,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+) {
     Buffer made(makers, kind, size, usage, name);
-    made.bind(makers.getDevice(),
+    made.bind(
+        makers.getDevice(),
         makers.getMemory().take(
-            made.mHandle.get(), propertiesOf(kind), alignmentOwedBy(makers.getDevice(), usage), use, name));
+            made.mHandle.get(), propertiesOf(kind), alignmentOwedBy(makers.getDevice(), usage), use, name
+        )
+    );
     return made;
 }
 
 Buffer Buffer::deviceLocal(
-    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    DeviceMakers makers,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+) {
     return make(MemoryUse::Essential, makers, BufferKind::DeviceLocal, size, usage, name);
 }
 
 Buffer Buffer::hostWritten(
-    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    DeviceMakers makers,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+) {
     return make(MemoryUse::Essential, makers, BufferKind::HostWritten, size, usage, name);
 }
 
 Buffer Buffer::staging(
-    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    DeviceMakers makers,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+) {
     return make(MemoryUse::Essential, makers, BufferKind::Staging, size, usage, name);
 }
 
 Buffer Buffer::readBack(
-    DeviceMakers makers, const VkDeviceSize size, const VkBufferUsageFlags usage, const std::string_view name) {
+    DeviceMakers makers,
+    const VkDeviceSize size,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+) {
     return make(MemoryUse::Essential, makers, BufferKind::ReadBack, size, usage, name);
 }
 
@@ -176,8 +216,10 @@ VkDescriptorBufferInfo Buffer::describe() const {
 
 VkDescriptorBufferInfo Buffer::describe(const VkDeviceSize offset, const VkDeviceSize range) const {
     assert(!isEmpty() && "a descriptor of a buffer nobody made");
-    assert((range == VK_WHOLE_SIZE ? offset <= getSize() : offset + range <= getSize())
-        && "a descriptor past the end of the buffer");
+    assert(
+        (range == VK_WHOLE_SIZE ? offset <= getSize() : offset + range <= getSize())
+        && "a descriptor past the end of the buffer"
+    );
 
     nameForNext();
     return VkDescriptorBufferInfo{ mHandle.get(), offset, range };
@@ -240,15 +282,20 @@ void Buffer::orderForHostRead(VkCommandBuffer commands) const {
     // Every way this renderer fills one: a copy out of an image, and a shader writing through
     // the buffer's own address. Naming both here rather than at each of the callers is what
     // stops one of them naming the wrong one.
-    transition(commands,
+    transition(
+        commands,
         BufferUse{ VK_PIPELINE_STAGE_2_COPY_BIT | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
                 | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
             VK_ACCESS_2_TRANSFER_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
-        Use::sBufferHostRead);
+        Use::sBufferHostRead
+    );
 }
 
 void Buffer::updateInline(
-    VkCommandBuffer commands, const BufferUse& readers, const std::span<const std::byte> bytes) const {
+    VkCommandBuffer commands,
+    const BufferUse& readers,
+    const std::span<const std::byte> bytes
+) const {
     assert(!isEmpty() && "a write into a buffer nobody made");
 
     assert(bytes.size() <= mSize);
@@ -258,9 +305,11 @@ void Buffer::updateInline(
 
     // Both directions, because one buffer serves every frame: the write has to wait for the
     // last pass that read it and for the last write, and the next pass for the write.
-    transition(commands,
+    transition(
+        commands,
         BufferUse{ readers.mStage | Use::sBufferClearWrite.mStage, readers.mAccess | Use::sBufferClearWrite.mAccess },
-        Use::sBufferClearWrite);
+        Use::sBufferClearWrite
+    );
 
     vkCmdUpdateBuffer(commands, mHandle.get(), 0, bytes.size(), bytes.data());
 

@@ -43,7 +43,11 @@ void create(const MWWorld::Store<T>& store, const ESM::RefId& name, std::any& re
 
 template <typename T>
 void create(
-    const MWWorld::Store<T>& /*store*/, const MWWorld::Ptr& templatePtr, std::any& refValue, MWWorld::Ptr& ptrValue) {
+    const MWWorld::Store<T>& /*store*/,
+    const MWWorld::Ptr& templatePtr,
+    std::any& refValue,
+    MWWorld::Ptr& ptrValue
+) {
     refValue = *static_cast<MWWorld::LiveCellRef<T>*>(templatePtr.getBase());
     ptrValue = MWWorld::Ptr(&std::any_cast<MWWorld::LiveCellRef<T>&>(refValue), nullptr);
 }

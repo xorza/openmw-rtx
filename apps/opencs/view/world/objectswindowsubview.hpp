@@ -107,8 +107,12 @@ protected:
     bool eventFilter(QObject* object, QEvent* event) override;
 
 public:
-    ObjectsWindowSubView(const CSMWorld::UniversalId& id, CSMDoc::Document& document,
-        const CreatorFactoryBase& creatorFactory, bool sorting);
+    ObjectsWindowSubView(
+        const CSMWorld::UniversalId& id,
+        CSMDoc::Document& document,
+        const CreatorFactoryBase& creatorFactory,
+        bool sorting
+    );
 
     void setEditLock(bool locked) override;
 

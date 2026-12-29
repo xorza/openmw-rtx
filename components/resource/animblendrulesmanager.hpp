@@ -21,7 +21,9 @@ public:
     /// Retrieve a read-only keyframe resource by name (case-insensitive).
     /// @note Throws an exception if the resource is not found.
     std::shared_ptr<const SceneUtil::AnimBlendRules> getRules(
-        const VFS::Path::NormalizedView path, const VFS::Path::NormalizedView overridePath);
+        const VFS::Path::NormalizedView path,
+        const VFS::Path::NormalizedView overridePath
+    );
 
     void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 

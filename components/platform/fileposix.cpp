@@ -32,8 +32,10 @@ Handle open(const std::filesystem::path& filename) {
     // tool the game starts would inherit each of them.
     auto handle = ::open(filename.c_str(), O_RDONLY | O_CLOEXEC, 0);
     if (handle == -1) {
-        throw std::system_error(errno, std::generic_category(),
-            std::string("Failed to open '") + Files::pathToUnicodeString(filename) + "' for reading");
+        throw std::system_error(
+            errno, std::generic_category(),
+            std::string("Failed to open '") + Files::pathToUnicodeString(filename) + "' for reading"
+        );
     }
     return static_cast<Handle>(handle);
 }
@@ -54,7 +56,11 @@ std::size_t size(Handle handle) {
 }
 
 Result<std::size_t, std::error_code> readAt(
-    Handle handle, std::uint64_t offset, void* data, std::size_t size) noexcept {
+    Handle handle,
+    std::uint64_t offset,
+    void* data,
+    std::size_t size
+) noexcept {
     const auto nativeHandle = getNativeHandle(handle);
 
     std::size_t done = 0;

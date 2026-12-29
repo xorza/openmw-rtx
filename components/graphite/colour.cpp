@@ -96,14 +96,17 @@ QRgb over(QRgb ink, QRgb ground) {
         return static_cast<std::int32_t>(std::lround((from * alpha + under * (255 - alpha)) / 255.0));
     };
     return qRgb(
-        channel(qRed(ink), qRed(ground)), channel(qGreen(ink), qGreen(ground)), channel(qBlue(ink), qBlue(ground)));
+        channel(qRed(ink), qRed(ground)), channel(qGreen(ink), qGreen(ground)), channel(qBlue(ink), qBlue(ground))
+    );
 }
 
 QRgb mixLinear(QRgb from, QRgb to, double amount) {
     const Linear one = linearOf(from);
     const Linear other = linearOf(to);
-    return opaqueOf({ one[0] + (other[0] - one[0]) * amount, one[1] + (other[1] - one[1]) * amount,
-        one[2] + (other[2] - one[2]) * amount });
+    return opaqueOf(
+        { one[0] + (other[0] - one[0]) * amount, one[1] + (other[1] - one[1]) * amount,
+            one[2] + (other[2] - one[2]) * amount }
+    );
 }
 
 QRgb liftedToClear(QRgb ink, QRgb ground, double floor) {

@@ -51,8 +51,12 @@ std::uint64_t unsignedOf(const VkPipelineExecutableStatisticKHR& statistic) {
 
 /// Raises what `use` says by one statistic the driver reported under one of `names`, of an executable
 /// whose subgroups hold `lanes` lanes.
-void readUse(CompiledUse& use, const VkPipelineExecutableStatisticKHR& statistic, const StatisticNames& names,
-    const std::uint32_t lanes) {
+void readUse(
+    CompiledUse& use,
+    const VkPipelineExecutableStatisticKHR& statistic,
+    const StatisticNames& names,
+    const std::uint32_t lanes
+) {
     const std::string_view name = statistic.name;
     const std::uint64_t value = unsignedOf(statistic);
     if (name == names.mScratch) {
@@ -66,7 +70,9 @@ void readUse(CompiledUse& use, const VkPipelineExecutableStatisticKHR& statistic
 } // namespace
 
 std::string describeStatistics(
-    const std::span<const VkPipelineExecutableStatisticKHR> statistics, const StatisticNames& names) {
+    const std::span<const VkPipelineExecutableStatisticKHR> statistics,
+    const StatisticNames& names
+) {
     // Whatever the driver chose to say, and not a list this side picked: the names are the compiler's own,
     // so a fixed set of fields would go empty on the next driver.
     std::string line;
@@ -104,8 +110,12 @@ std::string describeStatistics(
 PipelineReport::PipelineReport(const LogicalDevice& device, const std::filesystem::path& codeFolder)
     : mDevice(device)
     , mCode(codeFolder.empty() ? nullptr : std::make_unique<PipelineCodeFolder>(codeFolder))
-    , mTally(std::make_unique<PipelineTally>(
-          std::chrono::steady_clock::now(), device.getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes)) {}
+    , mTally(
+          std::make_unique<PipelineTally>(
+              std::chrono::steady_clock::now(),
+              device.getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes
+          )
+      ) {}
 
 PipelineReport::~PipelineReport() {
     if (const PipelineSummary rest = mTally->take(std::chrono::steady_clock::now()); rest.mMade > 0) {
@@ -137,11 +147,14 @@ std::vector<VkPipelineExecutablePropertiesKHR> PipelineReport::executablePropert
             .stages = 0,
             .name = {},
             .description = {},
-            .subgroupSize = 0 });
+            .subgroupSize = 0 }
+    );
 }
 
 std::vector<VkPipelineExecutableStatisticKHR> PipelineReport::statisticsOf(
-    const VkPipeline pipeline, const std::uint32_t executable) const {
+    const VkPipeline pipeline,
+    const std::uint32_t executable
+) const {
     const VkPipelineExecutableInfoKHR which{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INFO_KHR,
         .pNext = nullptr,
@@ -159,14 +172,16 @@ std::vector<VkPipelineExecutableStatisticKHR> PipelineReport::statisticsOf(
             .name = {},
             .description = {},
             .format = VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_BOOL32_KHR,
-            .value = {} });
+            .value = {} }
+    );
 }
 
 CompiledUse PipelineReport::compiledUseOf(const VkPipeline pipeline, const VkPipelineBindPoint point) const {
     CompiledUse use;
     if (point == VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR) {
         use.mStackBytes = vkGetRayTracingShaderGroupStackSizeKHR(
-            mDevice.getHandle(), pipeline, 0, VK_SHADER_GROUP_SHADER_GENERAL_KHR);
+            mDevice.getHandle(), pipeline, 0, VK_SHADER_GROUP_SHADER_GENERAL_KHR
+        );
     }
 
     const std::vector<VkPipelineExecutablePropertiesKHR> executables = executablePropertiesOf(pipeline);
@@ -180,8 +195,12 @@ CompiledUse PipelineReport::compiledUseOf(const VkPipeline pipeline, const VkPip
     return use;
 }
 
-void PipelineReport::report(const VkPipeline pipeline, const std::string_view name, const VkPipelineBindPoint point,
-    const PipelineFeedback& feedback) const {
+void PipelineReport::report(
+    const VkPipeline pipeline,
+    const std::string_view name,
+    const VkPipelineBindPoint point,
+    const PipelineFeedback& feedback
+) const {
     // One line a pipeline, at the debug level and built only where it is shown: a start makes hundreds,
     // which `logSummary` says in a line.
     const bool listed = Log::sMinDebugLevel >= Debug::Debug;
@@ -223,8 +242,10 @@ void PipelineReport::report(const VkPipeline pipeline, const std::string_view na
             readUse(use, statistic, names, executables[executable].subgroupSize);
         }
         if (listed) {
-            line += std::format("; {}{}{}", count > 1 ? executables[executable].name : "", count > 1 ? ": " : "",
-                describeStatistics(statistics, names));
+            line += std::format(
+                "; {}{}{}", count > 1 ? executables[executable].name : "", count > 1 ? ": " : "",
+                describeStatistics(statistics, names)
+            );
         }
     }
 
@@ -236,11 +257,13 @@ void PipelineReport::report(const VkPipeline pipeline, const std::string_view na
     // generation group's stack in a lane's scratch, 320 bytes of every launch that traces, which a summary
     // would warn of at every start.
     const bool launch = point == VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR;
-    mTally->add(PipelineMade{ .mName = name,
-                    .mFeedback = feedback,
-                    .mExecutables = count,
-                    .mScratchBytes = launch ? 0 : use.mScratchBytes.value_or(0) },
-        std::chrono::steady_clock::now());
+    mTally->add(
+        PipelineMade{ .mName = name,
+            .mFeedback = feedback,
+            .mExecutables = count,
+            .mScratchBytes = launch ? 0 : use.mScratchBytes.value_or(0) },
+        std::chrono::steady_clock::now()
+    );
 }
 
 void PipelineReport::logSummary(const std::string_view what) {
@@ -248,8 +271,13 @@ void PipelineReport::logSummary(const std::string_view what) {
     mSummarised = true;
 }
 
-void PipelineReport::writeCode(const VkPipeline pipeline, const std::string_view name, const std::uint32_t copy,
-    const std::uint32_t executable, const std::uint32_t executables) const {
+void PipelineReport::writeCode(
+    const VkPipeline pipeline,
+    const std::string_view name,
+    const std::uint32_t copy,
+    const std::uint32_t executable,
+    const std::uint32_t executables
+) const {
     const VkPipelineExecutableInfoKHR which{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INFO_KHR,
         .pNext = nullptr,
@@ -266,8 +294,8 @@ void PipelineReport::writeCode(const VkPipeline pipeline, const std::string_view
     // answers `VK_INCOMPLETE` for a ray tracing launch's two binary forms whatever room they are
     // given (`docs/research/2026-11-13-amd-pipeline-code-forms.md`).
     std::vector<VkPipelineExecutableInternalRepresentationKHR> forms
-        = enumerateVk<VkPipelineExecutableInternalRepresentationKHR>(mDevice,
-            "vkGetPipelineExecutableInternalRepresentationsKHR", represent,
+        = enumerateVk<VkPipelineExecutableInternalRepresentationKHR>(
+            mDevice, "vkGetPipelineExecutableInternalRepresentationsKHR", represent,
             VkPipelineExecutableInternalRepresentationKHR{
                 .sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INTERNAL_REPRESENTATION_KHR,
                 .pNext = nullptr,
@@ -275,7 +303,8 @@ void PipelineReport::writeCode(const VkPipeline pipeline, const std::string_view
                 .description = {},
                 .isText = VK_FALSE,
                 .dataSize = 0,
-                .pData = nullptr });
+                .pData = nullptr }
+        );
     std::vector<std::string> bodies(forms.size());
     for (std::size_t form = 0; form < forms.size(); ++form) {
         if (forms[form].isText == VK_FALSE) {
@@ -308,7 +337,8 @@ void PipelineReport::writeCode(const VkPipeline pipeline, const std::string_view
             body.remove_suffix(1);
         }
         text.push_back(
-            PipelineCodeForm{ .mName = forms[form].name, .mDescription = forms[form].description, .mText = body });
+            PipelineCodeForm{ .mName = forms[form].name, .mDescription = forms[form].description, .mText = body }
+        );
     }
     if (!text.empty()) {
         mCode->write(name, copy, executable, executables, text);

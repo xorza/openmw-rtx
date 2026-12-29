@@ -15,8 +15,10 @@
 
 namespace MWRender
 {
-static_assert(Settings::RTXCategory::sMaxDistantLandCells == Rtx::LandReach::sMostCells,
-    "the setting's bound and the reach's are one number");
+static_assert(
+    Settings::RTXCategory::sMaxDistantLandCells == Rtx::LandReach::sMostCells,
+    "the setting's bound and the reach's are one number"
+);
 
 RtxSettingValues RtxSettingValues::fromRegistry() {
     return RtxSettingValues{
@@ -48,7 +50,8 @@ RtxSettings RtxSettings::derive(const RtxSettingValues& values) {
 
     if (values.mBounceRays < 1 || std::cmp_greater(values.mBounceRays, Rtx::Shaders::MAX_BOUNCE_RAYS)) {
         throw Rtx::InputError(
-            std::format("{} bounce rays is outside one to {}", values.mBounceRays, Rtx::Shaders::MAX_BOUNCE_RAYS));
+            std::format("{} bounce rays is outside one to {}", values.mBounceRays, Rtx::Shaders::MAX_BOUNCE_RAYS)
+        );
     }
     assert(values.mUpscale != Rtx::Upscale::Off && "no upscaler named as a mode");
 

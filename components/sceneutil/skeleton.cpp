@@ -69,8 +69,9 @@ Bone* Skeleton::getBone(const std::string& name) {
 
     Bone* bone = mRootBone.get();
     for (osg::MatrixTransform* matrixTransform : found->second) {
-        const auto it = std::find_if(
-            bone->mChildren.begin(), bone->mChildren.end(), [&](const auto& v) { return v->mNode == matrixTransform; });
+        const auto it = std::find_if(bone->mChildren.begin(), bone->mChildren.end(), [&](const auto& v) {
+            return v->mNode == matrixTransform;
+        });
 
         if (it == bone->mChildren.end()) {
             bone = bone->mChildren.emplace_back(std::make_unique<Bone>()).get();

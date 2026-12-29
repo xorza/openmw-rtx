@@ -73,7 +73,9 @@ void CSVWorld::TableBottomBox::updateStatus() {
 }
 
 void CSVWorld::TableBottomBox::extendedConfigRequest(
-    CSVWorld::ExtendedCommandConfigurator::Mode mode, const std::vector<std::string>& selectedIds) {
+    CSVWorld::ExtendedCommandConfigurator::Mode mode,
+    const std::vector<std::string>& selectedIds
+) {
     mExtendedConfigurator->configure(mode, selectedIds);
     mLayout->setCurrentWidget(mExtendedConfigurator);
     mEditMode = EditMode_ExtendedConfig;
@@ -81,8 +83,12 @@ void CSVWorld::TableBottomBox::extendedConfigRequest(
     mExtendedConfigurator->setFocus();
 }
 
-CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactory, CSMDoc::Document& document,
-    const CSMWorld::UniversalId& id, QWidget* parent)
+CSVWorld::TableBottomBox::TableBottomBox(
+    const CreatorFactoryBase& creatorFactory,
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id,
+    QWidget* parent
+)
     : QWidget(parent)
     , mShowStatusBar(false)
     , mEditMode(EditMode_None)

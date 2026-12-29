@@ -15,8 +15,12 @@ namespace SceneUtil
 class DebugDraw : public duDebugDraw
 {
 public:
-    explicit DebugDraw(osg::Group& group, const osg::ref_ptr<osg::StateSet>& stateSet, const osg::Vec3f& shift,
-        float recastInvertedScaleFactor);
+    explicit DebugDraw(
+        osg::Group& group,
+        const osg::ref_ptr<osg::StateSet>& stateSet,
+        const osg::Vec3f& shift,
+        float recastInvertedScaleFactor
+    );
 
     void depthMask(bool state) override;
 
@@ -33,7 +37,13 @@ public:
     void vertex(const float* pos, std::uint32_t color, const float* uv) override;
 
     void vertex(
-        const float x, const float y, const float z, std::uint32_t color, const float u, const float v) override;
+        const float x,
+        const float y,
+        const float z,
+        std::uint32_t color,
+        const float u,
+        const float v
+    ) override;
 
     void end() override;
 

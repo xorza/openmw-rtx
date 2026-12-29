@@ -46,7 +46,8 @@ std::vector<BenchSuite> readSuites(const BlockFile& file) {
                 const float reach = file.notNegative(field, "a reach of nought or more cells");
                 if (reach > Rtx::LandReach::sMostCells) {
                     file.refuseValue(
-                        field, std::format("is past the {} cells a reach takes", Rtx::LandReach::sMostCells));
+                        field, std::format("is past the {} cells a reach takes", Rtx::LandReach::sMostCells)
+                    );
                 }
                 suite.mReach = reach;
             } else {
@@ -107,19 +108,26 @@ void resolveLikes(const BlockFile& file, std::vector<View>& views, std::span<con
             file.refuse(like.mField->mLine, std::format("view \"{}\" is like itself", name));
         }
 
-        const auto lent = std::find_if(
-            likes.begin(), likes.end(), [&](const Pending& l) { return views[l.mView].mPlace.mName == name; });
+        const auto lent = std::find_if(likes.begin(), likes.end(), [&](const Pending& l) {
+            return views[l.mView].mPlace.mName == name;
+        });
         if (lent != likes.end()) {
-            file.refuse(like.mField->mLine,
-                std::format("view \"{}\" is like \"{}\", which is itself like another view; only a view "
-                            "that states its own place may be lent",
-                    borrower.mPlace.mName, name));
+            file.refuse(
+                like.mField->mLine,
+                std::format(
+                    "view \"{}\" is like \"{}\", which is itself like another view; only a view "
+                    "that states its own place may be lent",
+                    borrower.mPlace.mName, name
+                )
+            );
         }
 
         const View* source = findView(views, name);
         if (source == nullptr) {
-            file.refuse(like.mField->mLine,
-                std::format("view \"{}\" is like \"{}\", which is not a view", borrower.mPlace.mName, name));
+            file.refuse(
+                like.mField->mLine,
+                std::format("view \"{}\" is like \"{}\", which is not a view", borrower.mPlace.mName, name)
+            );
         }
 
         // Written through the vector while `source` points into it, which the check above
@@ -143,15 +151,21 @@ void resolveLikes(const BlockFile& file, std::vector<View>& views, std::span<con
 /// than what was asked for. The destination must also name its own `pos` and `look`, because a placement
 /// derived from a cell's bounds would need that cell staged to know it.
 void resolveRoutes(
-    const BlockFile& file, std::vector<View>& views, std::span<const Pending> ends, std::span<const Pending> speeds) {
+    const BlockFile& file,
+    std::vector<View>& views,
+    std::span<const Pending> ends,
+    std::span<const Pending> speeds
+) {
     const auto pairedWith = [](std::span<const Pending> list, std::size_t view) {
         return std::find_if(list.begin(), list.end(), [&](const Pending& p) { return p.mView == view; });
     };
 
     for (const Pending& speed : speeds) {
         if (pairedWith(ends, speed.mView) == ends.end()) {
-            file.refuse(speed.mField->mLine,
-                std::format("view \"{}\" names a speed but nowhere to go", views[speed.mView].mPlace.mName));
+            file.refuse(
+                speed.mField->mLine,
+                std::format("view \"{}\" names a speed but nowhere to go", views[speed.mView].mPlace.mName)
+            );
         }
     }
 
@@ -159,20 +173,28 @@ void resolveRoutes(
         const std::string& to = end.mField->mValue;
         const auto speed = pairedWith(speeds, end.mView);
         if (speed == speeds.end()) {
-            file.refuse(end.mField->mLine,
-                std::format("view \"{}\" flies to \"{}\" at no speed", views[end.mView].mPlace.mName, to));
+            file.refuse(
+                end.mField->mLine,
+                std::format("view \"{}\" flies to \"{}\" at no speed", views[end.mView].mPlace.mName, to)
+            );
         }
 
         const View* arrival = findView(views, to);
         if (arrival == nullptr) {
-            file.refuse(end.mField->mLine,
-                std::format("view \"{}\" flies to \"{}\", which is not a view", views[end.mView].mPlace.mName, to));
+            file.refuse(
+                end.mField->mLine,
+                std::format("view \"{}\" flies to \"{}\", which is not a view", views[end.mView].mPlace.mName, to)
+            );
         }
 
         if (!arrival->mPlace.mStand.mEye.has_value() || !arrival->mPlace.mStand.mLook.has_value()) {
-            file.refuse(end.mField->mLine,
-                std::format("view \"{}\" flies to \"{}\", which names no pos and look of its own to arrive at",
-                    views[end.mView].mPlace.mName, to));
+            file.refuse(
+                end.mField->mLine,
+                std::format(
+                    "view \"{}\" flies to \"{}\", which names no pos and look of its own to arrive at",
+                    views[end.mView].mPlace.mName, to
+                )
+            );
         }
 
         views[end.mView].mRoute = Route{
@@ -298,7 +320,9 @@ std::string describeUnknownView(const std::string_view name) {
 }
 
 Result<std::vector<View>, std::string> chooseViews(
-    const std::vector<View>& views, const std::vector<std::string>& named) {
+    const std::vector<View>& views,
+    const std::vector<std::string>& named
+) {
     // "all" is a name nothing may take, and it means every view; `bench` reaches this through a suite as well,
     // so the word has to mean the same on either road in. A list that names nothing, `--views=,`, is refused
     // rather than read as every view.

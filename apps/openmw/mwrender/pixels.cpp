@@ -57,12 +57,19 @@ void filterTexel(const osg::Image& image, const SceneUtil::ImageRegion& area, fl
 } // namespace
 
 void sampleBilinear(const osg::Image& image, float u, float v, std::uint8_t (&out)[4]) {
-    filterTexel(image, SceneUtil::ImageRegion{ 0, 0, image.s(), image.t() }, u * static_cast<float>(image.s()) - 0.5f,
-        v * static_cast<float>(image.t()) - 0.5f, out);
+    filterTexel(
+        image, SceneUtil::ImageRegion{ 0, 0, image.s(), image.t() }, u * static_cast<float>(image.s()) - 0.5f,
+        v * static_cast<float>(image.t()) - 0.5f, out
+    );
 }
 
-bool compositeTile(const osg::Image& tile, const osg::Image& landAlpha, osg::Image& into,
-    const SceneUtil::ImageRegion& destination, std::vector<std::uint8_t>& scratch) {
+bool compositeTile(
+    const osg::Image& tile,
+    const osg::Image& landAlpha,
+    osg::Image& into,
+    const SceneUtil::ImageRegion& destination,
+    std::vector<std::uint8_t>& scratch
+) {
     assert(tile.getPixelFormat() == GL_RGBA && tile.getDataType() == GL_UNSIGNED_BYTE);
     assert(into.getPixelFormat() == GL_RGBA && into.getDataType() == GL_UNSIGNED_BYTE);
 
@@ -79,12 +86,15 @@ bool compositeTile(const osg::Image& tile, const osg::Image& landAlpha, osg::Ima
     for (std::int32_t y = 0; y < height; ++y) {
         for (std::int32_t x = 0; x < width; ++x) {
             std::uint8_t sampled[4];
-            sampleBilinear(tile, (static_cast<float>(x) + 0.5f) / static_cast<float>(width),
-                (static_cast<float>(y) + 0.5f) / static_cast<float>(height), sampled);
+            sampleBilinear(
+                tile, (static_cast<float>(x) + 0.5f) / static_cast<float>(width),
+                (static_cast<float>(y) + 0.5f) / static_cast<float>(height), sampled
+            );
 
             // One texel of the mask per pixel of the overlay
-            const std::uint32_t mask = alpha[static_cast<std::size_t>(destination.mX + x) * alphaBits / 8
-                + static_cast<std::size_t>(destination.mY + y) * alphaRow];
+            const std::uint32_t mask = alpha
+                [static_cast<std::size_t>(destination.mX + x) * alphaBits / 8
+                    + static_cast<std::size_t>(destination.mY + y) * alphaRow];
             std::uint8_t* out
                 = scratch.data() + static_cast<std::size_t>(y) * stride + static_cast<std::ptrdiff_t>(x * 4);
             out[0] = sampled[0];
@@ -96,9 +106,11 @@ bool compositeTile(const osg::Image& tile, const osg::Image& landAlpha, osg::Ima
 
     bool changed = false;
     for (std::int32_t y = 0; y < height && !changed; ++y) {
-        changed = std::memcmp(into.data(static_cast<std::uint32_t>(destination.mX),
-                                  static_cast<std::uint32_t>(destination.mY + y)),
-                      scratch.data() + static_cast<std::size_t>(y) * stride, stride)
+        changed
+            = std::memcmp(
+                  into.data(static_cast<std::uint32_t>(destination.mX), static_cast<std::uint32_t>(destination.mY + y)),
+                  scratch.data() + static_cast<std::size_t>(y) * stride, stride
+              )
             != 0;
     }
     if (!changed) {
@@ -108,14 +120,19 @@ bool compositeTile(const osg::Image& tile, const osg::Image& landAlpha, osg::Ima
     for (std::int32_t y = 0; y < height; ++y) {
         std::memcpy(
             into.data(static_cast<std::uint32_t>(destination.mX), static_cast<std::uint32_t>(destination.mY + y)),
-            scratch.data() + static_cast<std::size_t>(y) * stride, stride);
+            scratch.data() + static_cast<std::size_t>(y) * stride, stride
+        );
     }
 
     return true;
 }
 
-void resampleRegion(const osg::Image& from, const SceneUtil::ImageRegion& source, osg::Image& into,
-    const SceneUtil::ImageRegion& target) {
+void resampleRegion(
+    const osg::Image& from,
+    const SceneUtil::ImageRegion& source,
+    osg::Image& into,
+    const SceneUtil::ImageRegion& target
+) {
     assert(source.mWidth > 0 && source.mHeight > 0 && target.mWidth > 0 && target.mHeight > 0);
 
     const float acrossU = static_cast<float>(source.mWidth) / static_cast<float>(target.mWidth);
@@ -127,8 +144,10 @@ void resampleRegion(const osg::Image& from, const SceneUtil::ImageRegion& source
         for (std::int32_t x = 0; x < target.mWidth; ++x) {
             const float u = (static_cast<float>(x) + 0.5f) * acrossU - 0.5f;
 
-            filterTexel(from, source, u, v,
-                into.data(static_cast<std::uint32_t>(target.mX + x), static_cast<std::uint32_t>(target.mY + y)));
+            filterTexel(
+                from, source, u, v,
+                into.data(static_cast<std::uint32_t>(target.mX + x), static_cast<std::uint32_t>(target.mY + y))
+            );
         }
     }
 }
@@ -143,8 +162,10 @@ osg::ref_ptr<osg::Image> asRgba(osg::ref_ptr<osg::Image> image) {
 
     for (std::int32_t y = 0; y < image->t(); ++y) {
         for (std::int32_t x = 0; x < image->s(); ++x) {
-            converted->setColor(image->getColor(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)),
-                static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+            converted->setColor(
+                image->getColor(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)),
+                static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)
+            );
         }
     }
 

@@ -276,7 +276,8 @@ osg::Vec2f waveAnchor(const SceneOrigin& origin, const osg::Vec2f& heading, cons
     const double hx = heading.x();
     const double hy = heading.y();
     const osg::Vec2d tiles(
-        (hx * from.x() + hy * from.y()) / double{ extent }, (hx * from.y() - hy * from.x()) / double{ extent });
+        (hx * from.x() + hy * from.y()) / double{ extent }, (hx * from.y() - hy * from.x()) / double{ extent }
+    );
     return osg::Vec2f(partOfTile(tiles.x()), partOfTile(tiles.y()));
 }
 } // namespace Rtx

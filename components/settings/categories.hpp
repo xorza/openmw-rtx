@@ -12,8 +12,10 @@ struct Less
 {
     using is_transparent = void;
 
-    bool operator()(const std::pair<std::string_view, std::string_view>& l,
-        const std::pair<std::string_view, std::string_view>& r) const {
+    bool operator()(
+        const std::pair<std::string_view, std::string_view>& l,
+        const std::pair<std::string_view, std::string_view>& r
+    ) const {
         return l < r;
     }
 };

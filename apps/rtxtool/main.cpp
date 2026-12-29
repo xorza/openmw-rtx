@@ -150,7 +150,8 @@ Framed frameFrom(const Command& command) {
                 return choice;
             }
         },
-        line.mContentCache);
+        line.mContentCache
+    );
 
     Rtx::RenderProfile& profile = framed.mSetup.mRun.mProfile;
     profile.mRadianceWidth = policyOf(command.mVerb).radianceWidth();
@@ -204,12 +205,14 @@ ExitStatus commandInfo(const Command& command) {
     // No pipeline cache, as no verb of this tool keeps one: `RtxRenderer` says why a measured run compiles
     // from source.
     try {
-        const std::unique_ptr<Rtx::Renderer> renderer = Rtx::createVulkanRenderer(Rtx::RendererOptions{
-            .mShaders = command.mShaders,
-            .mWidth = 1,
-            .mHeight = 1,
-            .mRun = { .mValidation = validation },
-        });
+        const std::unique_ptr<Rtx::Renderer> renderer = Rtx::createVulkanRenderer(
+            Rtx::RendererOptions{
+                .mShaders = command.mShaders,
+                .mWidth = 1,
+                .mHeight = 1,
+                .mRun = { .mValidation = validation },
+            }
+        );
         Debug::getRawStdout() << renderer->describeDevice() << '\n';
         if (command.mLine.mPrices) {
             Debug::getRawStdout() << '\n'
@@ -333,10 +336,13 @@ ExitStatus commandNoise(const Command& command) {
     std::array<std::vector<NoiseFigures>, 2> measured;
     ExitStatus judged = judgeNoise(drawn, folder, sidesStood(plan.mSides, ran.mPassedOver), barFrames, measured[0]);
     if (versus) {
-        Debug::getRawStdout() << std::format("versus --{}{}{}\n", asked,
-            plan.mOwnBar ? ", against a bar of its own" : "", plan.mOwnReference ? " and a reference of its own" : "");
+        Debug::getRawStdout() << std::format(
+            "versus --{}{}{}\n", asked, plan.mOwnBar ? ", against a bar of its own" : "",
+            plan.mOwnReference ? " and a reference of its own" : ""
+        );
         judged = worseOf(
-            judged, judgeNoise(drawn, folder, sidesStood(plan.mVersusSides, ran.mPassedOver), barFrames, measured[1]));
+            judged, judgeNoise(drawn, folder, sidesStood(plan.mVersusSides, ran.mPassedOver), barFrames, measured[1])
+        );
     }
 
     const std::span<const std::vector<NoiseFigures>> written(measured.data(), versus ? 2 : 1);
@@ -433,7 +439,8 @@ static_assert(
         }
         return true;
     }(),
-    "a command out of the enum's order");
+    "a command out of the enum's order"
+);
 
 void printUsage(const bpo::options_description& options) {
     Debug::getRawStdout() << "Drives the experimental ray tracing renderer without the game window.\n\n"
@@ -533,7 +540,8 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // Read once for the run, which every framed verb asks three or more of.
     const ShippedDefaults shipped(config);
     return sCommands[static_cast<std::size_t>(*chosen)].mRun(
-        Command{ read, config, own, shaders.getSet(), shaders.getName(), *chosen, shipped });
+        Command{ read, config, own, shaders.getSet(), shaders.getName(), *chosen, shipped }
+    );
 }
 
 std::int32_t run(std::int32_t argc, char* argv[]) {

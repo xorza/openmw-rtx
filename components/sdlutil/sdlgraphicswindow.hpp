@@ -65,7 +65,11 @@ public:
 
     /** Set the window's position and size.*/
     bool setWindowRectangleImplementation(
-        std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) override;
+        std::int32_t x,
+        std::int32_t y,
+        std::int32_t width,
+        std::int32_t height
+    ) override;
 
     /** Set the name of the window */
     void setWindowName(const std::string& name) override;

@@ -36,8 +36,10 @@ bool setLocalScriptEnabled(const Context& context, const GObject& obj, sol::opti
     if (scriptId.empty() || !MWBase::Environment::get().getESMStore()->get<ESM::Script>().search(scriptId)) {
         return false;
     }
-    context.mLuaManager->addAction([obj, enabled] { obj.ptr().getRefData().setLocalScriptEnabled(enabled); },
-        enabled ? "resumeLocalScript" : "pauseLocalScript");
+    context.mLuaManager->addAction(
+        [obj, enabled] { obj.ptr().getRefData().setLocalScriptEnabled(enabled); },
+        enabled ? "resumeLocalScript" : "pauseLocalScript"
+    );
     return true;
 }
 
@@ -145,9 +147,11 @@ sol::table initMWScriptBindings(const Context& context) {
         context.mLuaManager->addAction(
             [scriptId, target] {
                 MWBase::Environment::get().getScriptManager()->getGlobalScripts().addScript(
-                    scriptId, target ? target->ptr() : MWWorld::Ptr());
+                    scriptId, target ? target->ptr() : MWWorld::Ptr()
+                );
             },
-            "startGlobalScript");
+            "startGlobalScript"
+        );
         return true;
     };
     api["stopGlobalScript"] = [context](std::string_view recordId, sol::optional<GObject> player) -> bool {
@@ -160,7 +164,8 @@ sol::table initMWScriptBindings(const Context& context) {
         }
         context.mLuaManager->addAction(
             [scriptId] { MWBase::Environment::get().getScriptManager()->getGlobalScripts().removeScript(scriptId); },
-            "stopGlobalScript");
+            "stopGlobalScript"
+        );
         return true;
     };
     api["runResultScript"] = [context](const ESM::DialInfo& info, const GObject& actor) -> bool {
@@ -176,11 +181,13 @@ sol::table initMWScriptBindings(const Context& context) {
                 // The attached script may not have run yet, so its locals may be uninitialized.
                 if (!scriptId.empty()) {
                     ptr.getRefData().setLocals(
-                        *MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(scriptId));
+                        *MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(scriptId)
+                    );
                 }
                 MWBase::Environment::get().getDialogueManager()->executeScript(script, ptr);
             },
-            "runResultScript");
+            "runResultScript"
+        );
         return true;
     };
     api["getLocalScript"] = [](const GObject& obj, sol::optional<GObject> player) -> sol::optional<MWScriptRef> {
@@ -206,11 +213,13 @@ sol::table initMWScriptBindings(const Context& context) {
             [scriptId, obj] {
                 const MWWorld::Ptr ptr = obj.ptr();
                 ptr.getRefData().setLocals(
-                    *MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(scriptId));
+                    *MWBase::Environment::get().getESMStore()->get<ESM::Script>().find(scriptId)
+                );
                 MWScript::InterpreterContext interpreterContext(&ptr.getRefData().getLocals(), ptr);
                 MWBase::Environment::get().getScriptManager()->run(scriptId, interpreterContext);
             },
-            "runLocalScript");
+            "runLocalScript"
+        );
         return true;
     };
     api["pauseLocalScript"] = [context](const GObject& obj, sol::optional<GObject> player) -> bool {
@@ -248,8 +257,9 @@ sol::table initMWScriptBindings(const Context& context) {
             return sol::nullopt;
         }
     });
-    mwscript["player"] = sol::readonly_property(
-        [](const MWScriptRef&) { return GObject(MWBase::Environment::get().getWorld()->getPlayerPtr()); });
+    mwscript["player"] = sol::readonly_property([](const MWScriptRef&) {
+        return GObject(MWBase::Environment::get().getWorld()->getPlayerPtr());
+    });
     mwscriptVars[sol::meta_function::length]
         = [](MWScriptVariables& s) { return s.mRef.getLocals().getSize(s.mRef.mId); };
     mwscriptVars[sol::meta_function::index] = sol::overload(
@@ -278,13 +288,15 @@ sol::table initMWScriptBindings(const Context& context) {
                 return locals.mFloats[index - 1];
             }
             return sol::nullopt;
-        });
+        }
+    );
     mwscriptVars[sol::meta_function::new_index] = sol::overload(
         [](MWScriptVariables& s, std::string_view var, double val) {
             MWScript::Locals& locals = s.mRef.getLocals();
             if (!locals.setVar(s.mRef.mId, Misc::StringUtils::lowerCase(var), val)) {
                 throw std::runtime_error(
-                    "No variable \"" + std::string(var) + "\" in mwscript " + s.mRef.mId.toDebugString());
+                    "No variable \"" + std::string(var) + "\" in mwscript " + s.mRef.mId.toDebugString()
+                );
             }
         },
         [](MWScriptVariables& s, std::size_t index, double val) {
@@ -305,7 +317,8 @@ sol::table initMWScriptBindings(const Context& context) {
             if (index <= locals.mFloats.size()) {
                 locals.mFloats[index - 1] = static_cast<Interpreter::Type_Float>(val);
             }
-        });
+        }
+    );
     mwscriptVars[sol::meta_function::pairs] = [](MWScriptVariables& s) {
         std::size_t index = 0;
         const auto& compilerLocals = MWBase::Environment::get().getScriptManager()->getLocals(s.mRef.mId);
@@ -329,7 +342,8 @@ sol::table initMWScriptBindings(const Context& context) {
                     return std::make_tuple<std::string_view, double>(compilerLocals.get('f')[i], locals.mFloats[i]);
                 }
                 return sol::nullopt;
-            });
+            }
+        );
     };
 
     using GlobalStore = MWWorld::Store<ESM::Global>;
@@ -356,7 +370,8 @@ sol::table initMWScriptBindings(const Context& context) {
             }
             std::string globalId = g->mId.serializeText();
             return getGlobalVariableValue(globalId);
-        });
+        }
+    );
     globalStoreT[sol::meta_function::new_index] = sol::overload(
         [](const GlobalStore& store, std::string_view globalId, float val) -> void {
             auto g = store.search(ESM::RefId::deserializeText(globalId));
@@ -375,7 +390,8 @@ sol::table initMWScriptBindings(const Context& context) {
             }
             std::string globalId = g->mId.serializeText();
             setGlobalVariableValue(globalId, val);
-        });
+        }
+    );
     globalStoreT[sol::meta_function::pairs] = [](const GlobalStore& store) {
         std::size_t index = 0;
         return sol::as_function(
@@ -393,7 +409,8 @@ sol::table initMWScriptBindings(const Context& context) {
                 float value = getGlobalVariableValue(globalId);
 
                 return std::make_tuple(globalId, value);
-            });
+            }
+        );
     };
     globalStoreT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     api["getGlobalVariables"] = [globalStore](sol::optional<GObject> player) {

@@ -12,8 +12,13 @@ using namespace std::chrono_literals;
 const std::chrono::steady_clock::time_point sStart{};
 
 /// A wake at `at` after the watch began.
-Crash::HangAnswer wakeAt(Crash::HangWatch& watch, std::chrono::steady_clock::duration at, std::uint64_t frames,
-    std::uint32_t limit, bool held = false) {
+Crash::HangAnswer wakeAt(
+    Crash::HangWatch& watch,
+    std::chrono::steady_clock::duration at,
+    std::uint64_t frames,
+    std::uint32_t limit,
+    bool held = false
+) {
     return watch.wake(Crash::HangWake{ .mNow = sStart + at, .mFrames = frames, .mLimitSeconds = limit, .mHeld = held });
 }
 

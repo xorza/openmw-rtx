@@ -37,8 +37,13 @@ PooledBuffer PoolCredit::spend(const std::size_t bytes) && {
     return pool.spend(bytes, std::exchange(mCharged, 0));
 }
 
-PooledBuffer::PooledBuffer(BufferPool& pool, std::unique_ptr<std::byte[]> data, const std::size_t capacity,
-    const std::size_t size, const std::size_t charged)
+PooledBuffer::PooledBuffer(
+    BufferPool& pool,
+    std::unique_ptr<std::byte[]> data,
+    const std::size_t capacity,
+    const std::size_t size,
+    const std::size_t charged
+)
     : mPool(&pool)
     , mData(std::move(data))
     , mCapacity(capacity)
@@ -143,7 +148,10 @@ PooledBuffer BufferPool::spend(const std::size_t bytes, const std::size_t charge
 }
 
 void BufferPool::give(
-    std::unique_ptr<std::byte[]> data, const std::size_t capacity, const std::size_t charged) noexcept {
+    std::unique_ptr<std::byte[]> data,
+    const std::size_t capacity,
+    const std::size_t charged
+) noexcept {
     // Freed past the lock where it finds no room in its list.
     std::unique_ptr<std::byte[]> unkept;
     {
@@ -163,7 +171,9 @@ void BufferPool::refund(std::unique_ptr<std::byte[]> data, const std::size_t cap
 }
 
 std::unique_ptr<std::byte[]> BufferPool::keepFree(
-    std::unique_ptr<std::byte[]> data, const std::size_t capacity) noexcept {
+    std::unique_ptr<std::byte[]> data,
+    const std::size_t capacity
+) noexcept {
     // **Kept, past the most too**, where its list has the room it was made with: the next spend drops what stands
     // past the most, on its own thread. Every buffer of a class the most holds and one more find room, so a buffer
     // is freed here only past that.

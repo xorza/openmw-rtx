@@ -64,7 +64,8 @@ ImageShape shapeOfFile(const osg::Image& file, const osg::Image* const partner, 
     std::optional<MadeLayout> made;
     if (partner != nullptr) {
         made = ConversionPass::madeLayout(
-            ConversionPass::Input{ .mImage = file, .mPartner = *partner, .mEncoding = encoding }, ChainForm::Bc7);
+            ConversionPass::Input{ .mImage = file, .mPartner = *partner, .mEncoding = encoding }, ChainForm::Bc7
+        );
     } else {
         const ChainPass::Input input{ .mImage = file, .mEncoding = encoding };
         made = ChainPass::madeLayout(input, ChainPass::formOfHeader(input));

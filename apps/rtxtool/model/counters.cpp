@@ -2,8 +2,10 @@
 
 namespace RtxTool
 {
-Counters Counters::atStart(const std::optional<Platform::Process::MachineStalls>& machine,
-    const std::optional<std::uint64_t> compactionStalls) {
+Counters Counters::atStart(
+    const std::optional<Platform::Process::MachineStalls>& machine,
+    const std::optional<std::uint64_t> compactionStalls
+) {
     using Platform::Process::Usage;
     Counters start;
     start.mProcess = Usage{

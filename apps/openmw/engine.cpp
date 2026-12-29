@@ -92,7 +92,8 @@ struct ScreenCaptureMessageBox
     void operator()(const std::string& filePath) const {
         if (filePath.empty()) {
             MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
-                "#{OMWEngine:ScreenshotFailed}", MWGui::ShowInDialogueMode_Never);
+                "#{OMWEngine:ScreenshotFailed}", MWGui::ShowInDialogueMode_Never
+            );
 
             return;
         }
@@ -101,7 +102,8 @@ struct ScreenCaptureMessageBox
         std::string message = l10n->formatMessage("ScreenshotMade", { "file" }, { L10n::toUnicode(filePath) });
 
         MWBase::Environment::get().getWindowManager()->scheduleMessageBox(
-            std::move(message), MWGui::ShowInDialogueMode_Never);
+            std::move(message), MWGui::ShowInDialogueMode_Never
+        );
     }
 };
 
@@ -143,7 +145,8 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
     // Stats times are relative to the renderer's start tick, so express it on the clock the subsystems use
     const Misc::FrameClock::time_point statsEpoch = Misc::FrameClock::now()
         - std::chrono::duration_cast<Misc::FrameClock::duration>(
-            std::chrono::duration<double>(timer->delta_s(mRenderer->getStartTick(), timer->tick())));
+            std::chrono::duration<double>(timer->delta_s(mRenderer->getStartTick(), timer->tick()))
+        );
     osg::Stats* const stats = &mRenderer->getStats();
     Misc::FrameStats& frameStats = *mFrameStats;
 
@@ -446,7 +449,8 @@ void OMW::Engine::setWindowIcon() {
 void OMW::Engine::prepareEngine() {
     const std::optional<std::filesystem::path> hostSaves = mHost->getSavesFolder();
     mStateManager = std::make_unique<MWState::StateManager>(
-        hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles);
+        hostSaves.value_or(mCfgMgr.getUserDataPath() / "saves"), mContentFiles
+    );
     mEnvironment.setStateManager(*mStateManager);
 
     osg::ref_ptr<osg::Group> rootNode(new osg::Group);
@@ -457,17 +461,22 @@ void OMW::Engine::prepareEngine() {
     mFileCollections = Files::Collections(mDataDirs);
 
     mVFS = std::make_unique<VFS::Manager>();
-    VFS::registerArchives(mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
-        &mEncoder.get()->getStatelessEncoder());
+    VFS::registerArchives(
+        mVFS.get(), mFileCollections, mArchives, true, Settings::general().mIgnoredDataNames,
+        &mEncoder.get()->getStatelessEncoder()
+    );
 
     mResourceSystem = std::make_unique<Resource::ResourceSystem>(
-        mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder());
+        mVFS.get(), Settings::cells().mCacheExpiryDelay, &mEncoder.get()->getStatelessEncoder()
+    );
     mRenderer->prepareResources(*mResourceSystem);
     mResourceSystem->getSceneManager()->setUnRefImageDataAfterApply(
-        false); // keep to Off for now to allow better state sharing
-    mResourceSystem->getSceneManager()->setFilterSettings(Settings::general().mTextureMagFilter,
-        Settings::general().mTextureMinFilter, Settings::general().mTextureMipmap,
-        static_cast<float>(Settings::general().mAnisotropy));
+        false
+    ); // keep to Off for now to allow better state sharing
+    mResourceSystem->getSceneManager()->setFilterSettings(
+        Settings::general().mTextureMagFilter, Settings::general().mTextureMinFilter,
+        Settings::general().mTextureMipmap, static_cast<float>(Settings::general().mAnisotropy)
+    );
     mEnvironment.setResourceSystem(*mResourceSystem);
 
     mWorkQueue = std::make_shared<SceneUtil::WorkQueue>(Settings::cells().mPreloadNumThreads);
@@ -485,24 +494,28 @@ void OMW::Engine::prepareEngine() {
     mEnvironment.setSoundManager(*mSoundManager);
 
     // Create the world
-    mWorld = std::make_unique<MWWorld::World>(mResourceSystem.get(), mActivationDistanceOverride, mCellName,
-        mCfgMgr.getUserDataPath(), mCfgMgr.getCachePath());
+    mWorld = std::make_unique<MWWorld::World>(
+        mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(), mCfgMgr.getCachePath()
+    );
     mEnvironment.setWorld(*mWorld);
     mEnvironment.setWorldModel(mWorld->getWorldModel());
     mEnvironment.setESMStore(mWorld->getStore());
 
     const MWWorld::Store<ESM::GameSetting>* gmst = &mWorld->getStore().get<ESM::GameSetting>();
-    mL10nManager->setGmstLoader([gmst, misses = std::set<std::string, Misc::StringUtils::CiComp>()](
-                                    std::string_view gmstName) mutable -> const std::string* {
-        const ESM::GameSetting* res = gmst->search(gmstName);
-        if (res && res->mValue.getType() == ESM::VT_String) {
-            return &res->mValue.getString();
+    mL10nManager->setGmstLoader(
+        [gmst, misses = std::set<std::string, Misc::StringUtils::CiComp>()](
+            std::string_view gmstName
+        ) mutable -> const std::string* {
+            const ESM::GameSetting* res = gmst->search(gmstName);
+            if (res && res->mValue.getType() == ESM::VT_String) {
+                return &res->mValue.getString();
+            }
+            if (misses.emplace(gmstName).second) {
+                Log(Debug::Error) << "GMST " << gmstName << " not found";
+            }
+            return nullptr;
         }
-        if (misses.emplace(gmstName).second) {
-            Log(Debug::Error) << "GMST " << gmstName << " not found";
-        }
-        return nullptr;
-    });
+    );
 
     // Load translation data
     mTranslationDataStorage.setEncoder(mEncoder.get());
@@ -533,11 +546,14 @@ void OMW::Engine::prepareEngine() {
     mLuaManager->loadPermanentStorage(mCfgMgr.getUserConfigPath());
     mLuaManager->initPreLoad();
 
-    mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(mWorkQueue,
-        new SceneUtil::WriteScreenshotToFileOperation(mCfgMgr.getScreenshotPath(),
-            Settings::general().mScreenshotFormat,
+    mScreenCaptureOperation = new SceneUtil::AsyncScreenCaptureOperation(
+        mWorkQueue,
+        new SceneUtil::WriteScreenshotToFileOperation(
+            mCfgMgr.getScreenshotPath(), Settings::general().mScreenshotFormat,
             Settings::general().mNotifyOnSavedScreenshot ? std::function<void(std::string)>(ScreenCaptureMessageBox{})
-                                                         : std::function<void(std::string)>(IgnoreString{})));
+                                                         : std::function<void(std::string)>(IgnoreString{})
+        )
+    );
 
     mRenderer->setScreenshotWriter(*mScreenCaptureOperation);
 
@@ -578,24 +594,27 @@ void OMW::Engine::prepareEngine() {
     // gui needs our shaders path before everything else
     mResourceSystem->getSceneManager()->setShaderPath(mResDir / "shaders");
 
-    mWindowManager = std::make_unique<MWGui::WindowManager>(*mRenderer, mResourceSystem.get(), mWorkQueue,
-        mCfgMgr.getLogPath(), mScriptConsoleMode, mTranslationDataStorage, mEncoding, mExportFonts,
-        Version::getOpenmwVersionDescription(), mCfgMgr);
+    mWindowManager = std::make_unique<MWGui::WindowManager>(
+        *mRenderer, mResourceSystem.get(), mWorkQueue, mCfgMgr.getLogPath(), mScriptConsoleMode,
+        mTranslationDataStorage, mEncoding, mExportFonts, Version::getOpenmwVersionDescription(), mCfgMgr
+    );
     mWindowManager->setScriptMessageBoxesShown(mHost->showsScriptMessageBoxes());
     mEnvironment.setWindowManager(*mWindowManager);
 
     mRendererKeys = std::make_unique<MWInput::RendererKeys>(*mRenderer);
-    mInputManager = std::make_unique<MWInput::InputManager>(*mRenderer,
-        std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab), keybinderUser,
-        keybinderUserExists, userGameControllerdb, gameControllerdb);
+    mInputManager = std::make_unique<MWInput::InputManager>(
+        *mRenderer, std::make_unique<SDLUtil::InputWrapper>(mRenderer->getWindow(), *mRendererKeys, mGrab),
+        keybinderUser, keybinderUserExists, userGameControllerdb, gameControllerdb
+    );
     mEnvironment.setInputManager(*mInputManager);
 
     mWindowManager->setStore(mWorld->getStore());
 
     Loading::Listener* listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
     Loading::AsyncListener asyncListener(*listener);
-    auto dataLoading = std::async(std::launch::async,
-        [&] { mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener); });
+    auto dataLoading = std::async(std::launch::async, [&] {
+        mWorld->loadData(mFileCollections, mContentFiles, mGroundcoverFiles, mEncoder.get(), &asyncListener);
+    });
 
     if (!mSkipMenu) {
         std::string_view logo = Fallback::Map::getString("Movies_Company_Logo");

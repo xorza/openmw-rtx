@@ -59,15 +59,21 @@ Rtx::ViewRequest requestFor(const OffscreenViewSpec& spec, ViewKind kind) {
 }
 } // namespace
 
-TracedView::TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::PictureHost& host, ViewRegister& views,
-    MyGUIRtx::RenderManager& gui)
+TracedView::TracedView(
+    const OffscreenViewSpec& spec,
+    ViewKind kind,
+    const Rtx::PictureHost& host,
+    ViewRegister& views,
+    MyGUIRtx::RenderManager& gui
+)
     : mViews(views)
     , mTrace(host, requestFor(spec, kind))
     , mTexture(gui.takeTexture(views.nameView())) {
     const auto width = static_cast<std::int32_t>(mTrace.getWidth());
     const auto height = static_cast<std::int32_t>(mTrace.getHeight());
     mTexture->createManual(
-        width, height, MyGUI::TextureUsage::Static | MyGUI::TextureUsage::Write, MyGUI::PixelFormat::R8G8B8A8);
+        width, height, MyGUI::TextureUsage::Static | MyGUI::TextureUsage::Write, MyGUI::PixelFormat::R8G8B8A8
+    );
 
     // The clear colour before anything has been traced: a view is shown from the frame it is made on and
     // drawn on a later one, and the alternative is a widget holding whatever the slot was cleared to.
@@ -156,7 +162,8 @@ void TracedView::draw(const Rtx::CellStreamer& ring, const osg::FrameStamp& posi
     // where the backend's copy is still the redraw's before.
     const bool keepCopy = mCopyState != CopyState::NotWanted;
     if (mTrace.traceInto(
-            mTexture->getSlot(), keepCopy ? Rtx::OffscreenTrace::Copy::Kept : Rtx::OffscreenTrace::Copy::None)
+            mTexture->getSlot(), keepCopy ? Rtx::OffscreenTrace::Copy::Kept : Rtx::OffscreenTrace::Copy::None
+        )
         && keepCopy) {
         mCopyState = CopyState::Recorded;
     }

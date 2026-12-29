@@ -33,8 +33,13 @@ class QWidget;
 namespace CSVRender
 {
 PathgridMode::PathgridMode(WorldspaceWidget* worldspaceWidget, QWidget* parent)
-    : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-pathgrid"),
-          Mask_Pathgrid | Mask_Terrain | Mask_Reference, getTooltip(), parent)
+    : EditMode(
+          worldspaceWidget,
+          Misc::ScalableIcon::load(":scenetoolbar/editing-pathgrid"),
+          Mask_Pathgrid | Mask_Terrain | Mask_Reference,
+          getTooltip(),
+          parent
+      )
     , mDragMode(DragMode::None)
     , mFromNode(0)
     , mSelectionMode(nullptr) {}
@@ -46,7 +51,8 @@ QString PathgridMode::getTooltip() {
         "<li>Press {scene-edit-secondary} to connect the selected nodes to the node beneath the cursor</li>"
         "<li>Press {scene-edit-primary} and drag to move selected nodes</li>"
         "<li>Press {scene-edit-secondary} and drag to connect one node to another</li>"
-        "</ul><p>Note: Only a single cell's pathgrid may be edited at a time");
+        "</ul><p>Note: Only a single cell's pathgrid may be edited at a time"
+    );
 }
 
 void PathgridMode::activate(CSVWidget::SceneToolbar* toolbar) {

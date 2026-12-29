@@ -118,8 +118,14 @@ public:
         return std::make_unique<Terrain::RefCollector>();
     }
 
-    void collect(float, const osg::Vec2i& startCell, ESM::RefId, Terrain::RefKinds kinds, Terrain::RefCollector&,
-        std::vector<Terrain::PagedCellRef>& into) const override {
+    void collect(
+        float,
+        const osg::Vec2i& startCell,
+        ESM::RefId,
+        Terrain::RefKinds kinds,
+        Terrain::RefCollector&,
+        std::vector<Terrain::PagedCellRef>& into
+    ) const override {
         mCollected.fetch_add(1);
         mCollected.notify_all();
         if (mThrows) {
@@ -131,15 +137,18 @@ public:
         if (Terrain::holds(kinds, Terrain::RefKinds::Paged)) {
             for (const Placed& placed : mPlaced) {
                 if (placed.mCell == startCell) {
-                    into.push_back(Terrain::PagedCellRef{
-                        .mRefId = ESM::RefId::stringRefId(placed.mModel),
-                        .mRefNum = placed.mRefNum,
-                        .mPosition = placed.mPosition,
-                        .mRotation = placed.mRotation,
-                        .mScale = osg::componentMultiply(
-                            osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale),
-                        .mGate = placed.mGate,
-                    });
+                    into.push_back(
+                        Terrain::PagedCellRef{
+                            .mRefId = ESM::RefId::stringRefId(placed.mModel),
+                            .mRefNum = placed.mRefNum,
+                            .mPosition = placed.mPosition,
+                            .mRotation = placed.mRotation,
+                            .mScale = osg::componentMultiply(
+                                osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale
+                            ),
+                            .mGate = placed.mGate,
+                        }
+                    );
                 }
             }
         }
@@ -147,12 +156,14 @@ public:
         if (Terrain::holds(kinds, Terrain::RefKinds::Lit)) {
             for (const Lit& lamp : mLit) {
                 if (lamp.mCell == startCell) {
-                    into.push_back(Terrain::PagedCellRef{
-                        .mRefId = ESM::RefId::stringRefId(lamp.mRecord),
-                        .mRefNum = lamp.mRefNum,
-                        .mPosition = lamp.mPosition,
-                        .mGate = lamp.mGate,
-                    });
+                    into.push_back(
+                        Terrain::PagedCellRef{
+                            .mRefId = ESM::RefId::stringRefId(lamp.mRecord),
+                            .mRefNum = lamp.mRefNum,
+                            .mPosition = lamp.mPosition,
+                            .mGate = lamp.mGate,
+                        }
+                    );
                 }
             }
         }
@@ -197,15 +208,20 @@ public:
     }
 
     void collect(
-        const osg::Vec2i& cell, Terrain::RefCollector&, std::vector<Terrain::PagedCellRef>& into) const override {
+        const osg::Vec2i& cell,
+        Terrain::RefCollector&,
+        std::vector<Terrain::PagedCellRef>& into
+    ) const override {
         mCollected.fetch_add(1);
         for (const Grown& grown : mGrown) {
             if (grown.mCell == cell) {
-                into.push_back(Terrain::PagedCellRef{
-                    .mRefId = ESM::RefId::stringRefId("grass"),
-                    .mRefNum = ESM::RefNum{ grown.mIndex, 0 },
-                    .mPosition = grown.mPosition,
-                });
+                into.push_back(
+                    Terrain::PagedCellRef{
+                        .mRefId = ESM::RefId::stringRefId("grass"),
+                        .mRefNum = ESM::RefNum{ grown.mIndex, 0 },
+                        .mPosition = grown.mPosition,
+                    }
+                );
             }
         }
     }

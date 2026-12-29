@@ -14,7 +14,10 @@
 namespace Rtx
 {
 Upscaler::Backend Upscaler::makeBackend(
-    const Device& device, const UpscalerHost& host, DlssAvailability& availability) {
+    const Device& device,
+    const UpscalerHost& host,
+    DlssAvailability& availability
+) {
     // Each backend is made in place and returned as it is, which the backends, pinned to their
     // device, need: a prvalue initialises the member with no move.
     switch (host.getChoice()) {
@@ -74,7 +77,8 @@ void Upscaler::resize(const Upscale mode, const VkExtent2D render, const VkExten
 
 void Upscaler::declareShared(const VkExtent2D render, const VkExtent2D output, std::vector<ArenaImage>& into) const {
     std::visit(
-        [&](const auto& backend) { std::decay_t<decltype(backend)>::declareShared(render, output, into); }, mBackend);
+        [&](const auto& backend) { std::decay_t<decltype(backend)>::declareShared(render, output, into); }, mBackend
+    );
 }
 
 std::size_t Upscaler::getSharedCount() const {

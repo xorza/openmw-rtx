@@ -69,8 +69,9 @@ void MaterialsAhead::read(const osg::Node& model) {
             held->mTold = ++mClock;
             return;
         }
-        if (std::ranges::any_of(
-                mWaiting, [&](const ModelMaterials& waiting) { return waiting.mTemplate.get() == &model; })) {
+        if (std::ranges::any_of(mWaiting, [&](const ModelMaterials& waiting) {
+                return waiting.mTemplate.get() == &model;
+            })) {
             return;
         }
         if (mWaiting.size() == sModelsMost) {
@@ -139,8 +140,10 @@ std::uint32_t MaterialsAhead::adopt(ModelMaterials&& read, SceneAdopter& into) {
     held.mTemplate = std::move(read.mTemplate);
     spare(std::move(read));
     const osg::Node* const model = held.mTemplate.get();
-    mIndex.insert(std::ranges::lower_bound(mIndex, model, {}, &Indexed::mModel),
-        Indexed{ .mModel = model, .mSlot = slot, .mTold = ++mClock });
+    mIndex.insert(
+        std::ranges::lower_bound(mIndex, model, {}, &Indexed::mModel),
+        Indexed{ .mModel = model, .mSlot = slot, .mTold = ++mClock }
+    );
     return materials;
 }
 

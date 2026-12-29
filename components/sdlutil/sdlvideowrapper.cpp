@@ -66,7 +66,12 @@ bool isRestoredSize(SDL_WindowFlags flags) {
 }
 
 void setVideoMode(
-    SDL_Window* window, std::int32_t width, std::int32_t height, Settings::WindowMode windowMode, bool windowBorder) {
+    SDL_Window* window,
+    std::int32_t width,
+    std::int32_t height,
+    Settings::WindowMode windowMode,
+    bool windowBorder
+) {
     SDL_SetWindowFullscreen(window, false);
     // The flags and the display are read below, and window systems leave fullscreen asynchronously.
     SDL_SyncWindow(window);

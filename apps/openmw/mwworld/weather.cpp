@@ -230,9 +230,20 @@ void RegionWeather::chooseNewWeather(const WeatherStore& store) {
     }
 }
 
-MoonModel::MoonModel(float fadeInStart, float fadeInFinish, float fadeOutStart, float fadeOutFinish, float axisOffset,
-    float speed, float dailyIncrement, float fadeStartAngle, float fadeEndAngle, float moonShadowEarlyFadeAngle,
-    float sunriseHour, float sunsetHour)
+MoonModel::MoonModel(
+    float fadeInStart,
+    float fadeInFinish,
+    float fadeOutStart,
+    float fadeOutFinish,
+    float axisOffset,
+    float speed,
+    float dailyIncrement,
+    float fadeStartAngle,
+    float fadeEndAngle,
+    float moonShadowEarlyFadeAngle,
+    float sunriseHour,
+    float sunsetHour
+)
     : mFadeInStart(fadeInStart)
     , mFadeInFinish(fadeInFinish)
     , mFadeOutStart(fadeOutStart)
@@ -615,7 +626,10 @@ std::uint32_t WeatherManager::getMoonPhase(const std::size_t index, const TimeSt
 }
 
 WeatherManager::WeatherManager(
-    MWRender::RenderingManager& rendering, MWWorld::ESMStore& store, MWWorld::WeatherStore& weatherStore)
+    MWRender::RenderingManager& rendering,
+    MWWorld::ESMStore& store,
+    MWWorld::WeatherStore& weatherStore
+)
     : mStore(store)
     , mRendering(rendering)
     , mSunriseTime(Fallback::Map::getFloat("Weather_Sunrise_Time"))
@@ -625,9 +639,12 @@ WeatherManager::WeatherManager(
     , mSunPreSunsetTime(Fallback::Map::getFloat("Weather_Sun_Pre-Sunset_Time"))
     , mNightFade(0, 0, 0, 1)
     , mHoursBetweenWeatherChanges(Fallback::Map::getFloat("Weather_Hours_Between_Weather_Changes"))
-    , mUnderwaterFog(Fallback::Map::getFloat("Water_UnderwaterSunriseFog"),
-          Fallback::Map::getFloat("Water_UnderwaterDayFog"), Fallback::Map::getFloat("Water_UnderwaterSunsetFog"),
-          Fallback::Map::getFloat("Water_UnderwaterNightFog"))
+    , mUnderwaterFog(
+          Fallback::Map::getFloat("Water_UnderwaterSunriseFog"),
+          Fallback::Map::getFloat("Water_UnderwaterDayFog"),
+          Fallback::Map::getFloat("Water_UnderwaterSunsetFog"),
+          Fallback::Map::getFloat("Water_UnderwaterNightFog")
+      )
     , mWeatherStore(&weatherStore)
     , mMasser("Masser")
     , mSecunda("Secunda")
@@ -873,7 +890,8 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
     mMoonsSeen = true;
 
     mRendering.configureFog(
-        result.mFogDepth, underwaterFog, result.mDLFogFactor, result.mDLFogOffset / 100.0f, result.mFogColor);
+        result.mFogDepth, underwaterFog, result.mDLFogFactor, result.mDLFogOffset / 100.0f, result.mFogColor
+    );
     mRendering.setAmbientColour(result.mAmbientColor);
     mRendering.setSunColour(result.mSunColor, result.mSunColor, result.mGlareView * glareFade);
 
@@ -891,7 +909,8 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
         mPlayingAmbientSoundID = result.getAmbientLoopSoundID();
         if (!mPlayingAmbientSoundID.empty()) {
             mAmbientSound = MWBase::Environment::get().getSoundManager()->playSound(
-                mPlayingAmbientSoundID, result.mAmbientSoundVolume, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                mPlayingAmbientSoundID, result.mAmbientSoundVolume, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop
+            );
         }
     } else if (mAmbientSound) {
         mAmbientSound->setVolume(result.mAmbientSoundVolume);
@@ -905,7 +924,8 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
         mPlayingRainSoundID = result.getRainLoopSoundID();
         if (!mPlayingRainSoundID.empty()) {
             mRainSound = MWBase::Environment::get().getSoundManager()->playSound(
-                mPlayingRainSoundID, result.mAmbientSoundVolume, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                mPlayingRainSoundID, result.mAmbientSoundVolume, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop
+            );
         }
     } else if (mRainSound) {
         mRainSound->setVolume(result.mAmbientSoundVolume);
@@ -1175,7 +1195,10 @@ inline void WeatherManager::addWeatherTransition(ESM::RefId weatherID) {
 }
 
 MWRender::WeatherResult WeatherManager::calculateWeatherResult(
-    const float gameHour, const float elapsedSeconds, const bool isPaused) const {
+    const float gameHour,
+    const float elapsedSeconds,
+    const bool isPaused
+) const {
     MWRender::WeatherResult result;
     float flash = 0.0f;
     Weather* current = mWeatherStore->search(mCurrentWeather);
@@ -1200,7 +1223,10 @@ MWRender::WeatherResult WeatherManager::calculateWeatherResult(
 }
 
 MWRender::WeatherResult WeatherManager::calculateResult(
-    const Weather& current, const float gameHour, const bool isPaused) const {
+    const Weather& current,
+    const float gameHour,
+    const bool isPaused
+) const {
     MWRender::WeatherResult result;
 
     result.mCloudTexture = current.mCloudTexture;
@@ -1216,9 +1242,10 @@ MWRender::WeatherResult WeatherManager::calculateResult(
     result.mAmbientSoundVolume = 1.f;
     result.mPrecipitationAlpha = 1.f;
 
-    result.mNight = (gameHour < mSunriseTime
-        || gameHour
-            > mTimeSettings.mNightStart + mTimeSettings.mStarsPostSunsetStart - mTimeSettings.mStarsFadingDuration);
+    result.mNight
+        = (gameHour < mSunriseTime
+            || gameHour
+                > mTimeSettings.mNightStart + mTimeSettings.mStarsPostSunsetStart - mTimeSettings.mStarsFadingDuration);
 
     result.mFogDepth = current.mLandFogDepth.getValue(gameHour, mTimeSettings, "Fog");
     result.mFogColor = current.mFogColor.getValue(gameHour, mTimeSettings, "Fog");
@@ -1262,8 +1289,13 @@ MWRender::WeatherResult WeatherManager::calculateResult(
     return result;
 }
 
-MWRender::WeatherResult WeatherManager::calculateTransitionResult(const Weather& currentWeather,
-    const Weather& nextWeather, const float factor, const float gameHour, const bool isPaused) const {
+MWRender::WeatherResult WeatherManager::calculateTransitionResult(
+    const Weather& currentWeather,
+    const Weather& nextWeather,
+    const float factor,
+    const float gameHour,
+    const bool isPaused
+) const {
     const MWRender::WeatherResult current = calculateResult(currentWeather, gameHour, isPaused);
     const MWRender::WeatherResult other = calculateResult(nextWeather, gameHour, isPaused);
     MWRender::WeatherResult result;

@@ -96,8 +96,12 @@ void GpuClock::add(const GpuClock& other) {
     }
 }
 
-GpuClock GpuClock::reading(const std::uint32_t coreMhz, const std::optional<std::uint32_t> memoryMhz,
-    const std::optional<std::uint32_t> temperatureC, const std::optional<std::uint64_t> throttle) {
+GpuClock GpuClock::reading(
+    const std::uint32_t coreMhz,
+    const std::optional<std::uint32_t> memoryMhz,
+    const std::optional<std::uint32_t> temperatureC,
+    const std::optional<std::uint64_t> throttle
+) {
     return GpuClock{
         .mCore = ClockRange::of(coreMhz),
         .mMemory = memoryMhz.has_value() ? ClockRange::of(*memoryMhz) : ClockRange{},
@@ -131,18 +135,22 @@ std::string describeClock(const GpuClock& clock) {
     // card moved. The count is printed whether or not the clock moved: a card that held still over
     // twenty-nine readings and one asked once say the same number otherwise.
     const std::uint32_t readings = clock.getReadings();
-    std::string line = std::format("  clock {} MHz core over {} reading{}{}", clock.mCore.getMeanMhz(), readings,
-        plural(readings), spreadOf(clock.mCore));
+    std::string line = std::format(
+        "  clock {} MHz core over {} reading{}{}", clock.mCore.getMeanMhz(), readings, plural(readings),
+        spreadOf(clock.mCore)
+    );
 
     // The memory's count only where it is not the core's, which is where a reading read the one
     // and not the other.
     const ClockRange& memory = clock.mMemory;
     if (memory.mReadings > 0) {
-        line += std::format(", {} MHz memory{}{}", memory.getMeanMhz(),
+        line += std::format(
+            ", {} MHz memory{}{}", memory.getMeanMhz(),
             memory.mReadings == readings
                 ? std::string()
                 : std::format(" over {} reading{}", memory.mReadings, plural(memory.mReadings)),
-            spreadOf(memory));
+            spreadOf(memory)
+        );
     }
     if (clock.mTemperatureC.has_value()) {
         line += std::format(", {} °C", *clock.mTemperatureC);

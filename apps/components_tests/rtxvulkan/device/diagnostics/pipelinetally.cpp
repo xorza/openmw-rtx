@@ -16,8 +16,13 @@ namespace
 {
 using std::chrono::milliseconds;
 
-PipelineMade made(std::string_view name, PipelineSource source, double durationMs, std::uint32_t executables,
-    std::uint64_t scratchBytes) {
+PipelineMade made(
+    std::string_view name,
+    PipelineSource source,
+    double durationMs,
+    std::uint32_t executables,
+    std::uint64_t scratchBytes
+) {
     return PipelineMade{ .mName = name,
         .mFeedback = PipelineFeedback{ .mSource = source, .mDurationMs = durationMs },
         .mExecutables = executables,
@@ -39,8 +44,10 @@ TEST(RtxPipelineTallyTest, aStretchIsSaidInALineAndItsSpillsInAnother) {
         free->add(made("e", PipelineSource::Cached, 0.3, 2, 112), start);
         free->add(made("f", PipelineSource::Compiled, 50.0, 1, 32), start);
     }
-    EXPECT_EQ(describeSpills(thirtyTwoFree.take(start)),
-        "1 of 3 pipelines use more than 32 bytes of scratch memory a lane: \"e\" 112");
+    EXPECT_EQ(
+        describeSpills(thirtyTwoFree.take(start)),
+        "1 of 3 pipelines use more than 32 bytes of scratch memory a lane: \"e\" 112"
+    );
     EXPECT_EQ(describeSpills(allFree.take(start)), "");
 
     tally.add(made("a", PipelineSource::Compiled, 100.0, 1, 0), start + milliseconds(500));
@@ -62,11 +69,15 @@ TEST(RtxPipelineTallyTest, aStretchIsSaidInALineAndItsSpillsInAnother) {
     EXPECT_EQ(first.mSpan.count(), 1.5) << "b, the last made, though added second";
 
     // 400.5 ms is 0.40 s; d is the one of 6 neither compiled nor cached.
-    EXPECT_EQ(describePipelines(first),
+    EXPECT_EQ(
+        describePipelines(first),
         "6 made over 1.50 s: 3 compiled and 2 found in the pipeline cache, 1 the driver gave no feedback "
-        "of; 0.40 s compiling, the slowest \"b\" at 250.50 ms; 1 with no executable the driver reports");
-    EXPECT_EQ(describeSpills(first),
-        "3 of 6 pipelines use more than 0 bytes of scratch memory a lane: \"e\" 112, \"b\" 32, \"f\" 32");
+        "of; 0.40 s compiling, the slowest \"b\" at 250.50 ms; 1 with no executable the driver reports"
+    );
+    EXPECT_EQ(
+        describeSpills(first),
+        "3 of 6 pipelines use more than 0 bytes of scratch memory a lane: \"e\" 112, \"b\" 32, \"f\" 32"
+    );
 
     EXPECT_EQ(describePipelines(tally.take(start + milliseconds(2000))), "none made") << "taken whole";
 
@@ -106,11 +117,15 @@ TEST(RtxPipelineReportTest, anExecutablesStatisticsAreSaidInTheDriversWords) {
         .mRegisters = "Register Count",
         .mShared = "Shared Memory Size",
         .mScratchBits = 0xFFFFFFFF };
-    EXPECT_EQ(describeStatistics(statistics, nvidia),
-        "Register Count 56, Local Memory Size 96, Spilled yes, Ratio 0.500000, Offset -3");
+    EXPECT_EQ(
+        describeStatistics(statistics, nvidia),
+        "Register Count 56, Local Memory Size 96, Spilled yes, Ratio 0.500000, Offset -3"
+    );
     // 2^36 + 96 = 68719476736 + 96.
-    EXPECT_EQ(describeStatistics(statistics, StatisticNames{}),
-        "Register Count 56, Local Memory Size 68719476832, Spilled yes, Ratio 0.500000, Offset -3");
+    EXPECT_EQ(
+        describeStatistics(statistics, StatisticNames{}),
+        "Register Count 56, Local Memory Size 68719476832, Spilled yes, Ratio 0.500000, Offset -3"
+    );
     EXPECT_EQ(describeStatistics({}, nvidia), "");
 }
 } // namespace

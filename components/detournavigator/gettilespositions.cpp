@@ -14,7 +14,10 @@
 namespace DetourNavigator
 {
 TilesPositionsRange makeTilesPositionsRange(
-    const osg::Vec2f& aabbMin, const osg::Vec2f& aabbMax, const RecastSettings& settings) {
+    const osg::Vec2f& aabbMin,
+    const osg::Vec2f& aabbMax,
+    const RecastSettings& settings
+) {
     osg::Vec2f min = toNavMeshCoordinates(settings, aabbMin);
     osg::Vec2f max = toNavMeshCoordinates(settings, aabbMax);
 
@@ -37,13 +40,20 @@ TilesPositionsRange makeTilesPositionsRange(
 }
 
 TilesPositionsRange makeTilesPositionsRange(
-    const btCollisionShape& shape, const btTransform& transform, const RecastSettings& settings) {
+    const btCollisionShape& shape,
+    const btTransform& transform,
+    const RecastSettings& settings
+) {
     const TileBounds bounds = makeObjectTileBounds(shape, transform);
     return makeTilesPositionsRange(bounds.mMin, bounds.mMax, settings);
 }
 
-TilesPositionsRange makeTilesPositionsRange(const btCollisionShape& shape, const btTransform& transform,
-    const TileBounds& bounds, const RecastSettings& settings) {
+TilesPositionsRange makeTilesPositionsRange(
+    const btCollisionShape& shape,
+    const btTransform& transform,
+    const TileBounds& bounds,
+    const RecastSettings& settings
+) {
     if (const auto intersection = getIntersection(bounds, makeObjectTileBounds(shape, transform))) {
         return makeTilesPositionsRange(intersection->mMin, intersection->mMax, settings);
     }
@@ -51,7 +61,10 @@ TilesPositionsRange makeTilesPositionsRange(const btCollisionShape& shape, const
 }
 
 TilesPositionsRange makeTilesPositionsRange(
-    const std::int32_t cellSize, const btVector3& shift, const RecastSettings& settings) {
+    const std::int32_t cellSize,
+    const btVector3& shift,
+    const RecastSettings& settings
+) {
     const std::int32_t halfCellSize = cellSize / 2;
     const btTransform transform(btMatrix3x3::getIdentity(), shift);
     btVector3 aabbMin = transform(btVector3(-halfCellSize, -halfCellSize, 0));

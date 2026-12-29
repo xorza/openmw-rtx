@@ -100,7 +100,8 @@ QVariant CSMTools::ReportModel::data(const QModelIndex& index, std::int32_t role
 
     if (index.column() == mColumnSeverity) {
         return QString::fromUtf8(
-            CSMDoc::Message::toString(mRows.at(static_cast<std::size_t>(index.row())).mSeverity).c_str());
+            CSMDoc::Message::toString(mRows.at(static_cast<std::size_t>(index.row())).mSeverity).c_str()
+        );
     }
 
     return QVariant();

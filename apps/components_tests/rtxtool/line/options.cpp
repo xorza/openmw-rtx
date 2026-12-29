@@ -128,28 +128,38 @@ TEST(RtxToolOptionsTest, theOtherSideChangesTheOneSwitchItNames) {
             << moved[at].first << " is not read";
     }
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "gamma=2.2"); }),
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "gamma=2.2"); }),
         "--versus=gamma=2.2 names no switch of the reconstruction, which are filter, jitter, noise, "
         "level-epsilon, shadow-floor, lamp-candidates, indirect, bounce-rays, relief, soft-edge-dither, "
         "water-interleave, antilag, history-fix, dual-motion, antifirefly, lamp-motion, history-seconds, "
-        "layer-history-seconds");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "noise=sideways"); }),
-        "--noise is \"sideways\", and takes blue-noise or white-hash");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "antifirefly=maybe"); }),
+        "layer-history-seconds"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "noise=sideways"); }),
+        "--noise is \"sideways\", and takes blue-noise or white-hash"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "antifirefly=maybe"); }),
         "--versus=antifirefly=maybe: the argument ('maybe') for option '--antifirefly' is invalid. Valid "
-        "choices are 'on|off', 'yes|no', '1|0' and 'true|false'");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "bounce-rays=0"); }),
-        "--versus=bounce-rays=0: the argument ('0') for option '--bounce-rays' is not a number 1..4")
-        << "no bounce is `indirect`'s";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "bounce-rays=9"); }),
-        "--versus=bounce-rays=9: the argument ('9') for option '--bounce-rays' is not a number 1..4")
-        << "past the landing's heads";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "shadow-floor=0.5"); }),
-        "--versus=shadow-floor=0.5: the argument ('0.5') for option '--shadow-floor' is not a number 0..0.25")
-        << "a floor over a quarter, which can leave a pixel nothing to draw";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { options.versus(played, "history-seconds=0"); }),
-        "--versus=history-seconds=0: the argument ('0') for option '--history-seconds' is not a number >0")
-        << "a history of no time";
+        "choices are 'on|off', 'yes|no', '1|0' and 'true|false'"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "bounce-rays=0"); }),
+        "--versus=bounce-rays=0: the argument ('0') for option '--bounce-rays' is not a number 1..4"
+    ) << "no bounce is `indirect`'s";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "bounce-rays=9"); }),
+        "--versus=bounce-rays=9: the argument ('9') for option '--bounce-rays' is not a number 1..4"
+    ) << "past the landing's heads";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "shadow-floor=0.5"); }),
+        "--versus=shadow-floor=0.5: the argument ('0.5') for option '--shadow-floor' is not a number 0..0.25"
+    ) << "a floor over a quarter, which can leave a pixel nothing to draw";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { options.versus(played, "history-seconds=0"); }),
+        "--versus=history-seconds=0: the argument ('0') for option '--history-seconds' is not a number >0"
+    ) << "a history of no time";
 }
 
 /// **A stop runs `--frames` where it is named and `--seconds` otherwise**, and never both:
@@ -162,8 +172,10 @@ TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth) {
     EXPECT_EQ(span({}), BenchSpan::seconds(20.0f));
     EXPECT_EQ(span({ "--frames=300" }), BenchSpan::frames(300));
     EXPECT_EQ(span({ "--seconds=5" }), BenchSpan::seconds(5.0f));
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { span({ "--frames=300", "--seconds=5" }); }),
-        "--frames and --seconds each say how long a stop runs, so only one can be named");
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { span({ "--frames=300", "--seconds=5" }); }),
+        "--frames and --seconds each say how long a stop runs, so only one can be named"
+    );
 
     // A line the tool cannot mean is a usage error, told apart from a run that failed.
     EXPECT_THROW(span({ "--frames=300", "--seconds=5" }), LineRefused);
@@ -173,8 +185,10 @@ TEST(RtxToolOptionsTest, aStopRunsItsFramesOrItsSecondsAndNeverBoth) {
     const auto shot = [&](const std::vector<std::string>& line) { return lineOf(options, line, Verb::Shot).mShot; };
     EXPECT_EQ(shot({ "--accumulate=64" }).mAccumulate, 64u);
     EXPECT_EQ(shot({ "--repeat=3" }).mRepeat, 3u);
-    EXPECT_EQ(refusalOf(options, { "--accumulate=64", "--repeat=3" }, Verb::Shot),
-        "--accumulate and --repeat each say how many frames a picture takes, so only one can be named");
+    EXPECT_EQ(
+        refusalOf(options, { "--accumulate=64", "--repeat=3" }, Verb::Shot),
+        "--accumulate and --repeat each say how many frames a picture takes, so only one can be named"
+    );
 }
 
 /// A relief left unmarched is a tuple's kernels' own, so the full tuple's alone cannot leave it out: the two
@@ -205,11 +219,14 @@ TEST(RtxToolOptionsTest, anUpscalerCanBeSelectedWithoutChangingTheQualityMode) {
         EXPECT_TRUE(line.mFrame.mUpscaler.mNamed);
         EXPECT_EQ(line.mFrame.mUpscale.mValue, Rtx::Upscale::Quality);
     }
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscaler=unknown" }, Verb::Bench); }),
-        "--upscaler is \"unknown\", and takes off, fsr or dlss");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscale=off" }, Verb::Bench); }),
-        "--upscale is \"off\", and takes ultraperformance, performance, balanced, quality or native")
-        << "no upscaler is --upscaler's to say";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscaler=unknown" }, Verb::Bench); }),
+        "--upscaler is \"unknown\", and takes off, fsr or dlss"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { lineOf(options, { "--upscale=off" }, Verb::Bench); }),
+        "--upscale is \"off\", and takes ultraperformance, performance, balanced, quality or native"
+    ) << "no upscaler is --upscaler's to say";
 }
 
 /// **The line is read once into what each option means, and a condition nobody named is none**:
@@ -240,17 +257,24 @@ TEST(RtxToolOptionsTest, aLineIsReadOnceAndWhatNobodyNamedIsNone) {
     EXPECT_FALSE(plain.mFrame.mBouncesNamed.mIndirect);
     EXPECT_FALSE(plain.mFrame.mBouncesNamed.mBounceRays);
     EXPECT_EQ(plain.mFrame.mCacheBudget, std::nullopt);
-    EXPECT_EQ(lineOf(options, { "--cache-budget=64" }, Verb::Bench).mFrame.mCacheBudget,
-        std::optional<std::uint64_t>(std::uint64_t{ 64 } << 20));
+    EXPECT_EQ(
+        lineOf(options, { "--cache-budget=64" }, Verb::Bench).mFrame.mCacheBudget,
+        std::optional<std::uint64_t>(std::uint64_t{ 64 } << 20)
+    );
     EXPECT_EQ(plain.mFrame.mTransparentHugePages, TransparentHugePages::System);
-    EXPECT_EQ(lineOf(options, { "--transparent-huge-pages=off" }, Verb::Tour).mFrame.mTransparentHugePages,
-        TransparentHugePages::Off);
+    EXPECT_EQ(
+        lineOf(options, { "--transparent-huge-pages=off" }, Verb::Tour).mFrame.mTransparentHugePages,
+        TransparentHugePages::Off
+    );
     EXPECT_THROW(lineOf(options, { "--transparent-huge-pages=never" }, Verb::Tour), std::runtime_error);
     EXPECT_EQ(plain.mFrame.mHangLimit, std::nullopt);
     EXPECT_EQ(
-        lineOf(options, { "--hang-seconds=0" }, Verb::Tour).mFrame.mHangLimit, std::optional(std::chrono::seconds(0)));
-    EXPECT_EQ(lineOf(options, { "--hang-seconds=86400" }, Verb::Bench).mFrame.mHangLimit,
-        std::optional(std::chrono::seconds(86400)));
+        lineOf(options, { "--hang-seconds=0" }, Verb::Tour).mFrame.mHangLimit, std::optional(std::chrono::seconds(0))
+    );
+    EXPECT_EQ(
+        lineOf(options, { "--hang-seconds=86400" }, Verb::Bench).mFrame.mHangLimit,
+        std::optional(std::chrono::seconds(86400))
+    );
     EXPECT_THROW(lineOf(options, { "--hang-seconds=86401" }, Verb::Tour), boost::program_options::error);
     EXPECT_THROW(lineOf(options, { "--hang-seconds=-1" }, Verb::Tour), boost::program_options::error);
 
@@ -263,10 +287,12 @@ TEST(RtxToolOptionsTest, aLineIsReadOnceAndWhatNobodyNamedIsNone) {
     EXPECT_EQ(plain.mFrame.mSize.mWidth, 1920u);
     EXPECT_EQ(plain.mFrame.mSize.mHeight, 1080u);
 
-    const ToolLine named = lineOf(options,
+    const ToolLine named = lineOf(
+        options,
         { "--hour=6.5", "--weather=Rain", "--turn-weather=Clear,Ashstorm", "--day=3", "--hold=false", "--upscaler=off",
             "--cell=-2,-9", "--pos=1,2,3", "--out=pictures", "--size=640x360" },
-        Verb::Shot);
+        Verb::Shot
+    );
     EXPECT_EQ(named.mSky.mHour, 6.5f);
     EXPECT_EQ(named.mSky.mWeather, Rtx::Weather::Rain);
     EXPECT_EQ(named.mSky.mTurn, (std::vector{ Rtx::Weather::Clear, Rtx::Weather::Ashstorm }));
@@ -286,13 +312,17 @@ TEST(RtxToolOptionsTest, aLineIsReadOnceAndWhatNobodyNamedIsNone) {
     EXPECT_EQ(lineOf(options, { "--views=," }, Verb::Shot).mPlaces.mViews, std::vector<std::string>{})
         << "named with nothing in it, which is every view";
 
-    EXPECT_EQ(refusalOf(options, { "--views=a", "--pos=1,2,3" }, Verb::Shot),
-        "--views takes its places from the file, and --pos names one beside them");
     EXPECT_EQ(
-        refusalOf(options, { "--pos=1,2" }, Verb::Shot), R"(--pos is not three numbers separated by commas: "1,2")");
+        refusalOf(options, { "--views=a", "--pos=1,2,3" }, Verb::Shot),
+        "--views takes its places from the file, and --pos names one beside them"
+    );
+    EXPECT_EQ(
+        refusalOf(options, { "--pos=1,2" }, Verb::Shot), R"(--pos is not three numbers separated by commas: "1,2")"
+    );
     EXPECT_EQ(refusalOf(options, { "--size=640" }, Verb::Shot), "--size=640 is not WIDTHxHEIGHT");
     EXPECT_EQ(
-        refusalOf(options, { "--exposure=0" }, Verb::Shot), "--exposure=0 is neither auto nor a number over nought");
+        refusalOf(options, { "--exposure=0" }, Verb::Shot), "--exposure=0 is neither auto nor a number over nought"
+    );
     EXPECT_NE(refusalOf(options, { "--weather=Sunny" }, Verb::Shot).find(R"(--weather: "Sunny")"), std::string::npos);
 }
 
@@ -310,7 +340,8 @@ TEST(RtxToolOptionsTest, aFilmIsItsLengthUnlessItsSpeedIsNamed) {
     EXPECT_EQ(length({ "--length=35" }), (FilmLength{ .mSeconds = 35.0f, .mSource = FilmLengthSource::Named }));
     EXPECT_EQ(length({ "--speed=500" }), std::nullopt);
     EXPECT_EQ(
-        refusal({ "--length=35", "--speed=500" }), "--length sets the speed, so --speed cannot be named beside it");
+        refusal({ "--length=35", "--speed=500" }), "--length sets the speed, so --speed cannot be named beside it"
+    );
     EXPECT_EQ(refusal({ "--length=0" }), "the argument ('0') for option '--length' is not a number >0");
 }
 
@@ -363,9 +394,11 @@ TEST(RtxToolOptionsTest, checkKeepsTheLayersAndTheirShaderChecks) {
 TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
     const ToolOptions options = makeOptions(Rtx::ValidationLevel::Off);
 
-    EXPECT_EQ(options.complainAbout(parse(options, { "--views=balmora" }), Verb::View),
+    EXPECT_EQ(
+        options.complainAbout(parse(options, { "--views=balmora" }), Verb::View),
         "`view` does not read --views, which belongs to every command but `info`, `view`, `film` and "
-        "`tour`.\n");
+        "`tour`.\n"
+    );
 
     EXPECT_EQ(options.complainAbout(parse(options, { "--views=balmora" }), Verb::Bench), "")
         << "the command the option belongs to takes it";
@@ -374,16 +407,22 @@ TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
 
     // The same mistake the other way round: a run of places takes its cell from `--views`,
     // and `--view` is what a command that stands at one place reads.
-    EXPECT_EQ(options.complainAbout(parse(options, { "--view=balmora" }), Verb::Bench),
-        "`bench` does not read --view, which belongs to `scene`, `shot` and `view`.\n");
+    EXPECT_EQ(
+        options.complainAbout(parse(options, { "--view=balmora" }), Verb::Bench),
+        "`bench` does not read --view, which belongs to `scene`, `shot` and `view`.\n"
+    );
     EXPECT_EQ(options.complainAbout(parse(options, { "--view=balmora" }), Verb::Shot), "");
 
     // A film's keys each name their own sky, and a tour turns through every weather on its own clock, so one
     // sky on the line would be thrown away.
-    EXPECT_EQ(options.complainAbout(parse(options, { "--hour=6" }), Verb::Film),
-        "`film` does not read --hour, which belongs to every command but `info`, `film` and `tour`.\n");
-    EXPECT_EQ(options.complainAbout(parse(options, { "--weather=Rain" }), Verb::Tour),
-        "`tour` does not read --weather, which belongs to every command but `info`, `film` and `tour`.\n");
+    EXPECT_EQ(
+        options.complainAbout(parse(options, { "--hour=6" }), Verb::Film),
+        "`film` does not read --hour, which belongs to every command but `info`, `film` and `tour`.\n"
+    );
+    EXPECT_EQ(
+        options.complainAbout(parse(options, { "--weather=Rain" }), Verb::Tour),
+        "`tour` does not read --weather, which belongs to every command but `info`, `film` and `tour`.\n"
+    );
     EXPECT_EQ(options.complainAbout(parse(options, { "--keys=tour.keys" }), Verb::View), "")
         << "a window writes the keys a film reads";
     EXPECT_EQ(options.complainAbout(parse(options, { "--keys=tour.keys", "--day=3" }), Verb::Film), "");
@@ -398,14 +437,18 @@ TEST(RtxToolOptionsTest, aLineIsAnsweredForOptionByOption) {
         = parse(options, { "--suite=default", "--upscale=quality", "--find=barrel", "--seconds=4" });
 
     EXPECT_EQ(options.complainAbout(line, Verb::Bench), "`bench` does not read --find, which belongs to `scene`.\n");
-    EXPECT_EQ(options.complainAbout(line, Verb::Scene),
+    EXPECT_EQ(
+        options.complainAbout(line, Verb::Scene),
         "`scene` does not read --suite, which belongs to `bench`, `check` and `noise`.\n"
-        "`scene` does not read --seconds, which belongs to `bench` and `check`.\n");
+        "`scene` does not read --seconds, which belongs to `bench` and `check`.\n"
+    );
 
     // An option written twice is worth one complaint.
     const bpo::parsed_options twice = parse(options, { "--out=a", "--out=b" });
-    EXPECT_EQ(options.complainAbout(twice, Verb::Scene),
-        "`scene` does not read --out, which belongs to every command but `info` and `scene`.\n");
+    EXPECT_EQ(
+        options.complainAbout(twice, Verb::Scene),
+        "`scene` does not read --out, which belongs to every command but `info` and `scene`.\n"
+    );
 }
 
 /// Every option says which commands read it, and the ones that say "all of them" say it.
@@ -438,15 +481,18 @@ TEST(RtxToolOptionsTest, everyOptionSaysWhichCommandsReadIt) {
     EXPECT_EQ(options.readsOption("load-savegame"), VerbSet{ Verb::Info }.complement()) << "info starts no game";
     EXPECT_EQ(options.readsOption("random-seed"), VerbSet{ Verb::Info }.complement());
     EXPECT_EQ(
-        options.readsOption("views"), (VerbSet{ Verb::Scene, Verb::Shot, Verb::Bench, Verb::Check, Verb::Noise }));
+        options.readsOption("views"), (VerbSet{ Verb::Scene, Verb::Shot, Verb::Bench, Verb::Check, Verb::Noise })
+    );
     EXPECT_EQ(options.readsOption("suite"), (VerbSet{ Verb::Bench, Verb::Check, Verb::Noise }));
 
     // Every command but `info` builds a frame, and `info` reports on a device. A film is
     // always made under one mode, and names none.
     EXPECT_EQ(options.readsOption("upscale"), (VerbSet{ Verb::Info, Verb::Film }.complement()));
     EXPECT_EQ(options.readsOption("size"), VerbSet{ Verb::Info }.complement());
-    EXPECT_EQ(options.complainAbout(parse(options, { "--size=8x8" }), Verb::Info),
-        "`info` does not read --size, which belongs to every command but `info`.\n");
+    EXPECT_EQ(
+        options.complainAbout(parse(options, { "--size=8x8" }), Verb::Info),
+        "`info` does not read --size, which belongs to every command but `info`.\n"
+    );
     EXPECT_EQ(options.complainAbout(parse(options, { "--size=8x8" }), Verb::Check), "")
         << "`check` frames a camera through the same request every other command does";
 
@@ -578,10 +624,12 @@ bpo::variables_map parse(const std::vector<const char*>& arguments) {
     Files::ConfigurationManager::addCommonOptions(description);
 
     bpo::variables_map variables;
-    bpo::store(bpo::command_line_parser(static_cast<std::int32_t>(arguments.size()), arguments.data())
-                   .options(description)
-                   .run(),
-        variables);
+    bpo::store(
+        bpo::command_line_parser(static_cast<std::int32_t>(arguments.size()), arguments.data())
+            .options(description)
+            .run(),
+        variables
+    );
     bpo::notify(variables);
     return variables;
 }

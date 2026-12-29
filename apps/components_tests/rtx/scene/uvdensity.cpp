@@ -25,8 +25,10 @@ TEST(RtxUvDensityTest, theSparsestTriangleOfEachSetIsTheMeshs) {
     const std::array second{ osg::Vec2f(0.0f, 0.0f), osg::Vec2f(2.0f, 0.0f), osg::Vec2f(2.0f, 4.0f),
         osg::Vec2f(0.0f, 4.0f) };
 
-    EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, first, second, Testing::sQuadIndices),
-        (UvDensity{ .mFirst = 1.0f, .mExtra = 8.0f }));
+    EXPECT_EQ(
+        uvDensityOf(Testing::sUnitQuad, first, second, Testing::sQuadIndices),
+        (UvDensity{ .mFirst = 1.0f, .mExtra = 8.0f })
+    );
 
     // The positions matter as the coordinates do: the quad doubled each way spans four times the area, and
     // lays a quarter of the texture on each unit of it.
@@ -35,7 +37,8 @@ TEST(RtxUvDensityTest, theSparsestTriangleOfEachSetIsTheMeshs) {
         corner *= 2.0f;
     }
     EXPECT_EQ(
-        uvDensityOf(doubled, first, second, Testing::sQuadIndices), (UvDensity{ .mFirst = 0.25f, .mExtra = 2.0f }));
+        uvDensityOf(doubled, first, second, Testing::sQuadIndices), (UvDensity{ .mFirst = 0.25f, .mExtra = 2.0f })
+    );
 
     // **Several sets past the first, laid set after set, answer the sparsest of them**: the second set beside a
     // third that is the first set, |(1,0) × (1,1)| = 1, sparser than the second's 8. Each set is read whole
@@ -45,14 +48,17 @@ TEST(RtxUvDensityTest, theSparsestTriangleOfEachSetIsTheMeshs) {
         laid[vertex] = second[vertex];
         laid[4 + vertex] = first[vertex];
     }
-    EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, first, laid, Testing::sQuadIndices),
-        (UvDensity{ .mFirst = 1.0f, .mExtra = 1.0f }));
+    EXPECT_EQ(
+        uvDensityOf(Testing::sUnitQuad, first, laid, Testing::sQuadIndices),
+        (UvDensity{ .mFirst = 1.0f, .mExtra = 1.0f })
+    );
     for (std::size_t vertex = 0; vertex < 4; ++vertex) {
         laid[4 + vertex] = second[vertex];
     }
-    EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, first, laid, Testing::sQuadIndices),
-        (UvDensity{ .mFirst = 1.0f, .mExtra = 8.0f }))
-        << "the second set twice, so both read 8";
+    EXPECT_EQ(
+        uvDensityOf(Testing::sUnitQuad, first, laid, Testing::sQuadIndices),
+        (UvDensity{ .mFirst = 1.0f, .mExtra = 8.0f })
+    ) << "the second set twice, so both read 8";
 }
 
 /// **What the shader reads at its finest level is nought**, as `coneBaseOf` returns its sentinel or a level of
@@ -70,12 +76,15 @@ TEST(RtxUvDensityTest, whatTheShaderReadsAtItsFinestIsNought) {
 
     const std::array oneTexel{ osg::Vec2f(0.5f, 0.5f), osg::Vec2f(0.5f, 0.5f), osg::Vec2f(0.5f, 0.5f),
         osg::Vec2f(0.5f, 0.5f) };
-    EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, coords, oneTexel, Testing::sQuadIndices),
-        (UvDensity{ .mFirst = 1.0f, .mExtra = 0.0f }));
+    EXPECT_EQ(
+        uvDensityOf(Testing::sUnitQuad, coords, oneTexel, Testing::sQuadIndices),
+        (UvDensity{ .mFirst = 1.0f, .mExtra = 0.0f })
+    );
 
-    EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, coords, {}, Testing::sQuadIndices),
-        (UvDensity{ .mFirst = 1.0f, .mExtra = 0.0f }))
-        << "a set the mesh does not bring reads nought everywhere";
+    EXPECT_EQ(
+        uvDensityOf(Testing::sUnitQuad, coords, {}, Testing::sQuadIndices),
+        (UvDensity{ .mFirst = 1.0f, .mExtra = 0.0f })
+    ) << "a set the mesh does not bring reads nought everywhere";
 
     constexpr float none = std::numeric_limits<float>::infinity();
     EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, coords, {}, {}), (UvDensity{ .mFirst = none, .mExtra = none }));

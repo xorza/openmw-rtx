@@ -15,24 +15,38 @@ namespace
 /// `shaders`, which stand in name order, each name once: `ShaderSet::find` and the census's words both read
 /// them so.
 ShaderSet inNameOrder(ShaderSet shaders) {
-    Crash::contract(std::ranges::adjacent_find(shaders.mModules, std::ranges::greater_equal{}, &ShaderModule::mName)
+    Crash::contract(
+        std::ranges::adjacent_find(shaders.mModules, std::ranges::greater_equal{}, &ShaderModule::mName)
             == shaders.mModules.end(),
-        "a shader set out of name order, or naming a module twice");
+        "a shader set out of name order, or naming a module twice"
+    );
     return shaders;
 }
 } // namespace
 
-Device::Device(const Instance& instance, PhysicalDevice&& physicalDevice, const ShaderSet& shaders,
-    const PipelineCacheSpec& cache, const DeviceReport& report)
+Device::Device(
+    const Instance& instance,
+    PhysicalDevice&& physicalDevice,
+    const ShaderSet& shaders,
+    const PipelineCacheSpec& cache,
+    const DeviceReport& report
+)
     : mLogical(instance, std::move(physicalDevice), report)
     , mShaders(inNameOrder(shaders))
-    , mPipelineCache(mLogical.getHandle(), mLogical.getPhysicalDevice().getProperties().mProperties2.properties, cache,
-          mShaders.mDigest)
+    , mPipelineCache(
+          mLogical.getHandle(),
+          mLogical.getPhysicalDevice().getProperties().mProperties2.properties,
+          cache,
+          mShaders.mDigest
+      )
     , mTimeline(mLogical)
-    , mMemory(mLogical, mTimeline,
+    , mMemory(
+          mLogical,
+          mTimeline,
           MemoryExtensions{ .mBudget = mLogical.has(DeviceOption::MemoryBudget),
               .mPriority = mLogical.has(DeviceOption::MemoryPriority),
-              .mDeviceCoherent = mLogical.has(DeviceOption::UncachedMarkers) })
+              .mDeviceCoherent = mLogical.has(DeviceOption::UncachedMarkers) }
+      )
     , mBudget(mMemory)
     , mGraveyard(mLogical, mTimeline)
     , mPool(getMakers(), mTimeline)

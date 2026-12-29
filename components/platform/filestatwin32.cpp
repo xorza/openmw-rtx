@@ -11,9 +11,10 @@ namespace Platform
 {
 Result<FileStat, std::error_code> statOf(const std::filesystem::path& path) {
     // Its attributes alone, shared with every other use of it, and a folder's as a file's.
-    const HANDLE handle
-        = CreateFileW(path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
-            nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    const HANDLE handle = CreateFileW(
+        path.c_str(), FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
+        OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr
+    );
     if (handle == INVALID_HANDLE_VALUE) {
         return Err{ std::error_code(static_cast<std::int32_t>(GetLastError()), std::system_category()) };
     }

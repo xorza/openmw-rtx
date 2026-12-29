@@ -126,7 +126,8 @@ TEST(RtxTexelTest, aBandIsEveryTexelTexelAtReadsInRowOrder) {
                     },
                     [&](std::uint32_t x, std::uint32_t row, const osg::Vec3f&) {
                         ++placed[std::size_t{ row } * level.mWidth + x];
-                    });
+                    }
+                );
                 EXPECT_EQ(turns, std::size_t{ read == ColourRead::Palette ? 1u : rows } * groups)
                     << nameOf(format) << ", a level " << level.mWidth << " wide";
                 EXPECT_EQ(std::ranges::count(placed, 1u), std::ssize(placed)) << nameOf(format);
@@ -193,10 +194,12 @@ TEST(RtxMeanTexelTest, theCurveIsUndoneBeforeTheMeanRatherThanAfterIt) {
 
     EXPECT_NEAR(chequer.mColour.x(), 0.5f, 1e-5f);
 
-    const MeanTexel flat = ContentPreprocessor()
-                               .facts(*makeSheetImage(
-                                   { 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255 }))
-                               .mMean;
+    const MeanTexel flat
+        = ContentPreprocessor()
+              .facts(
+                  *makeSheetImage({ 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255, 128, 128, 128, 255 })
+              )
+              .mMean;
 
     EXPECT_NEAR(flat.mColour.x(), 0.21586f, 1e-5f);
 }
@@ -267,10 +270,14 @@ TEST(RtxTextureFormatTest, aDx10Bc7FileReadsAsBc7InTheEncodingItsSlotReads) {
             for (std::uint32_t y = 0; y < level.mHeight; ++y) {
                 for (std::uint32_t x = 0; x < level.mWidth; ++x) {
                     const std::size_t texel = std::size_t{ y % 4 } * 4 + x % 4;
-                    EXPECT_EQ(texelAt(texture, level, x, y),
-                        osg::Vec3f(expected[texel * 4] / 255.0f, expected[texel * 4 + 1] / 255.0f,
-                            expected[texel * 4 + 2] / 255.0f))
-                        << "DXGI " << dxgi << ", a level " << level.mWidth << " wide, at " << x << ", " << y;
+                    EXPECT_EQ(
+                        texelAt(texture, level, x, y),
+                        osg::Vec3f(
+                            expected[texel * 4] / 255.0f, expected[texel * 4 + 1] / 255.0f,
+                            expected[texel * 4 + 2] / 255.0f
+                        )
+                    ) << "DXGI "
+                      << dxgi << ", a level " << level.mWidth << " wide, at " << x << ", " << y;
                 }
             }
         }
@@ -406,12 +413,14 @@ TEST(RtxTextureFormatTest, everySpellingReadsAsItsFormatAndNamesItself) {
         EXPECT_EQ(isWidened(one.mFormat), one.mFormat >= TextureFormat::Rgb565 && one.mFormat != TextureFormat::Unnamed)
             << one.mName;
         EXPECT_EQ(isSrgb(one.mFormat), one.mEncoding == Colour && isUploadable(one.mFormat)) << one.mName;
-        EXPECT_EQ(isBc1(one.mFormat),
-            one.mSpelling == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || one.mSpelling == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT)
-            << one.mName;
-        EXPECT_EQ(isBc7(one.mFormat),
-            one.mSpelling == GL_COMPRESSED_RGBA_BPTC_UNORM || one.mSpelling == GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM)
-            << one.mName;
+        EXPECT_EQ(
+            isBc1(one.mFormat),
+            one.mSpelling == GL_COMPRESSED_RGB_S3TC_DXT1_EXT || one.mSpelling == GL_COMPRESSED_RGBA_S3TC_DXT1_EXT
+        ) << one.mName;
+        EXPECT_EQ(
+            isBc7(one.mFormat),
+            one.mSpelling == GL_COMPRESSED_RGBA_BPTC_UNORM || one.mSpelling == GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM
+        ) << one.mName;
         EXPECT_EQ(colourReadOf(one.mFormat), one.mRead) << one.mName;
         met[static_cast<std::size_t>(one.mFormat)] = true;
     }

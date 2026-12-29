@@ -24,15 +24,21 @@ HeaderShape shapeOf(const osg::Image& image) {
         .mMipmaps = image.getMipmapLevels() };
 }
 
-ImageHeader::ImageHeader(const HeaderShape& shape, const std::string& fileName, ImageManager& source,
-    osg::ref_ptr<const osg::Referenced> derived)
+ImageHeader::ImageHeader(
+    const HeaderShape& shape,
+    const std::string& fileName,
+    ImageManager& source,
+    osg::ref_ptr<const osg::Referenced> derived
+)
     : mSource(&source)
     , mDerived(std::move(derived)) {
     assert(!fileName.empty() && "a header of an image no file names, which nothing can read again");
     setFileName(fileName);
     // No texels, and nothing to delete: the size, the format and the levels' offsets describe the file's.
-    setImage(shape.mWidth, shape.mHeight, shape.mDepth, shape.mInternalFormat, shape.mPixelFormat, shape.mDataType,
-        nullptr, osg::Image::NO_DELETE, static_cast<std::int32_t>(shape.mPacking), shape.mRowLength);
+    setImage(
+        shape.mWidth, shape.mHeight, shape.mDepth, shape.mInternalFormat, shape.mPixelFormat, shape.mDataType, nullptr,
+        osg::Image::NO_DELETE, static_cast<std::int32_t>(shape.mPacking), shape.mRowLength
+    );
     setMipmapLevels(shape.mMipmaps);
     setOrigin(shape.mOrigin);
 }

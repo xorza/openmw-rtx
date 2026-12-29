@@ -73,7 +73,10 @@ NestedTableWrapperBase* PathgridPointListAdapter::table(const Record<Pathgrid>& 
 }
 
 QVariant PathgridPointListAdapter::getData(
-    const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<Pathgrid>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Pathgrid::Point point = record.get().mPoints[static_cast<std::size_t>(subRowIndex)];
     switch (subColIndex) {
         case 0:
@@ -90,7 +93,11 @@ QVariant PathgridPointListAdapter::getData(
 }
 
 void PathgridPointListAdapter::setData(
-    Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<Pathgrid>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Pathgrid pathgrid = record.get();
     ESM::Pathgrid::Point point = pathgrid.mPoints[static_cast<std::size_t>(subRowIndex)];
     switch (subColIndex) {
@@ -170,7 +177,10 @@ NestedTableWrapperBase* PathgridEdgeListAdapter::table(const Record<Pathgrid>& r
 }
 
 QVariant PathgridEdgeListAdapter::getData(
-    const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<Pathgrid>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Pathgrid& pathgrid = record.get();
 
     if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, pathgrid.mEdges.size())) {
@@ -191,7 +201,11 @@ QVariant PathgridEdgeListAdapter::getData(
 }
 
 void PathgridEdgeListAdapter::setData(
-    Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<Pathgrid>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Pathgrid pathgrid = record.get();
 
     if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, pathgrid.mEdges.size())) {
@@ -270,7 +284,10 @@ NestedTableWrapperBase* FactionReactionsAdapter::table(const Record<ESM::Faction
 }
 
 QVariant FactionReactionsAdapter::getData(
-    const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<ESM::Faction>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Faction faction = record.get();
 
     std::map<ESM::RefId, std::int32_t>& reactions = faction.mReactions;
@@ -296,7 +313,11 @@ QVariant FactionReactionsAdapter::getData(
 }
 
 void FactionReactionsAdapter::setData(
-    Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<ESM::Faction>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Faction faction = record.get();
 
     std::map<ESM::RefId, std::int32_t>& reactions = faction.mReactions;
@@ -383,7 +404,10 @@ NestedTableWrapperBase* RegionSoundListAdapter::table(const Record<ESM::Region>&
 }
 
 QVariant RegionSoundListAdapter::getData(
-    const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<ESM::Region>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const ESM::Region& region = record.get();
 
     const std::vector<ESM::Region::SoundRef>& soundList = region.mSoundList;
@@ -414,7 +438,11 @@ QVariant RegionSoundListAdapter::getData(
 }
 
 void RegionSoundListAdapter::setData(
-    Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<ESM::Region>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Region region = record.get();
 
     std::vector<ESM::Region::SoundRef>& soundList = region.mSoundList;
@@ -465,7 +493,10 @@ NestedTableWrapperBase* InfoListAdapter::table(const Record<Info>& record) const
 }
 
 QVariant InfoListAdapter::getData(
-    const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<Info>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Info& info = record.get();
 
     if (subColIndex == 0) {
@@ -476,7 +507,11 @@ QVariant InfoListAdapter::getData(
 }
 
 void InfoListAdapter::setData(
-    Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<Info>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Info info = record.get();
 
     if (subColIndex == 0) {
@@ -538,7 +573,10 @@ NestedTableWrapperBase* InfoConditionAdapter::table(const Record<Info>& record) 
 }
 
 QVariant InfoConditionAdapter::getData(
-    const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<Info>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Info info = record.get();
 
     auto& conditions = info.mSelects;
@@ -572,7 +610,11 @@ QVariant InfoConditionAdapter::getData(
 }
 
 void InfoConditionAdapter::setData(
-    Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<Info>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Info info = record.get();
 
     auto& conditions = info.mSelects;
@@ -598,7 +640,8 @@ void InfoConditionAdapter::setData(
         case 2: // Relation
         {
             infoSelectWrapper.setRelationType(
-                static_cast<ESM::DialogueCondition::Comparison>(value.toInt() + ESM::DialogueCondition::Comp_Eq));
+                static_cast<ESM::DialogueCondition::Comparison>(value.toInt() + ESM::DialogueCondition::Comp_Eq)
+            );
             break;
         }
         case 3: // Value
@@ -664,7 +707,10 @@ NestedTableWrapperBase* RaceAttributeAdapter::table(const Record<ESM::Race>& rec
 }
 
 QVariant RaceAttributeAdapter::getData(
-    const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<ESM::Race>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const ESM::Race& race = record.get();
     ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
     if (attribute.empty()) {
@@ -684,7 +730,11 @@ QVariant RaceAttributeAdapter::getData(
 }
 
 void RaceAttributeAdapter::setData(
-    Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<ESM::Race>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Race race = record.get();
     ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
     if (attribute.empty()) {
@@ -739,7 +789,10 @@ NestedTableWrapperBase* RaceSkillsBonusAdapter::table(const Record<ESM::Race>& r
 }
 
 QVariant RaceSkillsBonusAdapter::getData(
-    const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<ESM::Race>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const ESM::Race& race = record.get();
 
     if (subRowIndex < 0 || static_cast<std::size_t>(subRowIndex) >= race.mData.mBonus.size()) {
@@ -749,7 +802,8 @@ QVariant RaceSkillsBonusAdapter::getData(
     switch (subColIndex) {
         case 0:
             return ESM::Skill::refIdToIndex(
-                race.mData.mBonus[static_cast<std::size_t>(subRowIndex)].mSkill); // can be -1
+                race.mData.mBonus[static_cast<std::size_t>(subRowIndex)].mSkill
+            ); // can be -1
         case 1:
             return race.mData.mBonus[static_cast<std::size_t>(subRowIndex)].mBonus;
         default:
@@ -758,7 +812,11 @@ QVariant RaceSkillsBonusAdapter::getData(
 }
 
 void RaceSkillsBonusAdapter::setData(
-    Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<ESM::Race>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Race race = record.get();
 
     if (subRowIndex < 0 || static_cast<std::size_t>(subRowIndex) >= race.mData.mBonus.size()) {
@@ -804,7 +862,10 @@ NestedTableWrapperBase* CellListAdapter::table(const Record<CSMWorld::Cell>& rec
 }
 
 QVariant CellListAdapter::getData(
-    const Record<CSMWorld::Cell>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<CSMWorld::Cell>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const CSMWorld::Cell& cell = record.get();
 
     bool isInterior = (cell.mData.mFlags & ESM::Cell::Interior) != 0;
@@ -841,7 +902,11 @@ QVariant CellListAdapter::getData(
 }
 
 void CellListAdapter::setData(
-    Record<CSMWorld::Cell>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<CSMWorld::Cell>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     CSMWorld::Cell cell = record.get();
 
     bool isInterior = (cell.mData.mFlags & ESM::Cell::Interior) != 0;
@@ -942,7 +1007,10 @@ NestedTableWrapperBase* RegionWeatherAdapter::table(const Record<ESM::Region>& r
 }
 
 QVariant RegionWeatherAdapter::getData(
-    const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<ESM::Region>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const char* weatherNames[]
         = { "Clear", "Cloudy", "Fog", "Overcast", "Rain", "Thunder", "Ash", "Blight", "Snow", "Blizzard" };
 
@@ -965,7 +1033,11 @@ QVariant RegionWeatherAdapter::getData(
 }
 
 void RegionWeatherAdapter::setData(
-    Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<ESM::Region>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Region region = record.get();
     auto chance = static_cast<std::uint8_t>(value.toInt());
 
@@ -1004,7 +1076,10 @@ NestedTableWrapperBase* FactionRanksAdapter::table(const Record<ESM::Faction>& r
 }
 
 QVariant FactionRanksAdapter::getData(
-    const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    const Record<ESM::Faction>& record,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const ESM::Faction& faction = record.get();
 
     const auto& rankData = faction.mData.mRankData.at(static_cast<std::size_t>(subRowIndex));
@@ -1028,7 +1103,11 @@ QVariant FactionRanksAdapter::getData(
 }
 
 void FactionRanksAdapter::setData(
-    Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+    Record<ESM::Faction>& record,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     ESM::Faction faction = record.get();
 
     auto& rankData = faction.mData.mRankData.at(static_cast<std::size_t>(subRowIndex));

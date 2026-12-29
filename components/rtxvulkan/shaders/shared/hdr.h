@@ -66,8 +66,10 @@ struct SdrReadConstants
 };
 
 #ifdef RTX_HOST
-static_assert(offsetof(HdrEncodeConstants, mFrame) + sizeof(uint) == 28,
-    "HdrEncodeConstants must be scalar-packed on every side");
+static_assert(
+    offsetof(HdrEncodeConstants, mFrame) + sizeof(uint) == 28,
+    "HdrEncodeConstants must be scalar-packed on every side"
+);
 static_assert(sizeof(SdrReadConstants) == 24, "SdrReadConstants must be scalar-packed on every side");
 #endif
 

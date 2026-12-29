@@ -28,8 +28,10 @@ DeviceMakers Batch::getMakers() const {
 }
 
 Batch::~Batch() {
-    assert((mCommands == VK_NULL_HANDLE || std::uncaught_exceptions() > 0)
-        && "a batch that recorded something was neither flushed nor deferred");
+    assert(
+        (mCommands == VK_NULL_HANDLE || std::uncaught_exceptions() > 0)
+        && "a batch that recorded something was neither flushed nor deferred"
+    );
 
     // Through `tearDown`, because this runs while an exception unwinds, and a reset the driver
     // refuses would end the process there. A hold whose release failed is kept from the pool.
@@ -86,7 +88,10 @@ StagingLend Batch::reserve(const VkDeviceSize bytes, const StagedFor staged) {
 }
 
 void Batch::stageRuns(
-    const Buffer& into, const std::span<const std::byte> source, const std::span<const CopyRun> runs) {
+    const Buffer& into,
+    const std::span<const std::byte> source,
+    const std::span<const CopyRun> runs
+) {
     VkDeviceSize bytes = 0;
     for (const CopyRun& run : runs) {
         assert(run.mFrom + run.mSize <= source.size() && "a run past the end of what it is written from");
@@ -109,12 +114,14 @@ void Batch::stageRuns(
         const std::span<const std::byte> from = source.subspan(run.mFrom, run.mSize);
         std::copy(from.begin(), from.end(), lent.mBytes.begin() + static_cast<std::ptrdiff_t>(packed));
         regions.push_back(
-            VkBufferCopy{ .srcOffset = lent.mRun.mOffset + packed, .dstOffset = run.mTo, .size = run.mSize });
+            VkBufferCopy{ .srcOffset = lent.mRun.mOffset + packed, .dstOffset = run.mTo, .size = run.mSize }
+        );
         packed += run.mSize;
     }
 
     vkCmdCopyBuffer(
-        getCommands(), lent.mRun.mBuffer, into.getHandle(), static_cast<std::uint32_t>(regions.size()), regions.data());
+        getCommands(), lent.mRun.mBuffer, into.getHandle(), static_cast<std::uint32_t>(regions.size()), regions.data()
+    );
 
     // Named, as `stageInto` names its destination: a host write over it while the copy is on
     // the queue would be two writers racing.
@@ -218,8 +225,10 @@ void uploadImage(Batch& batch, Image& image, std::span<const std::byte> bytes, s
 
     image.transition(commands, Use::sUndefined, Use::sCopyWrite);
 
-    vkCmdCopyBufferToImage(commands, staged.mBuffer, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        static_cast<std::uint32_t>(regions.size()), regions.data());
+    vkCmdCopyBufferToImage(
+        commands, staged.mBuffer, image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        static_cast<std::uint32_t>(regions.size()), regions.data()
+    );
 
     image.transition(commands, Use::sCopyWrite, Use::sTextureSample);
 }

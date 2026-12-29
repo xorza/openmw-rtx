@@ -20,18 +20,24 @@ using Shaders::tracedPixelUnder;
 /// land on 1 and 3, so traced pixels 0, 2 and 4 hold no shown pixel and their runs are
 /// empty.
 TEST(RtxPixelGridTest, aTracedPixelsRunIsTheShownPixelsWhoseCentreLandsOnIt) {
-    EXPECT_EQ((std::vector<std::uint32_t>{ tracedPixelUnder(0, 5, 3), tracedPixelUnder(1, 5, 3),
-                  tracedPixelUnder(2, 5, 3), tracedPixelUnder(3, 5, 3), tracedPixelUnder(4, 5, 3) }),
-        (std::vector<std::uint32_t>{ 0, 0, 1, 2, 2 }));
-    EXPECT_EQ((std::vector<std::uint32_t>{ shownPixelsFrom(0, 5, 3), shownPixelsFrom(1, 5, 3), shownPixelsFrom(2, 5, 3),
-                  shownPixelsFrom(3, 5, 3) }),
-        (std::vector<std::uint32_t>{ 0, 2, 3, 5 }));
+    EXPECT_EQ(
+        (std::vector<std::uint32_t>{ tracedPixelUnder(0, 5, 3), tracedPixelUnder(1, 5, 3), tracedPixelUnder(2, 5, 3),
+            tracedPixelUnder(3, 5, 3), tracedPixelUnder(4, 5, 3) }),
+        (std::vector<std::uint32_t>{ 0, 0, 1, 2, 2 })
+    );
+    EXPECT_EQ(
+        (std::vector<std::uint32_t>{
+            shownPixelsFrom(0, 5, 3), shownPixelsFrom(1, 5, 3), shownPixelsFrom(2, 5, 3), shownPixelsFrom(3, 5, 3) }),
+        (std::vector<std::uint32_t>{ 0, 2, 3, 5 })
+    );
 
     EXPECT_EQ(tracedPixelUnder(0, 2, 5), 1u);
     EXPECT_EQ(tracedPixelUnder(1, 2, 5), 3u);
-    EXPECT_EQ((std::vector<std::uint32_t>{ shownPixelsFrom(0, 2, 5), shownPixelsFrom(1, 2, 5), shownPixelsFrom(2, 2, 5),
-                  shownPixelsFrom(3, 2, 5), shownPixelsFrom(4, 2, 5), shownPixelsFrom(5, 2, 5) }),
-        (std::vector<std::uint32_t>{ 0, 0, 1, 1, 2, 2 }));
+    EXPECT_EQ(
+        (std::vector<std::uint32_t>{ shownPixelsFrom(0, 2, 5), shownPixelsFrom(1, 2, 5), shownPixelsFrom(2, 2, 5),
+            shownPixelsFrom(3, 2, 5), shownPixelsFrom(4, 2, 5), shownPixelsFrom(5, 2, 5) }),
+        (std::vector<std::uint32_t>{ 0, 0, 1, 1, 2, 2 })
+    );
 }
 
 /// **The runs cover the picture once, at every pair of extents.** The puff composite walks a

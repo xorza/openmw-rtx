@@ -65,13 +65,18 @@ CSVWorld::CommandDelegateFactoryCollection::~CommandDelegateFactoryCollection() 
 }
 
 void CSVWorld::CommandDelegateFactoryCollection::add(
-    CSMWorld::ColumnBase::Display display, CommandDelegateFactory* factory) {
+    CSMWorld::ColumnBase::Display display,
+    CommandDelegateFactory* factory
+) {
     mFactories.insert(std::make_pair(display, factory));
 }
 
 CSVWorld::CommandDelegate* CSVWorld::CommandDelegateFactoryCollection::makeDelegate(
-    CSMWorld::ColumnBase::Display display, CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document,
-    QObject* parent) const {
+    CSMWorld::ColumnBase::Display display,
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+) const {
     auto iter = mFactories.find(display);
 
     if (iter != mFactories.end()) {
@@ -103,7 +108,10 @@ CSMWorld::ColumnBase::Display CSVWorld::CommandDelegate::getDisplayTypeFromIndex
 }
 
 void CSVWorld::CommandDelegate::setModelDataImp(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
+    QWidget* editor,
+    QAbstractItemModel* model,
+    const QModelIndex& index
+) const {
     if (!mCommandDispatcher) {
         return;
     }
@@ -126,7 +134,10 @@ void CSVWorld::CommandDelegate::setModelDataImp(
 }
 
 CSVWorld::CommandDelegate::CommandDelegate(
-    CSMWorld::CommandDispatcher* commandDispatcher, CSMDoc::Document& document, QObject* parent)
+    CSMWorld::CommandDispatcher* commandDispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+)
     : QStyledItemDelegate(parent)
     , mEditLock(false)
     , mCommandDispatcher(commandDispatcher)
@@ -141,7 +152,10 @@ QString CSVWorld::CommandDelegate::displayText(const QVariant& value, const QLoc
 }
 
 void CSVWorld::CommandDelegate::setModelData(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
+    QWidget* editor,
+    QAbstractItemModel* model,
+    const QModelIndex& index
+) const {
     if (!mEditLock) {
         setModelDataImp(editor, model, index);
     }
@@ -150,7 +164,10 @@ void CSVWorld::CommandDelegate::setModelData(
 }
 
 QWidget* CSVWorld::CommandDelegate::createEditor(
-    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     CSMWorld::ColumnBase::Display display = getDisplayTypeFromIndex(index);
 
     // This createEditor() method is called implicitly from tables.
@@ -168,8 +185,12 @@ QWidget* CSVWorld::CommandDelegate::createEditor(
     return createEditor(parent, option, index, display);
 }
 
-QWidget* CSVWorld::CommandDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
-    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
+QWidget* CSVWorld::CommandDelegate::createEditor(
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index,
+    CSMWorld::ColumnBase::Display display
+) const {
     QVariant variant = index.data();
     if (!variant.isValid()) {
         variant = index.data(Qt::DisplayRole);

@@ -40,8 +40,14 @@ public:
     /// @param slots how many frames may be posing this scene at once.
     /// @param room the bind vertices, runs, influences, offsets and pose words every table is
     ///        made with room for.
-    SkinTables(const Device& device, Batch& batch, const SceneDesc& scene, std::span<const MeshIndex> everyMesh,
-        std::uint32_t slots, const SceneRoom& room);
+    SkinTables(
+        const Device& device,
+        Batch& batch,
+        const SceneDesc& scene,
+        std::span<const MeshIndex> everyMesh,
+        std::uint32_t slots,
+        const SceneRoom& room
+    );
 
     /// Takes in what the scene says arrived: the bind poses of the deforming meshes, the
     /// deformers, and the arrived meshes' poses into the first copy, which is the one an
@@ -93,8 +99,13 @@ private:
 
     /// Stages the bind poses of `meshes`, the runs of `deformers`, and the poses of `posed` into
     /// the first copy. Nothing is ordered here.
-    void write(Uploads& uploads, const SceneDesc& scene, std::span<const MeshIndex> meshes,
-        std::span<const DeformerIndex> deformers, std::span<const MeshIndex> posed);
+    void write(
+        Uploads& uploads,
+        const SceneDesc& scene,
+        std::span<const MeshIndex> meshes,
+        std::span<const DeformerIndex> deformers,
+        std::span<const MeshIndex> posed
+    );
 
     GrowableBuffer mBindPositions;
     GrowableBuffer mBindNormals;

@@ -41,8 +41,11 @@ public:
     ///
     /// @param flipped the maps of the reading its model's flipbooks turn (`flippedMaps`), whose every frame the
     ///        material holds from its adoption.
-    virtual MaterialResolver::Resolved adoptMaterial(const MaterialReading& reading,
-        std::span<const osg::StateSet* const> chain, std::span<const FlippedMap> flipped) = 0;
+    virtual MaterialResolver::Resolved adoptMaterial(
+        const MaterialReading& reading,
+        std::span<const osg::StateSet* const> chain,
+        std::span<const FlippedMap> flipped
+    ) = 0;
 
     /// The same for a mesh, held under the identity the walk will find a clone's mesh under.
     virtual MeshIndex adoptMesh(const osg::Drawable& drawable, const PackedMesh& reading) = 0;

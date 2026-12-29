@@ -90,8 +90,8 @@ RTX_SHADER SpecularTableTaps specularTableTaps(float cosine, float roughness) {
 }
 
 /// The four nodes `taps` names blended, along the cosine and then along the roughness.
-RTX_SHADER vec2 specularTableBlend(
-    SpecularTableTaps taps, vec2 leftTop, vec2 rightTop, vec2 leftBottom, vec2 rightBottom) {
+RTX_SHADER vec2
+specularTableBlend(SpecularTableTaps taps, vec2 leftTop, vec2 rightTop, vec2 leftBottom, vec2 rightBottom) {
     return (leftTop * (1.0f - taps.mAcross) + rightTop * taps.mAcross) * (1.0f - taps.mDown)
         + (leftBottom * (1.0f - taps.mAcross) + rightBottom * taps.mAcross) * taps.mDown;
 }
@@ -401,8 +401,10 @@ vec3 specularCompensation(vec3 normal, float whole) {
 }
 
 vec3 indirectVisibility(float visibility, vec3 albedo) {
-    return vec3(indirectVisibility(visibility, albedo.x), indirectVisibility(visibility, albedo.y),
-        indirectVisibility(visibility, albedo.z));
+    return vec3(
+        indirectVisibility(visibility, albedo.x), indirectVisibility(visibility, albedo.y),
+        indirectVisibility(visibility, albedo.z)
+    );
 }
 
 #endif

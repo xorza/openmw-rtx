@@ -45,7 +45,10 @@ QVariant CSMWorld::ResourceTable::data(const QModelIndex& index, std::int32_t ro
 }
 
 QVariant CSMWorld::ResourceTable::headerData(
-    std::int32_t section, Qt::Orientation orientation, std::int32_t role) const {
+    std::int32_t section,
+    Qt::Orientation orientation,
+    std::int32_t role
+) const {
     if (orientation == Qt::Vertical) {
         return QVariant();
     }

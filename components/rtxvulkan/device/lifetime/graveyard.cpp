@@ -50,7 +50,8 @@ std::size_t Graveyard::getHeldCount() const {
 void Graveyard::freeThrough(const std::uint64_t finished) {
     const std::scoped_lock lock(mLock);
 
-    mHeld.releaseThrough(
-        finished, [&](const BuriedHandle& buried) { buried.mEnd(mDevice.getHandle(), buried.mHandle); });
+    mHeld.releaseThrough(finished, [&](const BuriedHandle& buried) {
+        buried.mEnd(mDevice.getHandle(), buried.mHandle);
+    });
 }
 } // namespace Rtx

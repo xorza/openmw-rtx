@@ -12,6 +12,11 @@ namespace DetourNavigator
 {
 struct DetourSettings;
 
-std::optional<osg::Vec3f> raycast(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& halfExtents,
-    const osg::Vec3f& start, const osg::Vec3f& end, const Flags includeFlags);
+std::optional<osg::Vec3f> raycast(
+    const dtNavMeshQuery& navMeshQuery,
+    const osg::Vec3f& halfExtents,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const Flags includeFlags
+);
 } // namespace DetourNavigator

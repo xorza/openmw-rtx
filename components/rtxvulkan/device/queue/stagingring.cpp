@@ -67,7 +67,8 @@ void StagingRing::shed(const VkDeviceSize keep, const std::uint64_t finished) {
 
     const std::optional<std::size_t> cooled = sheddable(
         mSpare, [&](const std::size_t block) { return mBlocks[block].getSize(); },
-        [&](const std::size_t block) { return block < mFreedAt.size() ? mFreedAt[block] : 0; }, finished);
+        [&](const std::size_t block) { return block < mFreedAt.size() ? mFreedAt[block] : 0; }, finished
+    );
     if (!cooled.has_value()) {
         return;
     }

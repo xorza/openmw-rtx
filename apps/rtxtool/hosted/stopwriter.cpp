@@ -54,8 +54,14 @@ void drawPicturesNow(const MWRender::FrameContext& context) {
 }
 
 template <class Sample>
-bool writeAndKeep(RunRecord& record, PictureShelf* const shelf, const std::filesystem::path& file,
-    const std::uint32_t width, const std::uint32_t height, const std::span<const Sample> samples) {
+bool writeAndKeep(
+    RunRecord& record,
+    PictureShelf* const shelf,
+    const std::filesystem::path& file,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::span<const Sample> samples
+) {
     if (const Result<void, std::string> written = writePng(file, width, height, samples); !written.isOk()) {
         record.note(written.error() + "\n");
         record.fail();
@@ -69,18 +75,34 @@ bool writeAndKeep(RunRecord& record, PictureShelf* const shelf, const std::files
 }
 } // namespace
 
-bool StopWriter::writePicture(const Writing& into, const std::filesystem::path& file, const std::uint32_t width,
-    const std::uint32_t height, const std::span<const std::uint8_t> pixels) {
+bool StopWriter::writePicture(
+    const Writing& into,
+    const std::filesystem::path& file,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::span<const std::uint8_t> pixels
+) {
     return writeAndKeep(into.mRecord, into.mShelf, file, width, height, pixels);
 }
 
-bool StopWriter::writePicture(const Writing& into, const std::filesystem::path& file, const std::uint32_t width,
-    const std::uint32_t height, const std::span<const std::uint16_t> samples) {
+bool StopWriter::writePicture(
+    const Writing& into,
+    const std::filesystem::path& file,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::span<const std::uint16_t> samples
+) {
     return writeAndKeep(into.mRecord, into.mShelf, file, width, height, samples);
 }
 
-void StopWriter::write(const MWRender::FrameContext& context, const MWRender::FrameReport& report,
-    const Actions& actions, const StopFacts& facts, RunRecord& record, PictureShelf* const shelf) {
+void StopWriter::write(
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    const Actions& actions,
+    const StopFacts& facts,
+    RunRecord& record,
+    PictureShelf* const shelf
+) {
     const Writing into{ context, report, record, shelf };
 
     if (actions.mCapture.has_value()) {
@@ -139,8 +161,12 @@ void StopWriter::addToMean(const Writing& into, const Actions::Mean& mean) {
         return;
     }
 
-    into.mRecord.note(std::format("wrote {} {}x{}, the mean of {} frames\n", Files::pathToUnicodeString(mean.mFile),
-        extents.mOutputWidth, extents.mOutputHeight, mean.mOf));
+    into.mRecord.note(
+        std::format(
+            "wrote {} {}x{}, the mean of {} frames\n", Files::pathToUnicodeString(mean.mFile), extents.mOutputWidth,
+            extents.mOutputHeight, mean.mOf
+        )
+    );
 }
 
 void StopWriter::writeCapture(const Writing& into, const Actions::Capture& capture) {
@@ -161,7 +187,8 @@ void StopWriter::writeCapture(const Writing& into, const Actions::Capture& captu
     }
 
     into.mRecord.note(
-        std::format("wrote {} {}x{}", Files::pathToUnicodeString(file), extents.mOutputWidth, extents.mOutputHeight));
+        std::format("wrote {} {}x{}", Files::pathToUnicodeString(file), extents.mOutputWidth, extents.mOutputHeight)
+    );
 
     if (extents.mRenderWidth != extents.mOutputWidth || extents.mRenderHeight != extents.mOutputHeight) {
         into.mRecord.note(std::format(", traced at {}x{}", extents.mRenderWidth, extents.mRenderHeight));
@@ -203,8 +230,10 @@ void StopWriter::writeImage(const Writing& into, const osg::Image& drawn, const 
     mPixels.resize(stride * static_cast<std::size_t>(height));
 
     for (std::int32_t row = 0; row < height; ++row) {
-        std::memcpy(mPixels.data() + stride * static_cast<std::size_t>(row),
-            drawn.data(0, static_cast<std::uint32_t>(height - 1 - row)), stride);
+        std::memcpy(
+            mPixels.data() + stride * static_cast<std::size_t>(row),
+            drawn.data(0, static_cast<std::uint32_t>(height - 1 - row)), stride
+        );
     }
 
     if (!writePicture(into, file, static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), mPixels)) {

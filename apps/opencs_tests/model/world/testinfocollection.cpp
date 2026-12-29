@@ -89,7 +89,11 @@ std::unique_ptr<std::stringstream> saveDialogueWithInfos(const ESM::Dialogue& di
 }
 
 void loadDialogueWithInfos(
-    bool base, std::unique_ptr<std::stringstream> stream, InfoCollection& infoCollection, InfoOrderByTopic& infoOrder) {
+    bool base,
+    std::unique_ptr<std::stringstream> stream,
+    InfoCollection& infoCollection,
+    InfoOrderByTopic& infoOrder
+) {
     ESM::ESMReader reader;
     reader.open(std::move(stream), "test");
 
@@ -108,14 +112,23 @@ void loadDialogueWithInfos(
 }
 
 template <class Infos>
-void saveAndLoadDialogueWithInfos(const ESM::Dialogue& dialogue, Infos&& infos, bool base,
-    InfoCollection& infoCollection, InfoOrderByTopic& infoOrder) {
+void saveAndLoadDialogueWithInfos(
+    const ESM::Dialogue& dialogue,
+    Infos&& infos,
+    bool base,
+    InfoCollection& infoCollection,
+    InfoOrderByTopic& infoOrder
+) {
     loadDialogueWithInfos(base, saveDialogueWithInfos(dialogue, infos), infoCollection, infoOrder);
 }
 
 template <class T>
 void saveAndLoadDialogueWithInfos(
-    const DialogueData<T>& data, bool base, InfoCollection& infoCollection, InfoOrderByTopic& infoOrder) {
+    const DialogueData<T>& data,
+    bool base,
+    InfoCollection& infoCollection,
+    InfoOrderByTopic& infoOrder
+) {
     saveAndLoadDialogueWithInfos(data.mDialogue, data.mInfos, base, infoCollection, infoOrder);
 }
 
@@ -594,9 +607,13 @@ TEST(CSMWorldInfoCollectionTest, getInfosByTopicShouldReturnRecordsGroupedByTopi
 
     collection.sort(infoOrder);
 
-    EXPECT_THAT(collection.getInfosByTopic(),
-        UnorderedElementsAre(Pair("d0", ElementsAre(RecordPtrIdIs("d0#info0"), RecordPtrIdIs("d0#info1"))),
-            Pair("d1", ElementsAre(RecordPtrIdIs("d1#info0"), RecordPtrIdIs("d1#info1")))));
+    EXPECT_THAT(
+        collection.getInfosByTopic(),
+        UnorderedElementsAre(
+            Pair("d0", ElementsAre(RecordPtrIdIs("d0#info0"), RecordPtrIdIs("d0#info1"))),
+            Pair("d1", ElementsAre(RecordPtrIdIs("d1#info0"), RecordPtrIdIs("d1#info1")))
+        )
+    );
 }
 } // namespace
 } // namespace CSMWorld

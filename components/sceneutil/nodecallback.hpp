@@ -19,7 +19,8 @@ class NodeCallback : public osg::Callback
 public:
     bool run(osg::Object* object, osg::Object* data) override {
         static_cast<Derived*>(this)->operator()(
-            static_cast<NodeType>(object), static_cast<VisitorType>(data->asNodeVisitor()));
+            static_cast<NodeType>(object), static_cast<VisitorType>(data->asNodeVisitor())
+        );
         return true;
     }
 

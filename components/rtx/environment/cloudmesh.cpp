@@ -56,9 +56,11 @@ public:
             // The engine's rows, applied here rather than read: it writes by vertex index
             // and nothing in the file records what it wrote.
             const Sky::CloudRow row = Sky::cloudRowOf(i);
-            mAlphas.push_back(row == Sky::CloudRow::Bottom ? 0.0f
-                    : row == Sky::CloudRow::Second         ? Shaders::CLOUD_RING_ALPHA
-                                                           : 1.0f);
+            mAlphas.push_back(
+                row == Sky::CloudRow::Bottom       ? 0.0f
+                    : row == Sky::CloudRow::Second ? Shaders::CLOUD_RING_ALPHA
+                                                   : 1.0f
+            );
         }
     }
 
@@ -188,7 +190,8 @@ CloudShell readCloudShell(const osg::Node& mesh) {
 
     return CloudShell{
         .mTiles = osg::Vec2f(
-            static_cast<float>(surface->mHeight * std::abs(*rate)), static_cast<float>(surface->mHeight * *rate)),
+            static_cast<float>(surface->mHeight * std::abs(*rate)), static_cast<float>(surface->mHeight * *rate)
+        ),
         .mCurvature = static_cast<float>(surface->mCurvature * surface->mHeight),
         .mRings = fadeRadii(read.mPlaced, read.mAlphas) * static_cast<float>(std::abs(*rate)),
     };

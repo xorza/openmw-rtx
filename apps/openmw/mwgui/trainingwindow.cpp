@@ -102,23 +102,28 @@ void TrainingWindow::setPtr(const MWWorld::Ptr& actor) {
     mTrainingButtons.clear();
     for (std::size_t i = 0; i < skills.size(); ++i) {
         const ESM::Skill* skill = skills[i].first;
-        auto price = static_cast<std::int32_t>(pcStats.getSkill(skill->mId).getBase()
-            * static_cast<float>(gmst.find("iTrainingMod")->mValue.getInteger()));
+        auto price = static_cast<std::int32_t>(
+            pcStats.getSkill(skill->mId).getBase() * static_cast<float>(gmst.find("iTrainingMod")->mValue.getInteger())
+        );
         price = std::max(1, price);
         price = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, price, true);
 
-        auto* button = mTrainingOptions->createWidget<MyGUI::Button>(price <= playerGold
-                ? "SandTextButton"
-                : "SandTextButtonDisabled", // can't use setEnabled since that removes tooltip
-            MyGUI::IntCoord(4, static_cast<std::int32_t>(3 + i * static_cast<std::size_t>(lineHeight)),
-                mTrainingOptions->getWidth() - 10, lineHeight),
-            MyGUI::Align::Default);
+        auto* button = mTrainingOptions->createWidget<MyGUI::Button>(
+            price <= playerGold ? "SandTextButton"
+                                : "SandTextButtonDisabled", // can't use setEnabled since that removes tooltip
+            MyGUI::IntCoord(
+                4, static_cast<std::int32_t>(3 + i * static_cast<std::size_t>(lineHeight)),
+                mTrainingOptions->getWidth() - 10, lineHeight
+            ),
+            MyGUI::Align::Default
+        );
 
         button->setUserData(skills[i].first);
         button->eventMouseButtonClick += MyGUI::newDelegate(this, &TrainingWindow::onTrainingSelected);
 
         button->setCaptionWithReplacing(
-            MyGUI::TextIterator::toTagsString(skill->mName) + "  - " + MyGUI::utility::toString(price) + "#{sgp}");
+            MyGUI::TextIterator::toTagsString(skill->mName) + "  - " + MyGUI::utility::toString(price) + "#{sgp}"
+        );
 
         button->setSize(button->getTextSize().width + 12, button->getSize().height);
 
@@ -155,8 +160,10 @@ void TrainingWindow::onTrainingSelected(MyGUI::Widget* sender) {
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
-    auto price = static_cast<std::int32_t>(pcStats.getSkill(skill->mId).getBase()
-        * static_cast<float>(store.get<ESM::GameSetting>().find("iTrainingMod")->mValue.getInteger()));
+    auto price = static_cast<std::int32_t>(
+        pcStats.getSkill(skill->mId).getBase()
+        * static_cast<float>(store.get<ESM::GameSetting>().find("iTrainingMod")->mValue.getInteger())
+    );
     price = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, price, true);
 
     if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId)) {

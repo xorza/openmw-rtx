@@ -8,8 +8,10 @@ namespace ESSImport
 {
 
 void SCPT::load(ESM::ESMReader& esm) {
-    esm.getHNT("SCHD", mSCHD.mName.mData, mSCHD.mNumShorts, mSCHD.mNumLongs, mSCHD.mNumFloats, mSCHD.mScriptDataSize,
-        mSCHD.mStringTableSize);
+    esm.getHNT(
+        "SCHD", mSCHD.mName.mData, mSCHD.mNumShorts, mSCHD.mNumLongs, mSCHD.mNumFloats, mSCHD.mScriptDataSize,
+        mSCHD.mStringTableSize
+    );
 
     mSCRI.load(esm);
 
@@ -24,8 +26,10 @@ void SCPT::load(ESM::ESMReader& esm) {
     constexpr std::uint32_t mwseSize = 8; // RNAM spec is 4 bytes, but MWSE can extend it to 8 bytes
 
     if (subSize != vanillaSize && subSize != mwseSize) {
-        esm.fail("record size mismatch, requested " + std::to_string(vanillaSize) + " or " + std::to_string(mwseSize)
-            + ", got " + std::to_string(subSize));
+        esm.fail(
+            "record size mismatch, requested " + std::to_string(vanillaSize) + " or " + std::to_string(mwseSize)
+            + ", got " + std::to_string(subSize)
+        );
     }
 
     if (subSize == mwseSize) {

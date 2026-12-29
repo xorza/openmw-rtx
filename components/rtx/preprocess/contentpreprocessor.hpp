@@ -36,8 +36,10 @@ namespace Rtx
 template <ContentPass... Pass>
 struct ContentPassVersions
 {
-    static_assert(((std::ranges::max(entryVersionsOf<Pass>()) == Pass::sVersion) && ...),
-        "a pass's version is the highest of its classes', the folder its kind's entries stand in");
+    static_assert(
+        ((std::ranges::max(entryVersionsOf<Pass>()) == Pass::sVersion) && ...),
+        "a pass's version is the highest of its classes', the folder its kind's entries stand in"
+    );
 
     /// Each pass's version at its id.
     static constexpr std::array<std::uint32_t, sContentPassCount> sOfPasses = [] {
@@ -64,7 +66,8 @@ using AllContentPassVersions = ContentPassVersions<ShapePass, FileFactsPass, Cha
 
 static_assert(
     std::ranges::none_of(AllContentPassVersions::sOfPasses, [](const std::uint32_t version) { return version == 0; }),
-    "a pass whose version nothing states: every `ContentPassId` is in `AllContentPassVersions`");
+    "a pass whose version nothing states: every `ContentPassId` is in `AllContentPassVersions`"
+);
 
 /// **Every version an output is made under**: what stands for the passes as a whole wherever all of them decide
 /// an answer, as a preparation's signature does (`ContentPreparation::signatureOf`).
@@ -194,7 +197,12 @@ private:
     /// stats.
     template <ContentPass Pass, class Found, class Make>
     Making runCached(
-        Pass& pass, const typename Pass::Input& input, ChainAdmission* admission, Found&& found, Make&& make);
+        Pass& pass,
+        const typename Pass::Input& input,
+        ChainAdmission* admission,
+        Found&& found,
+        Make&& make
+    );
 
     /// A fact's or a shape's ask: `output` from the store's entry, or the pass run and offered to the store.
     template <ContentPass Pass>
@@ -207,14 +215,24 @@ private:
     /// A chain's or a conversion's ask into a buffer `credit` is spent on (`chain`'s pooled form).
     template <ContentPass Pass>
     Making runPooled(
-        Pass& pass, const typename Pass::Input& input, std::uint8_t first, PoolCredit& credit, PooledChain& made);
+        Pass& pass,
+        const typename Pass::Input& input,
+        std::uint8_t first,
+        PoolCredit& credit,
+        PooledChain& made
+    );
 
     /// The stored entry under `key` read into a buffer `credit` is spent on, where it stands and fits `input`: its
     /// last segment the form's byte, the rest its levels. False where none stands, a segment does not read, or
     /// what reads does not fit, which is discarded, and `credit` then still holds the room.
     template <ContentPass Pass>
-    bool readPooled(const ContentStore::Key& key, const typename Pass::Input& input, std::uint8_t first,
-        PoolCredit& credit, PooledChain& made);
+    bool readPooled(
+        const ContentStore::Key& key,
+        const typename Pass::Input& input,
+        std::uint8_t first,
+        PoolCredit& credit,
+        PooledChain& made
+    );
 
     /// The file key of `texels` a fact's ask is keyed by (`FileKeys::of`), timed as the facts' key.
     ContentStore::Key keyOf(const osg::Image& texels);
@@ -223,7 +241,10 @@ private:
     /// `admission` admits it, every one where it is null, and every other pass holding nothing.
     template <ContentPass Pass>
     static std::optional<ChainAdmission::Ticket> admits(
-        const Pass& pass, const typename Pass::Input& input, ChainAdmission* admission);
+        const Pass& pass,
+        const typename Pass::Input& input,
+        ChainAdmission* admission
+    );
 
     ContentStats mStats;
     ShapePass mShape;

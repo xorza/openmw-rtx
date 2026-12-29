@@ -51,7 +51,11 @@ private:
 };
 
 BinaryData serialize(const sol::object&, const UserdataSerializer* customSerializer = nullptr);
-sol::object deserialize(lua_State* lua, std::string_view binaryData,
-    const UserdataSerializer* customSerializer = nullptr, bool readOnly = false);
+sol::object deserialize(
+    lua_State* lua,
+    std::string_view binaryData,
+    const UserdataSerializer* customSerializer = nullptr,
+    bool readOnly = false
+);
 
 } // namespace LuaUtil

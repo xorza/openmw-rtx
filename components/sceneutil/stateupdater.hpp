@@ -26,8 +26,11 @@ class RTTNode;
 class PerViewUniformStateUpdater final : public StateSetUpdater
 {
 public:
-    explicit PerViewUniformStateUpdater(Resource::SceneManager* sceneManager, std::int32_t opaqueTextureUnit = -1,
-        std::int32_t opaqueColorTextureUnit = -1);
+    explicit PerViewUniformStateUpdater(
+        Resource::SceneManager* sceneManager,
+        std::int32_t opaqueTextureUnit = -1,
+        std::int32_t opaqueColorTextureUnit = -1
+    );
 
     void setDefaults(osg::StateSet* stateset) override;
 

@@ -59,9 +59,17 @@ class Group;
 }
 
 CSVRender::TerrainShapeMode::TerrainShapeMode(
-    WorldspaceWidget* worldspaceWidget, osg::Group* parentNode, QWidget* parent)
-    : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-terrain-shape"), Mask_Terrain,
-          "Terrain land editing", parent)
+    WorldspaceWidget* worldspaceWidget,
+    osg::Group* parentNode,
+    QWidget* parent
+)
+    : EditMode(
+          worldspaceWidget,
+          Misc::ScalableIcon::load(":scenetoolbar/editing-terrain-shape"),
+          Mask_Terrain,
+          "Terrain land editing",
+          parent
+      )
     , mParentNode(parentNode) {}
 
 void CSVRender::TerrainShapeMode::activate(CSVWidget::SceneToolbar* toolbar) {
@@ -73,18 +81,30 @@ void CSVRender::TerrainShapeMode::activate(CSVWidget::SceneToolbar* toolbar) {
     if (!mShapeBrushScenetool) {
         mShapeBrushScenetool
             = new CSVWidget::SceneToolShapeBrush(toolbar, "scenetoolshapebrush", getWorldspaceWidget().getDocument());
-        connect(mShapeBrushScenetool, &CSVWidget::SceneTool::clicked, mShapeBrushScenetool,
-            &CSVWidget::SceneToolShapeBrush::activate);
-        connect(mShapeBrushScenetool->mShapeBrushWindow, &CSVWidget::ShapeBrushWindow::passBrushSize, this,
-            &TerrainShapeMode::setBrushSize);
-        connect(mShapeBrushScenetool->mShapeBrushWindow, &CSVWidget::ShapeBrushWindow::passBrushShape, this,
-            &TerrainShapeMode::setBrushShape);
-        connect(mShapeBrushScenetool->mShapeBrushWindow->mSizeSliders->mBrushSizeSlider, &QSlider::valueChanged, this,
-            &TerrainShapeMode::setBrushSize);
-        connect(mShapeBrushScenetool->mShapeBrushWindow->mToolSelector,
-            qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &TerrainShapeMode::setShapeEditTool);
-        connect(mShapeBrushScenetool->mShapeBrushWindow->mToolStrengthSlider, &QSlider::valueChanged, this,
-            &TerrainShapeMode::setShapeEditToolStrength);
+        connect(
+            mShapeBrushScenetool, &CSVWidget::SceneTool::clicked, mShapeBrushScenetool,
+            &CSVWidget::SceneToolShapeBrush::activate
+        );
+        connect(
+            mShapeBrushScenetool->mShapeBrushWindow, &CSVWidget::ShapeBrushWindow::passBrushSize, this,
+            &TerrainShapeMode::setBrushSize
+        );
+        connect(
+            mShapeBrushScenetool->mShapeBrushWindow, &CSVWidget::ShapeBrushWindow::passBrushShape, this,
+            &TerrainShapeMode::setBrushShape
+        );
+        connect(
+            mShapeBrushScenetool->mShapeBrushWindow->mSizeSliders->mBrushSizeSlider, &QSlider::valueChanged, this,
+            &TerrainShapeMode::setBrushSize
+        );
+        connect(
+            mShapeBrushScenetool->mShapeBrushWindow->mToolSelector,
+            qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &TerrainShapeMode::setShapeEditTool
+        );
+        connect(
+            mShapeBrushScenetool->mShapeBrushWindow->mToolStrengthSlider, &QSlider::valueChanged, this,
+            &TerrainShapeMode::setShapeEditToolStrength
+        );
     }
 
     if (!mBrushDraw) {
@@ -241,9 +261,10 @@ void CSVRender::TerrainShapeMode::sortAndLimitAlteredCells() {
         for (CSMWorld::CellCoordinates cellCoordinates : mAlteredCells) {
             limitAlteredHeights(cellCoordinates);
         }
-        std::reverse(mAlteredCells.begin(),
-            mAlteredCells
-                .end()); // Instead of alphabetical order, this should be fixed to sort cells by cell coordinates
+        std::reverse(
+            mAlteredCells.begin(),
+            mAlteredCells.end()
+        ); // Instead of alphabetical order, this should be fixed to sort cells by cell coordinates
         for (CSMWorld::CellCoordinates cellCoordinates : mAlteredCells) {
             if (!limitAlteredHeights(cellCoordinates, true)) {
                 passing = false;
@@ -317,13 +338,15 @@ void CSVRender::TerrainShapeMode::applyTerrainEditChanges() {
             = landTable
                   .data(landTable.getModelIndex(
                       CSMWorld::CellCoordinates::generateId(cellCoordinates.getX() + 1, cellCoordinates.getY()),
-                      landshapeColumn))
+                      landshapeColumn
+                  ))
                   .value<CSMWorld::LandHeightsColumn::DataType>();
         const auto landDownShapePointer
             = landTable
                   .data(landTable.getModelIndex(
                       CSMWorld::CellCoordinates::generateId(cellCoordinates.getX(), cellCoordinates.getY() + 1),
-                      landshapeColumn))
+                      landshapeColumn
+                  ))
                   .value<CSMWorld::LandHeightsColumn::DataType>();
         const auto landNormalsPointer = landTable.data(landTable.getModelIndex(cellId, landnormalsColumn))
                                             .value<CSMWorld::LandNormalsColumn::DataType>();
@@ -386,7 +409,9 @@ float CSVRender::TerrainShapeMode::calculateBumpShape(float distance, std::int32
 }
 
 void CSVRender::TerrainShapeMode::editTerrainShapeGrid(
-    const std::pair<std::int32_t, std::int32_t>& vertexCoords, bool dragOperation) {
+    const std::pair<std::int32_t, std::int32_t>& vertexCoords,
+    bool dragOperation
+) {
     std::int32_t r = mBrushSize / 2;
     if (r == 0) {
         r = 1; // Prevent division by zero later, which might happen when mBrushSize == 1
@@ -411,8 +436,10 @@ void CSVRender::TerrainShapeMode::editTerrainShapeGrid(
             float smoothMultiplier
                 = static_cast<float>(CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble());
             if (CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothpainting"].isTrue()) {
-                smoothHeight(cellCoords, x, y,
-                    static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier));
+                smoothHeight(
+                    cellCoords, x, y,
+                    static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier)
+                );
             }
         }
         if (mShapeEditTool == ShapeEditTool_Smooth) {
@@ -439,10 +466,13 @@ void CSVRender::TerrainShapeMode::editTerrainShapeGrid(
                 if (mShapeEditTool == ShapeEditTool_PaintToRaise || mShapeEditTool == ShapeEditTool_PaintToLower) {
                     alterHeight(cellCoords, x, y, static_cast<float>(mShapeEditToolStrength));
                     float smoothMultiplier = static_cast<float>(
-                        CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble());
+                        CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble()
+                    );
                     if (CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothpainting"].isTrue()) {
-                        smoothHeight(cellCoords, x, y,
-                            static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier));
+                        smoothHeight(
+                            cellCoords, x, y,
+                            static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier)
+                        );
                     }
                 }
                 if (mShapeEditTool == ShapeEditTool_Smooth) {
@@ -485,11 +515,13 @@ void CSVRender::TerrainShapeMode::editTerrainShapeGrid(
                     if (mShapeEditTool == ShapeEditTool_PaintToRaise || mShapeEditTool == ShapeEditTool_PaintToLower) {
                         alterHeight(cellCoords, x, y, smoothedByDistance);
                         float smoothMultiplier = static_cast<float>(
-                            CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble());
+                            CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble()
+                        );
                         if (CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothpainting"].isTrue()) {
-                            smoothHeight(cellCoords, x, y,
-                                static_cast<std::int32_t>(
-                                    static_cast<float>(mShapeEditToolStrength) * smoothMultiplier));
+                            smoothHeight(
+                                cellCoords, x, y,
+                                static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier)
+                            );
                         }
                     }
                     if (mShapeEditTool == ShapeEditTool_Smooth) {
@@ -509,7 +541,8 @@ void CSVRender::TerrainShapeMode::editTerrainShapeGrid(
         if (!mCustomBrushShape.empty()) {
             for (auto const& value : mCustomBrushShape) {
                 std::string cellId = CSMWorld::CellCoordinates::vertexGlobalToCellId(
-                    std::make_pair(vertexCoords.first + value.first, vertexCoords.second + value.second));
+                    std::make_pair(vertexCoords.first + value.first, vertexCoords.second + value.second)
+                );
                 CSMWorld::CellCoordinates cellCoords = CSMWorld::CellCoordinates::fromId(cellId).first;
                 std::int32_t x
                     = CSMWorld::CellCoordinates::vertexGlobalToInCellCoords(vertexCoords.first + value.first);
@@ -521,10 +554,13 @@ void CSVRender::TerrainShapeMode::editTerrainShapeGrid(
                 if (mShapeEditTool == ShapeEditTool_PaintToRaise || mShapeEditTool == ShapeEditTool_PaintToLower) {
                     alterHeight(cellCoords, x, y, static_cast<float>(mShapeEditToolStrength));
                     float smoothMultiplier = static_cast<float>(
-                        CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble());
+                        CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothstrength"].toDouble()
+                    );
                     if (CSMPrefs::get()["3D Scene Editing"]["landedit-post-smoothpainting"].isTrue()) {
-                        smoothHeight(cellCoords, x, y,
-                            static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier));
+                        smoothHeight(
+                            cellCoords, x, y,
+                            static_cast<std::int32_t>(static_cast<float>(mShapeEditToolStrength) * smoothMultiplier)
+                        );
                     }
                 }
                 if (mShapeEditTool == ShapeEditTool_Smooth) {
@@ -557,8 +593,13 @@ void CSVRender::TerrainShapeMode::setFlattenToolTargetHeight(const WorldspaceHit
     mTargetHeight = static_cast<std::int32_t>(landShapePointer[inCellY * ESM::Land::LAND_SIZE + inCellX]);
 }
 
-void CSVRender::TerrainShapeMode::alterHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX,
-    std::int32_t inCellY, float alteredHeight, bool useTool) {
+void CSVRender::TerrainShapeMode::alterHeight(
+    const CSMWorld::CellCoordinates& cellCoords,
+    std::int32_t inCellX,
+    std::int32_t inCellY,
+    float alteredHeight,
+    bool useTool
+) {
     std::string cellId = CSMWorld::CellCoordinates::generateId(cellCoords.getX(), cellCoords.getY());
 
     if (!(allowLandShapeEditing(cellId, useTool) && (useTool || (isLandLoaded(cellId))))) {
@@ -612,7 +653,8 @@ void CSVRender::TerrainShapeMode::alterHeight(const CSMWorld::CellCoordinates& c
                 mAlteredCells.emplace_back(cornerCellCoords);
             }
             paged->setCellAlteredHeight(
-                cornerCellCoords, ESM::Land::LAND_SIZE - 1, ESM::Land::LAND_SIZE - 1, alteredHeight);
+                cornerCellCoords, ESM::Land::LAND_SIZE - 1, ESM::Land::LAND_SIZE - 1, alteredHeight
+            );
         } else {
             return;
         }
@@ -703,8 +745,12 @@ void CSVRender::TerrainShapeMode::alterHeight(const CSMWorld::CellCoordinates& c
     }
 }
 
-void CSVRender::TerrainShapeMode::smoothHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX,
-    std::int32_t inCellY, std::int32_t toolStrength) {
+void CSVRender::TerrainShapeMode::smoothHeight(
+    const CSMWorld::CellCoordinates& cellCoords,
+    std::int32_t inCellX,
+    std::int32_t inCellY,
+    std::int32_t toolStrength
+) {
     auto paged = dynamic_cast<CSVRender::PagedWorldspaceWidget*>(&getWorldspaceWidget());
     if (paged == nullptr) {
         return;
@@ -816,8 +862,13 @@ void CSVRender::TerrainShapeMode::smoothHeight(const CSMWorld::CellCoordinates& 
     alterHeight(cellCoords, inCellX, inCellY, thisHeight < averageHeight ? delta : -delta);
 }
 
-void CSVRender::TerrainShapeMode::flattenHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX,
-    std::int32_t inCellY, std::int32_t toolStrength, std::int32_t targetHeight) {
+void CSVRender::TerrainShapeMode::flattenHeight(
+    const CSMWorld::CellCoordinates& cellCoords,
+    std::int32_t inCellX,
+    std::int32_t inCellY,
+    std::int32_t toolStrength,
+    std::int32_t targetHeight
+) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
     std::int32_t landshapeColumn = landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex);
@@ -842,7 +893,8 @@ void CSVRender::TerrainShapeMode::flattenHeight(const CSMWorld::CellCoordinates&
     if (static_cast<float>(toolStrength) > abs(thisHeight - static_cast<float>(targetHeight))
         && static_cast<float>(toolStrength) > 8.0f) {
         toolStrength = static_cast<std::int32_t>(
-            abs(thisHeight - static_cast<float>(targetHeight))); // Cut down excessive changes
+            abs(thisHeight - static_cast<float>(targetHeight))
+        ); // Cut down excessive changes
     }
     if (thisHeight + thisAlteredHeight > static_cast<float>(targetHeight)) {
         alterHeight(cellCoords, inCellX, inCellY, thisAlteredHeight - static_cast<float>(toolStrength));
@@ -852,8 +904,12 @@ void CSVRender::TerrainShapeMode::flattenHeight(const CSMWorld::CellCoordinates&
     }
 }
 
-void CSVRender::TerrainShapeMode::equalizeHeight(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX,
-    std::int32_t inCellY, std::int32_t targetHeight) {
+void CSVRender::TerrainShapeMode::equalizeHeight(
+    const CSMWorld::CellCoordinates& cellCoords,
+    std::int32_t inCellX,
+    std::int32_t inCellY,
+    std::int32_t targetHeight
+) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
     std::int32_t landshapeColumn = landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex);
@@ -872,10 +928,21 @@ void CSVRender::TerrainShapeMode::equalizeHeight(const CSMWorld::CellCoordinates
     alterHeight(cellCoords, inCellX, inCellY, static_cast<float>(targetHeight) - thisHeight);
 }
 
-void CSVRender::TerrainShapeMode::updateKeyHeightValues(const CSMWorld::CellCoordinates& cellCoords,
-    std::int32_t inCellX, std::int32_t inCellY, float* thisHeight, float* thisAlteredHeight, float* leftHeight,
-    float* leftAlteredHeight, float* upHeight, float* upAlteredHeight, float* rightHeight, float* rightAlteredHeight,
-    float* downHeight, float* downAlteredHeight) {
+void CSVRender::TerrainShapeMode::updateKeyHeightValues(
+    const CSMWorld::CellCoordinates& cellCoords,
+    std::int32_t inCellX,
+    std::int32_t inCellY,
+    float* thisHeight,
+    float* thisAlteredHeight,
+    float* leftHeight,
+    float* leftAlteredHeight,
+    float* upHeight,
+    float* upAlteredHeight,
+    float* rightHeight,
+    float* rightAlteredHeight,
+    float* downHeight,
+    float* downAlteredHeight
+) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
     std::int32_t landshapeColumn = landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex);
@@ -998,9 +1065,14 @@ void CSVRender::TerrainShapeMode::updateKeyHeightValues(const CSMWorld::CellCoor
     }
 }
 
-void CSVRender::TerrainShapeMode::compareAndLimit(const CSMWorld::CellCoordinates& cellCoords, std::int32_t inCellX,
-    std::int32_t inCellY, const float* limitedAlteredHeightXAxis, const float* limitedAlteredHeightYAxis,
-    bool* steepnessIsWithinLimits) {
+void CSVRender::TerrainShapeMode::compareAndLimit(
+    const CSMWorld::CellCoordinates& cellCoords,
+    std::int32_t inCellX,
+    std::int32_t inCellY,
+    const float* limitedAlteredHeightXAxis,
+    const float* limitedAlteredHeightYAxis,
+    bool* steepnessIsWithinLimits
+) {
     if (limitedAlteredHeightXAxis) {
         if (limitedAlteredHeightYAxis) {
             if (std::abs(*limitedAlteredHeightXAxis) >= std::abs(*limitedAlteredHeightYAxis)) {
@@ -1050,31 +1122,38 @@ bool CSVRender::TerrainShapeMode::limitAlteredHeights(const CSMWorld::CellCoordi
                 for (std::int32_t inCellX = 0; inCellX < ESM::Land::LAND_SIZE; ++inCellX) {
                     std::unique_ptr<float> limitedAlteredHeightXAxis(nullptr);
                     std::unique_ptr<float> limitedAlteredHeightYAxis(nullptr);
-                    updateKeyHeightValues(cellCoords, inCellX, inCellY, &thisHeight, &thisAlteredHeight, &leftHeight,
-                        &leftAlteredHeight, &upHeight, &upAlteredHeight, &rightHeight, &rightAlteredHeight, &downHeight,
-                        &downAlteredHeight);
+                    updateKeyHeightValues(
+                        cellCoords, inCellX, inCellY, &thisHeight, &thisAlteredHeight, &leftHeight, &leftAlteredHeight,
+                        &upHeight, &upAlteredHeight, &rightHeight, &rightAlteredHeight, &downHeight, &downAlteredHeight
+                    );
 
                     // Check for height limits on x-axis
                     if (leftHeight - thisHeight > static_cast<float>(limitHeightChange)) {
                         limitedAlteredHeightXAxis = std::make_unique<float>(
-                            leftHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            leftHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     } else if (leftHeight - thisHeight < static_cast<float>(-limitHeightChange)) {
                         limitedAlteredHeightXAxis = std::make_unique<float>(
-                            leftHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            leftHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     }
 
                     // Check for height limits on y-axis
                     if (upHeight - thisHeight > static_cast<float>(limitHeightChange)) {
                         limitedAlteredHeightYAxis = std::make_unique<float>(
-                            upHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            upHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     } else if (upHeight - thisHeight < static_cast<float>(-limitHeightChange)) {
                         limitedAlteredHeightYAxis = std::make_unique<float>(
-                            upHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            upHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     }
 
                     // Limit altered height value based on x or y, whichever is the smallest
-                    compareAndLimit(cellCoords, inCellX, inCellY, limitedAlteredHeightXAxis.get(),
-                        limitedAlteredHeightYAxis.get(), &steepnessIsWithinLimits);
+                    compareAndLimit(
+                        cellCoords, inCellX, inCellY, limitedAlteredHeightXAxis.get(), limitedAlteredHeightYAxis.get(),
+                        &steepnessIsWithinLimits
+                    );
                 }
             }
         }
@@ -1084,31 +1163,38 @@ bool CSVRender::TerrainShapeMode::limitAlteredHeights(const CSMWorld::CellCoordi
                 for (std::int32_t inCellX = ESM::Land::LAND_SIZE - 1; inCellX >= 0; --inCellX) {
                     std::unique_ptr<float> limitedAlteredHeightXAxis(nullptr);
                     std::unique_ptr<float> limitedAlteredHeightYAxis(nullptr);
-                    updateKeyHeightValues(cellCoords, inCellX, inCellY, &thisHeight, &thisAlteredHeight, &leftHeight,
-                        &leftAlteredHeight, &upHeight, &upAlteredHeight, &rightHeight, &rightAlteredHeight, &downHeight,
-                        &downAlteredHeight);
+                    updateKeyHeightValues(
+                        cellCoords, inCellX, inCellY, &thisHeight, &thisAlteredHeight, &leftHeight, &leftAlteredHeight,
+                        &upHeight, &upAlteredHeight, &rightHeight, &rightAlteredHeight, &downHeight, &downAlteredHeight
+                    );
 
                     // Check for height limits on x-axis
                     if (rightHeight - thisHeight > static_cast<float>(limitHeightChange)) {
                         limitedAlteredHeightXAxis = std::make_unique<float>(
-                            rightHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            rightHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     } else if (rightHeight - thisHeight < static_cast<float>(-limitHeightChange)) {
                         limitedAlteredHeightXAxis = std::make_unique<float>(
-                            rightHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            rightHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     }
 
                     // Check for height limits on y-axis
                     if (downHeight - thisHeight > static_cast<float>(limitHeightChange)) {
                         limitedAlteredHeightYAxis = std::make_unique<float>(
-                            downHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            downHeight - static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     } else if (downHeight - thisHeight < static_cast<float>(-limitHeightChange)) {
                         limitedAlteredHeightYAxis = std::make_unique<float>(
-                            downHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight));
+                            downHeight + static_cast<float>(limitHeightChange) - (thisHeight - thisAlteredHeight)
+                        );
                     }
 
                     // Limit altered height value based on x or y, whichever is the smallest
-                    compareAndLimit(cellCoords, inCellX, inCellY, limitedAlteredHeightXAxis.get(),
-                        limitedAlteredHeightYAxis.get(), &steepnessIsWithinLimits);
+                    compareAndLimit(
+                        cellCoords, inCellX, inCellY, limitedAlteredHeightXAxis.get(), limitedAlteredHeightYAxis.get(),
+                        &steepnessIsWithinLimits
+                    );
                 }
             }
         }
@@ -1125,8 +1211,11 @@ bool CSVRender::TerrainShapeMode::isInCellSelection(std::int32_t globalSelection
     return false;
 }
 
-void CSVRender::TerrainShapeMode::handleSelection(std::int32_t globalSelectionX, std::int32_t globalSelectionY,
-    std::vector<std::pair<std::int32_t, std::int32_t>>* selections) {
+void CSVRender::TerrainShapeMode::handleSelection(
+    std::int32_t globalSelectionX,
+    std::int32_t globalSelectionY,
+    std::vector<std::pair<std::int32_t, std::int32_t>>* selections
+) {
     if (isInCellSelection(globalSelectionX, globalSelectionY)) {
         selections->emplace_back(globalSelectionX, globalSelectionY);
     } else {
@@ -1170,7 +1259,9 @@ void CSVRender::TerrainShapeMode::handleSelection(std::int32_t globalSelectionX,
 }
 
 void CSVRender::TerrainShapeMode::selectTerrainShapes(
-    const std::pair<std::int32_t, std::int32_t>& vertexCoords, std::uint8_t selectMode) {
+    const std::pair<std::int32_t, std::int32_t>& vertexCoords,
+    std::uint8_t selectMode
+) {
     std::int32_t r = mBrushSize / 2;
     std::vector<std::pair<std::int32_t, std::int32_t>> selections;
 
@@ -1205,7 +1296,8 @@ void CSVRender::TerrainShapeMode::selectTerrainShapes(
         if (!mCustomBrushShape.empty()) {
             for (auto const& value : mCustomBrushShape) {
                 std::pair<std::int32_t, std::int32_t> localVertexCoords(
-                    vertexCoords.first + value.first, vertexCoords.second + value.second);
+                    vertexCoords.first + value.first, vertexCoords.second + value.second
+                );
                 handleSelection(localVertexCoords.first, localVertexCoords.second, &selections);
             }
         }
@@ -1230,25 +1322,35 @@ void CSVRender::TerrainShapeMode::selectTerrainShapes(
     }
 }
 
-void CSVRender::TerrainShapeMode::pushEditToCommand(const CSMWorld::LandHeightsColumn::DataType& newLandGrid,
-    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId) {
+void CSVRender::TerrainShapeMode::pushEditToCommand(
+    const CSMWorld::LandHeightsColumn::DataType& newLandGrid,
+    CSMDoc::Document& document,
+    CSMWorld::IdTable& landTable,
+    const std::string& cellId
+) {
     QVariant changedLand;
     changedLand.setValue(newLandGrid);
 
     QModelIndex index(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex))
+    );
 
     QUndoStack& undoStack = document.getUndoStack();
     undoStack.push(new CSMWorld::ModifyCommand(landTable, index, changedLand));
 }
 
-void CSVRender::TerrainShapeMode::pushNormalsEditToCommand(const CSMWorld::LandNormalsColumn::DataType& newLandGrid,
-    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId) {
+void CSVRender::TerrainShapeMode::pushNormalsEditToCommand(
+    const CSMWorld::LandNormalsColumn::DataType& newLandGrid,
+    CSMDoc::Document& document,
+    CSMWorld::IdTable& landTable,
+    const std::string& cellId
+) {
     QVariant changedLand;
     changedLand.setValue(newLandGrid);
 
     QModelIndex index(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandNormalsIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandNormalsIndex))
+    );
 
     QUndoStack& undoStack = document.getUndoStack();
     undoStack.push(new CSMWorld::ModifyCommand(landTable, index, changedLand));
@@ -1375,9 +1477,11 @@ void CSVRender::TerrainShapeMode::createNewLandData(const CSMWorld::CellCoordina
     QVariant changedNormals;
     changedNormals.setValue(landNormalsNew);
     QModelIndex indexShape(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex))
+    );
     QModelIndex indexNormal(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandNormalsIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandNormalsIndex))
+    );
     document.getUndoStack().push(new CSMWorld::TouchLandCommand(landTable, ltexTable, cellId));
     document.getUndoStack().push(new CSMWorld::ModifyCommand(landTable, indexShape, changedShape));
     document.getUndoStack().push(new CSMWorld::ModifyCommand(landTable, indexNormal, changedNormals));
@@ -1510,7 +1614,8 @@ void CSVRender::TerrainShapeMode::fixEdges(CSMWorld::CellCoordinates cellCoords)
     changedLand.setValue(landShapeNew);
 
     QModelIndex index(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandHeightsIndex))
+    );
     QUndoStack& undoStack = document.getUndoStack();
     undoStack.push(new CSMWorld::ModifyCommand(landTable, index, changedLand));
 }

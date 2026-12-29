@@ -222,8 +222,9 @@ public:
         if (whole()) {
             // Two counters stand for the walk the skip saves, and one that drifts skips a sweep
             // with entries to drop: rows kept for as long as the world stands, with no symptom.
-            assert(std::all_of(mKnown.begin(), mKnown.end(), [&](const auto& entry) { return keeps(entry.second); })
-                && "a map counted whole with an entry neither the epoch nor a hold keeps");
+            assert(std::all_of(mKnown.begin(), mKnown.end(), [&](const auto& entry) {
+                return keeps(entry.second);
+            }) && "a map counted whole with an entry neither the epoch nor a hold keeps");
             return 0;
         }
 

@@ -34,14 +34,17 @@
 namespace Rtx
 {
 FogTile::FogTile(const Device& device, const FogField noise)
-    : mField(MemoryUse::Essential, device.getMakers(),
+    : mField(
+          MemoryUse::Essential,
+          device.getMakers(),
           ImageDescription{ .mWidth = Shaders::FOG_FIELD_SIZE,
               .mHeight = Shaders::FOG_FIELD_SIZE,
               .mFormat = VK_FORMAT_R8G8_UNORM,
               .mUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
               .mMipLevels = Shaders::FOG_FIELD_LEVELS,
               .mDepth = Shaders::FOG_FIELD_SIZE },
-          "fog field")
+          "fog field"
+      )
     , mSampler(makeContentSampler(device.getGraveyard(), "fog field")) {
     describe(device, noise);
 }
@@ -55,8 +58,10 @@ void FogTile::describe(const Device& device, const FogField noise) {
         assert(mField.getWidthAt(level) == fogFieldSideAt(level));
         assert(mField.getHeightAt(level) == fogFieldSideAt(level));
         assert(mField.getDepthAt(level) == fogFieldSideAt(level));
-        regions.push_back(wholeLevel(fogFieldOffsetAt(level), level,
-            VkExtent3D{ mField.getWidthAt(level), mField.getHeightAt(level), mField.getDepthAt(level) }));
+        regions.push_back(wholeLevel(
+            fogFieldOffsetAt(level), level,
+            VkExtent3D{ mField.getWidthAt(level), mField.getHeightAt(level), mField.getDepthAt(level) }
+        ));
     }
 
     Batch batch(device.getPool());
@@ -74,13 +79,17 @@ constexpr VkFormat sFormat = toVulkanFormat(FOG_VOLUME_FORMAT);
 /// What the scatter pass's two answers are kept in, which the next frame's reads back into
 /// its own blend: `FOG_HISTORY_FORMAT` says why a half is a history only rounded at random.
 constexpr VkFormat sHistoryFormat = toVulkanFormat(FOG_HISTORY_FORMAT);
-static_assert(!Shaders::mayRoundTowardNought(FOG_HISTORY_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
-    "a history read back into its own blend is stored where a store may round toward nought");
+static_assert(
+    !Shaders::mayRoundTowardNought(FOG_HISTORY_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
+    "a history read back into its own blend is stored where a store may round toward nought"
+);
 
 /// The same for the eye's own lamp answer (`FogVolume::mEyeSeeing`).
 constexpr VkFormat sEyeSeeingFormat = toVulkanFormat(FOG_EYE_SEEING_FORMAT);
-static_assert(!Shaders::mayRoundTowardNought(FOG_EYE_SEEING_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
-    "a history read back into its own blend is stored where a store may round toward nought");
+static_assert(
+    !Shaders::mayRoundTowardNought(FOG_EYE_SEEING_FORMAT) || Shaders::FOG_HISTORY_ROUNDED_AT_RANDOM,
+    "a history read back into its own blend is stored where a store may round toward nought"
+);
 
 /// `TRANSFER_DST` because the constructor empties every one of these, which is what a
 /// history read before anything has written it needs and what an image made over a departed
@@ -156,8 +165,10 @@ constexpr std::array<FogImageKind, static_cast<std::size_t>(FogImage::ColumnMoon
     { toVulkanFormat(FOG_MOONS_FORMAT), sColumnUsage, Shaders::MOON_COUNT, "fog column moons" },
 } };
 
-static_assert(std::ranges::none_of(sFogImages, [](const FogImageKind& kind) { return kind.mName.empty(); }),
-    "a fog image the table did not fill");
+static_assert(
+    std::ranges::none_of(sFogImages, [](const FogImageKind& kind) { return kind.mName.empty(); }),
+    "a fog image the table did not fill"
+);
 
 const FogImageKind& kindOf(const FogImage image) {
     return sFogImages[static_cast<std::size_t>(image)];
@@ -195,7 +206,11 @@ SetLayout FogVolume::describeLayout(const Device& device) {
 }
 
 VkDeviceSize FogVolume::bytesAt(
-    const Device& device, const std::uint32_t width, const std::uint32_t height, const TracePast past) {
+    const Device& device,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const TracePast past
+) {
     VkDeviceSize bytes = 0;
     for (std::size_t at = 0; at < sFogImages.size(); ++at) {
         const auto image = static_cast<FogImage>(at);
@@ -213,8 +228,13 @@ VkExtent2D FogVolume::tracedFor(const VkExtent2D pixels) const {
         std::min(mRows, columnsFor(pixels.height) + 2) };
 }
 
-FogVolume::FogVolume(const Device& device, const SetLayout& layout, const std::uint32_t width,
-    const std::uint32_t height, const TracePast past)
+FogVolume::FogVolume(
+    const Device& device,
+    const SetLayout& layout,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const TracePast past
+)
     : mColumns(columnsFor(width))
     , mRows(columnsFor(height))
     , mPast(past)
@@ -328,7 +348,8 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
         // of the column keep their draws short of the answer.
         bind(commands, passes.mKernels.fogDepth());
         const Groups columns = Groups::covering(
-            traced.width, traced.height, Shaders::TRACE_WORKGROUP_WIDTH, Shaders::TRACE_WORKGROUP_HEIGHT);
+            traced.width, traced.height, Shaders::TRACE_WORKGROUP_WIDTH, Shaders::TRACE_WORKGROUP_HEIGHT
+        );
         vkCmdDispatch(commands, columns.mX, columns.mY, columns.mZ);
 
         {
@@ -362,8 +383,10 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
 
         const ComputePipeline<Shaders::StageConstants>& integrate = passes.mKernels.fogIntegrate();
         bind(commands, integrate);
-        vkCmdDispatch(commands, groupsFor(traced.width, Shaders::FOG_COLUMN_WORKGROUP),
-            groupsFor(traced.height, Shaders::FOG_COLUMN_WORKGROUP), 1);
+        vkCmdDispatch(
+            commands, groupsFor(traced.width, Shaders::FOG_COLUMN_WORKGROUP),
+            groupsFor(traced.height, Shaders::FOG_COLUMN_WORKGROUP), 1
+        );
     }
 
     // The dispatch that wrote the accumulation, the slices and the averaged seeing, against the trace.

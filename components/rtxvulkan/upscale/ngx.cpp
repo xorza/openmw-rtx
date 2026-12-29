@@ -32,10 +32,13 @@ Api load() {
     // `Init_with_ProjectID` is a wrapper, and the `_Ext` entry point takes the arguments
     // this declares. The shorter `Init_ProjectID` is a different signature, not a fallback.
     const Platform::Library::ScopedHandle& core = api.mLibrary;
-    const bool resolved = bind(core, api.GetFeatureInstanceExtensionRequirements,
-                              "NVSDK_NGX_VULKAN_GetFeatureInstanceExtensionRequirements")
+    const bool resolved = bind(
+                              core, api.GetFeatureInstanceExtensionRequirements,
+                              "NVSDK_NGX_VULKAN_GetFeatureInstanceExtensionRequirements"
+                          )
         && bind(
-            core, api.GetFeatureDeviceExtensionRequirements, "NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements")
+            core, api.GetFeatureDeviceExtensionRequirements, "NVSDK_NGX_VULKAN_GetFeatureDeviceExtensionRequirements"
+        )
         && bind(core, api.InitWithProjectId, "NVSDK_NGX_VULKAN_Init_ProjectID_Ext")
         && bind(core, api.GetCapabilityParameters, "NVSDK_NGX_VULKAN_GetCapabilityParameters")
         && bind(core, api.AllocateParameters, "NVSDK_NGX_VULKAN_AllocateParameters")
@@ -232,8 +235,13 @@ constexpr std::array sZeroSigned{
 };
 } // namespace
 
-Result createRayReconstruction(const Api& api, const VkCommandBuffer commands, Parameter& parameters,
-    const RayReconstructionFeature& create, Handle** feature) {
+Result createRayReconstruction(
+    const Api& api,
+    const VkCommandBuffer commands,
+    Parameter& parameters,
+    const RayReconstructionFeature& create,
+    Handle** feature
+) {
     parameters.Set(sCreationNodeMask, 1u);
     parameters.Set(sVisibilityNodeMask, 1u);
     parameters.Set(sWidth, create.mRender.width);
@@ -250,8 +258,13 @@ Result createRayReconstruction(const Api& api, const VkCommandBuffer commands, P
     return api.CreateFeature(commands, Feature::RayReconstruction, &parameters, feature);
 }
 
-Result evaluateRayReconstruction(const Api& api, const VkCommandBuffer commands, const Handle* feature,
-    Parameter& parameters, const RayReconstructionFrame& frame) {
+Result evaluateRayReconstruction(
+    const Api& api,
+    const VkCommandBuffer commands,
+    const Handle* feature,
+    Parameter& parameters,
+    const RayReconstructionFrame& frame
+) {
     // Every `Resource*` through the `void*` slot, which is the one NGX's Vulkan path reads.
     const auto resource = [](Resource* value) { return static_cast<void*>(value); };
     parameters.Set(sColor, resource(frame.mColour));

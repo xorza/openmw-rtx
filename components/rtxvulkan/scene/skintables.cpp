@@ -23,8 +23,14 @@
 
 namespace Rtx
 {
-SkinTables::SkinTables(const Device& device, Batch& batch, const SceneDesc& scene,
-    const std::span<const MeshIndex> everyMesh, const std::uint32_t slots, const SceneRoom& room)
+SkinTables::SkinTables(
+    const Device& device,
+    Batch& batch,
+    const SceneDesc& scene,
+    const std::span<const MeshIndex> everyMesh,
+    const std::uint32_t slots,
+    const SceneRoom& room
+)
     : mBindPositions(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "bind positions")
     , mBindNormals(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "bind normals")
     , mBindTangents(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "bind tangents")
@@ -38,12 +44,14 @@ SkinTables::SkinTables(const Device& device, Batch& batch, const SceneDesc& scen
     // empty is a byte, so a scene with no actor in it still has a buffer at every address a
     // dispatch could be handed. At the room or what the scene reaches, so nothing is copied.
     const SceneRoom reach = reachOf(scene.deformers());
-    grow(batch,
+    grow(
+        batch,
         SceneRoom{ .mRigRuns = std::max(room.mRigRuns, reach.mRigRuns),
             .mInfluences = std::max(room.mInfluences, reach.mInfluences),
             .mOffsets = std::max(room.mOffsets, reach.mOffsets),
             .mPoseWords = std::max(room.mPoseWords, reach.mPoseWords),
-            .mBindVertices = std::max(room.mBindVertices, reach.mBindVertices) });
+            .mBindVertices = std::max(room.mBindVertices, reach.mBindVertices) }
+    );
 
     // Whole: the arrivals since the last clear are not every row a world made again holds.
     std::vector<DeformerIndex> everyDeformer;
@@ -84,8 +92,13 @@ void SkinTables::grow(Batch& batch, const SceneRoom& reach) {
     }
 }
 
-void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span<const MeshIndex> meshes,
-    const std::span<const DeformerIndex> deformers, const std::span<const MeshIndex> posed) {
+void SkinTables::write(
+    Uploads& uploads,
+    const SceneDesc& scene,
+    const std::span<const MeshIndex> meshes,
+    const std::span<const DeformerIndex> deformers,
+    const std::span<const MeshIndex> posed
+) {
     const auto ranges = scene.meshes().getRows();
     for (const MeshIndex index : meshes) {
         const MeshRange& mesh = ranges[index];
@@ -106,17 +119,23 @@ void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span
         std::visit(
             [&]<class By>(const By& by) {
                 if constexpr (std::is_same_v<By, Rig>) {
-                    uploads.write(mRuns.get(), VkDeviceSize{ by.mRuns.mOffset } * sizeof(std::uint32_t),
-                        std::as_bytes(by.mRuns.in(table.getRuns())));
-                    uploads.write(mInfluences.get(),
-                        VkDeviceSize{ by.mInfluences.mOffset } * sizeof(Shaders::GpuInfluence),
-                        std::as_bytes(by.mInfluences.in(table.getInfluences())));
+                    uploads.write(
+                        mRuns.get(), VkDeviceSize{ by.mRuns.mOffset } * sizeof(std::uint32_t),
+                        std::as_bytes(by.mRuns.in(table.getRuns()))
+                    );
+                    uploads.write(
+                        mInfluences.get(), VkDeviceSize{ by.mInfluences.mOffset } * sizeof(Shaders::GpuInfluence),
+                        std::as_bytes(by.mInfluences.in(table.getInfluences()))
+                    );
                 } else {
-                    uploads.write(mMorphOffsets.get(), VkDeviceSize{ by.mOffsets.mOffset } * sizeof(osg::Vec3f),
-                        std::as_bytes(by.mOffsets.in(table.getMorphOffsets())));
+                    uploads.write(
+                        mMorphOffsets.get(), VkDeviceSize{ by.mOffsets.mOffset } * sizeof(osg::Vec3f),
+                        std::as_bytes(by.mOffsets.in(table.getMorphOffsets()))
+                    );
                 }
             },
-            rows[index].mBy);
+            rows[index].mBy
+        );
     }
 
     // The arrivals' poses into the first copy alone. Every other pose of a copy reaches it in the
@@ -127,8 +146,10 @@ void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span
             continue;
         }
 
-        uploads.write(mPoses.at(FrameSlot{}).get(), VkDeviceSize{ mesh.mDeformed->mPoseOffset } * sizeof(PoseWord),
-            std::as_bytes(scene.deformers().getMeshPose(*mesh.mDeformed)));
+        uploads.write(
+            mPoses.at(FrameSlot{}).get(), VkDeviceSize{ mesh.mDeformed->mPoseOffset } * sizeof(PoseWord),
+            std::as_bytes(scene.deformers().getMeshPose(*mesh.mDeformed))
+        );
     }
 }
 
@@ -137,22 +158,29 @@ void SkinTables::finishReads(CommandPool& pool, const FrameSlot slot) const {
 }
 
 void SkinTables::writePoses(
-    const SceneDesc& scene, const FrameSlot slot, const std::span<const MeshIndex> meshes, Uploads& uploads) {
+    const SceneDesc& scene,
+    const FrameSlot slot,
+    const std::span<const MeshIndex> meshes,
+    Uploads& uploads
+) {
     const auto rows = scene.meshes().getRows();
     mPoseRuns.clear();
     for (const MeshIndex mesh : meshes) {
         const DeformedBy& deformed = rows[mesh].mDeformed.value();
         const VkDeviceSize at = VkDeviceSize{ deformed.mPoseOffset } * sizeof(PoseWord);
         mPoseRuns.push_back(
-            CopyRun{ .mFrom = at, .mTo = at, .mSize = scene.deformers().getMeshPose(deformed).size_bytes() });
+            CopyRun{ .mFrom = at, .mTo = at, .mSize = scene.deformers().getMeshPose(deformed).size_bytes() }
+        );
     }
 
     // In the order they stand, so neighbours meet: the meshes come in the order they are posed.
     std::ranges::sort(mPoseRuns, {}, &CopyRun::mFrom);
     mJoinedRuns.clear();
     for (const CopyRun& run : mPoseRuns) {
-        assert((mJoinedRuns.empty() || run.mFrom >= mJoinedRuns.back().mFrom + mJoinedRuns.back().mSize)
-            && "two meshes posed into one pose's words, or one mesh named twice");
+        assert(
+            (mJoinedRuns.empty() || run.mFrom >= mJoinedRuns.back().mFrom + mJoinedRuns.back().mSize)
+            && "two meshes posed into one pose's words, or one mesh named twice"
+        );
         appendRun(mJoinedRuns, run);
     }
 

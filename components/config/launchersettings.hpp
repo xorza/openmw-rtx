@@ -82,8 +82,13 @@ public:
     void setContentList(const GameSettings& gameSettings);
 
     /// Create a Content List (or replace if it already exists)
-    void setContentList(const QString& contentListName, const QStringList& dirNames, const QStringList& archiveNames,
-        const QStringList& fileNames, const QStringList& userFilesInOrder);
+    void setContentList(
+        const QString& contentListName,
+        const QStringList& dirNames,
+        const QStringList& archiveNames,
+        const QStringList& fileNames,
+        const QStringList& userFilesInOrder
+    );
 
     void removeContentList(const QString& value);
 

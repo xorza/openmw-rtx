@@ -28,11 +28,21 @@ public:
 
     ScopedUpdateGuard makeUpdateGuard() { return mRecastMeshManager.makeUpdateGuard(); }
 
-    void updateBounds(ESM::RefId worldspace, const std::optional<CellGridBounds>& cellGridBounds,
-        const osg::Vec3f& playerPosition, const UpdateGuard* guard);
+    void updateBounds(
+        ESM::RefId worldspace,
+        const std::optional<CellGridBounds>& cellGridBounds,
+        const osg::Vec3f& playerPosition,
+        const UpdateGuard* guard
+    );
 
-    bool addObject(const ObjectId id, const CollisionShape& shape, const btTransform& transform,
-        const AreaType areaType, ObjectPlacement placement, const UpdateGuard* guard);
+    bool addObject(
+        const ObjectId id,
+        const CollisionShape& shape,
+        const btTransform& transform,
+        const AreaType areaType,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    );
 
     bool updateObject(ObjectId id, const btTransform& transform, AreaType areaType, const UpdateGuard* guard);
 
@@ -49,14 +59,22 @@ public:
     void removeWater(const osg::Vec2i& cellPosition, const UpdateGuard* guard);
 
     void addHeightfield(
-        const osg::Vec2i& cellPosition, std::int32_t cellSize, const HeightfieldShape& shape, const UpdateGuard* guard);
+        const osg::Vec2i& cellPosition,
+        std::int32_t cellSize,
+        const HeightfieldShape& shape,
+        const UpdateGuard* guard
+    );
 
     void removeHeightfield(const osg::Vec2i& cellPosition, const UpdateGuard* guard);
 
     bool reset(const AgentBounds& agentBounds);
 
     void addOffMeshConnection(
-        const ObjectId id, const osg::Vec3f& start, const osg::Vec3f& end, const AreaType areaType);
+        const ObjectId id,
+        const osg::Vec3f& start,
+        const osg::Vec3f& end,
+        const AreaType areaType
+    );
 
     void removeOffMeshConnections(const ObjectId id);
 
@@ -90,7 +108,12 @@ private:
 
     inline SharedNavMeshCacheItem getCached(const AgentBounds& agentBounds) const;
 
-    inline void update(const AgentBounds& agentBounds, const TilePosition& playerTile, const TilesPositionsRange& range,
-        const SharedNavMeshCacheItem& cached, const std::map<osg::Vec2i, ChangeType>& changedTiles);
+    inline void update(
+        const AgentBounds& agentBounds,
+        const TilePosition& playerTile,
+        const TilesPositionsRange& range,
+        const SharedNavMeshCacheItem& cached,
+        const std::map<osg::Vec2i, ChangeType>& changedTiles
+    );
 };
 } // namespace DetourNavigator

@@ -259,7 +259,10 @@ private:
 
     /// How each of `flipped` is bound: its frames taken as the map it turns is.
     static BoundFlipbooks bindFlipbooks(
-        const SurfaceDescription& described, SpecularLayout layout, std::span<const FlippedMap> flipped);
+        const SurfaceDescription& described,
+        SpecularLayout layout,
+        std::span<const FlippedMap> flipped
+    );
 
     /// Holds every frame of `wanted` in `ahead`, a row taken for it where it has none, unless it holds them
     /// already: the new frames taken before the old are given back, and what the scene's material is owed left in
@@ -295,8 +298,12 @@ private:
     ///        frames the controller shows another one, unless it is a frame held ahead.
     /// @param partner a converted slot's other file (`isConverted`), which the slot is named for beside `use`'s;
     ///        null for every other slot.
-    TextureIndex takeTexture(const TextureUse& use, const Keeps& keeps,
-        TextureEncoding encoding = TextureEncoding::Colour, const osg::Image* partner = nullptr);
+    TextureIndex takeTexture(
+        const TextureUse& use,
+        const Keeps& keeps,
+        TextureEncoding encoding = TextureEncoding::Colour,
+        const osg::Image* partner = nullptr
+    );
 
     /// What `image`'s texels say — `ImageFactCache::of`, found by the slot after the first ask.
     /// Asked only for a material the answer changes, because the first ask for a file walks its

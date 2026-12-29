@@ -148,9 +148,11 @@ void CSVFilter::EditWidget::createFilterRequest(const std::vector<FilterData>& s
     }
 
     if (oldContent.isEmpty()
-        || !oldContent.contains(QRegularExpression("^!.*$",
-            QRegularExpression::CaseInsensitiveOption))) // if line edit is empty or it does not contain one shot filter
-                                                         // go into replace mode
+        || !oldContent.contains(QRegularExpression(
+            "^!.*$",
+            QRegularExpression::CaseInsensitiveOption
+        ))) // if line edit is empty or it does not contain one shot filter
+            // go into replace mode
     {
         replaceMode = true;
     }

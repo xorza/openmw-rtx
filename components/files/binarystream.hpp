@@ -43,8 +43,12 @@ public:
         static_assert(std::is_arithmetic_v<T>, "Buffer element type is not arithmetic");
         mStream->read(reinterpret_cast<char*>(dest.data()), static_cast<std::streamsize>(dest.size_bytes()));
         if (mStream->fail()) {
-            throw std::runtime_error(std::format("Failed to read typed ({}) buffer of {} instances: {}",
-                typeid(T).name(), dest.size(), std::generic_category().message(errno)));
+            throw std::runtime_error(
+                std::format(
+                    "Failed to read typed ({}) buffer of {} instances: {}", typeid(T).name(), dest.size(),
+                    std::generic_category().message(errno)
+                )
+            );
         }
         if constexpr (Misc::IS_BIG_ENDIAN) {
             for (T& value : dest) {

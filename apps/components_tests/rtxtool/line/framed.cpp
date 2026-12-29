@@ -39,17 +39,22 @@ TEST(RtxShippedDefaultsTest, theShippedFileIsReadOnceAndAskedAsTheGameReadsIt) {
     std::ofstream(file, std::ios::binary) << Base64::Base64::Encode(
         "[Camera]\nviewing distance = 7168.5\n[Terrain]\nobject paging = TRUE\n"
         "[General]\nanisotropy = 4\n[Shaders]\nnormal map pattern = _n\n"
-        "[RTX]\ndistant land cells = inf\n");
+        "[RTX]\ndistant land cells = inf\n"
+    );
     const ShippedDefaults shipped(file);
 
     EXPECT_EQ(shipped.get(Settings::camera().mViewingDistance), 7168.5f);
     EXPECT_TRUE(shipped.get(Settings::terrain().mObjectPaging));
     EXPECT_EQ(shipped.get(Settings::general().mAnisotropy), 4);
     EXPECT_EQ(shipped.get(Settings::shaders().mNormalMapPattern), "_n");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { shipped.get(Settings::camera().mFieldOfView); }),
-        "defaults.bin names no [Camera] field of view");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { shipped.get(Settings::rtx().mDistantLandCells); }),
-        "defaults.bin's [RTX] distant land cells is not a finite number: \"inf\"");
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { shipped.get(Settings::camera().mFieldOfView); }),
+        "defaults.bin names no [Camera] field of view"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { shipped.get(Settings::rtx().mDistantLandCells); }),
+        "defaults.bin's [RTX] distant land cells is not a finite number: \"inf\""
+    );
 }
 
 /// The shipped file every setting a measured run reads is named in, each a value of its own
@@ -61,7 +66,8 @@ ShippedDefaults everyShipped() {
         "[Terrain]\nobject paging = false\nobject paging min size = 0.02\n"
         "[Groundcover]\nenabled = true\nrendering distance = 6144\ndensity = 0.5\npoint lighting = false\n"
         "[General]\nanisotropy = 8\n[Video]\ngamma = 1.25\n"
-        "[Shaders]\napply lighting to environment maps = true\n");
+        "[Shaders]\napply lighting to environment maps = true\n"
+    );
     ShippedDefaults shipped(file);
     return shipped;
 }

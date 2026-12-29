@@ -16,8 +16,12 @@
 
 namespace MWRender
 {
-bool standsAway(const bool sameWorldspace, const ESM::Position& standing, const ESM::Position& placed,
-    const ESM::RefId worldspace) {
+bool standsAway(
+    const bool sameWorldspace,
+    const ESM::Position& standing,
+    const ESM::Position& placed,
+    const ESM::RefId worldspace
+) {
     if (!sameWorldspace) {
         return true;
     }
@@ -29,7 +33,11 @@ bool standsAway(const bool sameWorldspace, const ESM::Position& standing, const 
 }
 
 TracedGround::TracedGround(
-    const GroundSpec& spec, Resource::SceneManager& scenes, const std::uint32_t nodeMask, Rtx::CellStreamer& ring)
+    const GroundSpec& spec,
+    Resource::SceneManager& scenes,
+    const std::uint32_t nodeMask,
+    Rtx::CellStreamer& ring
+)
     : mTerrain(spec.mSceneRoot, spec.mWorldRoot, spec.mStorage, scenes, *this, nodeMask, spec.mWorldspace)
     , mRing(ring) {}
 
@@ -82,13 +90,15 @@ void TracedGround::blacklistReference(std::int32_t type, const MWWorld::ConstPtr
     const ESM::RefId worldspace = paged.getCell()->getCell()->getWorldSpace();
     const bool sameWorldspace
         = now.isInCell() && now.getCell()->isExterior() && now.getCell()->getCell()->getWorldSpace() == worldspace;
-    mRing.moveReference(refnum,
+    mRing.moveReference(
+        refnum,
         Rtx::ReferencePlace{ .mPosition = now.getRefData().getWorldPosition().narrowed(),
             .mRotation = osg::Vec3f(position.rot[0], position.rot[1], position.rot[2]),
             .mScale = now.getCellRef().getScale() },
         standsAway(sameWorldspace, position, now.getCellRef().getPosition(), worldspace)
             ? Rtx::ReferenceStands::Away
-            : Rtx::ReferenceStands::InItsCell);
+            : Rtx::ReferenceStands::InItsCell
+    );
 }
 
 void TracedGround::setGate(const std::uint32_t gate, const Terrain::GateState state) {

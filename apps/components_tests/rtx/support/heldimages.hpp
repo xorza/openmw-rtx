@@ -29,8 +29,9 @@ public:
     void hold(VFS::Path::NormalizedView path, osg::ref_ptr<osg::Image> image) {
         // In place of what the key held, as a load of a key let go of would.
         mCache->removeFromObjectCache(path.value());
-        mCache->getOrLoad(
-            path.value(), [&] { return Resource::Loaded<osg::ref_ptr<osg::Image>>{ .mValue = std::move(image) }; });
+        mCache->getOrLoad(path.value(), [&] {
+            return Resource::Loaded<osg::ref_ptr<osg::Image>>{ .mValue = std::move(image) };
+        });
     }
 };
 } // namespace Rtx::Testing

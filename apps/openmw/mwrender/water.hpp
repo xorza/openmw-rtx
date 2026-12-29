@@ -86,8 +86,12 @@ class Water
     void updateWaterMaterial();
 
 public:
-    Water(osg::Group* parent, osg::Group* sceneRoot, Resource::ResourceSystem* resourceSystem,
-        osgUtil::IncrementalCompileOperation* ico);
+    Water(
+        osg::Group* parent,
+        osg::Group* sceneRoot,
+        Resource::ResourceSystem* resourceSystem,
+        osgUtil::IncrementalCompileOperation* ico
+    );
     ~Water();
 
     void setCullCallback(osg::Callback* callback);

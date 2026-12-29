@@ -116,8 +116,11 @@ bool CSMDoc::Runner::isRunning() const {
     return mRunning;
 }
 
-void CSMDoc::Runner::configure(const ESM::DebugProfile& profile, const std::vector<std::filesystem::path>& contentFiles,
-    const std::string& startupInstruction) {
+void CSMDoc::Runner::configure(
+    const ESM::DebugProfile& profile,
+    const std::vector<std::filesystem::path>& contentFiles,
+    const std::string& startupInstruction
+) {
     mProfile = profile;
     mContentFiles = contentFiles;
     mStartupInstruction = startupInstruction;

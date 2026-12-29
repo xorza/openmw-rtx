@@ -93,7 +93,10 @@ MaterialResolver::Entry MaterialResolver::reuse(const osg::StateSet* const key) 
 }
 
 MaterialResolver::Entry MaterialResolver::adopt(
-    const osg::StateSet* const key, const Described& described, const Keeps& keeps) {
+    const osg::StateSet* const key,
+    const Described& described,
+    const Keeps& keeps
+) {
     MaterialHold row = mScene.holdMaterial(mScene.addMaterial(described.mMaterial), HoldTier::Kept);
     ++mPass.getStats().mMaterialsAdded;
     if (described.mFramesMoved) {
@@ -123,7 +126,10 @@ void MaterialResolver::releaseAhead(const Run images) {
 }
 
 MaterialResolver::BoundFlipbooks MaterialResolver::bindFlipbooks(
-    const SurfaceDescription& described, const SpecularLayout layout, const std::span<const FlippedMap> flipped) {
+    const SurfaceDescription& described,
+    const SpecularLayout layout,
+    const std::span<const FlippedMap> flipped
+) {
     assert(flipped.size() <= sFlipbooksMost && "more flipbooks than a material holds the frames of");
 
     BoundFlipbooks bound;
@@ -152,10 +158,12 @@ bool MaterialResolver::takeAhead(const BoundFlipbooks& wanted, AheadIndex& ahead
             }
             const TextureUse use = textureUseOf(*frame);
             if (mAheadFrames.size() == MaterialTable::sFramesMost) {
-                mScene.refusals().refuse(Refused::Texture,
+                mScene.refusals().refuse(
+                    Refused::Texture,
                     use.get() != nullptr ? SceneUtil::EmbeddedImage::nameOf(*use.get()) : std::string_view(),
                     "it and the frames after it stand past what a material holds of its flipbooks ahead "
-                    "(`MaterialTable::sFramesMost`), and each arrives as its flipbook turns to it");
+                    "(`MaterialTable::sFramesMost`), and each arrives as its flipbook turns to it"
+                );
                 break;
             }
 
@@ -200,7 +208,10 @@ MaterialResolver::Resolved MaterialResolver::resolveWater() {
 }
 
 MaterialIndex MaterialResolver::adopt(
-    const osg::StateSet* const key, const MaterialReading& reading, const std::span<const FlippedMap> flipped) {
+    const osg::StateSet* const key,
+    const MaterialReading& reading,
+    const std::span<const FlippedMap> flipped
+) {
     if (key == nullptr) {
         return sNoRow;
     }
@@ -282,7 +293,11 @@ MaterialResolver::Resolved MaterialResolver::resolve(std::span<const Shading> sh
 }
 
 TextureIndex MaterialResolver::takeTexture(
-    const TextureUse& use, const Keeps& keeps, const TextureEncoding encoding, const osg::Image* const partner) {
+    const TextureUse& use,
+    const Keeps& keeps,
+    const TextureEncoding encoding,
+    const osg::Image* const partner
+) {
     ExtractionStats& stats = mPass.getStats();
 
     const osg::Image* const image = use.get();
@@ -294,8 +309,10 @@ TextureIndex MaterialResolver::takeTexture(
     // model and its record. An image with neither is one no table can find again, refused once
     // under one name, and the surface traced untextured.
     if (SceneUtil::EmbeddedImage::nameOf(*image).empty()) {
-        mScene.refusals().refuse(Refused::Texture, "an image with no name",
-            "it is neither a file nor a model's own stamped image (`SceneUtil::EmbeddedImage`)");
+        mScene.refusals().refuse(
+            Refused::Texture, "an image with no name",
+            "it is neither a file nor a model's own stamped image (`SceneUtil::EmbeddedImage`)"
+        );
         return sNoRow;
     }
 
@@ -319,14 +336,17 @@ TextureIndex MaterialResolver::takeTexture(
         taken = other != held.mOtherPairs.end()
             ? &other->mSlot
             : &held.mOtherPairs
-                   .emplace_back(HeldTexture::OtherPair{
-                       .mPartner = partner, .mEncoding = encoding, .mWrap = use.mWrap, .mSlot = {} })
+                   .emplace_back(
+                       HeldTexture::OtherPair{
+                           .mPartner = partner, .mEncoding = encoding, .mWrap = use.mWrap, .mSlot = {} }
+                   )
                    .mSlot;
     }
     TextureHold& slot = *taken;
     const std::uint64_t room = mScene.textures().getRoomMade();
     const auto bit = static_cast<std::uint32_t>(
-        1u << (static_cast<std::size_t>(encoding) * sTextureWrapCount + static_cast<std::size_t>(use.mWrap)));
+        1u << (static_cast<std::size_t>(encoding) * sTextureWrapCount + static_cast<std::size_t>(use.mWrap))
+    );
     if (slot.empty() && !held.mRefused.stands(bit, room)) {
         // Held, because this entry is the reference. `mTextureOf` says why a slot the map names
         // has to be one nothing else can hand out.
@@ -336,7 +356,8 @@ TextureIndex MaterialResolver::takeTexture(
             both += '|';
             both += mThread.pathOf(*partner).value();
             slot = mScene.takeTexture(
-                HoldTier::Kept, VFS::Path::NormalizedView(both.c_str()), *image, use.mWrap, encoding, partner);
+                HoldTier::Kept, VFS::Path::NormalizedView(both.c_str()), *image, use.mWrap, encoding, partner
+            );
         } else {
             slot = mScene.takeTexture(HoldTier::Kept, mThread.pathOf(*image), *image, use.mWrap, encoding);
         }
@@ -400,8 +421,9 @@ const ImageFacts* MaterialResolver::takenFacts(const osg::Image* const image) {
 }
 
 MaterialResolver::Described MaterialResolver::readMaterial(std::span<const Shading> shading, Keeps& keeps) {
-    assert((keeps.mWorn != sNoRow) == animatedThrough(shading)
-        && "an animated material is the one that keeps what it wore");
+    assert(
+        (keeps.mWorn != sNoRow) == animatedThrough(shading) && "an animated material is the one that keeps what it wore"
+    );
 
     // Nothing read ahead: the answers about the map are asked of the images here, where the
     // walk is, and kept against the next material that names them.
@@ -419,7 +441,10 @@ MaterialResolver::Described MaterialResolver::readMaterial(std::span<const Shadi
 }
 
 MaterialResolver::Described MaterialResolver::describe(
-    const MaterialReading& reading, const std::span<const FlippedMap> flipped, Keeps& keeps) {
+    const MaterialReading& reading,
+    const std::span<const FlippedMap> flipped,
+    Keeps& keeps
+) {
     ExtractionStats& stats = mPass.getStats();
 
     Described read;
@@ -468,8 +493,9 @@ MaterialResolver::Described MaterialResolver::describe(
     // Every map bound by the surface's one rule (`encodingOf`, `partnerOf`), which the loading
     // screen's preparation binds by too.
     const auto bound = [&](const SurfaceMap map) {
-        return takeTexture(described->getTextureUse(map), keeps, described->encodingOf(map, layout),
-            described->partnerOf(map, layout));
+        return takeTexture(
+            described->getTextureUse(map), keeps, described->encodingOf(map, layout), described->partnerOf(map, layout)
+        );
     };
     material.mDiffuse = bound(SurfaceMap::Diffuse);
     material.mEmissive = bound(SurfaceMap::Emissive);
@@ -543,9 +569,10 @@ MaterialResolver::Described MaterialResolver::describe(
     material.mDiffuseUnit = described->getUnit(SurfaceMap::Diffuse);
     for (std::size_t unit = 0; unit < material.mUnitTransforms.size(); ++unit) {
         const UnitTransform& stated = described->mUnitTransforms[unit];
-        material.mUnitTransforms[unit]
-            = osg::Vec4f(stated.mScale.x(), stated.mScale.y(), 0.5f * (1.0f - stated.mScale.x()) + stated.mOffset.x(),
-                0.5f * (1.0f - stated.mScale.y()) + stated.mOffset.y());
+        material.mUnitTransforms[unit] = osg::Vec4f(
+            stated.mScale.x(), stated.mScale.y(), 0.5f * (1.0f - stated.mScale.x()) + stated.mOffset.x(),
+            0.5f * (1.0f - stated.mScale.y()) + stated.mOffset.y()
+        );
     }
 
     // Last, and only for the surfaces the answer separates: the walk over a texture's texels is worth nothing to a

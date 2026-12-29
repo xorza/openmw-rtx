@@ -109,16 +109,22 @@ struct Goodbye : Link
 struct DialogueText
 {
     virtual ~DialogueText() = default;
-    virtual void write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogue::KeywordSearch& keywordSearch,
-        std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks) const = 0;
+    virtual void write(
+        std::shared_ptr<BookTypesetter> typesetter,
+        const MWDialogue::KeywordSearch& keywordSearch,
+        std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks
+    ) const = 0;
     std::string mText;
 };
 
 struct Response : DialogueText
 {
     explicit Response(std::string_view text, std::string_view title = {}, bool needMargin = true);
-    void write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogue::KeywordSearch& keywordSearch,
-        std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks) const override;
+    void write(
+        std::shared_ptr<BookTypesetter> typesetter,
+        const MWDialogue::KeywordSearch& keywordSearch,
+        std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks
+    ) const override;
     std::string mTitle;
     bool mNeedMargin;
 };
@@ -126,8 +132,11 @@ struct Response : DialogueText
 struct Message : DialogueText
 {
     explicit Message(std::string_view text);
-    void write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogue::KeywordSearch& keywordSearch,
-        std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks) const override;
+    void write(
+        std::shared_ptr<BookTypesetter> typesetter,
+        const MWDialogue::KeywordSearch& keywordSearch,
+        std::unordered_map<std::string, std::unique_ptr<Link>>& topicLinks
+    ) const override;
 };
 
 class DialogueWindow : public WindowBase, public ReferenceInterface

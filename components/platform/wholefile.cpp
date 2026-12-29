@@ -25,14 +25,18 @@ std::filesystem::path temporaryFor(const std::filesystem::path& path, const std:
     static std::atomic<std::uint64_t> writes{ 0 };
     std::filesystem::path temporary = folder / path.filename();
     temporary += std::format(
-        ".{}-{}{}", Process::currentId(), writes.fetch_add(1, std::memory_order_relaxed), sPartialSuffix);
+        ".{}-{}{}", Process::currentId(), writes.fetch_add(1, std::memory_order_relaxed), sPartialSuffix
+    );
     return temporary;
 }
 
 /// Writes `parts` as the whole of `target` through a temporary in `temporaries`.
-Result<void, IoError> writeThrough(const std::filesystem::path& target,
-    const std::span<const std::span<const std::byte>> parts, const Durability durability,
-    const std::filesystem::path& temporaries) {
+Result<void, IoError> writeThrough(
+    const std::filesystem::path& target,
+    const std::span<const std::span<const std::byte>> parts,
+    const Durability durability,
+    const std::filesystem::path& temporaries
+) {
     const bool synced = durability == Durability::Synced;
     const std::filesystem::path temporary = temporaryFor(target, temporaries);
     Result<void, IoError> written = WholeFileSystem::create(temporary, parts, synced, target);
@@ -49,7 +53,8 @@ Result<void, IoError> writeThrough(const std::filesystem::path& target,
 Result<void, IoError> readWhole(const std::filesystem::path& path, Misc::ByteBuffer& into, const std::size_t most) {
     into.clear();
     return WholeFileSystem::read(
-        path, WholeFileSystem::Sink{ .mGrow = &grow<Misc::ByteBuffer>, .mBuffer = &into }, most);
+        path, WholeFileSystem::Sink{ .mGrow = &grow<Misc::ByteBuffer>, .mBuffer = &into }, most
+    );
 }
 
 Result<void, IoError> readWhole(const std::filesystem::path& path, std::string& into, const std::size_t most) {
@@ -72,7 +77,10 @@ Partial sweepStalePartial(const std::filesystem::directory_entry& entry, const s
 }
 
 Result<void, IoError> writeWhole(
-    const std::filesystem::path& path, std::span<const std::span<const std::byte>> parts, const Durability durability) {
+    const std::filesystem::path& path,
+    std::span<const std::span<const std::byte>> parts,
+    const Durability durability
+) {
     // **Through a link to the file it names**, as a write in place goes: renamed over the link
     // itself, a write would put a file in its place, and a settings file kept in a dotfiles
     // folder would part from it. A link that names nothing is written over.
@@ -84,8 +92,12 @@ Result<void, IoError> writeWhole(
     return writeThrough(target, parts, durability, target.parent_path());
 }
 
-Result<void, IoError> writeWhole(const std::filesystem::path& path, std::span<const std::span<const std::byte>> parts,
-    const Durability durability, const std::filesystem::path& temporaries) {
+Result<void, IoError> writeWhole(
+    const std::filesystem::path& path,
+    std::span<const std::span<const std::byte>> parts,
+    const Durability durability,
+    const std::filesystem::path& temporaries
+) {
     return writeThrough(path, parts, durability, temporaries);
 }
 } // namespace Platform

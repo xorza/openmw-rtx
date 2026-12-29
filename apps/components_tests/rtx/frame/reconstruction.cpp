@@ -33,40 +33,51 @@ constexpr FrameExtents sHalved{ .mRenderWidth = 1920, .mOutputWidth = 3840 };
 TEST(RtxReconstructionTest, anUpscalerKeepsTheDenoiserAskedForAndAlwaysJitters) {
     // Nothing upscaling: the two switches mean exactly what they say.
     const Reconstruction wavelet = Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = true, .mJitter = false }, sUnscaled);
+        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = true, .mJitter = false }, sUnscaled
+    );
     EXPECT_EQ(wavelet.mFilter, LightFilter::Renderer);
     EXPECT_FALSE(wavelet.mJitter);
     EXPECT_EQ(wavelet.mUpscale, Upscale::Off);
 
     const Reconstruction raw = Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = false, .mJitter = true }, sUnscaled);
+        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = false, .mJitter = true }, sUnscaled
+    );
     EXPECT_EQ(raw.mFilter, LightFilter::None) << "which is what a converged reference is built from";
     EXPECT_TRUE(raw.mJitter) << "and jitter is what makes that reference antialiased";
     EXPECT_EQ(raw.mSampling.mShadowFloor, Shaders::SHADOW_DRAW_FLOOR) << "the default floor where none is named";
-    EXPECT_EQ(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered,
-                  ReconstructionRequest{ .mSampling = { .mShadowFloor = 0.25f } }, sUnscaled)
-                  .mSampling.mShadowFloor,
-        0.25f)
-        << "and the one a run names";
+    EXPECT_EQ(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mSampling = { .mShadowFloor = 0.25f } },
+            sUnscaled
+        )
+            .mSampling.mShadowFloor,
+        0.25f
+    ) << "and the one a run names";
     EXPECT_EQ(raw.mSampling.mLampCandidates, Shaders::LAMP_CANDIDATES);
-    EXPECT_EQ(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered,
-                  ReconstructionRequest{ .mSampling = { .mLampCandidates = 0u } }, sUnscaled)
-                  .mSampling.mLampCandidates,
-        0u);
+    EXPECT_EQ(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mSampling = { .mLampCandidates = 0u } },
+            sUnscaled
+        )
+            .mSampling.mLampCandidates,
+        0u
+    );
 
     // **The same request, and an upscaler behind it.** The wavelet runs as it was asked,
     // since an upscaler reconstructs the frame the trace chain composed; the frame jitters
     // because reconstruction across frames of one sample point is reconstruction from one
     // sample.
-    const Reconstruction upscaled = Reconstruction::resolve(Upscale::Quality, UpscalerInput::Filtered,
-        ReconstructionRequest{ .mDenoise = true, .mJitter = false }, sHalved);
+    const Reconstruction upscaled = Reconstruction::resolve(
+        Upscale::Quality, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = true, .mJitter = false }, sHalved
+    );
     EXPECT_EQ(upscaled.mFilter, LightFilter::Renderer);
     EXPECT_TRUE(upscaled.mJitter);
     EXPECT_NE(upscaled.mJitter, wavelet.mJitter) << "the same request, a different jitter";
     EXPECT_EQ(upscaled.mUpscale, Upscale::Quality);
 
-    const Reconstruction unfiltered = Reconstruction::resolve(Upscale::Quality, UpscalerInput::Filtered,
-        ReconstructionRequest{ .mDenoise = false, .mJitter = false }, sHalved);
+    const Reconstruction unfiltered = Reconstruction::resolve(
+        Upscale::Quality, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = false, .mJitter = false }, sHalved
+    );
     EXPECT_EQ(unfiltered.mFilter, LightFilter::None) << "an upscaler that takes a filtered frame filters nothing";
     EXPECT_TRUE(unfiltered.mJitter);
 }
@@ -98,7 +109,8 @@ TEST(RtxReconstructionTest, theUpscalerFiltersTheLightWhereItTakesItNoisy) {
     for (const Cell& cell : sCells) {
         const FrameExtents extents = extentsFor(1920, 1080, cell.mMode);
         const Reconstruction resolved = Reconstruction::resolve(
-            cell.mMode, cell.mInput, ReconstructionRequest{ .mDenoise = cell.mDenoise }, extents);
+            cell.mMode, cell.mInput, ReconstructionRequest{ .mDenoise = cell.mDenoise }, extents
+        );
         EXPECT_EQ(resolved.mFilter, cell.mFilter)
             << sUpscaleNames.name(cell.mMode) << (cell.mInput == UpscalerInput::Noisy ? " noisy" : " filtered")
             << (cell.mDenoise ? " asked" : " unasked");
@@ -117,10 +129,13 @@ TEST(RtxReconstructionTest, theUpscalerFiltersTheLightWhereItTakesItNoisy) {
 TEST(RtxReconstructionTest, anUnfilteredFrameUnderANoisyInputUpscalerIsABrokenContract) {
     Testing::expectAssertDies(
         [] {
-            static_cast<void>(Reconstruction::resolve(Upscale::Quality, UpscalerInput::Noisy,
-                ReconstructionRequest{ .mDenoise = false }, extentsFor(1920, 1080, Upscale::Quality)));
+            static_cast<void>(Reconstruction::resolve(
+                Upscale::Quality, UpscalerInput::Noisy, ReconstructionRequest{ .mDenoise = false },
+                extentsFor(1920, 1080, Upscale::Quality)
+            ));
         },
-        "an unfiltered frame under an upscaler that filters the light");
+        "an unfiltered frame under an upscaler that filters the light"
+    );
 }
 
 /// **What follows the filter, and what does not**: the tile whoever filters, unless a run names
@@ -136,28 +151,36 @@ TEST(RtxReconstructionTest, theDitherTheJitterAndTheSwitchesFollowTheFilter) {
 
     EXPECT_EQ(noisy.mNoise, NoiseSource::BlueNoiseTile) << "the tile whoever filters, as measured";
     EXPECT_EQ(filtered.mNoise, NoiseSource::BlueNoiseTile);
-    EXPECT_EQ(Reconstruction::resolve(Upscale::Quality, UpscalerInput::Noisy,
-                  ReconstructionRequest{ .mNoise = NoiseSource::WhiteHash }, quality)
-                  .mNoise,
-        NoiseSource::WhiteHash)
-        << "a run that names the hash has it under any filter";
+    EXPECT_EQ(
+        Reconstruction::resolve(
+            Upscale::Quality, UpscalerInput::Noisy, ReconstructionRequest{ .mNoise = NoiseSource::WhiteHash }, quality
+        )
+            .mNoise,
+        NoiseSource::WhiteHash
+    ) << "a run that names the hash has it under any filter";
 
     // **The soft edge's dither where the renderer filters, or nothing does, and the cut where the
     // upscaler does**, each unless a run names the other.
     EXPECT_FALSE(noisy.mSoftEdgeDither);
     EXPECT_TRUE(filtered.mSoftEdgeDither);
-    EXPECT_TRUE(Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Noisy, ReconstructionRequest{ .mDenoise = false }, sUnscaled)
-            .mSoftEdgeDither)
-        << "nothing filtering, nothing upscaling";
-    EXPECT_TRUE(Reconstruction::resolve(
-        Upscale::Quality, UpscalerInput::Noisy, ReconstructionRequest{ .mSoftEdgeDither = true }, quality)
-            .mSoftEdgeDither)
-        << "named on under the upscaler";
-    EXPECT_FALSE(Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mSoftEdgeDither = false }, sUnscaled)
-            .mSoftEdgeDither)
-        << "named off under the renderer";
+    EXPECT_TRUE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Noisy, ReconstructionRequest{ .mDenoise = false }, sUnscaled
+        )
+            .mSoftEdgeDither
+    ) << "nothing filtering, nothing upscaling";
+    EXPECT_TRUE(
+        Reconstruction::resolve(
+            Upscale::Quality, UpscalerInput::Noisy, ReconstructionRequest{ .mSoftEdgeDither = true }, quality
+        )
+            .mSoftEdgeDither
+    ) << "named on under the upscaler";
+    EXPECT_FALSE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mSoftEdgeDither = false }, sUnscaled
+        )
+            .mSoftEdgeDither
+    ) << "named off under the renderer";
 
     EXPECT_EQ(noisy.mJitterPhases, 0u);
     EXPECT_TRUE(noisy.mJitter);
@@ -169,11 +192,14 @@ TEST(RtxReconstructionTest, theDitherTheJitterAndTheSwitchesFollowTheFilter) {
     EXPECT_EQ(noisy.mFilters, sNoFilterSwitches) << "nothing reads the renderer's switches under the upscaler";
     EXPECT_FALSE(filtered.mFilters.mAntilag) << "the renderer's filter reads them as asked";
     EXPECT_TRUE(filtered.mFilters.mHistoryFix);
-    EXPECT_EQ(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered,
-                  ReconstructionRequest{ .mDenoise = false, .mFilters = { .mAntilag = false } }, sUnscaled)
-                  .mFilters,
-        sNoFilterSwitches)
-        << "nor where nothing filters";
+    EXPECT_EQ(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered,
+            ReconstructionRequest{ .mDenoise = false, .mFilters = { .mAntilag = false } }, sUnscaled
+        )
+            .mFilters,
+        sNoFilterSwitches
+    ) << "nor where nothing filters";
     EXPECT_EQ(Reconstruction::resolve(Upscale::Quality, UpscalerInput::Noisy, ReconstructionRequest{}, quality), noisy)
         << "two frames that differ only in a switch nothing reads are one reconstruction";
 }
@@ -183,14 +209,16 @@ TEST(RtxReconstructionTest, theDitherTheJitterAndTheSwitchesFollowTheFilter) {
 TEST(RtxReconstructionTest, theUpscalerDecidesTheLevelBiasAndARunTheNoiseSource) {
     // With no upscaler the ratio's term is nought — the traced pixel is the shown one — and
     // the epsilon is the whole of the bias, which is how a test reads a level off this path.
-    const Reconstruction wavelet = Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered,
-        ReconstructionRequest{ .mDenoise = true, .mLevelEpsilon = -0.5f }, sUnscaled);
+    const Reconstruction wavelet = Reconstruction::resolve(
+        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = true, .mLevelEpsilon = -0.5f },
+        sUnscaled
+    );
     EXPECT_EQ(wavelet.mNoise, NoiseSource::BlueNoiseTile);
     EXPECT_FLOAT_EQ(wavelet.mLevelBias, -0.5f);
     EXPECT_EQ(
         Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled).mLevelBias,
-        0.0f)
-        << "and nought where nothing was asked";
+        0.0f
+    ) << "and nought where nothing was asked";
 
     // The bias is log2(render / display), the shown pixel's own level: 1920 over 3840 is
     // exactly minus one; balanced traces 2258 of 3840 and reads log2(0.5880) = -0.7661, which
@@ -200,8 +228,10 @@ TEST(RtxReconstructionTest, theUpscalerDecidesTheLevelBiasAndARunTheNoiseSource)
     EXPECT_EQ(performance.mNoise, NoiseSource::BlueNoiseTile) << "the upscaler does not choose the noise";
     EXPECT_FLOAT_EQ(performance.mLevelBias, -1.0f);
 
-    const Reconstruction balanced = Reconstruction::resolve(Upscale::Balanced, UpscalerInput::Filtered,
-        ReconstructionRequest{}, FrameExtents{ .mRenderWidth = 2258, .mOutputWidth = 3840 });
+    const Reconstruction balanced = Reconstruction::resolve(
+        Upscale::Balanced, UpscalerInput::Filtered, ReconstructionRequest{},
+        FrameExtents{ .mRenderWidth = 2258, .mOutputWidth = 3840 }
+    );
     EXPECT_NEAR(balanced.mLevelBias, -0.7661f, 0.0005f);
 
     // Native traces every pixel, so its level is the traced one: nought exactly.
@@ -211,8 +241,10 @@ TEST(RtxReconstructionTest, theUpscalerDecidesTheLevelBiasAndARunTheNoiseSource)
 
     // The epsilon is added past the ratio, and a request may name the source outright:
     // that is the A/B.
-    const Reconstruction tuned = Reconstruction::resolve(Upscale::Performance, UpscalerInput::Filtered,
-        ReconstructionRequest{ .mLevelEpsilon = -0.25f, .mNoise = NoiseSource::WhiteHash }, sHalved);
+    const Reconstruction tuned = Reconstruction::resolve(
+        Upscale::Performance, UpscalerInput::Filtered,
+        ReconstructionRequest{ .mLevelEpsilon = -0.25f, .mNoise = NoiseSource::WhiteHash }, sHalved
+    );
     EXPECT_EQ(tuned.mNoise, NoiseSource::WhiteHash) << "asked for by name";
     EXPECT_FLOAT_EQ(tuned.mLevelBias, -1.25f);
 }
@@ -259,9 +291,11 @@ TEST(RtxReconstructionTest, theUpscalersExtentsAndPhasesAreFsrsArithmetic) {
         const FrameExtents smallest = extentsFor(sSmallestFrameSide, sSmallestFrameSide, mode);
         EXPECT_GE(smallest.mRenderWidth, 1u) << sUpscaleNames.name(mode);
         EXPECT_GE(smallest.mRenderHeight, 1u) << sUpscaleNames.name(mode);
-        EXPECT_TRUE(std::isfinite(
-            Reconstruction::resolve(mode, UpscalerInput::Filtered, ReconstructionRequest{}, smallest).mLevelBias))
-            << sUpscaleNames.name(mode);
+        EXPECT_TRUE(
+            std::isfinite(
+                Reconstruction::resolve(mode, UpscalerInput::Filtered, ReconstructionRequest{}, smallest).mLevelBias
+            )
+        ) << sUpscaleNames.name(mode);
     }
 
     const FrameExtents unscaled = extentsFor(1920, 1080, Upscale::Off);
@@ -269,8 +303,8 @@ TEST(RtxReconstructionTest, theUpscalersExtentsAndPhasesAreFsrsArithmetic) {
     EXPECT_EQ(unscaled.mRenderHeight, 1080u);
     EXPECT_EQ(
         Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, unscaled).mJitterPhases,
-        0u)
-        << "nothing upscaling cycles nothing";
+        0u
+    ) << "nothing upscaling cycles nothing";
 }
 
 /// A picture — a doll, a map tile — is one frame, denoised as one: the wavelet and the
@@ -286,14 +320,18 @@ TEST(RtxReconstructionTest, aPictureIsOneDenoisedFrameWithNothingMovedInsideItsP
     EXPECT_EQ(picture.mNoise, NoiseSource::BlueNoiseTile);
     EXPECT_EQ(picture.mLevelBias, 0.0f);
     EXPECT_FALSE(picture.mSoftEdgeDither) << "nor a frame after it to average a dither with";
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
-            .mSoftEdgeDither)
-        << "a world's frames are averaged, the upscaler on or off";
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Quality, UpscalerInput::Filtered, ReconstructionRequest{}, sHalved)
-            .mSoftEdgeDither);
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
+            .mSoftEdgeDither
+    ) << "a world's frames are averaged, the upscaler on or off";
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Quality, UpscalerInput::Filtered, ReconstructionRequest{}, sHalved)
+            .mSoftEdgeDither
+    );
 
     const Reconstruction asked = Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = true, .mJitter = false }, sUnscaled);
+        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = true, .mJitter = false }, sUnscaled
+    );
     EXPECT_EQ(picture.mFilter, asked.mFilter);
     EXPECT_EQ(picture.mJitter, asked.mJitter);
     EXPECT_EQ(picture.mLevelBias, asked.mLevelBias);
@@ -304,46 +342,77 @@ TEST(RtxReconstructionTest, aPictureIsOneDenoisedFrameWithNothingMovedInsideItsP
 TEST(RtxReconstructionTest, aTraceComposesOnlyWhereNothingFollows) {
     for (const bool denoise : { false, true }) {
         for (const Upscale upscale : { Upscale::Off, Upscale::Quality }) {
-            const Reconstruction resolved = Reconstruction::resolve(upscale, UpscalerInput::Filtered,
-                ReconstructionRequest{ .mDenoise = denoise }, upscale == Upscale::Off ? sUnscaled : sHalved);
+            const Reconstruction resolved = Reconstruction::resolve(
+                upscale, UpscalerInput::Filtered, ReconstructionRequest{ .mDenoise = denoise },
+                upscale == Upscale::Off ? sUnscaled : sHalved
+            );
             const char* const asked = denoise ? "filtered" : "unfiltered";
             EXPECT_EQ(resolved.mFilter, denoise ? LightFilter::Renderer : LightFilter::None) << asked;
         }
     }
 
     EXPECT_TRUE(ReconstructionRequest{}.mFilters.mAntilag);
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
-            .mFilters.mAntilag);
-    EXPECT_FALSE(Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mAntilag = false } }, sUnscaled)
-            .mFilters.mAntilag);
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
+            .mFilters.mAntilag
+    );
+    EXPECT_FALSE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mAntilag = false } }, sUnscaled
+        )
+            .mFilters.mAntilag
+    );
     EXPECT_TRUE(ReconstructionRequest{}.mFilters.mHistoryFix);
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
-            .mFilters.mHistoryFix);
-    EXPECT_FALSE(Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mHistoryFix = false } }, sUnscaled)
-            .mFilters.mHistoryFix);
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
+            .mFilters.mHistoryFix
+    );
+    EXPECT_FALSE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mHistoryFix = false } },
+            sUnscaled
+        )
+            .mFilters.mHistoryFix
+    );
     EXPECT_FALSE(Reconstruction::forPicture().mFilters.mHistoryFix);
     EXPECT_TRUE(ReconstructionRequest{}.mFilters.mDualMotion);
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
-            .mFilters.mDualMotion);
-    EXPECT_FALSE(Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mDualMotion = false } }, sUnscaled)
-            .mFilters.mDualMotion);
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
+            .mFilters.mDualMotion
+    );
+    EXPECT_FALSE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mDualMotion = false } },
+            sUnscaled
+        )
+            .mFilters.mDualMotion
+    );
     EXPECT_FALSE(Reconstruction::forPicture().mFilters.mDualMotion);
     EXPECT_TRUE(ReconstructionRequest{}.mFilters.mAntiFirefly);
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
-            .mFilters.mAntiFirefly);
-    EXPECT_FALSE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered,
-        ReconstructionRequest{ .mFilters = { .mAntiFirefly = false } }, sUnscaled)
-            .mFilters.mAntiFirefly);
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
+            .mFilters.mAntiFirefly
+    );
+    EXPECT_FALSE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mAntiFirefly = false } },
+            sUnscaled
+        )
+            .mFilters.mAntiFirefly
+    );
     EXPECT_FALSE(Reconstruction::forPicture().mFilters.mAntiFirefly);
     EXPECT_TRUE(ReconstructionRequest{}.mFilters.mLampMotion);
-    EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
-            .mFilters.mLampMotion);
-    EXPECT_FALSE(Reconstruction::resolve(
-        Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mLampMotion = false } }, sUnscaled)
-            .mFilters.mLampMotion);
+    EXPECT_TRUE(
+        Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
+            .mFilters.mLampMotion
+    );
+    EXPECT_FALSE(
+        Reconstruction::resolve(
+            Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{ .mFilters = { .mLampMotion = false } },
+            sUnscaled
+        )
+            .mFilters.mLampMotion
+    );
     EXPECT_FALSE(Reconstruction::forPicture().mFilters.mLampMotion);
 
     // **An unfiltered request keeps what the trace reads and nothing the filters read**: a
@@ -378,11 +447,15 @@ TEST(RtxReconstructionTest, theNoiseSourcesAreSpelledAsARunWritesThem) {
 /// it are the same prefix of its labels; with DLSS it is the whole menu.
 TEST(RtxUpscalerTest, aMenuOffersDlssOnlyWhereItIsAskedTo) {
     const std::span<const UpscalerChoice> without = offeredUpscalers(false);
-    EXPECT_EQ(std::vector(without.begin(), without.end()),
-        (std::vector<UpscalerChoice>{ UpscalerChoice::Off, UpscalerChoice::Fsr }));
+    EXPECT_EQ(
+        std::vector(without.begin(), without.end()),
+        (std::vector<UpscalerChoice>{ UpscalerChoice::Off, UpscalerChoice::Fsr })
+    );
     const std::span<const UpscalerChoice> with = offeredUpscalers(true);
-    EXPECT_EQ(std::vector(with.begin(), with.end()),
-        (std::vector<UpscalerChoice>{ UpscalerChoice::Off, UpscalerChoice::Fsr, UpscalerChoice::Dlss }));
+    EXPECT_EQ(
+        std::vector(with.begin(), with.end()),
+        (std::vector<UpscalerChoice>{ UpscalerChoice::Off, UpscalerChoice::Fsr, UpscalerChoice::Dlss })
+    );
 }
 
 /// The launcher must not save `dlss` for a library that is not installed; that was the
@@ -402,9 +475,11 @@ TEST(RtxUpscalerTest, theSettableModesAreEveryModeButOff) {
     EXPECT_EQ(sUpscaleModeNames.named("off"), std::nullopt);
     EXPECT_EQ(sUpscaleNames.named("off"), Upscale::Off) << "a report still names it";
     EXPECT_EQ(sUpscaleModeNames.named("native"), Upscale::Native);
-    EXPECT_EQ(std::vector(sUpscaleMenu.begin(), sUpscaleMenu.end()),
+    EXPECT_EQ(
+        std::vector(sUpscaleMenu.begin(), sUpscaleMenu.end()),
         (std::vector<Upscale>{
-            Upscale::UltraPerformance, Upscale::Performance, Upscale::Balanced, Upscale::Quality, Upscale::Native }));
+            Upscale::UltraPerformance, Upscale::Performance, Upscale::Balanced, Upscale::Quality, Upscale::Native })
+    );
     EXPECT_EQ(sUpscaleModeNames.list(), "ultraperformance, performance, balanced, quality or native");
 }
 } // namespace

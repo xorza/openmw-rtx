@@ -39,7 +39,11 @@ namespace MWRender
 {
 
 CreatureAnimation::CreatureAnimation(
-    const MWWorld::Ptr& ptr, const std::string& model, Resource::ResourceSystem* resourceSystem, bool animated)
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    Resource::ResourceSystem* resourceSystem,
+    bool animated
+)
     : ActorAnimation(ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), resourceSystem) {
     MWWorld::LiveCellRef<ESM::Creature>* ref = mPtr.get<ESM::Creature>();
 
@@ -57,7 +61,11 @@ CreatureAnimation::CreatureAnimation(
 }
 
 CreatureWeaponAnimation::CreatureWeaponAnimation(
-    const MWWorld::Ptr& ptr, const std::string& model, Resource::ResourceSystem* resourceSystem, bool animated)
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    Resource::ResourceSystem* resourceSystem,
+    bool animated
+)
     : ActorAnimation(ptr, osg::ref_ptr<osg::Group>(ptr.getRefData().getBaseNode()), resourceSystem)
     , mShowWeapons(false)
     , mShowCarriedLeft(false) {
@@ -213,7 +221,8 @@ void CreatureWeaponAnimation::attachArrow() {
         osg::Group* bone = getArrowBone();
         if (bone != nullptr && bone->getNumChildren()) {
             SceneUtil::addEnchantedGlow(
-                bone->getChild(0), mResourceSystem, ammo->getClass().getEnchantmentColor(*ammo));
+                bone->getChild(0), mResourceSystem, ammo->getClass().getEnchantmentColor(*ammo)
+            );
         }
     }
 

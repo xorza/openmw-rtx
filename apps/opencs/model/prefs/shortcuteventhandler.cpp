@@ -46,7 +46,8 @@ void ShortcutEventHandler::removeShortcut(Shortcut* shortcut) {
     if (shortcutListIt != mWidgetShortcuts.end()) {
         shortcutListIt->second.erase(
             std::remove(shortcutListIt->second.begin(), shortcutListIt->second.end(), shortcut),
-            shortcutListIt->second.end());
+            shortcutListIt->second.end()
+        );
     }
 }
 
@@ -141,8 +142,10 @@ bool ShortcutEventHandler::activate(QWidget* widget, QKeyCombination keyCombinat
 
             std::int32_t pos = shortcut->getPosition();
             std::int32_t lastPos = shortcut->getLastPosition();
-            MatchResult result = match(keyCombination.keyboardModifiers(), keyCombination.key(),
-                static_cast<std::uint32_t>(shortcut->getSequence()[static_cast<uint>(pos)].toCombined()));
+            MatchResult result = match(
+                keyCombination.keyboardModifiers(), keyCombination.key(),
+                static_cast<std::uint32_t>(shortcut->getSequence()[static_cast<uint>(pos)].toCombined())
+            );
 
             if (result == Matches_WithMod || result == Matches_NoMod) {
                 if (pos < lastPos && (result == Matches_WithMod || pos > 0)) {
@@ -224,7 +227,8 @@ bool ShortcutEventHandler::checkModifier(QKeyCombination keyCombination, Shortcu
     }
 
     MatchResult result = match(
-        keyCombination.keyboardModifiers(), keyCombination.key(), static_cast<std::uint32_t>(shortcut->getModifier()));
+        keyCombination.keyboardModifiers(), keyCombination.key(), static_cast<std::uint32_t>(shortcut->getModifier())
+    );
     bool used = false;
 
     if (result != Matches_Not) {
@@ -249,7 +253,10 @@ bool ShortcutEventHandler::checkModifier(QKeyCombination keyCombination, Shortcu
 }
 
 ShortcutEventHandler::MatchResult ShortcutEventHandler::match(
-    std::uint32_t mod, std::uint32_t button, std::uint32_t value) {
+    std::uint32_t mod,
+    std::uint32_t button,
+    std::uint32_t value
+) {
     if ((mod | button) == value) {
         return Matches_WithMod;
     } else if (button == value) {
@@ -260,7 +267,9 @@ ShortcutEventHandler::MatchResult ShortcutEventHandler::match(
 }
 
 bool ShortcutEventHandler::sort(
-    const std::pair<MatchResult, Shortcut*>& left, const std::pair<MatchResult, Shortcut*>& right) {
+    const std::pair<MatchResult, Shortcut*>& left,
+    const std::pair<MatchResult, Shortcut*>& right
+) {
     if (left.first == Matches_WithMod && right.first == Matches_NoMod) {
         return true;
     } else {

@@ -88,14 +88,22 @@ private:
     /// second sheet of a cloth, which a wall across from a pocket has and a wall a pipe stands
     /// before has not. Asked once a triangle and kept in `mSheathed`.
     bool sheathed(
-        std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t, float reach);
+        std::span<const osg::Vec3f> positions,
+        std::span<const std::uint32_t> indices,
+        std::uint32_t t,
+        float reach
+    );
 
     /// Whether triangles that are certain to stay stand over every point of triangle `t` within
     /// `reach`, so that dropping it leaves no hole: one before it in the file that stayed, or one
     /// after it that is no wall of a pocket and so cannot go. A later wall that might yet go
     /// covers nothing, so what a drop leans on is never dropped after it.
     bool coveredByWhatStays(
-        std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t, float reach);
+        std::span<const osg::Vec3f> positions,
+        std::span<const std::uint32_t> indices,
+        std::uint32_t t,
+        float reach
+    );
 
     /// The triangle a spelling is held under, or `sNoEntry`. The slot holds the chain's head,
     /// because a chunk with four copies of a card pairs them two by two.

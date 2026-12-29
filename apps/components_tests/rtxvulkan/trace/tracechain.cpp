@@ -39,8 +39,12 @@ constexpr UpscaleMasks sMasks = UpscaleMasks::Written;
 
 /// The arena a chain at this extent takes its shared images from, as a picture's keeps one.
 /// A picture's chain's shape, which every chain below is but for what its test names.
-ChainShape shapeAt(const std::uint32_t width, const std::uint32_t height, const RadianceWidth radiance,
-    const RendererFilter filter = RendererFilter::Runs) {
+ChainShape shapeAt(
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const RadianceWidth radiance,
+    const RendererFilter filter = RendererFilter::Runs
+) {
     return ChainShape{ .mExtent = VkExtent2D{ width, height },
         .mRadiance = radiance,
         .mPast = TracePast::Dropped,
@@ -125,7 +129,8 @@ TEST_F(RtxTraceChainTest, aGBufferOfAnOddWidthAnswersTheFramesExtent) {
     GBuffer::declareStages(15, 8, 1, declared);
     const ImageArena stages(device.getMakers(), declared);
     const GBuffer channels(
-        device, mProbe.getTracePasses().mChannels, 15, 8, RadianceWidth::Shown, ChannelKeeping{}, everyOf(stages));
+        device, mProbe.getTracePasses().mChannels, 15, 8, RadianceWidth::Shown, ChannelKeeping{}, everyOf(stages)
+    );
     ASSERT_EQ(channels.get(Channel::Direct).getWidth(), 16u) << "a channel in fields, as stored";
     EXPECT_EQ(channels.getWidth(), 15u);
     EXPECT_EQ(channels.getHeight(), 8u);
@@ -142,8 +147,10 @@ TEST_F(RtxTraceChainTest, aFrameHoldsItsHistoriesToTheSurfacesTheFrameBeforeWrot
         std::vector<ArenaImage> declared;
         GBuffer::declareStages(16, 8, 1, declared);
         const ImageArena stages(device.getMakers(), declared);
-        GBuffer channels(device, mProbe.getTracePasses().mChannels, 16, 8, RadianceWidth::Shown,
-            ChannelKeeping{ .mPast = past }, everyOf(stages));
+        GBuffer channels(
+            device, mProbe.getTracePasses().mChannels, 16, 8, RadianceWidth::Shown, ChannelKeeping{ .mPast = past },
+            everyOf(stages)
+        );
         const auto turn = [&] {
             Batch batch(device.getPool());
             channels.turn(16, 8);
@@ -287,17 +294,20 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
 
     constexpr RendererFilter sRuns = RendererFilter::Runs;
     const auto bytesOf = [&](const std::uint32_t width, const RadianceWidth radiance, const TracePast past) {
-        return TraceChain::bytesAt(device,
+        return TraceChain::bytesAt(
+            device,
             ChainShape{ .mExtent = VkExtent2D{ width, 32 },
                 .mRadiance = radiance,
                 .mPast = past,
                 .mFilter = sRuns,
-                .mMasks = sMasks });
+                .mMasks = sMasks }
+        );
     };
     EXPECT_GT(bytesOf(64, RadianceWidth::Summed, TracePast::Kept), bytesOf(48, RadianceWidth::Summed, TracePast::Kept));
     EXPECT_GT(bytesOf(64, RadianceWidth::Summed, TracePast::Kept), bytesOf(64, RadianceWidth::Shown, TracePast::Kept));
     EXPECT_GT(
-        bytesOf(64, RadianceWidth::Shown, TracePast::Kept), bytesOf(64, RadianceWidth::Shown, TracePast::Dropped));
+        bytesOf(64, RadianceWidth::Shown, TracePast::Kept), bytesOf(64, RadianceWidth::Shown, TracePast::Dropped)
+    );
 
     // **The filter's absence is its histories, the frame before's surfaces and the pane filter's
     // tracks, exactly**: `DenoiseHistory` at the stored width, the G-buffer's held pair where the
@@ -305,7 +315,8 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
     // histories and the tracks alone where it drops its past, as a picture's.
     const auto gbufferAt = [&](const TracePast past, const RendererFilter filter, const UpscaleMasks masks) {
         return GBuffer::bytesAt(
-            device, 64, 32, RadianceWidth::Shown, ChannelKeeping{ .mPast = past, .mFilter = filter, .mMasks = masks });
+            device, 64, 32, RadianceWidth::Shown, ChannelKeeping{ .mPast = past, .mFilter = filter, .mMasks = masks }
+        );
     };
     const VkDeviceSize heldPair
         = gbufferAt(TracePast::Kept, sRuns, sMasks) - gbufferAt(TracePast::Dropped, sRuns, sMasks);
@@ -314,26 +325,36 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
     EXPECT_GT(heldPair, 0u);
     EXPECT_GT(tracks, 0u);
     const auto chainAt = [&](const TracePast past, const RendererFilter filter) {
-        return TraceChain::bytesAt(device,
+        return TraceChain::bytesAt(
+            device,
             ChainShape{ .mExtent = VkExtent2D{ 64, 32 },
                 .mRadiance = RadianceWidth::Shown,
                 .mPast = past,
                 .mFilter = filter,
-                .mMasks = sMasks });
+                .mMasks = sMasks }
+        );
     };
-    EXPECT_EQ(chainAt(TracePast::Kept, sRuns) - chainAt(TracePast::Kept, RendererFilter::Absent),
-        DenoiseHistory::bytesAt(device, Shaders::storedWidth(64), 32, TracePast::Kept) + heldPair + tracks);
-    EXPECT_EQ(chainAt(TracePast::Dropped, sRuns) - chainAt(TracePast::Dropped, RendererFilter::Absent),
-        DenoiseHistory::bytesAt(device, Shaders::storedWidth(64), 32, TracePast::Dropped) + tracks);
+    EXPECT_EQ(
+        chainAt(TracePast::Kept, sRuns) - chainAt(TracePast::Kept, RendererFilter::Absent),
+        DenoiseHistory::bytesAt(device, Shaders::storedWidth(64), 32, TracePast::Kept) + heldPair + tracks
+    );
+    EXPECT_EQ(
+        chainAt(TracePast::Dropped, sRuns) - chainAt(TracePast::Dropped, RendererFilter::Absent),
+        DenoiseHistory::bytesAt(device, Shaders::storedWidth(64), 32, TracePast::Dropped) + tracks
+    );
 
     // **And the masks only where the upscaler reads them**: whatever the filter, a chain under an
     // upscaler that reads none keeps them a texel wide.
-    EXPECT_GT(gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Written),
-        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Skipped));
-    EXPECT_EQ(gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Written)
+    EXPECT_GT(
+        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Written),
+        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Skipped)
+    );
+    EXPECT_EQ(
+        gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Written)
             - gbufferAt(TracePast::Kept, sRuns, UpscaleMasks::Skipped),
         gbufferAt(TracePast::Dropped, RendererFilter::Absent, UpscaleMasks::Written)
-            - gbufferAt(TracePast::Dropped, RendererFilter::Absent, UpscaleMasks::Skipped));
+            - gbufferAt(TracePast::Dropped, RendererFilter::Absent, UpscaleMasks::Skipped)
+    );
 }
 } // namespace
 } // namespace Rtx

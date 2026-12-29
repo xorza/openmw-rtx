@@ -21,7 +21,8 @@ constexpr std::uint32_t glowUnit = 2;
 osg::ref_ptr<GlowUpdater> glow() {
     const std::vector<osg::ref_ptr<osg::Texture2D>> textures{ new osg::Texture2D };
     return new GlowUpdater(
-        static_cast<std::int32_t>(glowUnit), osg::Vec4f(0.25f, 0.5f, 0.75f, 1.0f), textures, nullptr, -1.0f, nullptr);
+        static_cast<std::int32_t>(glowUnit), osg::Vec4f(0.25f, 0.5f, 0.75f, 1.0f), textures, nullptr, -1.0f, nullptr
+    );
 }
 
 /// A state set whose own texture stands on unit 0, below the glow's.

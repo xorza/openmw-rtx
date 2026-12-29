@@ -53,8 +53,10 @@ std::pair<float, float> calculateESM4Distances(float minDistance, float maxDista
 }
 
 VFS::Path::Normalized correctESM4SoundPath(std::string_view file) {
-    return Misc::ResourceHelpers::correctResourcePath({ { soundDir } }, VFS::Path::toNormalized(file),
-        *MWBase::Environment::get().getResourceSystem()->getVFS(), esm4SoundExts);
+    return Misc::ResourceHelpers::correctResourcePath(
+        { { soundDir } }, VFS::Path::toNormalized(file), *MWBase::Environment::get().getResourceSystem()->getVFS(),
+        esm4SoundExts
+    );
 }
 
 // TES4/FO3/FNV sound paths can be folders of variations instead of single files
@@ -124,7 +126,8 @@ SoundBufferPool::SoundBufferPool(SoundOutput& output)
     : mOutput(&output)
     , mBufferCacheMax(static_cast<std::size_t>(Settings::sound().mBufferCacheMax * 1024) * 1024)
     , mBufferCacheMin(
-          std::min(static_cast<std::size_t>(Settings::sound().mBufferCacheMin) * 1024 * 1024, mBufferCacheMax)) {}
+          std::min(static_cast<std::size_t>(Settings::sound().mBufferCacheMin) * 1024 * 1024, mBufferCacheMax)
+      ) {}
 
 SoundBufferPool::~SoundBufferPool() {
     clear();
@@ -265,7 +268,8 @@ SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM::
     max = std::max(min, max);
 
     SoundBuffer& sfx = mSoundBuffers.emplace_back(
-        Misc::ResourceHelpers::correctSoundPath(VFS::Path::toNormalized(sound.mSound)), volume, min, max);
+        Misc::ResourceHelpers::correctSoundPath(VFS::Path::toNormalized(sound.mSound)), volume, min, max
+    );
 
     mBufferNameMap.emplace(soundId, &sfx);
     return &sfx;
@@ -284,10 +288,12 @@ SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM4:
     VFS::Path::Normalized path
         = sound.mSoundFileOrFolder.empty() ? VFS::Path::Normalized() : getESM4SoundPath(sound.mSoundFileOrFolder);
     const auto [min, max] = calculateESM4Distances(
-        static_cast<float>(sound.mData.mMinAttenuation) * 5.f, static_cast<float>(sound.mData.mMaxAttenuation) * 100.f);
+        static_cast<float>(sound.mData.mMinAttenuation) * 5.f, static_cast<float>(sound.mData.mMaxAttenuation) * 100.f
+    );
 
     SoundBuffer& sfx = mSoundBuffers.emplace_back(
-        std::move(path), calculateVolumeFromStaticAttenuation(sound.mData.mStaticAttenuation), min, max);
+        std::move(path), calculateVolumeFromStaticAttenuation(sound.mData.mStaticAttenuation), min, max
+    );
 
     mBufferNameMap.emplace(soundId, &sfx);
     return &sfx;
@@ -305,7 +311,8 @@ SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM4:
         const auto& outputModels = MWBase::Environment::get().getESMStore()->get<ESM4::SoundOutputModel>();
         if (const ESM4::SoundOutputModel* outputModel = outputModels.search(played->mOutputModel)) {
             volume = calculateVolumeFromStaticAttenuation(
-                outputModel->mStaticAttenuation + played->mData.mStaticAttenuation);
+                outputModel->mStaticAttenuation + played->mData.mStaticAttenuation
+            );
             range = calculateESM4Distances(outputModel->mMinDistance, outputModel->mMaxDistance);
         }
         // TODO: Handle soundrefs without output models in a better way

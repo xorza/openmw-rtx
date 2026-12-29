@@ -51,7 +51,9 @@ public:
     void updateStateSet(osg::StateSet* stateset) const;
 
     void setStateSet(
-        osg::StateSet* stateset, osg::StateAttribute::OverrideValue overrideValue = osg::StateAttribute::ON) const;
+        osg::StateSet* stateset,
+        osg::StateAttribute::OverrideValue overrideValue = osg::StateAttribute::ON
+    ) const;
 
     std::int32_t compare(const StateAttribute& sa) const override;
 

@@ -120,7 +120,11 @@ bool ViewDataEntry::set(QuadTreeNode* node) {
 }
 
 ViewData* ViewDataMap::getViewData(
-    osg::Object* viewer, const osg::Vec3f& viewPoint, const osg::Vec4i& activeGrid, bool& needsUpdate) {
+    osg::Object* viewer,
+    const osg::Vec3f& viewPoint,
+    const osg::Vec4i& activeGrid,
+    bool& needsUpdate
+) {
     auto found = mViewers.find(viewer);
     ViewData* vd = nullptr;
     if (found == mViewers.end()) {

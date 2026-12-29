@@ -46,8 +46,10 @@ static_assert(sizeof(Root<VkInstance, vkDestroyInstance>) == sizeof(VkInstance))
 /// stopped answering: nothing will signal it.
 TEST_F(RtxDeviceTest, aWaitForAValueNoSubmitSignalsIsAContractBroken) {
     const Device& device = *mHarness.mDevice;
-    Testing::expectAssertDies([&] { device.getPool().waitFor(device.getTimeline().getNext(), "a submit not made"); },
-        "a wait for a value no submit signals");
+    Testing::expectAssertDies(
+        [&] { device.getPool().waitFor(device.getTimeline().getNext(), "a submit not made"); },
+        "a wait for a value no submit signals"
+    );
 }
 
 /// A wait on a device that never answers ends the process as a crash, and says which wait it
@@ -76,19 +78,23 @@ TEST_F(RtxDeviceTest, aWaitOnADeviceThatNeverAnswersEndsAndNamesItself) {
     // Named, because a count says a frame is stuck and nothing about which one. A crash,
     // because nothing goes on from a device that stopped answering, and the report is
     // taken where it was found.
-    Testing::expectDies([&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
+    Testing::expectDies(
+        [&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
         std::string("a submit nobody made did not complete within 1 ms; the device has stopped answering")
             + (marks ? "\n  the top of the pipe last passed `probe` of frame 9"
                        "\n  the bottom of the pipe last passed `probe` of frame 9"
                      : "")
-            + "\nsubmits in flight: 0 \\(");
+            + "\nsubmits in flight: 0 \\("
+    );
 
     // A picture's checkpoint names the picture, and not a frame.
     const Checkpoint picture{ "probe", sPictureCheckpoint | 4 };
     getPool().submitAndWait([&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, picture); });
     if (marks) {
-        Testing::expectDies([&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
-            "the top of the pipe last passed `probe` of picture 4");
+        Testing::expectDies(
+            [&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
+            "the top of the pipe last passed `probe` of picture 4"
+        );
     }
 
     vkDestroyFence(device.getLogical().getHandle(), fence, nullptr);
@@ -112,7 +118,8 @@ TEST_F(RtxDeviceTest, aCreateThatFailsAdoptsNothing) {
     // Ended at once where it was adopted, which would destroy the sentinel here.
     using AtOnce = Immediate<VkSampler, vkDestroySampler>;
     EXPECT_THROW(
-        AtOnce::make(device.getLogical().getHandle(), failing, VkSamplerCreateInfo{}, "a failed create"), DeviceError);
+        AtOnce::make(device.getLogical().getHandle(), failing, VkSamplerCreateInfo{}, "a failed create"), DeviceError
+    );
 }
 
 TEST_F(RtxDeviceTest, theValidationLayerIsLoaded) {
@@ -145,8 +152,10 @@ TEST_F(RtxDeviceTest, theDeviceHasAQueueAndEveryExtensionEntryPoint) {
     // The one optional entry point, present exactly where the driver offers its extension.
     // An extension enabled and never read is what this proves gone.
     const PhysicalDevice& physical = mHarness.mDevice->getLogical().getPhysicalDevice();
-    EXPECT_EQ(mHarness.mDevice->getFaults().canDescribeFault(),
-        physical.hasOptionalExtension(VK_EXT_DEVICE_FAULT_EXTENSION_NAME));
+    EXPECT_EQ(
+        mHarness.mDevice->getFaults().canDescribeFault(),
+        physical.hasOptionalExtension(VK_EXT_DEVICE_FAULT_EXTENSION_NAME)
+    );
 
     // Which card it is, as the card watch opens it: the vendor the device states, and a PCI
     // address exactly where the driver lists `VK_EXT_pci_bus_info` — which AMD's Windows
@@ -227,10 +236,13 @@ TEST_F(RtxDeviceTest, aShaderSetOutOfNameOrderOrNamingAModuleTwiceIsRefused) {
     for (const std::array<ShaderModule, 2>& modules : refused) {
         Testing::expectDies(
             [&] {
-                const Device device(instance, PhysicalDevice::select(instance.getHandle(), {}),
-                    ShaderSet{ .mModules = modules }, PipelineCacheSpec{}, DeviceReport{});
+                const Device device(
+                    instance, PhysicalDevice::select(instance.getHandle(), {}), ShaderSet{ .mModules = modules },
+                    PipelineCacheSpec{}, DeviceReport{}
+                );
             },
-            "a shader set out of name order, or naming a module twice");
+            "a shader set out of name order, or naming a module twice"
+        );
     }
 }
 
@@ -249,15 +261,17 @@ TEST_F(RtxDeviceTest, theReportNamesTheDeviceAndItsRayTracingLimits) {
 
     EXPECT_NE(
         report.find(
-            mHarness.mDevice->getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName),
-        std::string::npos);
+            mHarness.mDevice->getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName
+        ),
+        std::string::npos
+    );
     EXPECT_NE(report.find("max primitive count"), std::string::npos);
 
     // The card and its driver on one line, which a record tells two machines apart by.
     const std::string card = Testing::getRenderer().describeCard();
     EXPECT_TRUE(card.starts_with(
-        mHarness.mDevice->getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName))
-        << card;
+        mHarness.mDevice->getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName
+    )) << card;
     EXPECT_EQ(card.find('\n'), std::string::npos) << card;
 
     // **The renderer's description holds it and ends with its own last line**, which the game's log writes

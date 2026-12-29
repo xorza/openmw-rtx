@@ -52,8 +52,12 @@ public:
 
     QVariant getData(const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-    void setData(Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<Pathgrid>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<Pathgrid>& record) const override;
 
@@ -75,8 +79,12 @@ public:
 
     QVariant getData(const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
-    void setData(Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<Pathgrid>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<Pathgrid>& record) const override;
 
@@ -97,10 +105,17 @@ public:
     NestedTableWrapperBase* table(const Record<ESM::Faction>& record) const override;
 
     QVariant getData(
-        const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<ESM::Faction>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<ESM::Faction>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<ESM::Faction>& record) const override;
 
@@ -121,10 +136,17 @@ public:
     NestedTableWrapperBase* table(const Record<ESM::Faction>& record) const override;
 
     QVariant getData(
-        const Record<ESM::Faction>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<ESM::Faction>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<ESM::Faction>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<ESM::Faction>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<ESM::Faction>& record) const override;
 
@@ -145,10 +167,17 @@ public:
     NestedTableWrapperBase* table(const Record<ESM::Region>& record) const override;
 
     QVariant getData(
-        const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<ESM::Region>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<ESM::Region>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<ESM::Region>& record) const override;
 
@@ -202,7 +231,10 @@ public:
     }
 
     QVariant getData(
-        const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+        const Record<ESXRecordT>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         ESXRecordT raceOrBthSgn = record.get();
 
         std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
@@ -220,8 +252,12 @@ public:
         }
     }
 
-    void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override {
+    void setData(
+        Record<ESXRecordT>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         ESXRecordT raceOrBthSgn = record.get();
 
         std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
@@ -310,7 +346,10 @@ public:
     }
 
     QVariant getData(
-        const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+        const Record<ESXRecordT>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         ESXRecordT magic = record.get();
 
         std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
@@ -361,8 +400,12 @@ public:
         }
     }
 
-    void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override {
+    void setData(
+        Record<ESXRecordT>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         ESXRecordT magic = record.get();
 
         std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
@@ -446,7 +489,11 @@ public:
     QVariant getData(const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
     void setData(
-        Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        Record<Info>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<Info>& record) const override;
 
@@ -469,7 +516,11 @@ public:
     QVariant getData(const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
 
     void setData(
-        Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        Record<Info>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<Info>& record) const override;
 
@@ -490,10 +541,17 @@ public:
     NestedTableWrapperBase* table(const Record<ESM::Race>& record) const override;
 
     QVariant getData(
-        const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<ESM::Race>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<ESM::Race>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<ESM::Race>& record) const override;
 
@@ -514,10 +572,17 @@ public:
     NestedTableWrapperBase* table(const Record<ESM::Race>& record) const override;
 
     QVariant getData(
-        const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<ESM::Race>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<ESM::Race>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<ESM::Race>& record) const override;
 
@@ -538,10 +603,17 @@ public:
     NestedTableWrapperBase* table(const Record<CSMWorld::Cell>& record) const override;
 
     QVariant getData(
-        const Record<CSMWorld::Cell>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<CSMWorld::Cell>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<CSMWorld::Cell>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<CSMWorld::Cell>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<CSMWorld::Cell>& record) const override;
 
@@ -562,10 +634,17 @@ public:
     NestedTableWrapperBase* table(const Record<ESM::Region>& record) const override;
 
     QVariant getData(
-        const Record<ESM::Region>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+        const Record<ESM::Region>& record,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setData(Record<ESM::Region>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const override;
+    void setData(
+        Record<ESM::Region>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getColumnsCount(const Record<ESM::Region>& record) const override;
 

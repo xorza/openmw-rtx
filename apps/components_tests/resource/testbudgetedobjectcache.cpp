@@ -122,7 +122,8 @@ TEST(ResourceBudgetedObjectCacheTest, getOrLoadAnswersAThrowingLoadToItsWaitersA
     EXPECT_EQ(loads, 1);
     EXPECT_EQ(cache.getRefFromObjectCacheOrNone(42), std::nullopt);
     EXPECT_EQ(
-        *cache.getOrLoad(42, [] { return LoadedString{ std::make_shared<const std::string>("second") }; }), "second");
+        *cache.getOrLoad(42, [] { return LoadedString{ std::make_shared<const std::string>("second") }; }), "second"
+    );
     EXPECT_EQ(cache.getStats().mLoaded, 1);
 }
 

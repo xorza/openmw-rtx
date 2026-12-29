@@ -34,12 +34,14 @@ int main(std::int32_t argc, char* argv[]) {
         addOption("game-files,g", "import esm and esp files");
         addOption("fonts,f", "import bitmap fonts");
         addOption("no-archives,A", "disable bsa archives import");
-        addOption("encoding,e", bpo::value<std::string>()->default_value("win1252"),
+        addOption(
+            "encoding,e", bpo::value<std::string>()->default_value("win1252"),
             "Character encoding used in OpenMW game messages:\n"
             "\n\twin1250 - Central and Eastern European such as Polish, Czech, Slovak, Hungarian, Slovene, Bosnian, "
             "Croatian, Serbian (Latin script), Romanian and Albanian languages\n"
             "\n\twin1251 - Cyrillic alphabet such as Russian, Bulgarian, Serbian Cyrillic and other languages\n"
-            "\n\twin1252 - Western European (Latin) alphabet, used by default");
+            "\n\twin1252 - Western European (Latin) alphabet, used by default"
+        );
         ;
         positionalDesc.add("ini", 1).add("cfg", 1);
 
@@ -62,11 +64,13 @@ int main(std::int32_t argc, char* argv[]) {
         bpo::notify(vm);
 
         std::filesystem::path iniFile(
-            vm["ini"].as<Files::MaybeQuotedPath>().u8string()); // This call to u8string is redundant, but required to
-                                                                // build on MSVC 14.26 due to implementation bugs.
+            vm["ini"].as<Files::MaybeQuotedPath>().u8string()
+        ); // This call to u8string is redundant, but required to
+           // build on MSVC 14.26 due to implementation bugs.
         std::filesystem::path cfgFile(
-            vm["cfg"].as<Files::MaybeQuotedPath>().u8string()); // This call to u8string is redundant, but required to
-                                                                // build on MSVC 14.26 due to implementation bugs.
+            vm["cfg"].as<Files::MaybeQuotedPath>().u8string()
+        ); // This call to u8string is redundant, but required to
+           // build on MSVC 14.26 due to implementation bugs.
 
         // if no output is given, write back to cfg file
         std::filesystem::path outputFile = vm["output"]

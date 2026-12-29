@@ -25,9 +25,11 @@ double secondsStood(const FramePacer::Duration stood) {
 FramePacer::FramePacer(Misc::LoopClock& clock, const float frameRateLimit, const TimePoint now)
     : mClock(clock)
     , mFrameRateLimit(frameRateLimit)
-    , mPeriod(frameRateLimit > 0.0f
+    , mPeriod(
+          frameRateLimit > 0.0f
               ? std::chrono::duration_cast<Duration>(std::chrono::duration<float>(1.0f / frameRateLimit))
-              : Duration::zero())
+              : Duration::zero()
+      )
     , mLastDue(now) {
     assert(frameRateLimit >= 0.0f && "a negative frame-rate limit, which the setting's sanitizer refuses");
 }

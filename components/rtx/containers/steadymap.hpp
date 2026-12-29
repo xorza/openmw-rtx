@@ -94,8 +94,10 @@ public:
         }
         assert(mEntries.size() < std::numeric_limits<std::uint32_t>::max() && "more entries than a slot names");
 
-        mEntries.emplace_back(std::piecewise_construct, std::forward_as_tuple(std::forward<KeyArg>(key)),
-            std::forward_as_tuple(std::forward<Args>(args)...));
+        mEntries.emplace_back(
+            std::piecewise_construct, std::forward_as_tuple(std::forward<KeyArg>(key)),
+            std::forward_as_tuple(std::forward<Args>(args)...)
+        );
         place(hash, static_cast<std::uint32_t>(mEntries.size()));
         return { end() - 1, true };
     }

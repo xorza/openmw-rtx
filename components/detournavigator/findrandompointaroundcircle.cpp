@@ -5,8 +5,14 @@
 
 namespace DetourNavigator
 {
-std::optional<osg::Vec3f> findRandomPointAroundCircle(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& halfExtents,
-    const osg::Vec3f& start, const float maxRadius, const Flags includeFlags, float (*prng)()) {
+std::optional<osg::Vec3f> findRandomPointAroundCircle(
+    const dtNavMeshQuery& navMeshQuery,
+    const osg::Vec3f& halfExtents,
+    const osg::Vec3f& start,
+    const float maxRadius,
+    const Flags includeFlags,
+    float (*prng)()
+) {
     dtQueryFilter queryFilter;
     queryFilter.setIncludeFlags(includeFlags);
 
@@ -21,7 +27,8 @@ std::optional<osg::Vec3f> findRandomPointAroundCircle(const dtNavMeshQuery& navM
     osg::Vec3f resultPosition;
 
     navMeshQuery.findRandomPointAroundCircle(
-        startRef, start.ptr(), maxRadius, &queryFilter, prng, &resultRef, resultPosition.ptr());
+        startRef, start.ptr(), maxRadius, &queryFilter, prng, &resultRef, resultPosition.ptr()
+    );
 
     if (resultRef == 0) {
         return std::optional<osg::Vec3f>();

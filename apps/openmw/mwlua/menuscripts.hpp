@@ -23,8 +23,10 @@ public:
     explicit MenuScripts(LuaUtil::LuaState* lua)
         : LuaUtil::ScriptsContainer(lua, "Menu")
         , mInputProcessor(this) {
-        registerEngineHandlers({ &mOnFrameHandlers, &mStateChanged, &mConsoleCommandHandlers, &mViewportResizedHandlers,
-            &mFontSizeChanged, &mUiModeChanged });
+        registerEngineHandlers(
+            { &mOnFrameHandlers, &mStateChanged, &mConsoleCommandHandlers, &mViewportResizedHandlers, &mFontSizeChanged,
+                &mUiModeChanged }
+        );
     }
 
     void processInputEvent(const MWBase::LuaManager::InputEvent& event) { mInputProcessor.processInputEvent(event); }

@@ -48,10 +48,11 @@ constexpr std::uint32_t esm3Recname(const char (&name)[5]) {
         return fourCC(name);
     } else {
         throw std::logic_error(
-            "there must be no collision between esm3 records and esm4 records"); // The throw errors ensures at
-                                                                                 // compile time that no collision
-                                                                                 // between ESM4 and ESM3 is
-                                                                                 // possible
+            "there must be no collision between esm3 records and esm4 records"
+        ); // The throw errors ensures at
+           // compile time that no collision
+           // between ESM4 and ESM3 is
+           // possible
     }
 }
 
@@ -60,10 +61,11 @@ constexpr std::uint32_t esm4Recname(const ESM4::RecordTypes recType) {
         return (recType | sEsm4RecnameFlag);
     } else {
         throw std::logic_error(
-            "there must be no collision between esm3 records and esm4 records"); // The throw errors ensures at
-                                                                                 // compile time that no collision
-                                                                                 // between ESM4 and ESM3 is
-                                                                                 // possible
+            "there must be no collision between esm3 records and esm4 records"
+        ); // The throw errors ensures at
+           // compile time that no collision
+           // between ESM4 and ESM3 is
+           // possible
     }
 }
 

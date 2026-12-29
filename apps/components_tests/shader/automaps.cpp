@@ -87,12 +87,14 @@ const AutoMapRules sEverything{
 struct Content
 {
     TestingOpenMW::VFSTestFile mFile{ ddsFile() };
-    std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS({
-        { VFS::Path::NormalizedView("textures/stone_nh.dds"), &mFile },
-        { VFS::Path::NormalizedView("textures/stone_n.dds"), &mFile },
-        { VFS::Path::NormalizedView("textures/stone_spec.dds"), &mFile },
-        { VFS::Path::NormalizedView("textures/wood_n.dds"), &mFile },
-    });
+    std::unique_ptr<VFS::Manager> mVfs = TestingOpenMW::createTestVFS(
+        {
+            { VFS::Path::NormalizedView("textures/stone_nh.dds"), &mFile },
+            { VFS::Path::NormalizedView("textures/stone_n.dds"), &mFile },
+            { VFS::Path::NormalizedView("textures/stone_spec.dds"), &mFile },
+            { VFS::Path::NormalizedView("textures/wood_n.dds"), &mFile },
+        }
+    );
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
     Resource::ImageManager mImages{ mVfs.get(), mBudget };
 };
@@ -199,15 +201,18 @@ TEST(ShaderAutoMapsTest, eachMapIsLookedForOnlyWhereTheRuleAndTheStateSetLeaveRo
     nothing.mSpecularMaps = false;
     EXPECT_EQ(attached(nothing, "textures/stone.dds"), "");
 
-    EXPECT_EQ(attached(sEverything, "textures/stone.dds", "normalMap", "textures/own_normal.dds"),
-        "specularMap=textures/stone_spec.dds ")
-        << "a normal map the state set binds is not replaced";
-    EXPECT_EQ(attached(sEverything, "textures/stone.dds", "specularMap", "textures/own_spec.dds"),
-        "normalHeightMap=textures/stone_nh.dds ")
-        << "a specular map the state set binds is not replaced";
-    EXPECT_EQ(attached(sEverything, "textures/stone.dds", "bumpMap", "textures/stone_nh.dds"),
-        "specularMap=textures/stone_spec.dds ")
-        << "a normal map that is the bump map's own file is not added";
+    EXPECT_EQ(
+        attached(sEverything, "textures/stone.dds", "normalMap", "textures/own_normal.dds"),
+        "specularMap=textures/stone_spec.dds "
+    ) << "a normal map the state set binds is not replaced";
+    EXPECT_EQ(
+        attached(sEverything, "textures/stone.dds", "specularMap", "textures/own_spec.dds"),
+        "normalHeightMap=textures/stone_nh.dds "
+    ) << "a specular map the state set binds is not replaced";
+    EXPECT_EQ(
+        attached(sEverything, "textures/stone.dds", "bumpMap", "textures/stone_nh.dds"),
+        "specularMap=textures/stone_spec.dds "
+    ) << "a normal map that is the bump map's own file is not added";
 }
 
 /// A unit square in the plane of x and y, facing up, its two triangles counter-clockwise.

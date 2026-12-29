@@ -200,7 +200,8 @@ struct PreparedModel : Lent
     /// Makes room for the next model, keeping what the buffers grew.
     void reuse() {
         std::apply(
-            [this](const auto... buffer) { reuseKeeping(*this, buffer..., &PreparedModel::mStreams); }, buffers());
+            [this](const auto... buffer) { reuseKeeping(*this, buffer..., &PreparedModel::mStreams); }, buffers()
+        );
     }
 
     /// Shrinks each buffer this model fills less than half of to what it holds (`Rtx::trimSlack`), once it is

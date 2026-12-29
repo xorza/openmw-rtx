@@ -62,7 +62,8 @@ struct FixedString
         static_assert(capacity == sizeof(std::uint32_t));
         for (std::size_t i = 0; i < capacity; ++i) {
             mData[i] = static_cast<char>(
-                (value >> (i * std::numeric_limits<std::uint8_t>::digits)) & std::numeric_limits<std::uint8_t>::max());
+                (value >> (i * std::numeric_limits<std::uint8_t>::digits)) & std::numeric_limits<std::uint8_t>::max()
+            );
         }
     }
 

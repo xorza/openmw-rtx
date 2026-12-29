@@ -42,7 +42,9 @@ public:
     void clear();
     void highlightKeywords(Point beg, Point end, std::vector<Match>& out) const;
     std::vector<KeywordSearch::Match> parseHyperText(
-        const std::string& text, const Translation::Storage& storage) const;
+        const std::string& text,
+        const Translation::Storage& storage
+    ) const;
 };
 
 } // namespace MWDialogue

@@ -214,7 +214,9 @@ public:
     /// What this renderer would like loaded before the first cell is: the rasterizer's sky and
     /// water meshes and textures.
     virtual void listAssetsToPreload(
-        std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {}
+        std::vector<VFS::Path::Normalized>& models,
+        std::vector<VFS::Path::Normalized>& textures
+    ) {}
 
     /// A model the game's cell preloader loaded for a cell it expects the player to enter, told **on the preload
     /// worker**, once by each cell's preload that names it: what a renderer that stands a texture before a frame
@@ -480,7 +482,10 @@ public:
     /// menu, before there is a world, off the resource system `prepareResources` kept. Where
     /// the interface goes in the graph, if it goes anywhere, is the renderer's to decide.
     virtual std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
-        float scalingFactor, VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) = 0;
+        float scalingFactor,
+        VFS::Path::NormalizedView resourcePath,
+        const std::filesystem::path& logPath
+    ) = 0;
 
 protected:
     /// Paced by the spec's clock and limit from the start. Out of line with the destructor, so a subclass needs

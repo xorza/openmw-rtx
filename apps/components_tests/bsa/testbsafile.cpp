@@ -73,13 +73,17 @@ void writeArchive(const Archive& value, std::ostream& stream) {
     stream.write(reinterpret_cast<const char*>(&value.mHeader), sizeof(value.mHeader));
 
     if (!value.mOffsets.empty()) {
-        stream.write(reinterpret_cast<const char*>(value.mOffsets.data()),
-            static_cast<std::streamsize>(value.mOffsets.size() * sizeof(std::uint32_t)));
+        stream.write(
+            reinterpret_cast<const char*>(value.mOffsets.data()),
+            static_cast<std::streamsize>(value.mOffsets.size() * sizeof(std::uint32_t))
+        );
     }
 
     if (!value.mStringBuffer.empty()) {
-        stream.write(reinterpret_cast<const char*>(value.mStringBuffer.data()),
-            static_cast<std::streamsize>(value.mStringBuffer.size()));
+        stream.write(
+            reinterpret_cast<const char*>(value.mStringBuffer.data()),
+            static_cast<std::streamsize>(value.mStringBuffer.size())
+        );
     }
 
     for (const BSAFile::Hash& hash : value.mHashes) {
@@ -89,8 +93,10 @@ void writeArchive(const Archive& value, std::ostream& stream) {
     const std::size_t chunkSize = 4096;
     std::vector<char> chunk(chunkSize);
     for (std::size_t i = 0; i < value.mTailSize; i += chunkSize) {
-        stream.write(reinterpret_cast<const char*>(chunk.data()),
-            static_cast<std::streamsize>(std::min(chunk.size(), value.mTailSize - i)));
+        stream.write(
+            reinterpret_cast<const char*>(chunk.data()),
+            static_cast<std::streamsize>(std::min(chunk.size(), value.mTailSize - i))
+        );
     }
 }
 
@@ -222,15 +228,19 @@ TEST(BSAFileTest, shouldHandleSingleFile) {
 
     std::vector<char> namesBuffer = { 'a', '\0' };
 
-    EXPECT_THAT(file.getList(),
-        ElementsAre(BSAFile::FileStruct{
-            .mFileSize = 42,
-            .mOffset = 34,
-            .mHash = BSAFile::Hash{ .mLow = 0xaaaabbbb, .mHigh = 0xccccdddd },
-            .mNameOffset = 0,
-            .mNameSize = 1,
-            .mNamesBuffer = &namesBuffer,
-        }));
+    EXPECT_THAT(
+        file.getList(),
+        ElementsAre(
+            BSAFile::FileStruct{
+                .mFileSize = 42,
+                .mOffset = 34,
+                .mHash = BSAFile::Hash{ .mLow = 0xaaaabbbb, .mHigh = 0xccccdddd },
+                .mNameOffset = 0,
+                .mNameSize = 1,
+                .mNamesBuffer = &namesBuffer,
+            }
+        )
+    );
 }
 
 TEST(BSAFileTest, shouldHandleTwoFiles) {
@@ -277,7 +287,8 @@ TEST(BSAFileTest, shouldHandleTwoFiles) {
 
     std::vector<char> namesBuffer = { 'a', '\0', 'b', '\0' };
 
-    EXPECT_THAT(file.getList(),
+    EXPECT_THAT(
+        file.getList(),
         ElementsAre(
             BSAFile::FileStruct{
                 .mFileSize = 42,
@@ -294,7 +305,9 @@ TEST(BSAFileTest, shouldHandleTwoFiles) {
                 .mNameOffset = 2,
                 .mNameSize = 1,
                 .mNamesBuffer = &namesBuffer,
-            }));
+            }
+        )
+    );
 }
 
 /// **Entries read at once through the archive's one handle each read their own bytes**, and an entry's stream
@@ -337,7 +350,8 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
             archive.mStringBuffer.push_back(static_cast<char>('a' + entry));
             archive.mStringBuffer.push_back('\0');
             archive.mHashes.push_back(
-                BSAFile::Hash{ .mLow = static_cast<std::uint32_t>(entry), .mHigh = static_cast<std::uint32_t>(entry) });
+                BSAFile::Hash{ .mLow = static_cast<std::uint32_t>(entry), .mHigh = static_cast<std::uint32_t>(entry) }
+            );
             offset += entrySize(entry);
         }
         writeArchive(archive, stream);
@@ -383,8 +397,10 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
     const Files::IStreamPtr afterwards = archive->getFile(&archive->getList().back());
     const std::size_t lastEntry = entries.back();
     archive.reset();
-    EXPECT_EQ(std::string(std::istreambuf_iterator<char>(*afterwards), std::istreambuf_iterator<char>()),
-        entryBytes(lastEntry));
+    EXPECT_EQ(
+        std::string(std::istreambuf_iterator<char>(*afterwards), std::istreambuf_iterator<char>()),
+        entryBytes(lastEntry)
+    );
 }
 
 /// **An archive is written while it is held open for its entries' reads**, as the archive tool adds to one,
@@ -549,15 +565,19 @@ TEST(BSAFileTest, shouldHandleSomewhatLargeFiles) {
 
     std::vector<char> namesBuffer = { 'a', '\0' };
 
-    EXPECT_THAT(file.getList(),
-        ElementsAre(BSAFile::FileStruct{
-            .mFileSize = maxUInt32 / 4,
-            .mOffset = maxUInt32 / 4,
-            .mHash = BSAFile::Hash{ .mLow = 0xaaaabbbb, .mHigh = 0xccccdddd },
-            .mNameOffset = 0,
-            .mNameSize = 1,
-            .mNamesBuffer = &namesBuffer,
-        }));
+    EXPECT_THAT(
+        file.getList(),
+        ElementsAre(
+            BSAFile::FileStruct{
+                .mFileSize = maxUInt32 / 4,
+                .mOffset = maxUInt32 / 4,
+                .mHash = BSAFile::Hash{ .mLow = 0xaaaabbbb, .mHigh = 0xccccdddd },
+                .mNameOffset = 0,
+                .mNameSize = 1,
+                .mNamesBuffer = &namesBuffer,
+            }
+        )
+    );
 }
 
 // std::streambuf in MSVC does not support buffers larger than 2**31 - 1:
@@ -576,15 +596,19 @@ TEST(BSAFileTest, shouldHandleSingleFileAtTheEndOfLargeFile) {
 
     std::vector<char> namesBuffer = { 'a', '\0' };
 
-    EXPECT_THAT(file.getList(),
-        ElementsAre(BSAFile::FileStruct{
-            .mFileSize = maxUInt32,
-            .mOffset = maxUInt32,
-            .mHash = BSAFile::Hash{ .mLow = 0xaaaabbbb, .mHigh = 0xccccdddd },
-            .mNameOffset = 0,
-            .mNameSize = 1,
-            .mNamesBuffer = &namesBuffer,
-        }));
+    EXPECT_THAT(
+        file.getList(),
+        ElementsAre(
+            BSAFile::FileStruct{
+                .mFileSize = maxUInt32,
+                .mOffset = maxUInt32,
+                .mHash = BSAFile::Hash{ .mLow = 0xaaaabbbb, .mHigh = 0xccccdddd },
+                .mNameOffset = 0,
+                .mNameSize = 1,
+                .mNamesBuffer = &namesBuffer,
+            }
+        )
+    );
 }
 
 TEST(BSAFileTest, shouldThrowExceptionOnTooBigAbsoluteOffset) {

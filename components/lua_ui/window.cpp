@@ -67,7 +67,8 @@ void LuaWindow::notifyMousePress(MyGUI::Widget* sender, std::int32_t left, std::
     WidgetExtension* ext = mActionWidgets[sender];
 
     mChangeScale = MyGUI::IntCoord(
-        ext->externalValue("move", MyGUI::IntPoint(1, 1)), ext->externalValue("resize", MyGUI::IntSize(0, 0)));
+        ext->externalValue("move", MyGUI::IntPoint(1, 1)), ext->externalValue("resize", MyGUI::IntSize(0, 0))
+    );
 }
 
 void LuaWindow::notifyMouseDrag(MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {

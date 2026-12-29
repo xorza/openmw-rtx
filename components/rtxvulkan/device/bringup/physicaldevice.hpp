@@ -88,10 +88,15 @@ public:
     ///        nothing for an image it does not take at all.
     /// @param presents for each of `queues`, whether it presents to the window; empty for a
     ///        renderer with no window, which needs neither a queue that presents nor a swapchain.
-    static Profile profileOf(const DeviceProperties& properties, DeviceFeatures& supported,
-        std::span<const std::string> extensions, std::span<const VkQueueFamilyProperties> queues,
-        std::span<const VkFormatProperties> formats, std::span<const std::optional<VkImageFormatProperties>> images,
-        std::span<const VkBool32> presents);
+    static Profile profileOf(
+        const DeviceProperties& properties,
+        DeviceFeatures& supported,
+        std::span<const std::string> extensions,
+        std::span<const VkQueueFamilyProperties> queues,
+        std::span<const VkFormatProperties> formats,
+        std::span<const std::optional<VkImageFormatProperties>> images,
+        std::span<const VkBool32> presents
+    );
 
     /// Whether a queue family of a device presents to the window; empty for no window.
     using PresentQuery = std::function<bool(VkPhysicalDevice device, std::uint32_t family)>;

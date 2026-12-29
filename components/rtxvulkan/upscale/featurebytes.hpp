@@ -20,8 +20,9 @@ public:
     /// at another output: a window resized measures its modes again, and what was measured at the old output
     /// names extents no mode traces at now.
     void remember(const VkExtent2D render, const VkExtent2D output, const VkDeviceSize bytes) {
-        std::erase_if(
-            mMeasured, [&](const Measured& kept) { return !same(kept.mOutput, output) || same(kept.mRender, render); });
+        std::erase_if(mMeasured, [&](const Measured& kept) {
+            return !same(kept.mOutput, output) || same(kept.mRender, render);
+        });
         mMeasured.push_back(Measured{ .mRender = render, .mOutput = output, .mBytes = bytes });
         assert(mMeasured.size() <= sUpscaleMenu.size() && "more features measured at one output than modes");
     }
@@ -55,8 +56,9 @@ private:
     static bool same(const VkExtent2D a, const VkExtent2D b) { return a.width == b.width && a.height == b.height; }
 
     const Measured* find(const VkExtent2D render, const VkExtent2D output) const {
-        const auto found = std::ranges::find_if(
-            mMeasured, [&](const Measured& kept) { return same(kept.mRender, render) && same(kept.mOutput, output); });
+        const auto found = std::ranges::find_if(mMeasured, [&](const Measured& kept) {
+            return same(kept.mRender, render) && same(kept.mOutput, output);
+        });
         return found != mMeasured.end() ? &*found : nullptr;
     }
 

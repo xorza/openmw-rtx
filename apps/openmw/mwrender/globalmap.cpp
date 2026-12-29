@@ -65,9 +65,17 @@ namespace MWRender
 class CreateMapWorkItem : public SceneUtil::WorkItem
 {
 public:
-    CreateMapWorkItem(std::int32_t width, std::int32_t height, std::int32_t minX, std::int32_t minY, std::int32_t maxX,
-        std::int32_t maxY, std::int32_t cellSize, const MWWorld::Store<ESM::Land>& landStore,
-        osg::ref_ptr<osg::Image> colorLut)
+    CreateMapWorkItem(
+        std::int32_t width,
+        std::int32_t height,
+        std::int32_t minX,
+        std::int32_t minY,
+        std::int32_t maxX,
+        std::int32_t maxY,
+        std::int32_t cellSize,
+        const MWWorld::Store<ESM::Land>& landStore,
+        osg::ref_ptr<osg::Image> colorLut
+    )
         : mWidth(width)
         , mHeight(height)
         , mMinX(minX)
@@ -100,8 +108,9 @@ public:
                         std::int32_t lutIndex = 0;
                         // Converting [-128; 127] WNAM range to [0; 255] index
                         if (land != nullptr && (land->mDataTypes & ESM::Land::DATA_WNAM)) {
-                            lutIndex = static_cast<std::int32_t>(land->mWnam[static_cast<std::size_t>(vertexY) * 9
-                                           + static_cast<std::size_t>(vertexX)])
+                            lutIndex
+                                = static_cast<std::int32_t>(land->mWnam
+                                          [static_cast<std::size_t>(vertexY) * 9 + static_cast<std::size_t>(vertexX)])
                                 + 128;
                         }
 
@@ -114,7 +123,8 @@ public:
                         // Set alpha based on lutIndex threshold
                         osg::Vec4 alpha(0.0f, 0.0f, 0.0f, lutIndex < 128 ? 0.0f : 1.0f);
                         alphaImage->setColor(
-                            alpha, static_cast<std::uint32_t>(texelX), static_cast<std::uint32_t>(texelY));
+                            alpha, static_cast<std::uint32_t>(texelX), static_cast<std::uint32_t>(texelY)
+                        );
                     }
                 }
             }
@@ -192,12 +202,15 @@ void GlobalMap::render() {
 
     // Validate LUT dimensions
     if (!colorLut || colorLut->s() != 256 || colorLut->t() != 1) {
-        throw std::runtime_error("Global map color LUT must be 256x1 pixels, got "
-            + std::to_string(colorLut ? colorLut->s() : 0) + "x" + std::to_string(colorLut ? colorLut->t() : 0));
+        throw std::runtime_error(
+            "Global map color LUT must be 256x1 pixels, got " + std::to_string(colorLut ? colorLut->s() : 0) + "x"
+            + std::to_string(colorLut ? colorLut->t() : 0)
+        );
     }
 
     mWorkItem = std::make_shared<CreateMapWorkItem>(
-        mWidth, mHeight, mMinX, mMinY, mMaxX, mMaxY, cellSize, esmStore.get<ESM::Land>(), colorLut);
+        mWidth, mHeight, mMinX, mMinY, mMaxX, mMaxY, cellSize, esmStore.get<ESM::Land>(), colorLut
+    );
     mWorkQueue->addWorkItem(mWorkItem);
 }
 
@@ -334,13 +347,17 @@ void GlobalMap::read(ESM::GlobalMap& map) {
     std::int32_t rightDiff = (bounds.mMaxX - mMaxX);
     std::int32_t bottomDiff = (mMinY - bounds.mMinY);
 
-    Box srcBox(std::max(0, leftDiff * cellImageSizeSrc), std::max(0, topDiff * cellImageSizeSrc),
+    Box srcBox(
+        std::max(0, leftDiff * cellImageSizeSrc), std::max(0, topDiff * cellImageSizeSrc),
         std::min(imageWidth, imageWidth - rightDiff * cellImageSizeSrc),
-        std::min(imageHeight, imageHeight - bottomDiff * cellImageSizeSrc));
+        std::min(imageHeight, imageHeight - bottomDiff * cellImageSizeSrc)
+    );
 
-    Box destBox(std::max(0, -leftDiff * cellImageSizeDst), std::max(0, -topDiff * cellImageSizeDst),
+    Box destBox(
+        std::max(0, -leftDiff * cellImageSizeDst), std::max(0, -topDiff * cellImageSizeDst),
         std::min(mWidth, mWidth + rightDiff * cellImageSizeDst),
-        std::min(mHeight, mHeight + bottomDiff * cellImageSizeDst));
+        std::min(mHeight, mHeight + bottomDiff * cellImageSizeDst)
+    );
 
     if (srcBox == destBox && imageWidth == mWidth && imageHeight == mHeight) {
         mOverlay->replace(std::move(image));
@@ -350,11 +367,13 @@ void GlobalMap::read(ESM::GlobalMap& map) {
         // The boxes above count rows from the top; the overlay's rectangles count them from the bottom.
         const std::int32_t srcHeight = srcBox.mBottom - srcBox.mTop;
         const std::int32_t destHeight = destBox.mBottom - destBox.mTop;
-        mOverlay->paintImage(SceneUtil::ImageRegion{ destBox.mLeft, mHeight - destBox.mBottom,
-                                 destBox.mRight - destBox.mLeft, destHeight },
+        mOverlay->paintImage(
+            SceneUtil::ImageRegion{
+                destBox.mLeft, mHeight - destBox.mBottom, destBox.mRight - destBox.mLeft, destHeight },
             std::move(image),
             SceneUtil::ImageRegion{
-                srcBox.mLeft, imageHeight - srcBox.mBottom, srcBox.mRight - srcBox.mLeft, srcHeight });
+                srcBox.mLeft, imageHeight - srcBox.mBottom, srcBox.mRight - srcBox.mLeft, srcHeight }
+        );
     }
 }
 
@@ -374,7 +393,8 @@ void GlobalMap::ensureLoaded() {
 
         mBaseTexture = mWorkItem->mBaseTexture;
         mOverlay = mRenderer.createMapOverlay(
-            MapOverlaySpec{ .mWidth = mWidth, .mHeight = mHeight, .mLandAlpha = mWorkItem->mAlphaImage });
+            MapOverlaySpec{ .mWidth = mWidth, .mHeight = mHeight, .mLandAlpha = mWorkItem->mAlphaImage }
+        );
 
         mWorkItem = nullptr;
     }

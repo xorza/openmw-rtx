@@ -125,8 +125,10 @@ constexpr std::array sOptionalExtensions{
     // Turns a device loss from "the driver said no" into where it faulted: the addresses,
     // how precisely they are known, and what the vendor adds. `FaultReport::describeFault` is
     // what reads it.
-    OptionalExtensions{
-        .mOption = DeviceOption::FaultReport, .mExtensions = sFaultReport, .mNeeds = {}, .mFeature = &sFaultFeature },
+    OptionalExtensions{ .mOption = DeviceOption::FaultReport,
+        .mExtensions = sFaultReport,
+        .mNeeds = {},
+        .mFeature = &sFaultFeature },
     // What the driver says is left, which the heap's own size does not. A budget moves
     // with whatever else is on the card, and it is the figure a residency decision belongs
     // against. `MemoryAllocator` is what reads it.
@@ -303,7 +305,8 @@ constexpr std::array sRequiredDeviceFeatures{
 namespace
 {
 constexpr std::size_t sOptionalStorageCount = static_cast<std::size_t>(
-    std::ranges::count(sStorageFormats, StorageSupport::Optional, &StorageFormatRow::mSupport));
+    std::ranges::count(sStorageFormats, StorageSupport::Optional, &StorageFormatRow::mSupport)
+);
 
 /// What a device short of one optional row is told it lacks, the row's qualifier after the words.
 struct StoredFor

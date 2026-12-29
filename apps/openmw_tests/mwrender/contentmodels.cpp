@@ -29,15 +29,17 @@ namespace
 /// file holds, is never listed.
 TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearIt) {
     TestingOpenMW::VFSTestFile file("");
-    const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { VFS::Path::NormalizedView("meshes/w/sword.nif"), &file },
-        { VFS::Path::NormalizedView("meshes/w/sword_sh.nif"), &file },
-        { VFS::Path::NormalizedView("meshes/w/axe.nif"), &file },
-        { VFS::Path::NormalizedView("meshes/a/shield.nif"), &file },
-        { VFS::Path::NormalizedView("meshes/a/shield_sh.nif"), &file },
-        { VFS::Path::NormalizedView("meshes/a/shield_part.nif"), &file },
-        { VFS::Path::NormalizedView("meshes/a/shield_part_sh.nif"), &file },
-    });
+    const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { VFS::Path::NormalizedView("meshes/w/sword.nif"), &file },
+            { VFS::Path::NormalizedView("meshes/w/sword_sh.nif"), &file },
+            { VFS::Path::NormalizedView("meshes/w/axe.nif"), &file },
+            { VFS::Path::NormalizedView("meshes/a/shield.nif"), &file },
+            { VFS::Path::NormalizedView("meshes/a/shield_sh.nif"), &file },
+            { VFS::Path::NormalizedView("meshes/a/shield_part.nif"), &file },
+            { VFS::Path::NormalizedView("meshes/a/shield_part_sh.nif"), &file },
+        }
+    );
     Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
 
     MWWorld::ESMStore store;
@@ -69,18 +71,24 @@ TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearI
     const bool found = Settings::game().mWeaponSheathing;
 
     // The sky's models, which the settings name whatever the content holds, among the rest.
-    EXPECT_EQ(listed(false, false),
+    EXPECT_EQ(
+        listed(false, false),
         (std::vector<std::string>{ "meshes/a/shield.nif", "meshes/a/shield_part.nif", "meshes/sky_atmosphere.nif",
-            "meshes/sky_clouds_01.nif", "meshes/sky_night_01.nif", "meshes/w/axe.nif", "meshes/w/sword.nif" }));
-    EXPECT_EQ(listed(true, false),
+            "meshes/sky_clouds_01.nif", "meshes/sky_night_01.nif", "meshes/w/axe.nif", "meshes/w/sword.nif" })
+    );
+    EXPECT_EQ(
+        listed(true, false),
         (std::vector<std::string>{ "meshes/a/shield.nif", "meshes/a/shield_part.nif", "meshes/sky_atmosphere.nif",
             "meshes/sky_clouds_01.nif", "meshes/sky_night_01.nif", "meshes/w/axe.nif", "meshes/w/sword.nif",
-            "meshes/w/sword_sh.nif" }));
+            "meshes/w/sword_sh.nif" })
+    );
     EXPECT_EQ(Settings::game().mWeaponSheathing, found) << "a scope left the setting it wrote";
-    EXPECT_EQ(listed(false, true),
+    EXPECT_EQ(
+        listed(false, true),
         (std::vector<std::string>{ "meshes/a/shield.nif", "meshes/a/shield_part.nif", "meshes/a/shield_part_sh.nif",
             "meshes/a/shield_sh.nif", "meshes/sky_atmosphere.nif", "meshes/sky_clouds_01.nif",
-            "meshes/sky_night_01.nif", "meshes/w/axe.nif", "meshes/w/sword.nif" }));
+            "meshes/sky_night_01.nif", "meshes/w/axe.nif", "meshes/w/sword.nif" })
+    );
 }
 
 /// **The textures the game hangs on a model at run time are listed for the preparation**: each magic
@@ -89,9 +97,11 @@ TEST(RtxContentModelsTest, aSheathedItemsSiblingIsPreparedWhereTheGameWouldWearI
 /// glow's thirty-two sheets.
 TEST(RtxContentModelsTest, theTexturesHungAtRunTimeAreAnEffectsParticlesAndTheGlowsSheets) {
     TestingOpenMW::VFSTestFile file("");
-    const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS({
-        { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file },
-    });
+    const std::unique_ptr<VFS::Manager> vfs = TestingOpenMW::createTestVFS(
+        {
+            { VFS::Path::NormalizedView("textures/vfx_fire.dds"), &file },
+        }
+    );
     Resource::ResourceSystem resources(vfs.get(), 5.0, nullptr);
 
     MWWorld::ESMStore store;

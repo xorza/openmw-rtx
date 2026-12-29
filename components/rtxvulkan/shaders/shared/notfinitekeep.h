@@ -101,10 +101,14 @@ struct NotFiniteKeepConstants
 #ifdef RTX_HOST
 static_assert(sizeof(NotFiniteGateConstants) == 16, "NotFiniteGateConstants must be scalar-packed on every side");
 static_assert(sizeof(NotFiniteKeepConstants) <= 128, "a push past what every device takes");
-static_assert(sizeof(NotFiniteKept) == 4 * (12 + 2 * KEEP_IMAGES + KEEP_IMAGES * KEEP_TEXELS * 4),
-    "NotFiniteKept must be scalar-packed on every side");
-static_assert(sizeof(NotFiniteKeepConstants) == 4 * (6 + DIGEST_SLOTS),
-    "NotFiniteKeepConstants must be scalar-packed on every side");
+static_assert(
+    sizeof(NotFiniteKept) == 4 * (12 + 2 * KEEP_IMAGES + KEEP_IMAGES * KEEP_TEXELS * 4),
+    "NotFiniteKept must be scalar-packed on every side"
+);
+static_assert(
+    sizeof(NotFiniteKeepConstants) == 4 * (6 + DIGEST_SLOTS),
+    "NotFiniteKeepConstants must be scalar-packed on every side"
+);
 }
 #endif
 

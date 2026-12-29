@@ -249,7 +249,11 @@ private:
 struct NestedChildColumn : public NestableColumn
 {
     NestedChildColumn(
-        std::int32_t id, Display display, std::int32_t flags = ColumnBase::Flag_Dialogue, bool isEditable = true);
+        std::int32_t id,
+        Display display,
+        std::int32_t flags = ColumnBase::Flag_Dialogue,
+        bool isEditable = true
+    );
 
     bool isEditable() const override;
 

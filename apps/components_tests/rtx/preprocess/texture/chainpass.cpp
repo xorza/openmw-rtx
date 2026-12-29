@@ -42,8 +42,10 @@ osg::ref_ptr<osg::Image> makeLoose(std::uint32_t width, std::uint32_t height) {
 /// `width` by `height` of BC7 in its sRGB spelling with `levels` levels, every block the shared one
 /// (`Testing::sharedBc7Block`), as a file lays its levels back to back.
 osg::ref_ptr<osg::Image> makeBc7(std::uint32_t width, std::uint32_t height, std::uint32_t levels) {
-    return Testing::makeBlockChain("textures/tx_bc7.dds", width, height, levels, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
-        Testing::fileBytesOf(Testing::sharedBc7Block()));
+    return Testing::makeBlockChain(
+        "textures/tx_bc7.dds", width, height, levels, GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM,
+        Testing::fileBytesOf(Testing::sharedBc7Block())
+    );
 }
 
 /// **One rule names the form of every chain** (`ChainPass::formOf`), which a run and `shapeOfFile` both read.
@@ -86,7 +88,8 @@ TEST(RtxChainPassTest, oneRuleNamesTheFormOfEveryChain) {
     // that carries its chain keeps it, and a normal map is made whole.
     EXPECT_EQ(ChainPass::formOf(TextureFormat::Bc7Srgb, TextureEncoding::Colour, true, true, false), ChainForm::Own);
     EXPECT_EQ(
-        ChainPass::formOf(TextureFormat::Bc7Srgb, TextureEncoding::Colour, false, true, false), ChainForm::Stands);
+        ChainPass::formOf(TextureFormat::Bc7Srgb, TextureEncoding::Colour, false, true, false), ChainForm::Stands
+    );
     EXPECT_EQ(ChainPass::formOf(TextureFormat::Bc7Unorm, TextureEncoding::Normal, false, false, false), ChainForm::Bc7);
 }
 
@@ -104,8 +107,12 @@ TEST(RtxChainPassTest, aChainlessBc7ColourKeepsItsFinestAsTheFileHoldsIt) {
     EXPECT_EQ(made->mForm, ChainForm::Own);
     ASSERT_EQ(made->mBytes.size(), 112u);
     EXPECT_TRUE(ChainPass::fits(input, *made));
-    EXPECT_TRUE(std::equal(made->mBytes.begin(), made->mBytes.begin() + 64,
-        reinterpret_cast<const std::byte*>(file->data()))) // the file's bytes as bytes
+    EXPECT_TRUE(
+        std::equal(
+            made->mBytes.begin(), made->mBytes.begin() + 64,
+            reinterpret_cast<const std::byte*>(file->data())
+        )
+    ) // the file's bytes as bytes
         << "the finest as the file holds it";
 
     const osg::ref_ptr<osg::Image> specular = makeLoose(8, 8);
@@ -118,8 +125,12 @@ TEST(RtxChainPassTest, aChainlessBc7ColourKeepsItsFinestAsTheFileHoldsIt) {
     ASSERT_EQ(base->mBytes.size(), 112u);
     EXPECT_TRUE(ConversionPass::fits(converted, *base));
     EXPECT_EQ(ConversionPass::madeLayout(converted, ChainForm::Own)->mFormat, TextureFormat::Bc7Srgb);
-    EXPECT_FALSE(std::equal(base->mBytes.begin(), base->mBytes.begin() + 64,
-        reinterpret_cast<const std::byte*>(file->data()))) // the file's bytes as bytes
+    EXPECT_FALSE(
+        std::equal(
+            base->mBytes.begin(), base->mBytes.begin() + 64,
+            reinterpret_cast<const std::byte*>(file->data())
+        )
+    ) // the file's bytes as bytes
         << "a base colour converted, and not the diffuse as it stands";
 }
 
@@ -136,7 +147,8 @@ TEST(RtxChainPassTest, aHeaderTellsTheFormItsRunWillMake) {
     };
     const auto bc1 = [](const std::uint32_t side, const std::uint32_t levels) {
         return Testing::makeBlockChain(
-            "textures/tx_block.dds", side, 4, levels, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{});
+            "textures/tx_block.dds", side, 4, levels, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{}
+        );
     };
     const std::vector<Case> cases{
         { makeLoose(8, 4), TextureEncoding::Colour, ChainForm::Bc7 },

@@ -27,7 +27,10 @@ Lockpick::Lockpick()
     : MWWorld::RegisteredClass<Lockpick>(ESM::Lockpick::sRecordId) {}
 
 void Lockpick::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -123,7 +126,9 @@ MWWorld::Ptr Lockpick::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::Cel
 }
 
 std::pair<std::int32_t, std::string_view> Lockpick::canBeEquipped(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& npc
+) const {
     // Do not allow equip tools from inventory during attack
     if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(npc)
         && !MWBase::Environment::get().getMechanicsManager()->isCastingSpell(npc)

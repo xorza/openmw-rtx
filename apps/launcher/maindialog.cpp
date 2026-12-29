@@ -55,8 +55,10 @@ Launcher::MainDialog::MainDialog(const Files::ConfigurationManager& configuratio
 
     connect(mWizardInvoker->getProcess(), &QProcess::started, this, &MainDialog::wizardStarted);
 
-    connect(mWizardInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
-        &MainDialog::wizardFinished);
+    connect(
+        mWizardInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
+        &MainDialog::wizardFinished
+    );
 
     buttonBox->button(QDialogButtonBox::Close)->setText(tr("Close"));
     buttonBox->button(QDialogButtonBox::Ok)->setText(tr("Launch OpenMW"));
@@ -140,8 +142,10 @@ void Launcher::MainDialog::createPages() {
     dataAction->setChecked(true);
 
     // Using Qt::QueuedConnection because signal is emitted in a subthread and slot is in the main thread
-    connect(mDataFilesPage, &DataFilesPage::signalLoadedCellsChanged, mSettingsPage,
-        &SettingsPage::slotLoadedCellsChanged, Qt::QueuedConnection);
+    connect(
+        mDataFilesPage, &DataFilesPage::signalLoadedCellsChanged, mSettingsPage, &SettingsPage::slotLoadedCellsChanged,
+        Qt::QueuedConnection
+    );
 }
 
 Launcher::FirstRunDialogResult Launcher::MainDialog::showFirstRunDialog() {
@@ -154,11 +158,13 @@ Launcher::FirstRunDialogResult Launcher::MainDialog::showFirstRunDialog() {
     if (!exists(userConfigDir)) {
         std::error_code ec;
         if (!create_directories(userConfigDir, ec)) {
-            cfgError(tr("Error creating OpenMW configuration directory: code %0").arg(ec.value()),
+            cfgError(
+                tr("Error creating OpenMW configuration directory: code %0").arg(ec.value()),
                 tr("<br><b>Could not create directory %0</b><br><br>"
                    "%1<br>")
                     .arg(Files::pathToQString(userConfigDir).toHtmlEscaped())
-                    .arg(QString::fromStdString(ec.message()).toHtmlEscaped()));
+                    .arg(QString::fromStdString(ec.message()).toHtmlEscaped())
+            );
             return FirstRunDialogResultFailure;
         }
     }
@@ -172,7 +178,8 @@ Launcher::FirstRunDialogResult Launcher::MainDialog::showFirstRunDialog() {
             tr("<html><head/><body><p><b>Welcome to OpenMW!</b></p>"
                "<p>It is recommended to run the Installation Wizard.</p>"
                "<p>The Wizard will let you select an existing Morrowind installation, "
-               "or install Morrowind for OpenMW to use.</p></body></html>"));
+               "or install Morrowind for OpenMW to use.</p></body></html>")
+        );
 
         QAbstractButton* wizardButton
             = msgBox.addButton(tr("Run &Installation Wizard"), QMessageBox::AcceptRole); // ActionRole doesn't work?!
@@ -208,8 +215,10 @@ void Launcher::MainDialog::setVersionLabel() {
     auto compileDate = QLocale(QLocale::C).toDate(QString(__DATE__).simplified(), QLatin1String("MMM d yyyy"));
     auto compileTime = QLocale(QLocale::C).toTime(QString(__TIME__).simplified(), QLatin1String("hh:mm:ss"));
     versionLabel->setToolTip(tr("Compiled on %1 %2")
-            .arg(QLocale::system().toString(compileDate, QLocale::LongFormat),
-                QLocale::system().toString(compileTime, QLocale::ShortFormat)));
+            .arg(
+                QLocale::system().toString(compileDate, QLocale::LongFormat),
+                QLocale::system().toString(compileTime, QLocale::ShortFormat)
+            ));
 }
 
 bool Launcher::MainDialog::setup() {
@@ -323,12 +332,14 @@ bool Launcher::MainDialog::setupLauncherSettings() {
 
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        cfgError(tr("Error opening Launcher configuration file"),
+        cfgError(
+            tr("Error opening Launcher configuration file"),
             tr("<br><b>Could not open %0 for reading:</b><br><br>%1<br><br>"
                "Please make sure you have the right permissions "
                "and try again.<br>")
                 .arg(file.fileName().toHtmlEscaped())
-                .arg(file.errorString().toHtmlEscaped()));
+                .arg(file.errorString().toHtmlEscaped())
+        );
         return false;
     }
 
@@ -340,7 +351,8 @@ bool Launcher::MainDialog::setupLauncherSettings() {
 
     // Launcher settings backup
     file.setFileName(
-        Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigBackupFileName));
+        Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigBackupFileName)
+    );
 
     // Read from the backup only if the watchdog is unset and the backup exists
     if (mLauncherSettings.getWatchdog() || !file.exists()) {
@@ -351,12 +363,14 @@ bool Launcher::MainDialog::setupLauncherSettings() {
                         << file.fileName().toUtf8().constData();
 
     if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        cfgError(tr("Error opening Launcher configuration backup file"),
+        cfgError(
+            tr("Error opening Launcher configuration backup file"),
             tr("<br><b>Could not open %0 for reading:</b><br><br>%1<br><br>"
                "Please make sure you have the right permissions "
                "and try again.<br>")
                 .arg(file.fileName().toHtmlEscaped())
-                .arg(file.errorString().toHtmlEscaped()));
+                .arg(file.errorString().toHtmlEscaped())
+        );
         return true;
     }
 
@@ -379,11 +393,13 @@ bool Launcher::MainDialog::setupGameSettings() {
         file.setFileName(path);
         if (file.exists()) {
             if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
-                cfgError(tr("Error opening OpenMW configuration file"),
+                cfgError(
+                    tr("Error opening OpenMW configuration file"),
                     tr("<br><b>Could not open %0 for reading</b><br><br>"
                        "Please make sure you have the right permissions "
                        "and try again.<br>")
-                        .arg(file.fileName().toHtmlEscaped()));
+                        .arg(file.fileName().toHtmlEscaped())
+                );
                 return {};
             }
             QTextStream stream(&file);
@@ -437,7 +453,8 @@ bool Launcher::MainDialog::setupGameData() {
         msgBox.setStandardButtons(QMessageBox::NoButton);
         msgBox.setText(
             tr("<br><b>Could not find the Data Files location</b><br><br>"
-               "The directory containing the data files was not found."));
+               "The directory containing the data files was not found.")
+        );
 
         QAbstractButton* wizardButton = msgBox.addButton(tr("Run &Installation Wizard..."), QMessageBox::ActionRole);
         QAbstractButton* skipButton = msgBox.addButton(tr("Skip"), QMessageBox::RejectRole);
@@ -462,10 +479,12 @@ bool Launcher::MainDialog::setupGraphicsSettings() {
         Settings::Manager::load(mCfgMgr);
         return true;
     } catch (std::exception& e) {
-        cfgError(tr("Error reading OpenMW configuration files"),
+        cfgError(
+            tr("Error reading OpenMW configuration files"),
             tr("<br>The problem may be due to an incomplete installation of OpenMW.<br>"
                "Reinstalling OpenMW may resolve the problem.<br>")
-                + QString::fromUtf8(e.what()).toHtmlEscaped());
+                + QString::fromUtf8(e.what()).toHtmlEscaped()
+        );
         return false;
     }
 }
@@ -477,12 +496,14 @@ void Launcher::MainDialog::loadSettings() {
 }
 
 void Launcher::MainDialog::saveSettings() {
-    mLauncherSettings.setMainWindow(Config::LauncherSettings::MainWindow{
-        .mWidth = width(),
-        .mHeight = height(),
-        .mPosX = pos().x(),
-        .mPosY = pos().y(),
-    });
+    mLauncherSettings.setMainWindow(
+        Config::LauncherSettings::MainWindow{
+            .mWidth = width(),
+            .mHeight = height(),
+            .mPosX = pos().x(),
+            .mPosY = pos().y(),
+        }
+    );
     mLauncherSettings.resetFirstRun();
 }
 
@@ -499,11 +520,13 @@ bool Launcher::MainDialog::writeSettings() {
     if (!exists(userPath)) {
         std::error_code ec;
         if (!create_directories(userPath, ec)) {
-            cfgError(tr("Error creating OpenMW configuration directory: code %0").arg(ec.value()),
+            cfgError(
+                tr("Error creating OpenMW configuration directory: code %0").arg(ec.value()),
                 tr("<br><b>Could not create directory %0</b><br><br>"
                    "%1<br>")
                     .arg(Files::pathToQString(userPath).toHtmlEscaped())
-                    .arg(QString::fromStdString(ec.message()).toHtmlEscaped()));
+                    .arg(QString::fromStdString(ec.message()).toHtmlEscaped())
+            );
             return false;
         }
     }
@@ -513,11 +536,13 @@ bool Launcher::MainDialog::writeSettings() {
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text)) {
         // File cannot be opened or created
-        cfgError(tr("Error writing OpenMW configuration file"),
+        cfgError(
+            tr("Error writing OpenMW configuration file"),
             tr("<br><b>Could not open or create %0 for writing</b><br><br>"
                "Please make sure you have the right permissions "
                "and try again.<br>")
-                .arg(file.fileName().toHtmlEscaped()));
+                .arg(file.fileName().toHtmlEscaped())
+        );
         return false;
     }
 
@@ -541,11 +566,13 @@ bool Launcher::MainDialog::writeSettings() {
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
         // File cannot be opened or created
-        cfgError(tr("Error writing Launcher configuration file"),
+        cfgError(
+            tr("Error writing Launcher configuration file"),
             tr("<br><b>Could not open or create %0 for writing</b><br><br>"
                "Please make sure you have the right permissions "
                "and try again.<br>")
-                .arg(file.fileName().toHtmlEscaped()));
+                .arg(file.fileName().toHtmlEscaped())
+        );
         return false;
     }
 
@@ -560,11 +587,13 @@ bool Launcher::MainDialog::writeSettings() {
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
         // File cannot be opened or created
-        cfgError(tr("Error writing Launcher configuration backup file"),
+        cfgError(
+            tr("Error writing Launcher configuration backup file"),
             tr("<br><b>Could not open or create %0 for writing</b><br><br>"
                "Please make sure you have the right permissions "
                "and try again.<br>")
-                .arg(file.fileName().toHtmlEscaped()));
+                .arg(file.fileName().toHtmlEscaped())
+        );
         return false;
     }
 
@@ -614,7 +643,8 @@ void Launcher::MainDialog::play() {
         msgBox.setStandardButtons(QMessageBox::Ok);
         msgBox.setText(
             tr("<br><b>You do not have a game file selected.</b><br><br>"
-               "OpenMW will not start without a game file selected.<br>"));
+               "OpenMW will not start without a game file selected.<br>")
+        );
         msgBox.exec();
         return;
     }

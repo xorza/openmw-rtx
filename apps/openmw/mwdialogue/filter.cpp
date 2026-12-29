@@ -272,8 +272,10 @@ bool MWDialogue::Filter::testSelectStruct(const SelectWrapper& select) const {
     }
 
     if (select.getFunction() == ESM::DialogueCondition::Function_Weather
-        && !(MWBase::Environment::get().getWorld()->isCellExterior()
-            || MWBase::Environment::get().getWorld()->isCellQuasiExterior())) {
+        && !(
+            MWBase::Environment::get().getWorld()->isCellExterior()
+            || MWBase::Environment::get().getWorld()->isCellQuasiExterior()
+        )) {
         // Reject weather conditions in interior cells
         // Note that the original engine doesn't include the "|| isCellQuasiExterior()" check, which could be considered
         // a bug.
@@ -320,7 +322,8 @@ bool MWDialogue::Filter::testSelectStructNumeric(const SelectWrapper& select) co
         case ESM::DialogueCondition::Function_PcHealthPercent: {
             MWWorld::Ptr player = MWMechanics::getPlayer();
             return select.selectCompare(
-                static_cast<std::int32_t>(player.getClass().getCreatureStats(player).getHealth().getRatio() * 100));
+                static_cast<std::int32_t>(player.getClass().getCreatureStats(player).getHealth().getRatio() * 100)
+            );
         }
 
         case ESM::DialogueCondition::Function_PcMagicka:
@@ -335,7 +338,8 @@ bool MWDialogue::Filter::testSelectStructNumeric(const SelectWrapper& select) co
 
         case ESM::DialogueCondition::Function_Health_Percent: {
             return select.selectCompare(
-                static_cast<std::int32_t>(mActor.getClass().getCreatureStats(mActor).getHealth().getRatio() * 100));
+                static_cast<std::int32_t>(mActor.getClass().getCreatureStats(mActor).getHealth().getRatio() * 100)
+            );
         }
 
         default:
@@ -390,7 +394,8 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
         case ESM::DialogueCondition::Function_PcLuck: {
             ESM::RefId attribute = ESM::Attribute::indexToRefId(select.getArgument());
             return static_cast<std::int32_t>(
-                player.getClass().getCreatureStats(player).getAttribute(attribute).getModified());
+                player.getClass().getCreatureStats(player).getAttribute(attribute).getModified()
+            );
         }
         case ESM::DialogueCondition::Function_PcBlock:
         case ESM::DialogueCondition::Function_PcArmorer:
@@ -533,7 +538,8 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
             auto playerFactionIt = playerStats.getFactionRanks().begin();
             for (; playerFactionIt != playerStats.getFactionRanks().end(); ++playerFactionIt) {
                 std::int32_t reaction = MWBase::Environment::get().getDialogueManager()->getFactionReaction(
-                    factionId, playerFactionIt->first);
+                    factionId, playerFactionIt->first
+                );
                 if (low ? reaction < value : reaction > value) {
                     value = reaction;
                 }
@@ -677,7 +683,10 @@ std::int32_t MWDialogue::Filter::getFactionRank(const MWWorld::Ptr& actor, const
 }
 
 bool MWDialogue::Filter::hasFactionRankSkillRequirements(
-    const MWWorld::Ptr& actor, const ESM::RefId& factionId, std::int32_t rank) const {
+    const MWWorld::Ptr& actor,
+    const ESM::RefId& factionId,
+    std::int32_t rank
+) const {
     if (!actor.getClass().getNpcStats(actor).hasSkillsForRank(factionId, rank)) {
         return false;
     }
@@ -693,7 +702,10 @@ bool MWDialogue::Filter::hasFactionRankSkillRequirements(
 }
 
 bool MWDialogue::Filter::hasFactionRankReputationRequirements(
-    const MWWorld::Ptr& actor, const ESM::RefId& factionId, std::int32_t rank) const {
+    const MWWorld::Ptr& actor,
+    const ESM::RefId& factionId,
+    std::int32_t rank
+) const {
     MWMechanics::NpcStats& stats = actor.getClass().getNpcStats(actor);
 
     const ESM::Faction& faction = *MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(factionId);
@@ -708,7 +720,9 @@ MWDialogue::Filter::Filter(const MWWorld::Ptr& actor, std::int32_t choice, bool 
     , mTalkedToPlayer(talkedToPlayer) {}
 
 MWDialogue::Filter::Response MWDialogue::Filter::search(
-    const ESM::Dialogue& dialogue, const bool fallbackToInfoRefusal) const {
+    const ESM::Dialogue& dialogue,
+    const bool fallbackToInfoRefusal
+) const {
     auto suitableInfos = list(dialogue, fallbackToInfoRefusal, false);
 
     if (suitableInfos.empty()) {
@@ -723,7 +737,11 @@ bool MWDialogue::Filter::couldPotentiallyMatch(const ESM::DialInfo& info) const 
 }
 
 std::vector<MWDialogue::Filter::Response> MWDialogue::Filter::list(
-    const ESM::Dialogue& dialogue, bool fallbackToInfoRefusal, bool searchAll, bool invertDisposition) const {
+    const ESM::Dialogue& dialogue,
+    bool fallbackToInfoRefusal,
+    bool searchAll,
+    bool invertDisposition
+) const {
     std::vector<MWDialogue::Filter::Response> infos;
 
     bool infoRefusal = false;

@@ -54,7 +54,8 @@ constexpr VkFormat sWrittenFormat = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
 VkFormat writtenAs(const TextureFormat format) {
     const VkFormat image = toVulkanFormat(format);
     Crash::contract(
-        withoutCurve(image) == sWrittenFormat, "a texture described in a format its dispatch does not store");
+        withoutCurve(image) == sWrittenFormat, "a texture described in a format its dispatch does not store"
+    );
     return image;
 }
 
@@ -74,8 +75,10 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 2> sBindings{
 };
 
 static_assert(Shaders::TEXTURE_BIND_SAMPLERS < Shaders::TEXTURE_BIND_IMAGES);
-static_assert(Shaders::companionImageOf(Shaders::TEXTURE_NEUTRAL)
-    < std::uint64_t{ Shaders::TEXTURE_SLOTS } * Shaders::TEXTURE_IMAGES_A_SLOT);
+static_assert(
+    Shaders::companionImageOf(Shaders::TEXTURE_NEUTRAL)
+    < std::uint64_t{ Shaders::TEXTURE_SLOTS } * Shaders::TEXTURE_IMAGES_A_SLOT
+);
 
 static_assert(Shaders::TEXTURE_SAMPLERS_ALONG == sTextureWrapCount);
 static_assert(Shaders::TEXTURE_SAMPLERS == 2 * sTextureWrapCount);
@@ -185,8 +188,10 @@ void Texture::make(const Device& device, const ImageShape& shape, std::string_vi
         assert(place.mOffset % layout.mPrice.mAlignment == 0 && "a texture's slot begun off its alignment");
         mImage = Image(device.getGraveyard(), layout.mImage, *place.mMemory, place.mOffset, name);
         if (layout.mCompanion.has_value()) {
-            mCompanion = Image(device.getGraveyard(), layout.mCompanion->mImage, *place.mMemory,
-                place.mOffset + layout.mCompanion->mOffset, companionName);
+            mCompanion = Image(
+                device.getGraveyard(), layout.mCompanion->mImage, *place.mMemory,
+                place.mOffset + layout.mCompanion->mOffset, companionName
+            );
         }
     } else {
         mImage = Image(MemoryUse::Essential, device.getMakers(), layout.mImage, name);
@@ -198,9 +203,16 @@ void Texture::make(const Device& device, const ImageShape& shape, std::string_vi
     mBytes = layout.mPrice.mBytes;
 }
 
-void Texture::standFile(const Device& device, Batch& batch, TextureArrival& arrival, const TextureData& data,
-    const std::uint32_t first, std::string_view name, std::vector<VkBufferImageCopy>& regions,
-    const TexturePlace& place) {
+void Texture::standFile(
+    const Device& device,
+    Batch& batch,
+    TextureArrival& arrival,
+    const TextureData& data,
+    const std::uint32_t first,
+    std::string_view name,
+    std::vector<VkBufferImageCopy>& regions,
+    const TexturePlace& place
+) {
     assert(first < data.mLevels.size() && "a texture begun past the file's last level");
     const Crash::NoteScope noted("staging the texture \"{}\"", data.mName);
 
@@ -221,8 +233,10 @@ void Texture::standFile(const Device& device, Batch& batch, TextureArrival& arri
 
     const StagingLend staged = batch.reserve(laid, StagedFor::Image);
     for (std::uint32_t level = 0; level < levels; ++level) {
-        std::ranges::copy(data.bytesOf(first + level),
-            staged.mBytes.begin() + static_cast<std::ptrdiff_t>(regions[level].bufferOffset));
+        std::ranges::copy(
+            data.bytesOf(first + level),
+            staged.mBytes.begin() + static_cast<std::ptrdiff_t>(regions[level].bufferOffset)
+        );
     }
     arrival.upload(staged.mRun, mImage, regions);
     if (hasCompanion()) {
@@ -230,8 +244,14 @@ void Texture::standFile(const Device& device, Batch& batch, TextureArrival& arri
     }
 }
 
-void Texture::standMovedDown(const Device& device, TextureArrival& arrival, const Texture& from,
-    const std::uint32_t dropped, std::string_view name, const TexturePlace& place) {
+void Texture::standMovedDown(
+    const Device& device,
+    TextureArrival& arrival,
+    const Texture& from,
+    const std::uint32_t dropped,
+    std::string_view name,
+    const TexturePlace& place
+) {
     assert(!from.isEmpty() && "a move of a texture that does not stand");
     assert(dropped < from.mImage.getMipLevels() && "a move past the texture's last level");
     make(device, from.mShape.from(static_cast<std::uint8_t>(dropped)), name, place);
@@ -250,8 +270,14 @@ void Texture::standMovedDown(const Device& device, TextureArrival& arrival, cons
     }
 }
 
-void Texture::standBake(const Device& device, TextureArrival& arrival, const Texture& source,
-    const TextureFormat format, std::string_view name, const TexturePlace& place) {
+void Texture::standBake(
+    const Device& device,
+    TextureArrival& arrival,
+    const Texture& source,
+    const TextureFormat format,
+    std::string_view name,
+    const TexturePlace& place
+) {
     assert(!source.isEmpty());
     ImageShape shape = source.mShape;
     shape.mSource = TextureSource::SpriteBake;
@@ -266,36 +292,53 @@ void Texture::standBake(const Device& device, TextureArrival& arrival, const Tex
 }
 
 void Texture::standComposite(
-    const Device& device, const GroundMapStood& map, std::string_view name, const TexturePlace& place) {
+    const Device& device,
+    const GroundMapStood& map,
+    std::string_view name,
+    const TexturePlace& place
+) {
     // A chain to one texel, which the bake's encoder copies in whole. Which of a ground's two maps it is is the
     // caller's to say and never read off the format, which follows from it.
-    assert((map.mSource == TextureSource::GroundComposite || map.mSource == TextureSource::GroundGloss)
-        && "a composite stood for a texture that is no ground's map");
+    assert(
+        (map.mSource == TextureSource::GroundComposite || map.mSource == TextureSource::GroundGloss)
+        && "a composite stood for a texture that is no ground's map"
+    );
     const TextureFormat format = map.mFormat;
-    Crash::contract(format == TextureFormat::Bc7Srgb || format == TextureFormat::Bc7Unorm,
-        "a composite described in a format its encoder does not write");
+    Crash::contract(
+        format == TextureFormat::Bc7Srgb || format == TextureFormat::Bc7Unorm,
+        "a composite described in a format its encoder does not write"
+    );
     constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
-    make(device,
+    make(
+        device,
         ImageShape{ .mSource = map.mSource,
             .mFormat = format,
             .mWidth = extent,
             .mHeight = extent,
             .mLevels = static_cast<std::uint8_t>(levelsTo1x1(extent, extent)) },
-        name, place);
+        name, place
+    );
 
     // Clamped, because a composite is one image whose coordinates run edge to edge — what
     // `TextureTable::addGround` says of its row.
     mWrap = TextureWrap::Clamp;
 }
 
-void Texture::standColour(const Device& device, Batch& batch, TextureArrival& arrival, const std::string_view name,
-    const osg::Vec4f& colour) {
+void Texture::standColour(
+    const Device& device,
+    Batch& batch,
+    TextureArrival& arrival,
+    const std::string_view name,
+    const osg::Vec4f& colour
+) {
     assert(isEmpty() && "a texture stood over one that stands");
 
-    mImage = Image(MemoryUse::Essential, device.getMakers(),
+    mImage = Image(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{
             .mWidth = 1, .mHeight = 1, .mFormat = VK_FORMAT_R32G32B32A32_SFLOAT, .mUsage = sUploadedTextureUsage },
-        name);
+        name
+    );
 
     const std::array<float, 4> texel{ colour.x(), colour.y(), colour.z(), colour.w() };
     const std::array<VkBufferImageCopy, 1> regions{ wholeLevel(0, 0, VkExtent3D{ 1, 1, 1 }) };
@@ -319,12 +362,20 @@ SetLayout TextureArray::describeLayout(const Device& device) {
         .pBindingFlags = flags.data(),
     };
 
-    return makeSetLayout(device.getGraveyard(), sBindings,
-        VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT_EXT, &bindingFlags);
+    return makeSetLayout(
+        device.getGraveyard(), sBindings, VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT_EXT, &bindingFlags
+    );
 }
 
-TextureArray::TextureArray(const Device& device, Batch& batch, const SetLayout& layout, const TexturePasses& passes,
-    TextureArrival& arrival, const std::uint32_t slots, const std::uint32_t anisotropy)
+TextureArray::TextureArray(
+    const Device& device,
+    Batch& batch,
+    const SetLayout& layout,
+    const TexturePasses& passes,
+    TextureArrival& arrival,
+    const std::uint32_t slots,
+    const std::uint32_t anisotropy
+)
     : mDevice(device)
     , mSamplers{ makeContentSampler(device.getGraveyard(), "textures repeating", TextureWrap::Repeat),
         makeContentSampler(device.getGraveyard(), "textures clamped along s", TextureWrap::ClampS),
@@ -335,11 +386,17 @@ TextureArray::TextureArray(const Device& device, Batch& batch, const SetLayout& 
     , mTexels(device.getMakers(), sFrameSlots, VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, "texture texels")
     // Allocated at the maximum the layout declares, not at what this scene brought: the maximum's pool is paid
     // once (`sBindings`), and an operation only ever owes the slots it touched.
-    , mSets(device.getGraveyard(), sBindings, layout.get(), sFrameSlots,
-          VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT_EXT) {
-    mNeutral.standColour(device, batch, arrival, "neutral texel",
-        osg::Vec4f(
-            Shaders::UNTEXTURED_ALBEDO.x(), Shaders::UNTEXTURED_ALBEDO.y(), Shaders::UNTEXTURED_ALBEDO.z(), 1.0f));
+    , mSets(
+          device.getGraveyard(),
+          sBindings,
+          layout.get(),
+          sFrameSlots,
+          VK_DESCRIPTOR_POOL_CREATE_UPDATE_AFTER_BIND_BIT_EXT
+      ) {
+    mNeutral.standColour(
+        device, batch, arrival, "neutral texel",
+        osg::Vec4f(Shaders::UNTEXTURED_ALBEDO.x(), Shaders::UNTEXTURED_ALBEDO.y(), Shaders::UNTEXTURED_ALBEDO.z(), 1.0f)
+    );
 
     // Essential: what every slot draws that stands nothing yet.
     mStandIn.standFile(device, batch, arrival, describeStandIn(), 0, "stand-in", mRegionScratch, TexturePlace{});
@@ -438,7 +495,8 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
                 // where what the files staged reaches the kept size**, between two whole files, so a load's staging
                 // stays bounded: a PBR world's build staged 1.4 GiB in one batch.
                 slot.mTexture->standFile(
-                    mDevice, executing.mBatch, executing.mArrival, texels, stand.mLevel, name, mRegionScratch, place);
+                    mDevice, executing.mBatch, executing.mArrival, texels, stand.mLevel, name, mRegionScratch, place
+                );
                 if (executing.mBatch.getStagedBytes() >= sStagingKept) {
                     executing.mArrival.record(executing.mBatch, executing.mPasses, nullptr);
                     executing.mBatch.flush();
@@ -446,23 +504,29 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
                 break;
             case TextureSource::SpriteBake: {
                 const TextureIndex source = std::get<TextureIndex>(texels.mFrom);
-                Crash::contract(mSlots.holds(source) && !(mSlots[source].mTexture == nullptr),
-                    "a sprite light bake names a source that does not stand");
+                Crash::contract(
+                    mSlots.holds(source) && !(mSlots[source].mTexture == nullptr),
+                    "a sprite light bake names a source that does not stand"
+                );
                 slot.mTexture->standBake(
-                    mDevice, executing.mArrival, *mSlots[source].mTexture, texels.mFormat, name, place);
+                    mDevice, executing.mArrival, *mSlots[source].mTexture, texels.mFormat, name, place
+                );
                 break;
             }
             case TextureSource::GroundComposite:
             case TextureSource::GroundGloss:
                 makeCanvas(texels.mSource);
                 slot.mTexture->standComposite(
-                    mDevice, GroundMapStood{ .mSource = texels.mSource, .mFormat = texels.mFormat }, name, place);
-                mPendingComposites.push_back(PendingComposite{ .mSlot = stand.mTexture,
-                    .mMaterial = std::get<MaterialIndex>(texels.mFrom),
-                    .mOutput = texels.mSource == TextureSource::GroundGloss ? Shaders::GROUND_COMPOSITE_GLOSS
-                                                                            : Shaders::GROUND_COMPOSITE_ALBEDO,
-                    .mReadsAt = mPendingReads.size(),
-                    .mReadsCount = texels.mReads.size() });
+                    mDevice, GroundMapStood{ .mSource = texels.mSource, .mFormat = texels.mFormat }, name, place
+                );
+                mPendingComposites.push_back(
+                    PendingComposite{ .mSlot = stand.mTexture,
+                        .mMaterial = std::get<MaterialIndex>(texels.mFrom),
+                        .mOutput = texels.mSource == TextureSource::GroundGloss ? Shaders::GROUND_COMPOSITE_GLOSS
+                                                                                : Shaders::GROUND_COMPOSITE_ALBEDO,
+                        .mReadsAt = mPendingReads.size(),
+                        .mReadsCount = texels.mReads.size() }
+                );
                 mPendingReads.insert(mPendingReads.end(), texels.mReads.begin(), texels.mReads.end());
                 break;
             case TextureSource::StandIn:
@@ -583,12 +647,16 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
         const Texture& held = at.at() == Shaders::TEXTURE_NEUTRAL ? mNeutral : standingIn(mSlots[at]);
         assert(!held.isEmpty() && "a slot that draws nothing");
 
-        queueWrite(set, Shaders::TEXTURE_BIND_IMAGES, Shaders::textureImageOf(at.at()),
-            VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, held.describe(), mImageScratch, mWriteScratch);
+        queueWrite(
+            set, Shaders::TEXTURE_BIND_IMAGES, Shaders::textureImageOf(at.at()), VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+            held.describe(), mImageScratch, mWriteScratch
+        );
         // A companion only where a read reaches one, a normal map's: the binding is partially bound.
         if (held.hasCompanion()) {
-            queueWrite(set, Shaders::TEXTURE_BIND_IMAGES, Shaders::companionImageOf(at.at()),
-                VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, held.describeCompanion(), mImageScratch, mWriteScratch);
+            queueWrite(
+                set, Shaders::TEXTURE_BIND_IMAGES, Shaders::companionImageOf(at.at()), VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+                held.describeCompanion(), mImageScratch, mWriteScratch
+            );
         }
     }
 
@@ -597,8 +665,13 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
     owed.clear();
 }
 
-bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCompositePass& pass, const FrameSlot slot,
-    const Shaders::GpuTables& tables, GpuTimer* const timer) {
+bool TextureArray::bakeComposites(
+    const VkCommandBuffer commands,
+    const GroundCompositePass& pass,
+    const FrameSlot slot,
+    const Shaders::GpuTables& tables,
+    GpuTimer* const timer
+) {
     if (mPendingComposites.empty()) {
         return false;
     }
@@ -607,8 +680,10 @@ bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCo
 
     // A chunk's two images next to each other, so the one sum writes both: they arrive as two
     // textures, in one hand-over or in two.
-    std::sort(mPendingComposites.begin(), mPendingComposites.end(),
-        [](const PendingComposite& a, const PendingComposite& b) { return a.mMaterial < b.mMaterial; });
+    std::sort(
+        mPendingComposites.begin(), mPendingComposites.end(),
+        [](const PendingComposite& a, const PendingComposite& b) { return a.mMaterial < b.mMaterial; }
+    );
 
     bool baked = false;
     const VkDescriptorSet set = getSet(slot);
@@ -639,9 +714,12 @@ bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCo
             continue;
         }
 
-        assert((albedo == nullptr || mCanvas.mAlbedo.has_value()) && (gloss == nullptr || mCanvas.mGloss.has_value())
-            && mCanvas.mBlocks.has_value() && "a composite pending with no canvas to bake it on");
-        pass.record(commands, set, albedo != nullptr ? &*mCanvas.mAlbedo : nullptr,
+        assert(
+            (albedo == nullptr || mCanvas.mAlbedo.has_value()) && (gloss == nullptr || mCanvas.mGloss.has_value())
+            && mCanvas.mBlocks.has_value() && "a composite pending with no canvas to bake it on"
+        );
+        pass.record(
+            commands, set, albedo != nullptr ? &*mCanvas.mAlbedo : nullptr,
             gloss != nullptr ? &*mCanvas.mGloss : nullptr,
             Shaders::GroundCompositeConstants{
                 .mMaterials = tables.mMaterials,
@@ -650,7 +728,8 @@ bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCo
                 .mMaterial = materialRecordOf(material).at(),
                 .mOutputs = outputs,
                 .mTexels = tables.mTextureTexels,
-            });
+            }
+        );
         if (albedo != nullptr) {
             pass.encode(commands, *mCanvas.mAlbedo, *mCanvas.mBlocks, *albedo);
         }
@@ -679,40 +758,53 @@ void TextureArray::writeSamplers() {
     mImageScratch.reserve(mSets.getCount() * Shaders::TEXTURE_SAMPLERS);
     mWriteScratch.reserve(mSets.getCount() * Shaders::TEXTURE_SAMPLERS);
     for (std::uint32_t copy = 0; copy < mSets.getCount(); ++copy) {
-        assert((copy >= mBound.live().size() || mBound.live()[copy].isIdle(mDevice.getTimeline()))
-            && "samplers written under a submit still bound to their set");
+        assert(
+            (copy >= mBound.live().size() || mBound.live()[copy].isIdle(mDevice.getTimeline()))
+            && "samplers written under a submit still bound to their set"
+        );
         const VkDescriptorSet set = mSets.get(copy);
         for (std::size_t wrap = 0; wrap < sTextureWrapCount; ++wrap) {
             const auto at = static_cast<std::uint32_t>(wrap);
-            queueWrite(set, Shaders::TEXTURE_BIND_SAMPLERS, at, VK_DESCRIPTOR_TYPE_SAMPLER,
-                describeSampler(mSamplers[wrap].get()), mImageScratch, mWriteScratch);
-            queueWrite(set, Shaders::TEXTURE_BIND_SAMPLERS, Shaders::TEXTURE_SAMPLERS_ALONG + at,
-                VK_DESCRIPTOR_TYPE_SAMPLER, describeSampler(mFootprintSamplers[wrap].get()), mImageScratch,
-                mWriteScratch);
+            queueWrite(
+                set, Shaders::TEXTURE_BIND_SAMPLERS, at, VK_DESCRIPTOR_TYPE_SAMPLER,
+                describeSampler(mSamplers[wrap].get()), mImageScratch, mWriteScratch
+            );
+            queueWrite(
+                set, Shaders::TEXTURE_BIND_SAMPLERS, Shaders::TEXTURE_SAMPLERS_ALONG + at, VK_DESCRIPTOR_TYPE_SAMPLER,
+                describeSampler(mFootprintSamplers[wrap].get()), mImageScratch, mWriteScratch
+            );
         }
     }
     updateSets(mDevice.getLogical(), mWriteScratch);
 }
 
-void TextureArray::queueWrite(const VkDescriptorSet set, const std::uint32_t binding, const std::uint32_t element,
-    const VkDescriptorType type, const VkDescriptorImageInfo& image, std::vector<VkDescriptorImageInfo>& images,
-    std::vector<VkWriteDescriptorSet>& writes) {
+void TextureArray::queueWrite(
+    const VkDescriptorSet set,
+    const std::uint32_t binding,
+    const std::uint32_t element,
+    const VkDescriptorType type,
+    const VkDescriptorImageInfo& image,
+    std::vector<VkDescriptorImageInfo>& images,
+    std::vector<VkWriteDescriptorSet>& writes
+) {
     // Each write names its image by address, so a push past the reserve, which moves the images,
     // leaves every earlier write pointing at freed memory.
     assert(images.size() < images.capacity() && "a descriptor write past what its writes reserved");
     images.push_back(image);
-    writes.push_back(VkWriteDescriptorSet{
-        .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-        .pNext = nullptr,
-        .dstSet = set,
-        .dstBinding = binding,
-        .dstArrayElement = element,
-        .descriptorCount = 1,
-        .descriptorType = type,
-        .pImageInfo = &images.back(),
-        .pBufferInfo = nullptr,
-        .pTexelBufferView = nullptr,
-    });
+    writes.push_back(
+        VkWriteDescriptorSet{
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .pNext = nullptr,
+            .dstSet = set,
+            .dstBinding = binding,
+            .dstArrayElement = element,
+            .descriptorCount = 1,
+            .descriptorType = type,
+            .pImageInfo = &images.back(),
+            .pBufferInfo = nullptr,
+            .pTexelBufferView = nullptr,
+        }
+    );
 }
 
 Shaders::uvec2 TextureArray::getExtent(const TextureIndex slot) const {

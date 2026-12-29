@@ -115,7 +115,10 @@ public:
     {
     public:
         virtual void handleTextKey(
-            std::string_view groupname, SceneUtil::TextKeyMap::ConstIterator key, const SceneUtil::TextKeyMap& map) = 0;
+            std::string_view groupname,
+            SceneUtil::TextKeyMap::ConstIterator key,
+            const SceneUtil::TextKeyMap& map
+        ) = 0;
 
         virtual ~TextKeyListener() = default;
     };
@@ -124,7 +127,10 @@ public:
 
     virtual bool updateCarriedLeftVisible(ESM::RefId weaptype) const { return false; }
 
-    typedef std::unordered_map<std::string, osg::ref_ptr<osg::MatrixTransform>, Misc::StringUtils::CiHash,
+    typedef std::unordered_map<
+        std::string,
+        osg::ref_ptr<osg::MatrixTransform>,
+        Misc::StringUtils::CiHash,
         Misc::StringUtils::CiEqual>
         NodeMap;
 
@@ -272,11 +278,22 @@ protected:
      * the marker is not found, or if the markers are the same, it returns
      * false.
      */
-    bool reset(AnimState& state, const SceneUtil::TextKeyMap& keys, std::string_view groupname, std::string_view start,
-        std::string_view stop, float startpoint, bool loopfallback);
+    bool reset(
+        AnimState& state,
+        const SceneUtil::TextKeyMap& keys,
+        std::string_view groupname,
+        std::string_view start,
+        std::string_view stop,
+        float startpoint,
+        bool loopfallback
+    );
 
-    void handleTextKey(AnimState& state, std::string_view groupname, SceneUtil::TextKeyMap::ConstIterator key,
-        const SceneUtil::TextKeyMap& map);
+    void handleTextKey(
+        AnimState& state,
+        std::string_view groupname,
+        SceneUtil::TextKeyMap::ConstIterator key,
+        const SceneUtil::TextKeyMap& map
+    );
 
     /** Sets the root model of the object.
      *
@@ -316,11 +333,14 @@ protected:
     void removeFromSceneImpl();
 
     template <typename ControllerType>
-    inline osg::Callback* handleBlendTransform(const osg::ref_ptr<osg::Node>& node,
+    inline osg::Callback* handleBlendTransform(
+        const osg::ref_ptr<osg::Node>& node,
         const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeController,
         std::map<osg::ref_ptr<osg::Node>, osg::ref_ptr<ControllerType>>& blendControllers,
-        const AnimBlendStateData& stateData, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules,
-        const AnimState& active);
+        const AnimBlendStateData& stateData,
+        const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules,
+        const AnimState& active
+    );
 
     void animationEnded(AnimState& state) const;
 
@@ -356,9 +376,16 @@ public:
      * @param transform apply a relative transform
      * @note Will not add an effect twice.
      */
-    void addEffect(std::string_view model, std::string_view effectId, bool loop = false, std::string_view bonename = {},
-        std::string_view texture = {}, bool useAmbientLight = true, bool autoTransform = true,
-        const std::optional<osg::Matrix>& transform = std::nullopt);
+    void addEffect(
+        std::string_view model,
+        std::string_view effectId,
+        bool loop = false,
+        std::string_view bonename = {},
+        std::string_view texture = {},
+        bool useAmbientLight = true,
+        bool autoTransform = true,
+        const std::optional<osg::Matrix>& transform = std::nullopt
+    );
 
     void removeEffect(std::string_view effectId);
     void removeEffects();
@@ -400,9 +427,18 @@ public:
      * \param loopFallback Allow looping an animation that has no loop keys, i.e. fall back to use
      *                     the "start" and "stop" keys for looping?
      */
-    void play(std::string_view groupname, const AnimPriority& priority, std::int32_t blendMask, bool autodisable,
-        float speedmult, std::string_view start, std::string_view stop, float startpoint, std::uint32_t loops,
-        bool loopfallback = false);
+    void play(
+        std::string_view groupname,
+        const AnimPriority& priority,
+        std::int32_t blendMask,
+        bool autodisable,
+        float speedmult,
+        std::string_view start,
+        std::string_view stop,
+        float startpoint,
+        std::uint32_t loops,
+        bool loopfallback = false
+    );
 
     /** Adjust the speed multiplier of an already playing animation.
      */
@@ -420,8 +456,12 @@ public:
      * \param speedmult Stores the animation speed multiplier
      * \return True if the animation is active, false otherwise.
      */
-    bool getInfo(std::string_view groupname, float* complete = nullptr, float* speedmult = nullptr,
-        std::uint32_t* loopcount = nullptr) const;
+    bool getInfo(
+        std::string_view groupname,
+        float* complete = nullptr,
+        float* speedmult = nullptr,
+        std::uint32_t* loopcount = nullptr
+    ) const;
 
     /// Returns the group name of the animation currently active on that bone group.
     std::string_view getActiveGroup(BoneGroup boneGroup) const;
@@ -514,8 +554,13 @@ private:
 class ObjectAnimation : public Animation
 {
 public:
-    ObjectAnimation(const MWWorld::Ptr& ptr, const std::string& model, Resource::ResourceSystem* resourceSystem,
-        bool animated, bool allowLight);
+    ObjectAnimation(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        Resource::ResourceSystem* resourceSystem,
+        bool animated,
+        bool allowLight
+    );
 
     bool canBeHarvested() const override;
     void harvest(const MWWorld::Ptr& ptr) override;

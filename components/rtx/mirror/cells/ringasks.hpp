@@ -34,7 +34,11 @@ public:
     /// ahead of the eye, as the ring reads a band ahead. The distance is the nearest of the eye's and
     /// `predicted`'s centres'.
     void askByDistance(
-        HeldCell& cell, const WorldAround& around, std::span<const osg::Vec3f> predicted, bool sightMoved);
+        HeldCell& cell,
+        const WorldAround& around,
+        std::span<const osg::Vec3f> predicted,
+        bool sightMoved
+    );
 
     /// Asks the materials a cell's grass wears, each once, at the finest footprint, for as long as it is held:
     /// a plant stands within the groundcover's reach, which is near.

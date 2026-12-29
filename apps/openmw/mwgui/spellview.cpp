@@ -104,7 +104,8 @@ void SpellView::update() {
         const std::string captionSuffix = MWGui::ToolTips::getCountString(spell.mCount);
 
         auto* t = mScrollView->createWidget<Gui::SharedStateButton>(
-            skin, MyGUI::IntCoord(0, 0, 0, spellHeight), MyGUI::Align::Left | MyGUI::Align::Top);
+            skin, MyGUI::IntCoord(0, 0, 0, spellHeight), MyGUI::Align::Left | MyGUI::Align::Top
+        );
         t->setNeedKeyFocus(true);
         t->setCaption(spell.mName + captionSuffix);
         t->setTextAlign(MyGUI::Align::Left);
@@ -113,7 +114,8 @@ void SpellView::update() {
 
         if (!spell.mCostColumn.empty() && mShowCostColumn) {
             auto* costChance = mScrollView->createWidget<Gui::SharedStateButton>(
-                skin, MyGUI::IntCoord(0, 0, 0, spellHeight), MyGUI::Align::Left | MyGUI::Align::Top);
+                skin, MyGUI::IntCoord(0, 0, 0, spellHeight), MyGUI::Align::Left | MyGUI::Align::Top
+            );
             costChance->setCaption(spell.mCostColumn);
             costChance->setTextAlign(MyGUI::Align::Right);
             adjustSpellWidget(spell, i, costChance);
@@ -217,20 +219,23 @@ void SpellView::layoutWidgets() {
 void SpellView::addGroup(const std::string& label, const std::string& label2) {
     if (mScrollView->getChildCount() > 0) {
         auto* separator = mScrollView->createWidget<MyGUI::ImageBox>(
-            "MW_HLine", MyGUI::IntCoord(0, 0, mScrollView->getWidth(), 18), MyGUI::Align::Left | MyGUI::Align::Top);
+            "MW_HLine", MyGUI::IntCoord(0, 0, mScrollView->getWidth(), 18), MyGUI::Align::Left | MyGUI::Align::Top
+        );
         separator->setNeedMouseFocus(false);
         mLines.emplace_back(separator, static_cast<MyGUI::Widget*>(nullptr), NoSpellIndex);
     }
 
     MyGUI::TextBox* groupWidget = mScrollView->createWidget<Gui::TextBox>(
-        "SandBrightText", MyGUI::IntCoord(0, 0, mScrollView->getWidth(), 24), MyGUI::Align::Left | MyGUI::Align::Top);
+        "SandBrightText", MyGUI::IntCoord(0, 0, mScrollView->getWidth(), 24), MyGUI::Align::Left | MyGUI::Align::Top
+    );
     groupWidget->setCaptionWithReplacing(label);
     groupWidget->setTextAlign(MyGUI::Align::Left);
     groupWidget->setNeedMouseFocus(false);
 
     if (!label2.empty()) {
-        MyGUI::TextBox* groupWidget2 = mScrollView->createWidget<Gui::TextBox>("SandBrightText",
-            MyGUI::IntCoord(0, 0, mScrollView->getWidth(), 24), MyGUI::Align::Left | MyGUI::Align::Top);
+        MyGUI::TextBox* groupWidget2 = mScrollView->createWidget<Gui::TextBox>(
+            "SandBrightText", MyGUI::IntCoord(0, 0, mScrollView->getWidth(), 24), MyGUI::Align::Left | MyGUI::Align::Top
+        );
         groupWidget2->setCaptionWithReplacing(label2);
         groupWidget2->setTextAlign(MyGUI::Align::Right);
         groupWidget2->setNeedMouseFocus(false);
@@ -286,9 +291,14 @@ void SpellView::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
     if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
-        mScrollView->setViewOffset(MyGUI::IntPoint(0,
-            static_cast<std::int32_t>(
-                static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+        mScrollView->setViewOffset(
+            MyGUI::IntPoint(
+                0,
+                static_cast<std::int32_t>(
+                    static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f
+                )
+            )
+        );
     }
 }
 

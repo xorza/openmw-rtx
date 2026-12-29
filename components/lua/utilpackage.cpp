@@ -129,8 +129,9 @@ void addSwizzleFields(sol::usertype<T>& type) {
 
             for (const auto& comp3 : components) {
                 // Three component swizzles
-                type[std::string{ comp1.first, comp2.first, comp3.first }] = sol::readonly_property(
-                    [=](const T& v) { return Vec3(comp1.second(v), comp2.second(v), comp3.second(v)); });
+                type[std::string{ comp1.first, comp2.first, comp3.first }] = sol::readonly_property([=](const T& v) {
+                    return Vec3(comp1.second(v), comp2.second(v), comp3.second(v));
+                });
 
                 for (const auto& comp4 : components) {
                     // Four component swizzles
@@ -155,7 +156,8 @@ void addVectorMethods(sol::usertype<T>& vectorType) {
     // integration test). glm's operator* on vectors is component-wise, so route through
     // glm::dot explicitly.
     vectorType[sol::meta_function::multiplication] = sol::overload(
-        [](const T& a, float c) { return a * c; }, [](const T& a, const T& b) { return glm::dot(a, b); });
+        [](const T& a, float c) { return a * c; }, [](const T& a, const T& b) { return glm::dot(a, b); }
+    );
     vectorType[sol::meta_function::division] = [](const T& a, float c) { return a / c; };
     vectorType["dot"] = [](const T& a, const T& b) { return glm::dot(a, b); };
     vectorType["length"] = [](const T& v) { return glm::length(v); };
@@ -209,9 +211,11 @@ sol::table initUtilPackage(lua_State* state) {
     addVectorMethods<Vec4>(vec4Type);
 
     // Lua bindings for Box
-    util["box"] = sol::overload([](const Vec3& center, const Vec3& halfSize) { return Box(center, halfSize); },
+    util["box"] = sol::overload(
+        [](const Vec3& center, const Vec3& halfSize) { return Box(center, halfSize); },
         [](const TransformM& transform) { return Box(transform.mM); },
-        [](const TransformQ& transform) { return Box(Vec3(), Vec3(1, 1, 1), transform.mQ); });
+        [](const TransformQ& transform) { return Box(Vec3(), Vec3(1, 1, 1), transform.mQ); }
+    );
     sol::usertype<Box> boxType = lua.new_usertype<Box>("Box");
     boxType["center"] = sol::readonly_property([](const Box& b) { return b.mCenter; });
     boxType["halfSize"] = sol::readonly_property([](const Box& b) { return b.mHalfSize; });
@@ -251,8 +255,9 @@ sol::table initUtilPackage(lua_State* state) {
     color["rgb"] = [](float r, float g, float b) { return Misc::Color(r, g, b, 1); };
     color["hex"] = [](std::string_view hex) { return Misc::Color::fromHex(hex); };
     color["commaString"] = [](std::string_view str) {
-        auto wrongChars = std::count_if(
-            str.begin(), str.end(), [](std::uint8_t c) { return !std::isdigit(c) && c != ' ' && c != ','; });
+        auto wrongChars = std::count_if(str.begin(), str.end(), [](std::uint8_t c) {
+            return !std::isdigit(c) && c != ' ' && c != ',';
+        });
 
         if (wrongChars != 0) {
             throw std::runtime_error("Invalid comma-separated color: " + std::string(str));
@@ -268,10 +273,12 @@ sol::table initUtilPackage(lua_State* state) {
             rgba.push_back("255");
         }
 
-        return Misc::Color(static_cast<float>(MyGUI::utility::parseInt(rgba[0])) / 255.f,
+        return Misc::Color(
+            static_cast<float>(MyGUI::utility::parseInt(rgba[0])) / 255.f,
             static_cast<float>(MyGUI::utility::parseInt(rgba[1])) / 255.f,
             static_cast<float>(MyGUI::utility::parseInt(rgba[2])) / 255.f,
-            static_cast<float>(MyGUI::utility::parseInt(rgba[3])) / 255.f);
+            static_cast<float>(MyGUI::utility::parseInt(rgba[3])) / 255.f
+        );
     };
     util["color"] = LuaUtil::makeReadOnly(color);
 
@@ -287,10 +294,14 @@ sol::table initUtilPackage(lua_State* state) {
     // B * A. Similarly osg::Quat::operator*(Quat) is Hamilton-reversed vs glm, so quaternion
     // composition operand order is also swapped from the previous implementation.
     transforms["identity"] = sol::make_object(lua, TransformQ{ glm::quat(1, 0, 0, 0) });
-    transforms["move"] = sol::overload([](const Vec3& v) { return TransformM{ glm::translate(glm::mat4(1.0f), v) }; },
-        [](float x, float y, float z) { return TransformM{ glm::translate(glm::mat4(1.0f), Vec3(x, y, z)) }; });
-    transforms["scale"] = sol::overload([](const Vec3& v) { return TransformM{ glm::scale(glm::mat4(1.0f), v) }; },
-        [](float x, float y, float z) { return TransformM{ glm::scale(glm::mat4(1.0f), Vec3(x, y, z)) }; });
+    transforms["move"] = sol::overload(
+        [](const Vec3& v) { return TransformM{ glm::translate(glm::mat4(1.0f), v) }; },
+        [](float x, float y, float z) { return TransformM{ glm::translate(glm::mat4(1.0f), Vec3(x, y, z)) }; }
+    );
+    transforms["scale"] = sol::overload(
+        [](const Vec3& v) { return TransformM{ glm::scale(glm::mat4(1.0f), v) }; },
+        [](float x, float y, float z) { return TransformM{ glm::scale(glm::mat4(1.0f), Vec3(x, y, z)) }; }
+    );
     transforms["rotate"] = [](float angle, const Vec3& axis) {
         // Match osg::Quat::makeRotate: a near-zero axis gives the identity, where glm::normalize would give NaN.
         const float length = glm::length(axis);
@@ -303,10 +314,11 @@ sol::table initUtilPackage(lua_State* state) {
     transforms["rotateY"] = [](float angle) { return TransformQ{ glm::angleAxis(angle, Vec3(0, -1, 0)) }; };
     transforms["rotateZ"] = [](float angle) { return TransformQ{ glm::angleAxis(angle, Vec3(0, 0, -1)) }; };
 
-    transMType[sol::meta_function::multiplication]
-        = sol::overload([](const TransformM& a, const Vec3& b) { return Vec3(a.mM * glm::vec4(b, 1.0f)); },
-            [](const TransformM& a, const TransformM& b) { return TransformM{ a.mM * b.mM }; },
-            [](const TransformM& a, const TransformQ& b) { return TransformM{ a.mM * glm::mat4_cast(b.mQ) }; });
+    transMType[sol::meta_function::multiplication] = sol::overload(
+        [](const TransformM& a, const Vec3& b) { return Vec3(a.mM * glm::vec4(b, 1.0f)); },
+        [](const TransformM& a, const TransformM& b) { return TransformM{ a.mM * b.mM }; },
+        [](const TransformM& a, const TransformQ& b) { return TransformM{ a.mM * glm::mat4_cast(b.mQ) }; }
+    );
     transMType[sol::meta_function::to_string] = [](const TransformM& m) {
         glm::vec3 scale{};
         glm::quat rotation{};
@@ -356,10 +368,11 @@ sol::table initUtilPackage(lua_State* state) {
         return std::make_tuple(angles.z, angles.y, angles.x);
     };
 
-    transQType[sol::meta_function::multiplication]
-        = sol::overload([](const TransformQ& a, const Vec3& b) { return a.mQ * b; },
-            [](const TransformQ& a, const TransformQ& b) { return TransformQ{ a.mQ * b.mQ }; },
-            [](const TransformQ& a, const TransformM& b) { return TransformM{ glm::mat4_cast(a.mQ) * b.mM }; });
+    transQType[sol::meta_function::multiplication] = sol::overload(
+        [](const TransformQ& a, const Vec3& b) { return a.mQ * b; },
+        [](const TransformQ& a, const TransformQ& b) { return TransformQ{ a.mQ * b.mQ }; },
+        [](const TransformQ& a, const TransformM& b) { return TransformM{ glm::mat4_cast(a.mQ) * b.mM }; }
+    );
     transQType[sol::meta_function::to_string] = [](const TransformQ& q) {
         const float angle = glm::angle(q.mQ);
         const glm::vec3 axis = glm::axis(q.mQ);

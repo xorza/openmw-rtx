@@ -137,8 +137,12 @@ bool ObstacleCheck::isEvading() const {
  * u = how long to move sideways
  *
  */
-void ObstacleCheck::update(const MWWorld::Ptr& actor, const osg::Vec3f& destination, float duration,
-    MWWorld::MovementDirectionFlags supportedMovementDirection) {
+void ObstacleCheck::update(
+    const MWWorld::Ptr& actor,
+    const osg::Vec3f& destination,
+    float duration,
+    MWWorld::MovementDirectionFlags supportedMovementDirection
+) {
     const auto position = actor.getRefData().getPosition().asVec3();
 
     if (mWalkState == WalkState::Initial) {

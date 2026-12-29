@@ -93,12 +93,18 @@ void CSVWorld::NotEditableSubDelegate::setEditorData(QWidget* editor, const QMod
 }
 
 void CSVWorld::NotEditableSubDelegate::setModelData(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
+    QWidget* editor,
+    QAbstractItemModel* model,
+    const QModelIndex& index
+) const {
     // not editable widgets will not save model data
 }
 
 void CSVWorld::NotEditableSubDelegate::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QPainter* painter,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     // does nothing
 }
 
@@ -107,7 +113,10 @@ QSize CSVWorld::NotEditableSubDelegate::sizeHint(const QStyleOptionViewItem& opt
 }
 
 QWidget* CSVWorld::NotEditableSubDelegate::createEditor(
-    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     auto* label = new QLabel(parent);
     label->setTextFormat(Qt::PlainText);
     label->setTextInteractionFlags(Qt::TextSelectableByMouse);
@@ -118,7 +127,9 @@ QWidget* CSVWorld::NotEditableSubDelegate::createEditor(
 ==============================DialogueDelegateDispatcherProxy==========================================
 */
 CSVWorld::DialogueDelegateDispatcherProxy::DialogueDelegateDispatcherProxy(
-    QWidget* editor, CSMWorld::ColumnBase::Display display)
+    QWidget* editor,
+    CSMWorld::ColumnBase::Display display
+)
     : mEditor(editor)
     , mDisplay(display) {}
 
@@ -140,8 +151,13 @@ QWidget* CSVWorld::DialogueDelegateDispatcherProxy::getEditor() const {
 ==============================DialogueDelegateDispatcher==========================================
 */
 
-CSVWorld::DialogueDelegateDispatcher::DialogueDelegateDispatcher(QObject* parent, CSMWorld::IdTable* table,
-    CSMWorld::CommandDispatcher& commandDispatcher, CSMDoc::Document& document, QAbstractItemModel* model)
+CSVWorld::DialogueDelegateDispatcher::DialogueDelegateDispatcher(
+    QObject* parent,
+    CSMWorld::IdTable* table,
+    CSMWorld::CommandDispatcher& commandDispatcher,
+    CSMDoc::Document& document,
+    QAbstractItemModel* model
+)
     : mParent(parent)
     , mTable(model ? model : table)
     , mCommandDispatcher(commandDispatcher)
@@ -162,7 +178,10 @@ CSVWorld::CommandDelegate* CSVWorld::DialogueDelegateDispatcher::makeDelegate(CS
 }
 
 void CSVWorld::DialogueDelegateDispatcher::editorDataCommited(
-    QWidget* editor, const QModelIndex& index, CSMWorld::ColumnBase::Display display) {
+    QWidget* editor,
+    const QModelIndex& index,
+    CSMWorld::ColumnBase::Display display
+) {
     setModelData(editor, mTable, index, display);
 }
 
@@ -171,11 +190,13 @@ void CSVWorld::DialogueDelegateDispatcher::setEditorData(QWidget* editor, const 
     if (index.parent().isValid()) {
         display = static_cast<CSMWorld::ColumnBase::Display>(static_cast<CSMWorld::IdTree*>(mTable)
                 ->nestedHeaderData(
-                    index.parent().column(), index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Display)
+                    index.parent().column(), index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Display
+                )
                 .toInt());
     } else {
         display = static_cast<CSMWorld::ColumnBase::Display>(
-            mTable->headerData(index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt());
+            mTable->headerData(index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt()
+        );
     }
 
     auto* label = qobject_cast<QLabel*>(editor);
@@ -197,12 +218,19 @@ void CSVWorld::DialogueDelegateDispatcher::setEditorData(QWidget* editor, const 
 }
 
 void CSVWorld::DialogueDelegateDispatcher::setModelData(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
+    QWidget* editor,
+    QAbstractItemModel* model,
+    const QModelIndex& index
+) const {
     setModelData(editor, model, index, CSMWorld::ColumnBase::Display_None);
 }
 
 void CSVWorld::DialogueDelegateDispatcher::setModelData(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
+    QWidget* editor,
+    QAbstractItemModel* model,
+    const QModelIndex& index,
+    CSMWorld::ColumnBase::Display display
+) const {
     auto delegateIt(mDelegates.find(display));
     if (delegateIt != mDelegates.end()) {
         delegateIt->second->setModelData(editor, model, index);
@@ -210,17 +238,24 @@ void CSVWorld::DialogueDelegateDispatcher::setModelData(
 }
 
 void CSVWorld::DialogueDelegateDispatcher::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QPainter* painter,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     // Does nothing
 }
 
 QSize CSVWorld::DialogueDelegateDispatcher::sizeHint(
-    const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     return QSize(); // silencing warning, otherwise does nothing
 }
 
 QWidget* CSVWorld::DialogueDelegateDispatcher::makeEditor(
-    CSMWorld::ColumnBase::Display display, const QModelIndex& index) {
+    CSMWorld::ColumnBase::Display display,
+    const QModelIndex& index
+) {
     QVariant variant = index.data();
     if (!variant.isValid()) {
         variant = index.data(Qt::DisplayRole);
@@ -245,34 +280,51 @@ QWidget* CSVWorld::DialogueDelegateDispatcher::makeEditor(
         // NOTE: For each entry in CSVWorld::CommandDelegate::createEditor() a corresponding entry
         // is required here
         if (qobject_cast<CSVWidget::DropLineEdit*>(editor)) {
-            connect(static_cast<CSVWidget::DropLineEdit*>(editor), &CSVWidget::DropLineEdit::editingFinished, proxy,
-                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<CSVWidget::DropLineEdit*>(editor), &CSVWidget::DropLineEdit::editingFinished, proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
 
-            connect(static_cast<CSVWidget::DropLineEdit*>(editor), &CSVWidget::DropLineEdit::tableMimeDataDropped,
-                proxy, qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<CSVWidget::DropLineEdit*>(editor), &CSVWidget::DropLineEdit::tableMimeDataDropped, proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
         } else if (qobject_cast<QCheckBox*>(editor)) {
-            connect(static_cast<QCheckBox*>(editor), &QCheckBox::checkStateChanged, proxy,
-                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<QCheckBox*>(editor), &QCheckBox::checkStateChanged, proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
         } else if (qobject_cast<QPlainTextEdit*>(editor)) {
-            connect(static_cast<QPlainTextEdit*>(editor), &QPlainTextEdit::textChanged, proxy,
-                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<QPlainTextEdit*>(editor), &QPlainTextEdit::textChanged, proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
         } else if (qobject_cast<QComboBox*>(editor)) {
-            connect(static_cast<QComboBox*>(editor), qOverload<std::int32_t>(&QComboBox::currentIndexChanged), proxy,
-                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<QComboBox*>(editor), qOverload<std::int32_t>(&QComboBox::currentIndexChanged), proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
         } else if (qobject_cast<QAbstractSpinBox*>(editor) || qobject_cast<QLineEdit*>(editor)) {
-            connect(static_cast<QAbstractSpinBox*>(editor), &QAbstractSpinBox::editingFinished, proxy,
-                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<QAbstractSpinBox*>(editor), &QAbstractSpinBox::editingFinished, proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
         } else if (qobject_cast<CSVWidget::ColorEditor*>(editor)) {
-            connect(static_cast<CSVWidget::ColorEditor*>(editor), &CSVWidget::ColorEditor::pickingFinished, proxy,
-                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited));
+            connect(
+                static_cast<CSVWidget::ColorEditor*>(editor), &CSVWidget::ColorEditor::pickingFinished, proxy,
+                qOverload<>(&DialogueDelegateDispatcherProxy::editorDataCommited)
+            );
         } else { // throw an exception because this is a coding error
             throw std::logic_error("Dialogue editor type missing");
         }
 
-        connect(proxy,
+        connect(
+            proxy,
             qOverload<QWidget*, const QModelIndex&, CSMWorld::ColumnBase::Display>(
-                &DialogueDelegateDispatcherProxy::editorDataCommited),
-            this, &DialogueDelegateDispatcher::editorDataCommited);
+                &DialogueDelegateDispatcherProxy::editorDataCommited
+            ),
+            this, &DialogueDelegateDispatcher::editorDataCommited
+        );
 
         mProxys.push_back(proxy); // deleted in the destructor
     }
@@ -372,7 +424,10 @@ void CSVWorld::IdContextMenu::editIdRequest() {
 */
 
 void CSVWorld::EditWidget::createEditorContextMenu(
-    QWidget* editor, CSMWorld::ColumnBase::Display display, std::int32_t currentRow) const {
+    QWidget* editor,
+    CSMWorld::ColumnBase::Display display,
+    std::int32_t currentRow
+) const {
     Q_ASSERT(editor != nullptr);
 
     if (CSMWorld::ColumnBase::isId(display)
@@ -383,8 +438,10 @@ void CSVWorld::EditWidget::createEditorContextMenu(
         auto* menu = new IdContextMenu(editor, display);
         // Current ID is already opened, so no need to create Edit 'ID' action for it
         menu->excludeId(id.toUtf8().constData());
-        connect(menu, qOverload<const CSMWorld::UniversalId&, const std::string&>(&IdContextMenu::editIdRequest), this,
-            &EditWidget::editIdRequest);
+        connect(
+            menu, qOverload<const CSMWorld::UniversalId&, const std::string&>(&IdContextMenu::editIdRequest), this,
+            &EditWidget::editIdRequest
+        );
     }
 }
 
@@ -402,8 +459,14 @@ CSVWorld::EditWidget::~EditWidget() {
     }
 }
 
-CSVWorld::EditWidget::EditWidget(QWidget* parent, std::int32_t row, CSMWorld::IdTable* table,
-    CSMWorld::CommandDispatcher& commandDispatcher, CSMDoc::Document& document, bool createAndDelete)
+CSVWorld::EditWidget::EditWidget(
+    QWidget* parent,
+    std::int32_t row,
+    CSMWorld::IdTable* table,
+    CSMWorld::CommandDispatcher& commandDispatcher,
+    CSMDoc::Document& document,
+    bool createAndDelete
+)
     : QScrollArea(parent)
     , mWidgetMapper(nullptr)
     , mNestedTableMapper(nullptr)
@@ -491,7 +554,8 @@ void CSVWorld::EditWidget::remake(std::int32_t row) {
             if (mTable->hasChildren(mTable->index(row, i)) && !(flags & CSMWorld::ColumnBase::Flag_Dialogue_List)) {
                 CSMWorld::IdTree* innerTable = &dynamic_cast<CSMWorld::IdTree&>(*mTable);
                 mNestedModels.push_back(
-                    new CSMWorld::NestedTableProxyModel(mTable->index(row, i), display, innerTable));
+                    new CSMWorld::NestedTableProxyModel(mTable->index(row, i), display, innerTable)
+                );
 
                 CSMWorld::UniversalId id = mTable->getUniversalId(row);
 
@@ -594,7 +658,8 @@ void CSVWorld::EditWidget::remake(std::int32_t row) {
                         // Need to use Qt::DisplayRole in order to get the  correct string
                         // from CSMWorld::Columns
                         auto* label = new QLabel(
-                            tree->nestedHeaderData(i, col, Qt::Horizontal, Qt::DisplayRole).toString(), mMainWidget);
+                            tree->nestedHeaderData(i, col, Qt::Horizontal, Qt::DisplayRole).toString(), mMainWidget
+                        );
 
                         label->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
                         editor->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::Fixed);
@@ -670,8 +735,10 @@ CSVWorld::SimpleDialogueSubView::SimpleDialogueSubView(const CSMWorld::Universal
 
     std::int32_t idColumn = getTable().findColumnIndex(CSMWorld::Columns::ColumnId_Id);
 
-    mEditWidget = new EditWidget(mainWidget, mTable->getModelIndex(getUniversalId().getId(), idColumn).row(), mTable,
-        mCommandDispatcher, document, false);
+    mEditWidget = new EditWidget(
+        mainWidget, mTable->getModelIndex(getUniversalId().getId(), idColumn).row(), mTable, mCommandDispatcher,
+        document, false
+    );
 
     mMainLayout->addWidget(mEditWidget);
     mEditWidget->setSizePolicy(QSizePolicy::MinimumExpanding, QSizePolicy::MinimumExpanding);
@@ -717,7 +784,8 @@ void CSVWorld::SimpleDialogueSubView::dataChanged(const QModelIndex& index) {
         {
             flags = static_cast<CSMWorld::IdTree*>(mTable)
                         ->nestedHeaderData(
-                            index.parent().column(), index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags)
+                            index.parent().column(), index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags
+                        )
                         .toInt();
         } else {
             flags = mTable->headerData(index.column(), Qt::Horizontal, CSMWorld::ColumnBase::Role_Flags).toInt();
@@ -732,7 +800,10 @@ void CSVWorld::SimpleDialogueSubView::dataChanged(const QModelIndex& index) {
 }
 
 void CSVWorld::SimpleDialogueSubView::rowsAboutToBeRemoved(
-    const QModelIndex& parent, std::int32_t start, std::int32_t end) {
+    const QModelIndex& parent,
+    std::int32_t start,
+    std::int32_t end
+) {
     std::int32_t idColumn = getTable().findColumnIndex(CSMWorld::Columns::ColumnId_Id);
     QModelIndex currentIndex(mTable->getModelIndex(getUniversalId().getId(), idColumn));
 
@@ -777,7 +848,11 @@ void CSVWorld::DialogueSubView::addButtonBar() {
 }
 
 CSVWorld::DialogueSubView::DialogueSubView(
-    const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory, bool sorting)
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Document& document,
+    const CreatorFactoryBase& creatorFactory,
+    bool sorting
+)
     : SimpleDialogueSubView(id, document)
     , mButtons(nullptr) {
     // bottom box

@@ -65,8 +65,14 @@ bool longerStr(std::string_view a, std::string_view b) {
     return a.length() > b.length();
 }
 
-bool findReplacement(std::string_view temp, std::size_t& i, std::size_t& start, Interpreter::Context& context,
-    std::ostringstream& retval, bool dialogue) {
+bool findReplacement(
+    std::string_view temp,
+    std::size_t& i,
+    std::size_t& start,
+    Interpreter::Context& context,
+    std::ostringstream& retval,
+    bool dialogue
+) {
     for (const auto& [name, binding] : sActionBindings) {
         if (check(temp, name, i, start)) {
             retval << context.getActionBinding(binding);

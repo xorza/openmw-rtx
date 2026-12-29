@@ -38,8 +38,14 @@ struct UpdateTextureFilteringFunctor
 };
 } // namespace
 
-ChunkManager::ChunkManager(Storage* storage, Resource::SceneManager* sceneMgr, TextureManager* textureManager,
-    CompositeMapRenderer* renderer, ESM::RefId worldspace, double expiryDelay)
+ChunkManager::ChunkManager(
+    Storage* storage,
+    Resource::SceneManager* sceneMgr,
+    TextureManager* textureManager,
+    CompositeMapRenderer* renderer,
+    ESM::RefId worldspace,
+    double expiryDelay
+)
     : Resource::NodeResourceManager<ChunkKey>(nullptr, expiryDelay)
     , QuadTreeWorld::ChunkManager(worldspace)
     , mStorage(storage)
@@ -53,14 +59,22 @@ ChunkManager::ChunkManager(Storage* storage, Resource::SceneManager* sceneMgr, T
     mMultiPassRoot = new osg::StateSet;
     mMultiPassRoot->setRenderingHint(osg::StateSet::OPAQUE_BIN);
     osg::ref_ptr<SceneUtil::Material> material(
-        new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse }));
+        new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse })
+    );
     material->setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
     material->updateStateSet(mMultiPassRoot);
     mMultiPassRoot->setAttributeAndModes(material, osg::StateAttribute::ON);
 }
 
-osg::ref_ptr<osg::Node> ChunkManager::getChunk(float size, const osg::Vec2f& center, std::uint8_t lod,
-    std::uint32_t lodFlags, bool activeGrid, const osg::Vec3f& viewPoint, bool compile) {
+osg::ref_ptr<osg::Node> ChunkManager::getChunk(
+    float size,
+    const osg::Vec2f& center,
+    std::uint8_t lod,
+    std::uint32_t lodFlags,
+    bool activeGrid,
+    const osg::Vec3f& viewPoint,
+    bool compile
+) {
     // Override lod with the vertexLodMod adjusted value.
     // TODO: maybe we can refactor this code by moving all vertexLodMod code into this class.
     lod = static_cast<std::uint8_t>(lodFlags >> (4 * 4));
@@ -115,20 +129,34 @@ osg::ref_ptr<osg::Texture2D> ChunkManager::createCompositeMapRTT() {
 }
 
 void ChunkManager::createCompositeMapGeometry(
-    float chunkSize, const osg::Vec2f& chunkCenter, const osg::Vec4f& texCoords, CompositeMap& compositeMap) {
+    float chunkSize,
+    const osg::Vec2f& chunkCenter,
+    const osg::Vec4f& texCoords,
+    CompositeMap& compositeMap
+) {
     if (chunkSize > mMaxCompGeometrySize) {
-        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, chunkSize / 4.f),
-            osg::Vec4f(texCoords.x() + texCoords.z() / 2.f, texCoords.y() + texCoords.w() / 2.f, texCoords.z() / 2.f,
-                texCoords.w() / 2.f),
-            compositeMap);
-        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, chunkSize / 4.f),
+        createCompositeMapGeometry(
+            chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, chunkSize / 4.f),
+            osg::Vec4f(
+                texCoords.x() + texCoords.z() / 2.f, texCoords.y() + texCoords.w() / 2.f, texCoords.z() / 2.f,
+                texCoords.w() / 2.f
+            ),
+            compositeMap
+        );
+        createCompositeMapGeometry(
+            chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, chunkSize / 4.f),
             osg::Vec4f(texCoords.x(), texCoords.y() + texCoords.w() / 2.f, texCoords.z() / 2.f, texCoords.w() / 2.f),
-            compositeMap);
-        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, -chunkSize / 4.f),
+            compositeMap
+        );
+        createCompositeMapGeometry(
+            chunkSize / 2.f, chunkCenter + osg::Vec2f(chunkSize / 4.f, -chunkSize / 4.f),
             osg::Vec4f(texCoords.x() + texCoords.z() / 2.f, texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f),
-            compositeMap);
-        createCompositeMapGeometry(chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, -chunkSize / 4.f),
-            osg::Vec4f(texCoords.x(), texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f), compositeMap);
+            compositeMap
+        );
+        createCompositeMapGeometry(
+            chunkSize / 2.f, chunkCenter + osg::Vec2f(-chunkSize / 4.f, -chunkSize / 4.f),
+            osg::Vec4f(texCoords.x(), texCoords.y(), texCoords.z() / 2.f, texCoords.w() / 2.f), compositeMap
+        );
     } else {
         float left = texCoords.x() * 2.f - 1;
         float top = texCoords.y() * 2.f - 1;
@@ -138,9 +166,11 @@ void ChunkManager::createCompositeMapGeometry(
         std::vector<osg::ref_ptr<osg::StateSet>> passes = createPasses(chunkSize, chunkCenter, true);
         for (auto& passe : passes) {
             osg::ref_ptr<osg::Geometry> geom = osg::createTexturedQuadGeometry(
-                osg::Vec3(left, top, 0), osg::Vec3(width, 0, 0), osg::Vec3(0, height, 0));
+                osg::Vec3(left, top, 0), osg::Vec3(width, 0, 0), osg::Vec3(0, height, 0)
+            );
             geom->setUseDisplayList(
-                false); // don't bother making a display list for an object that is just rendered once.
+                false
+            ); // don't bother making a display list for an object that is just rendered once.
             geom->setUseVertexBufferObjects(false);
             geom->setTexCoordArray(1, geom->getTexCoordArray(0), osg::Array::BIND_PER_VERTEX);
 
@@ -152,7 +182,10 @@ void ChunkManager::createCompositeMapGeometry(
 }
 
 std::vector<osg::ref_ptr<osg::StateSet>> ChunkManager::createPasses(
-    float chunkSize, const osg::Vec2f& chunkCenter, bool forCompositeMap) {
+    float chunkSize,
+    const osg::Vec2f& chunkCenter,
+    bool forCompositeMap
+) {
     std::vector<LayerInfo> layerList;
     std::vector<osg::ref_ptr<osg::Image>> blendmaps;
     mStorage->getBlendmaps(chunkSize, chunkCenter, blendmaps, layerList, mWorldspace);
@@ -186,12 +219,20 @@ std::vector<osg::ref_ptr<osg::StateSet>> ChunkManager::createPasses(
 
     std::int32_t tileCount = mStorage->getTextureTileCount(chunkSize, mWorldspace);
 
-    return ::Terrain::createPasses(mSceneManager, layers, blendmapTextures, tileCount, static_cast<float>(tileCount),
-        forCompositeMap, ESM::isEsm4Ext(mWorldspace));
+    return ::Terrain::createPasses(
+        mSceneManager, layers, blendmapTextures, tileCount, static_cast<float>(tileCount), forCompositeMap,
+        ESM::isEsm4Ext(mWorldspace)
+    );
 }
 
-osg::ref_ptr<osg::Node> ChunkManager::createChunk(float chunkSize, const osg::Vec2f& chunkCenter, std::uint8_t lod,
-    std::uint32_t lodFlags, bool compile, const TerrainDrawable* templateGeometry) {
+osg::ref_ptr<osg::Node> ChunkManager::createChunk(
+    float chunkSize,
+    const osg::Vec2f& chunkCenter,
+    std::uint8_t lod,
+    std::uint32_t lodFlags,
+    bool compile,
+    const TerrainDrawable* templateGeometry
+) {
     osg::ref_ptr<TerrainDrawable> geometry(new TerrainDrawable);
 
     if (!templateGeometry) {
@@ -238,7 +279,8 @@ osg::ref_ptr<osg::Node> ChunkManager::createChunk(float chunkSize, const osg::Ve
 
     auto numVerts = static_cast<std::uint32_t>(
         static_cast<float>((mStorage->getCellVertices(mWorldspace) - 1)) * chunkSize / static_cast<float>((1 << lod))
-        + 1);
+        + 1
+    );
 
     geometry->addPrimitiveSet(mBufferCache.getIndexBuffer(numVerts, lodFlags));
 
@@ -273,15 +315,20 @@ osg::ref_ptr<osg::Node> ChunkManager::createChunk(float chunkSize, const osg::Ve
             layer.mDiffuseMap = compositeMap->mTexture;
             layer.mParallax = false;
             layer.mSpecular = false;
-            geometry->setPasses(::Terrain::createPasses(mSceneManager, std::vector<TextureLayer>(1, layer),
-                std::vector<osg::ref_ptr<osg::Texture2D>>(), 1, 1.f, false));
+            geometry->setPasses(
+                ::Terrain::createPasses(
+                    mSceneManager, std::vector<TextureLayer>(1, layer), std::vector<osg::ref_ptr<osg::Texture2D>>(), 1,
+                    1.f, false
+                )
+            );
         } else {
             geometry->setPasses(createPasses(chunkSize, chunkCenter, false));
         }
     }
 
     geometry->setupWaterBoundingBox(
-        -1, chunkSize * mStorage->getCellWorldSize(mWorldspace) / static_cast<float>(numVerts));
+        -1, chunkSize * mStorage->getCellWorldSize(mWorldspace) / static_cast<float>(numVerts)
+    );
 
     if (!templateGeometry && compile && mSceneManager->getIncrementalCompileOperation()) {
         mSceneManager->getIncrementalCompileOperation()->add(geometry);

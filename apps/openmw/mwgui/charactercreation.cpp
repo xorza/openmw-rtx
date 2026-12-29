@@ -168,7 +168,8 @@ void CharacterCreation::spawnDialog(const GuiMode id) {
                 MWBase::Environment::get().getWindowManager()->removeDialog(std::move(mNameDialog));
                 mNameDialog = std::make_unique<TextInputDialog>();
                 mNameDialog->setTextLabel(
-                    MWBase::Environment::get().getWindowManager()->getGameSettingString("sName", "Name"));
+                    MWBase::Environment::get().getWindowManager()->getGameSettingString("sName", "Name")
+                );
                 mNameDialog->setTextInput(mPlayerName);
                 mNameDialog->setNextButtonShow(mCreationStage >= CSE_NameChosen);
                 mNameDialog->eventDone += MyGUI::newDelegate(this, &CharacterCreation::onNameDialogDone);
@@ -391,7 +392,8 @@ void CharacterCreation::selectRace() {
         mPlayerRaceId = data.mRace;
         if (!mPlayerRaceId.empty()) {
             MWBase::Environment::get().getMechanicsManager()->setPlayerRace(
-                data.mRace, data.isMale(), data.mHead, data.mHair);
+                data.mRace, data.isMale(), data.mHead, data.mHair
+            );
         }
         MWBase::Environment::get().getWindowManager()->getInventoryWindow()->rebuildAvatar();
 

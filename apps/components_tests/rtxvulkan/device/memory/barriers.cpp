@@ -32,10 +32,14 @@ struct RtxBarriersTest : Testing::DeviceTest
 TEST_F(RtxBarriersTest, aBarrierThatMovesNoLayoutIsMergedIntoOneMemoryBarrier) {
     const Device& device = *mHarness.mDevice;
     constexpr VkImageUsageFlags usage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
-    const Image first(MemoryUse::Essential, device.getMakers(),
-        ImageDescription{ .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage }, "first");
-    const Image second(MemoryUse::Essential, device.getMakers(),
-        ImageDescription{ .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage }, "second");
+    const Image first(
+        MemoryUse::Essential, device.getMakers(),
+        ImageDescription{ .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage }, "first"
+    );
+    const Image second(
+        MemoryUse::Essential, device.getMakers(),
+        ImageDescription{ .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage }, "second"
+    );
 
     getPool().submitAndWait([&](VkCommandBuffer commands) {
         Barriers moved(commands);
@@ -52,11 +56,15 @@ TEST_F(RtxBarriersTest, aBarrierThatMovesNoLayoutIsMergedIntoOneMemoryBarrier) {
 
         const VkMemoryBarrier2* const memory = merged.getMemory();
         ASSERT_NE(memory, nullptr);
-        EXPECT_EQ(memory->srcStageMask,
-            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR);
+        EXPECT_EQ(
+            memory->srcStageMask,
+            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR
+        );
         EXPECT_EQ(memory->srcAccessMask, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT);
-        EXPECT_EQ(memory->dstStageMask,
-            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR);
+        EXPECT_EQ(
+            memory->dstStageMask,
+            VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR
+        );
         EXPECT_EQ(memory->dstAccessMask, VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
         merged.flush();
         EXPECT_EQ(merged.getMemory(), nullptr) << "a flush empties the run";
@@ -90,9 +98,11 @@ TEST_F(RtxBarriersTest, aBarrierThatMovesNoLayoutIsMergedIntoOneMemoryBarrier) {
     std::vector<Image> channels;
     channels.reserve(Shaders::CHANNEL_COUNT);
     for (std::uint32_t at = 0; at < Shaders::CHANNEL_COUNT; ++at) {
-        channels.emplace_back(MemoryUse::Essential, device.getMakers(),
+        channels.emplace_back(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = 1, .mHeight = 1, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage },
-            "channel");
+            "channel"
+        );
     }
     getPool().submitAndWait([&](VkCommandBuffer commands) {
         Barriers begun(commands);
@@ -108,10 +118,12 @@ TEST_F(RtxBarriersTest, aBarrierThatMovesNoLayoutIsMergedIntoOneMemoryBarrier) {
 /// rather than found as a race; one flushed, or never given anything, goes quietly.
 TEST_F(RtxBarriersTest, aBatchDroppedWithADependencyInItDies) {
     const Device& device = *mHarness.mDevice;
-    const Image image(MemoryUse::Essential, device.getMakers(),
+    const Image image(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{
             .mWidth = 4, .mHeight = 4, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = VK_IMAGE_USAGE_STORAGE_BIT },
-        "dropped");
+        "dropped"
+    );
 
     getPool().submitAndWait([&](VkCommandBuffer commands) {
         {
@@ -127,7 +139,8 @@ TEST_F(RtxBarriersTest, aBatchDroppedWithADependencyInItDies) {
                 Barriers forgotten(commands);
                 image.addTransition(forgotten, Use::sComputeWrite, Use::sComputeRead);
             },
-            "a barrier batch went out of scope with dependencies it never recorded");
+            "a barrier batch went out of scope with dependencies it never recorded"
+        );
     });
 }
 
@@ -137,27 +150,36 @@ TEST_F(RtxBarriersTest, aBatchDroppedWithADependencyInItDies) {
 /// layout breaks.
 TEST_F(RtxBarriersTest, aClearInTheGeneralLayoutWritesEveryTexel) {
     const Device& device = *mHarness.mDevice;
-    const Image image(MemoryUse::Essential, device.getMakers(),
+    const Image image(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{ .mWidth = 4,
             .mHeight = 3,
             .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
             .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT },
-        "cleared");
+        "cleared"
+    );
 
     getPool().submitAndWait([&](VkCommandBuffer commands) {
-        image.clear(commands, Use::sUndefined, VkClearColorValue{ .float32 = { 1.0f, 0.0f, 0.0f, 0.0f } },
-            Use::sComputeReadWrite);
+        image.clear(
+            commands, Use::sUndefined, VkClearColorValue{ .float32 = { 1.0f, 0.0f, 0.0f, 0.0f } },
+            Use::sComputeReadWrite
+        );
 
         // The caller's half: what used the image before is ordered ahead of the clear, as
         // the head barrier orders the last frame's passes ahead of the upscaler's.
-        handOver(commands,
+        handOver(
+            commands,
             BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                 VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
-            BufferUse{ VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT });
+            BufferUse{ VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT }
+        );
         image.clearInGeneral(
-            commands, VkClearColorValue{ .float32 = { 64.0f / 255.0f, 128.0f / 255.0f, 191.0f / 255.0f, 1.0f } });
-        handOver(commands, BufferUse{ VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT },
-            BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT });
+            commands, VkClearColorValue{ .float32 = { 64.0f / 255.0f, 128.0f / 255.0f, 191.0f / 255.0f, 1.0f } }
+        );
+        handOver(
+            commands, BufferUse{ VK_PIPELINE_STAGE_2_CLEAR_BIT, VK_ACCESS_2_TRANSFER_WRITE_BIT },
+            BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT }
+        );
     });
 
     std::vector<std::uint8_t> bytes;

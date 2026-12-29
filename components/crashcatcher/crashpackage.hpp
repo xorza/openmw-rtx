@@ -26,7 +26,10 @@ struct PackageFile
 /// that refused the write. The archive appears whole or not at all: it is written beside `zip`
 /// and renamed into place.
 Result<void, std::string> writePackage(
-    const std::filesystem::path& zip, std::span<const PackageFile> files, const std::tm& local);
+    const std::filesystem::path& zip,
+    std::span<const PackageFile> files,
+    const std::tm& local
+);
 
 /// What `writeSessionPackage` did.
 struct SessionPackage
@@ -52,13 +55,21 @@ inline constexpr std::size_t sKeptPackages = 10;
 /// the number their names carry (`freePackagePath`); no other file is touched.
 /// Throws nothing: the monitor that packages a crash must not become one, so whatever goes wrong is a
 /// failure it reports.
-SessionPackage writeSessionPackage(const std::filesystem::path& folder, std::string_view application,
-    const std::filesystem::path& log, std::span<const std::filesystem::path> dumps, const std::tm& local);
+SessionPackage writeSessionPackage(
+    const std::filesystem::path& folder,
+    std::string_view application,
+    const std::filesystem::path& log,
+    std::span<const std::filesystem::path> dumps,
+    const std::tm& local
+);
 
 /// A name for a package in `folder` that no file has yet: `<application>-crash-<local time>.zip`,
 /// with a number after the time where a package of the same second is there already.
 std::filesystem::path freePackagePath(
-    const std::filesystem::path& folder, std::string_view application, const std::tm& local);
+    const std::filesystem::path& folder,
+    std::string_view application,
+    const std::tm& local
+);
 
 /// The address the system's file manager opens `folder` at, from an absolute path: `file://`
 /// and the path with forward slashes, every byte but the unreserved ones and the separators
@@ -70,5 +81,9 @@ std::string folderUrl(const std::filesystem::path& folder);
 /// `attach` to be dragged in, then holds `summary` as code. Lines of the summary that would make
 /// the address longer than GitHub serves are left out, and the body says where they are.
 std::string newIssueUrl(
-    std::string_view issues, std::string_view title, std::span<const std::string> summary, std::string_view attach);
+    std::string_view issues,
+    std::string_view title,
+    std::span<const std::string> summary,
+    std::string_view attach
+);
 } // namespace Crash

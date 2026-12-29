@@ -46,7 +46,10 @@ public:
     ~DocumentManager() override;
 
     void addDocument(
-        const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew);
+        const std::vector<std::filesystem::path>& files,
+        const std::filesystem::path& savePath,
+        bool isNew
+    );
     ///< \param isNew Do not load the last content file in \a files and instead create in an
     /// appropriate way.
 
@@ -57,7 +60,10 @@ public:
     /// \param isNew Do not load the last content file in \a files and instead create in an
     /// appropriate way.
     Document* makeDocument(
-        const std::vector<std::filesystem::path>& files, const std::filesystem::path& savePath, bool isNew);
+        const std::vector<std::filesystem::path>& files,
+        const std::filesystem::path& savePath,
+        bool isNew
+    );
 
     void setResourceDir(const std::filesystem::path& parResDir);
 

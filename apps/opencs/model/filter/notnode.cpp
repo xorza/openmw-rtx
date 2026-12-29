@@ -14,6 +14,9 @@ CSMFilter::NotNode::NotNode(std::shared_ptr<Node> child)
     : UnaryNode(std::move(child), "not") {}
 
 bool CSMFilter::NotNode::test(
-    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
+    const CSMWorld::IdTableBase& table,
+    std::int32_t row,
+    const std::map<std::int32_t, std::int32_t>& columns
+) const {
     return !getChild().test(table, row, columns);
 }

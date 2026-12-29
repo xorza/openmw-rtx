@@ -58,8 +58,15 @@ public:
                                   //! create texture arrays if multiview is enabled.
     };
 
-    RTTNode(std::uint32_t textureWidth, std::uint32_t textureHeight, std::uint32_t samples, bool generateMipmaps,
-        std::int32_t renderOrderNum, StereoAwareness stereoAwareness, bool addMSAAIntermediateTarget);
+    RTTNode(
+        std::uint32_t textureWidth,
+        std::uint32_t textureHeight,
+        std::uint32_t samples,
+        bool generateMipmaps,
+        std::int32_t renderOrderNum,
+        StereoAwareness stereoAwareness,
+        bool addMSAAIntermediateTarget
+    );
     ~RTTNode() override;
     RTTNode(const RTTNode&) = delete;
     RTTNode& operator=(const RTTNode&) = delete;

@@ -47,7 +47,8 @@ TEST(PlatformAppendFileTest, everyWriteLandsAtTheEndWhoeverElseWrote) {
     std::filesystem::remove(path);
 
     const Platform::AppendFile nowhere = Platform::AppendFile::open(
-        std::filesystem::temp_directory_path() / "openmw-no-such-folder" / "log", Platform::AppendStart::Kept);
+        std::filesystem::temp_directory_path() / "openmw-no-such-folder" / "log", Platform::AppendStart::Kept
+    );
     EXPECT_FALSE(nowhere.isOpen());
     EXPECT_FALSE(nowhere.write("nothing\n")) << "a write to no file landed";
 }

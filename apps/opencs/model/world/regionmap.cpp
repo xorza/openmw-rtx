@@ -64,7 +64,8 @@ CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const QModelIndex& index
 QModelIndex CSMWorld::RegionMap::getIndex(const CellCoordinates& index) const {
     // I hate you, Qt API naming scheme!
     return QAbstractTableModel::index(
-        mMax.getY() - mMin.getY() - (index.getY() - mMin.getY()) - 1, index.getX() - mMin.getX());
+        mMax.getY() - mMin.getY() - (index.getY() - mMin.getY()) - 1, index.getX() - mMin.getX()
+    );
 }
 
 CSMWorld::CellCoordinates CSMWorld::RegionMap::getIndex(const Cell& cell) const {
@@ -324,10 +325,14 @@ QVariant CSMWorld::RegionMap::data(const QModelIndex& index, std::int32_t role) 
             auto iter = mColours.find(cell->second.mRegion);
 
             if (iter != mColours.end()) {
-                return QBrush(QColor(static_cast<std::int32_t>(iter->second & 0xff),
-                                  static_cast<std::int32_t>((iter->second >> 8) & 0xff),
-                                  static_cast<std::int32_t>((iter->second >> 16) & 0xff)),
-                    cell->second.mMaxLandHeight > 0 ? Qt::SolidPattern : Qt::CrossPattern);
+                return QBrush(
+                    QColor(
+                        static_cast<std::int32_t>(iter->second & 0xff),
+                        static_cast<std::int32_t>((iter->second >> 8) & 0xff),
+                        static_cast<std::int32_t>((iter->second >> 16) & 0xff)
+                    ),
+                    cell->second.mMaxLandHeight > 0 ? Qt::SolidPattern : Qt::CrossPattern
+                );
             }
 
             if (cell->second.mRegion.empty()) { // no region

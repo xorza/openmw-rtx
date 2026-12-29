@@ -122,7 +122,11 @@ public:
     /// @param stands whether the world is waited for or stands already, which then needs no warm-up and runs the
     /// one frame the stops change on.
     MeasureWindow(
-        std::uint32_t warmup, std::uint32_t pauseLimit, bool played, WorldStands stands = WorldStands::Awaited);
+        std::uint32_t warmup,
+        std::uint32_t pauseLimit,
+        bool played,
+        WorldStands stands = WorldStands::Awaited
+    );
 
     /// Takes one traced frame.
     Taken take(const WindowFrame& frame);

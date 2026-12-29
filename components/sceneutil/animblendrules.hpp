@@ -28,7 +28,11 @@ public:
     void addOverrideRules(const AnimBlendRules& overrideRules);
 
     std::optional<BlendRule> findBlendingRule(
-        std::string fromGroup, std::string fromKey, std::string toGroup, std::string toKey) const;
+        std::string fromGroup,
+        std::string fromKey,
+        std::string toGroup,
+        std::string toKey
+    ) const;
 
     const std::vector<BlendRule>& getRules() const { return mRules; }
 

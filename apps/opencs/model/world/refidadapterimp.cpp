@@ -28,7 +28,10 @@ CSMWorld::PotionRefIdAdapter::PotionRefIdAdapter(const PotionColumns& columns, c
     , mAutoCalc(autoCalc) {}
 
 QVariant CSMWorld::PotionRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const auto& record = data.getRecord<ESM::Potion>(index, UniversalId::Type_Potion);
 
     if (column == mAutoCalc) {
@@ -44,7 +47,11 @@ QVariant CSMWorld::PotionRefIdAdapter::getData(
 }
 
 void CSMWorld::PotionRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     auto& record = data.getRecord<ESM::Potion>(index, UniversalId::Type_Potion);
 
     ESM::Potion potion = record.get();
@@ -69,7 +76,10 @@ CSMWorld::IngredientRefIdAdapter::IngredientRefIdAdapter(const IngredientColumns
     , mColumns(columns) {}
 
 QVariant CSMWorld::IngredientRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     if (column == mColumns.mEffects) {
         return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
     }
@@ -78,24 +88,40 @@ QVariant CSMWorld::IngredientRefIdAdapter::getData(
 }
 
 void CSMWorld::IngredientRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     InventoryRefIdAdapter<ESM::Ingredient>::setData(column, data, index, value);
 
     return;
 }
 
 void CSMWorld::IngredEffectRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::IngredEffectRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::IngredEffectRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     Record<ESM::Ingredient>& record = data.getRecord<ESM::Ingredient>(index, mType);
     ESM::Ingredient ingredient = record.get();
 
@@ -105,7 +131,10 @@ void CSMWorld::IngredEffectRefIdAdapter::setNestedTable(
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::IngredEffectRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Ingredient>& record = data.getRecord<ESM::Ingredient>(index, mType);
 
     // return the whole struct
@@ -116,8 +145,13 @@ CSMWorld::NestedTableWrapperBase* CSMWorld::IngredEffectRefIdAdapter::nestedTabl
     return new NestedTableWrapper<std::vector<ESM::Ingredient::IRDTstruct>>(wrap);
 }
 
-QVariant CSMWorld::IngredEffectRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::IngredEffectRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::Ingredient>& record = data.getRecord<ESM::Ingredient>(index, mType);
 
     if (subRowIndex < 0 || subRowIndex >= 4) {
@@ -157,8 +191,14 @@ QVariant CSMWorld::IngredEffectRefIdAdapter::getNestedData(const RefIdColumn* co
     }
 }
 
-void CSMWorld::IngredEffectRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
-    const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::IngredEffectRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::Ingredient>& record = data.getRecord<ESM::Ingredient>(row, mType);
     ESM::Ingredient ingredient = record.get();
 
@@ -202,23 +242,34 @@ void CSMWorld::IngredEffectRefIdAdapter::setNestedData(const RefIdColumn* column
 }
 
 std::int32_t CSMWorld::IngredEffectRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 3; // effect, skill, attribute
 }
 
 std::int32_t CSMWorld::IngredEffectRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     return 4; // up to 4 effects
 }
 
 CSMWorld::ApparatusRefIdAdapter::ApparatusRefIdAdapter(
-    const InventoryColumns& columns, const RefIdColumn* type, const RefIdColumn* quality)
+    const InventoryColumns& columns,
+    const RefIdColumn* type,
+    const RefIdColumn* quality
+)
     : InventoryRefIdAdapter<ESM::Apparatus>(UniversalId::Type_Apparatus, columns)
     , mType(type)
     , mQuality(quality) {}
 
 QVariant CSMWorld::ApparatusRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Apparatus>& record = data.getRecord<ESM::Apparatus>(index, UniversalId::Type_Apparatus);
 
     if (column == mType) {
@@ -233,7 +284,11 @@ QVariant CSMWorld::ApparatusRefIdAdapter::getData(
 }
 
 void CSMWorld::ApparatusRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Apparatus>& record = data.getRecord<ESM::Apparatus>(index, UniversalId::Type_Apparatus);
 
     ESM::Apparatus apparatus = record.get();
@@ -250,8 +305,13 @@ void CSMWorld::ApparatusRefIdAdapter::setData(
     record.setModified(apparatus);
 }
 
-CSMWorld::ArmorRefIdAdapter::ArmorRefIdAdapter(const EnchantableColumns& columns, const RefIdColumn* type,
-    const RefIdColumn* health, const RefIdColumn* armor, const RefIdColumn* partRef)
+CSMWorld::ArmorRefIdAdapter::ArmorRefIdAdapter(
+    const EnchantableColumns& columns,
+    const RefIdColumn* type,
+    const RefIdColumn* health,
+    const RefIdColumn* armor,
+    const RefIdColumn* partRef
+)
     : EnchantableRefIdAdapter<ESM::Armor>(UniversalId::Type_Armor, columns)
     , mType(type)
     , mHealth(health)
@@ -259,7 +319,10 @@ CSMWorld::ArmorRefIdAdapter::ArmorRefIdAdapter(const EnchantableColumns& columns
     , mPartRef(partRef) {}
 
 QVariant CSMWorld::ArmorRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Armor>& record = data.getRecord<ESM::Armor>(index, UniversalId::Type_Armor);
 
     if (column == mType) {
@@ -282,7 +345,11 @@ QVariant CSMWorld::ArmorRefIdAdapter::getData(
 }
 
 void CSMWorld::ArmorRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Armor>& record = data.getRecord<ESM::Armor>(index, UniversalId::Type_Armor);
 
     ESM::Armor armor = record.get();
@@ -303,14 +370,21 @@ void CSMWorld::ArmorRefIdAdapter::setData(
 }
 
 CSMWorld::BookRefIdAdapter::BookRefIdAdapter(
-    const EnchantableColumns& columns, const RefIdColumn* bookType, const RefIdColumn* skill, const RefIdColumn* text)
+    const EnchantableColumns& columns,
+    const RefIdColumn* bookType,
+    const RefIdColumn* skill,
+    const RefIdColumn* text
+)
     : EnchantableRefIdAdapter<ESM::Book>(UniversalId::Type_Book, columns)
     , mBookType(bookType)
     , mSkill(skill)
     , mText(text) {}
 
 QVariant CSMWorld::BookRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Book>& record = data.getRecord<ESM::Book>(index, UniversalId::Type_Book);
 
     if (column == mBookType) {
@@ -329,7 +403,11 @@ QVariant CSMWorld::BookRefIdAdapter::getData(
 }
 
 void CSMWorld::BookRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Book>& record = data.getRecord<ESM::Book>(index, UniversalId::Type_Book);
 
     ESM::Book book = record.get();
@@ -350,13 +428,19 @@ void CSMWorld::BookRefIdAdapter::setData(
 }
 
 CSMWorld::ClothingRefIdAdapter::ClothingRefIdAdapter(
-    const EnchantableColumns& columns, const RefIdColumn* type, const RefIdColumn* partRef)
+    const EnchantableColumns& columns,
+    const RefIdColumn* type,
+    const RefIdColumn* partRef
+)
     : EnchantableRefIdAdapter<ESM::Clothing>(UniversalId::Type_Clothing, columns)
     , mType(type)
     , mPartRef(partRef) {}
 
 QVariant CSMWorld::ClothingRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Clothing>& record = data.getRecord<ESM::Clothing>(index, UniversalId::Type_Clothing);
 
     if (column == mType) {
@@ -371,7 +455,11 @@ QVariant CSMWorld::ClothingRefIdAdapter::getData(
 }
 
 void CSMWorld::ClothingRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Clothing>& record = data.getRecord<ESM::Clothing>(index, UniversalId::Type_Clothing);
 
     ESM::Clothing clothing = record.get();
@@ -387,8 +475,13 @@ void CSMWorld::ClothingRefIdAdapter::setData(
     record.setModified(clothing);
 }
 
-CSMWorld::ContainerRefIdAdapter::ContainerRefIdAdapter(const NameColumns& columns, const RefIdColumn* weight,
-    const RefIdColumn* organic, const RefIdColumn* respawn, const RefIdColumn* content)
+CSMWorld::ContainerRefIdAdapter::ContainerRefIdAdapter(
+    const NameColumns& columns,
+    const RefIdColumn* weight,
+    const RefIdColumn* organic,
+    const RefIdColumn* respawn,
+    const RefIdColumn* content
+)
     : NameRefIdAdapter<ESM::Container>(UniversalId::Type_Container, columns)
     , mWeight(weight)
     , mOrganic(organic)
@@ -396,7 +489,10 @@ CSMWorld::ContainerRefIdAdapter::ContainerRefIdAdapter(const NameColumns& column
     , mContent(content) {}
 
 QVariant CSMWorld::ContainerRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Container>& record = data.getRecord<ESM::Container>(index, UniversalId::Type_Container);
 
     if (column == mWeight) {
@@ -419,7 +515,11 @@ QVariant CSMWorld::ContainerRefIdAdapter::getData(
 }
 
 void CSMWorld::ContainerRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Container>& record = data.getRecord<ESM::Container>(index, UniversalId::Type_Container);
 
     ESM::Container container = record.get();
@@ -462,7 +562,10 @@ CSMWorld::CreatureRefIdAdapter::CreatureRefIdAdapter(const CreatureColumns& colu
     , mColumns(columns) {}
 
 QVariant CSMWorld::CreatureRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     if (column == mColumns.mType) {
@@ -512,7 +615,11 @@ QVariant CSMWorld::CreatureRefIdAdapter::getData(
 }
 
 void CSMWorld::CreatureRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     ESM::Creature creature = record.get();
@@ -545,13 +652,19 @@ void CSMWorld::CreatureRefIdAdapter::setData(
 }
 
 CSMWorld::DoorRefIdAdapter::DoorRefIdAdapter(
-    const NameColumns& columns, const RefIdColumn* openSound, const RefIdColumn* closeSound)
+    const NameColumns& columns,
+    const RefIdColumn* openSound,
+    const RefIdColumn* closeSound
+)
     : NameRefIdAdapter<ESM::Door>(UniversalId::Type_Door, columns)
     , mOpenSound(openSound)
     , mCloseSound(closeSound) {}
 
 QVariant CSMWorld::DoorRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Door>& record = data.getRecord<ESM::Door>(index, UniversalId::Type_Door);
 
     if (column == mOpenSound) {
@@ -566,7 +679,11 @@ QVariant CSMWorld::DoorRefIdAdapter::getData(
 }
 
 void CSMWorld::DoorRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Door>& record = data.getRecord<ESM::Door>(index, UniversalId::Type_Door);
 
     ESM::Door door = record.get();
@@ -597,7 +714,10 @@ CSMWorld::LightRefIdAdapter::LightRefIdAdapter(const LightColumns& columns)
     , mColumns(columns) {}
 
 QVariant CSMWorld::LightRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Light>& record = data.getRecord<ESM::Light>(index, UniversalId::Type_Light);
 
     if (column == mColumns.mTime) {
@@ -648,7 +768,11 @@ QVariant CSMWorld::LightRefIdAdapter::getData(
 }
 
 void CSMWorld::LightRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Light>& record = data.getRecord<ESM::Light>(index, UniversalId::Type_Light);
 
     ESM::Light light = record.get();
@@ -700,7 +824,10 @@ CSMWorld::MiscRefIdAdapter::MiscRefIdAdapter(const InventoryColumns& columns, co
     , mKey(key) {}
 
 QVariant CSMWorld::MiscRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Miscellaneous>& record
         = data.getRecord<ESM::Miscellaneous>(index, UniversalId::Type_Miscellaneous);
 
@@ -712,7 +839,11 @@ QVariant CSMWorld::MiscRefIdAdapter::getData(
 }
 
 void CSMWorld::MiscRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Miscellaneous>& record = data.getRecord<ESM::Miscellaneous>(index, UniversalId::Type_Miscellaneous);
 
     ESM::Miscellaneous misc = record.get();
@@ -746,7 +877,10 @@ CSMWorld::NpcRefIdAdapter::NpcRefIdAdapter(const NpcColumns& columns)
     , mColumns(columns) {}
 
 QVariant CSMWorld::NpcRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const auto& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     if (column == mColumns.mRace) {
@@ -804,7 +938,11 @@ QVariant CSMWorld::NpcRefIdAdapter::getData(
 }
 
 void CSMWorld::NpcRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     ESM::NPC npc = record.get();
@@ -852,17 +990,29 @@ void CSMWorld::NpcRefIdAdapter::setData(
 }
 
 void CSMWorld::NpcAttributesRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::NpcAttributesRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::NpcAttributesRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
     ESM::NPC npc = record.get();
 
@@ -873,7 +1023,10 @@ void CSMWorld::NpcAttributesRefIdAdapter::setNestedTable(
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::NpcAttributesRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     // return the whole struct
@@ -883,8 +1036,13 @@ CSMWorld::NestedTableWrapperBase* CSMWorld::NpcAttributesRefIdAdapter::nestedTab
     return new NestedTableWrapper<std::vector<ESM::NPC::NPDTstruct52>>(wrap);
 }
 
-QVariant CSMWorld::NpcAttributesRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::NpcAttributesRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     const ESM::NPC::NPDTstruct52& npcStruct = record.get().mNpdt;
@@ -900,8 +1058,14 @@ QVariant CSMWorld::NpcAttributesRefIdAdapter::getNestedData(const RefIdColumn* c
     return QVariant(); // throw an exception here?
 }
 
-void CSMWorld::NpcAttributesRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
-    const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::NpcAttributesRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(row, UniversalId::Type_Npc);
     ESM::NPC npc = record.get();
     ESM::NPC::NPDTstruct52& npcStruct = npc.mNpdt;
@@ -917,27 +1081,44 @@ void CSMWorld::NpcAttributesRefIdAdapter::setNestedData(const RefIdColumn* colum
 }
 
 std::int32_t CSMWorld::NpcAttributesRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 2;
 }
 
 std::int32_t CSMWorld::NpcAttributesRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     return ESM::Attribute::Length;
 }
 
 void CSMWorld::NpcSkillsRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::NpcSkillsRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::NpcSkillsRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
     ESM::NPC npc = record.get();
 
@@ -948,7 +1129,10 @@ void CSMWorld::NpcSkillsRefIdAdapter::setNestedTable(
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::NpcSkillsRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     // return the whole struct
@@ -958,8 +1142,13 @@ CSMWorld::NestedTableWrapperBase* CSMWorld::NpcSkillsRefIdAdapter::nestedTable(
     return new NestedTableWrapper<std::vector<ESM::NPC::NPDTstruct52>>(wrap);
 }
 
-QVariant CSMWorld::NpcSkillsRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::NpcSkillsRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     const ESM::NPC::NPDTstruct52& npcStruct = record.get().mNpdt;
@@ -978,8 +1167,14 @@ QVariant CSMWorld::NpcSkillsRefIdAdapter::getNestedData(const RefIdColumn* colum
     }
 }
 
-void CSMWorld::NpcSkillsRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
-    const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::NpcSkillsRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(row, UniversalId::Type_Npc);
     ESM::NPC npc = record.get();
     ESM::NPC::NPDTstruct52& npcStruct = npc.mNpdt;
@@ -999,38 +1194,63 @@ void CSMWorld::NpcSkillsRefIdAdapter::setNestedData(const RefIdColumn* column, R
 }
 
 std::int32_t CSMWorld::NpcSkillsRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 2;
 }
 
 std::int32_t CSMWorld::NpcSkillsRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     // There are 27 skills
     return ESM::Skill::Length;
 }
 
 void CSMWorld::NpcMiscRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     throw std::logic_error("cannot add a row to a fixed table");
 }
 
 void CSMWorld::NpcMiscRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     throw std::logic_error("cannot remove a row to a fixed table");
 }
 
 void CSMWorld::NpcMiscRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     throw std::logic_error("table operation not supported");
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::NpcMiscRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     throw std::logic_error("table operation not supported");
 }
 
-QVariant CSMWorld::NpcMiscRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::NpcMiscRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
     bool autoCalc = (record.get().mFlags & ESM::NPC::Autocalc) != 0;
@@ -1078,8 +1298,14 @@ QVariant CSMWorld::NpcMiscRefIdAdapter::getNestedData(const RefIdColumn* column,
     }
 }
 
-void CSMWorld::NpcMiscRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
-    const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::NpcMiscRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::NPC>& record = data.getRecord<ESM::NPC>(row, UniversalId::Type_Npc);
     ESM::NPC npc = record.get();
 
@@ -1144,27 +1370,44 @@ void CSMWorld::NpcMiscRefIdAdapter::setNestedData(const RefIdColumn* column, Ref
 }
 
 std::int32_t CSMWorld::NpcMiscRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 8; // Level, Health, Mana, Fatigue, Disposition, Reputation, Rank, Gold
 }
 
 std::int32_t CSMWorld::NpcMiscRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     return 1; // fixed at size 1
 }
 
 void CSMWorld::CreatureAttributesRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::CreatureAttributesRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::CreatureAttributesRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
     ESM::Creature creature = record.get();
 
@@ -1175,7 +1418,10 @@ void CSMWorld::CreatureAttributesRefIdAdapter::setNestedTable(
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::CreatureAttributesRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     // return the whole struct
@@ -1185,8 +1431,13 @@ CSMWorld::NestedTableWrapperBase* CSMWorld::CreatureAttributesRefIdAdapter::nest
     return new NestedTableWrapper<std::vector<ESM::Creature::NPDTstruct>>(wrap);
 }
 
-QVariant CSMWorld::CreatureAttributesRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::CreatureAttributesRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     const ESM::Creature& creature = record.get();
@@ -1202,8 +1453,14 @@ QVariant CSMWorld::CreatureAttributesRefIdAdapter::getNestedData(const RefIdColu
     return QVariant(); // throw an exception here?
 }
 
-void CSMWorld::CreatureAttributesRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data,
-    std::int32_t row, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::CreatureAttributesRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(row, UniversalId::Type_Creature);
 
     const ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
@@ -1216,27 +1473,44 @@ void CSMWorld::CreatureAttributesRefIdAdapter::setNestedData(const RefIdColumn* 
 }
 
 std::int32_t CSMWorld::CreatureAttributesRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 2;
 }
 
 std::int32_t CSMWorld::CreatureAttributesRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     return ESM::Attribute::Length;
 }
 
 void CSMWorld::CreatureAttackRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::CreatureAttackRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     // Do nothing, this table cannot be changed by the user
 }
 
 void CSMWorld::CreatureAttackRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
     ESM::Creature creature = record.get();
 
@@ -1247,7 +1521,10 @@ void CSMWorld::CreatureAttackRefIdAdapter::setNestedTable(
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::CreatureAttackRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     // return the whole struct
@@ -1257,8 +1534,13 @@ CSMWorld::NestedTableWrapperBase* CSMWorld::CreatureAttackRefIdAdapter::nestedTa
     return new NestedTableWrapper<std::vector<ESM::Creature::NPDTstruct>>(wrap);
 }
 
-QVariant CSMWorld::CreatureAttackRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::CreatureAttackRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     const ESM::Creature& creature = record.get();
@@ -1276,8 +1558,14 @@ QVariant CSMWorld::CreatureAttackRefIdAdapter::getNestedData(const RefIdColumn* 
     }
 }
 
-void CSMWorld::CreatureAttackRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
-    const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::CreatureAttackRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(row, UniversalId::Type_Creature);
     ESM::Creature creature = record.get();
 
@@ -1295,38 +1583,63 @@ void CSMWorld::CreatureAttackRefIdAdapter::setNestedData(const RefIdColumn* colu
 }
 
 std::int32_t CSMWorld::CreatureAttackRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 3;
 }
 
 std::int32_t CSMWorld::CreatureAttackRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     // There are 3 attacks
     return 3;
 }
 
 void CSMWorld::CreatureMiscRefIdAdapter::addNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t position
+) const {
     throw std::logic_error("cannot add a row to a fixed table");
 }
 
 void CSMWorld::CreatureMiscRefIdAdapter::removeNestedRow(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    std::int32_t rowToRemove
+) const {
     throw std::logic_error("cannot remove a row to a fixed table");
 }
 
 void CSMWorld::CreatureMiscRefIdAdapter::setNestedTable(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const NestedTableWrapperBase& nestedTable) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const NestedTableWrapperBase& nestedTable
+) const {
     throw std::logic_error("table operation not supported");
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::CreatureMiscRefIdAdapter::nestedTable(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     throw std::logic_error("table operation not supported");
 }
 
-QVariant CSMWorld::CreatureMiscRefIdAdapter::getNestedData(const RefIdColumn* column, const RefIdData& data,
-    std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+QVariant CSMWorld::CreatureMiscRefIdAdapter::getNestedData(
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
     const ESM::Creature& creature = record.get();
@@ -1355,8 +1668,14 @@ QVariant CSMWorld::CreatureMiscRefIdAdapter::getNestedData(const RefIdColumn* co
     }
 }
 
-void CSMWorld::CreatureMiscRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
-    const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
+void CSMWorld::CreatureMiscRefIdAdapter::setNestedData(
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t row,
+    const QVariant& value,
+    std::int32_t subRowIndex,
+    std::int32_t subColIndex
+) const {
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(row, UniversalId::Type_Creature);
     ESM::Creature creature = record.get();
 
@@ -1396,12 +1715,17 @@ void CSMWorld::CreatureMiscRefIdAdapter::setNestedData(const RefIdColumn* column
 }
 
 std::int32_t CSMWorld::CreatureMiscRefIdAdapter::getNestedColumnsCount(
-    const RefIdColumn* column, const RefIdData& data) const {
+    const RefIdColumn* column,
+    const RefIdData& data
+) const {
     return 9; // Level, Health, Mana, Fatigue, Soul, Combat, Magic, Steath, Gold
 }
 
 std::int32_t CSMWorld::CreatureMiscRefIdAdapter::getNestedRowsCount(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     return 1; // fixed at size 1
 }
 
@@ -1420,7 +1744,10 @@ CSMWorld::WeaponRefIdAdapter::WeaponRefIdAdapter(const WeaponColumns& columns)
     , mColumns(columns) {}
 
 QVariant CSMWorld::WeaponRefIdAdapter::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<ESM::Weapon>& record = data.getRecord<ESM::Weapon>(index, UniversalId::Type_Weapon);
 
     if (column == mColumns.mType) {
@@ -1463,7 +1790,11 @@ QVariant CSMWorld::WeaponRefIdAdapter::getData(
 }
 
 void CSMWorld::WeaponRefIdAdapter::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<ESM::Weapon>& record = data.getRecord<ESM::Weapon>(index, UniversalId::Type_Weapon);
 
     ESM::Weapon weapon = record.get();

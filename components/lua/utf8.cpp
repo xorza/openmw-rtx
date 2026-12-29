@@ -19,13 +19,18 @@ inline bool isNilOrNone(const sol::stack_proxy arg) {
 inline std::int64_t getInteger(const sol::stack_proxy arg, const std::size_t n, std::string_view name) {
     double integer = NAN;
     if (!arg.is<double>()) {
-        throw std::runtime_error(std::format("bad argument #{} to '{}' (number expected, got {})", n, name,
-            sol::type_name(arg.lua_state(), arg.get_type())));
+        throw std::runtime_error(
+            std::format(
+                "bad argument #{} to '{}' (number expected, got {})", n, name,
+                sol::type_name(arg.lua_state(), arg.get_type())
+            )
+        );
     }
 
     if (std::modf(arg, &integer) != 0) {
         throw std::runtime_error(
-            std::format("bad argument #{} to '{}' (number has no integer representation)", n, name));
+            std::format("bad argument #{} to '{}' (number has no integer representation)", n, name)
+        );
     }
 
     return static_cast<std::int64_t>(integer);
@@ -93,8 +98,9 @@ std::pair<std::int64_t, std::int64_t> decodeNextUTF8Character(std::string_view s
 
     std::pair<std::size_t, std::int64_t> res = std::make_pair(posByte.back(), codepoint);
 
-    posByte.push_back(static_cast<std::int64_t>(
-        static_cast<std::size_t>(posByte.back()) + byteSize)); /* the next character (if exists) starts at this byte */
+    posByte.push_back(
+        static_cast<std::int64_t>(static_cast<std::size_t>(posByte.back()) + byteSize)
+    ); /* the next character (if exists) starts at this byte */
 
     return res;
 }
@@ -122,18 +128,21 @@ sol::table initUtf8Package(sol::state_view& lua) {
     };
 
     utf8["codes"] = [](std::string_view s) {
-        return sol::as_function([s, posByte = std::vector<std::int64_t>{ 1 }]() mutable
-                                    -> sol::optional<std::pair<std::int64_t, std::int64_t>> {
-            if (std::cmp_less_equal(posByte.back(), s.size())) {
-                const auto pair = decodeNextUTF8Character(s, posByte);
-                if (pair.second == -1) {
-                    throw std::runtime_error(std::format("Invalid UTF-8 code at position {}", posByte.size()));
-                }
+        return sol::as_function(
+            [s,
+                posByte
+                = std::vector<std::int64_t>{ 1 }]() mutable -> sol::optional<std::pair<std::int64_t, std::int64_t>> {
+                if (std::cmp_less_equal(posByte.back(), s.size())) {
+                    const auto pair = decodeNextUTF8Character(s, posByte);
+                    if (pair.second == -1) {
+                        throw std::runtime_error(std::format("Invalid UTF-8 code at position {}", posByte.size()));
+                    }
 
-                return pair;
+                    return pair;
+                }
+                return sol::nullopt;
             }
-            return sol::nullopt;
-        });
+        );
     };
 
     utf8["len"]

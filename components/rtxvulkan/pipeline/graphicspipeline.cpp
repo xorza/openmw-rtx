@@ -14,7 +14,10 @@
 namespace Rtx
 {
 Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
-    const Device& device, const ShaderCode& code, const GraphicsPipelineSpec& spec) {
+    const Device& device,
+    const ShaderCode& code,
+    const GraphicsPipelineSpec& spec
+) {
     const PipelineLayout& layout = spec.mLayout;
     PipelineCreation creation(device, spec.mName, VK_PIPELINE_BIND_POINT_GRAPHICS);
     const Specialization vertexConstants(device, spec.mVertexModule, spec.mSpecialization);
@@ -23,8 +26,10 @@ Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
     const std::array<VkPipelineShaderStageCreateInfo, 2> stages{
         VkPipelineShaderStageCreateInfo{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .pNext = code.stage(spec.mVertexModule, VK_SHADER_STAGE_VERTEX_BIT, layout.getSetTables(),
-                layout.getPushRange(), spec.mSpecialization),
+            .pNext = code.stage(
+                spec.mVertexModule, VK_SHADER_STAGE_VERTEX_BIT, layout.getSetTables(), layout.getPushRange(),
+                spec.mSpecialization
+            ),
             .flags = 0,
             .stage = VK_SHADER_STAGE_VERTEX_BIT,
             .module = VK_NULL_HANDLE,
@@ -33,8 +38,10 @@ Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
         },
         VkPipelineShaderStageCreateInfo{
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
-            .pNext = code.stage(spec.mFragmentModule, VK_SHADER_STAGE_FRAGMENT_BIT, layout.getSetTables(),
-                layout.getPushRange(), spec.mSpecialization),
+            .pNext = code.stage(
+                spec.mFragmentModule, VK_SHADER_STAGE_FRAGMENT_BIT, layout.getSetTables(), layout.getPushRange(),
+                spec.mSpecialization
+            ),
             .flags = 0,
             .stage = VK_SHADER_STAGE_FRAGMENT_BIT,
             .module = VK_NULL_HANDLE,
@@ -176,10 +183,13 @@ Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
         .basePipelineIndex = 0,
     };
     VkPipeline made = VK_NULL_HANDLE;
-    checkVk(device.getLogical(),
+    checkVk(
+        device.getLogical(),
         vkCreateGraphicsPipelines(
-            device.getLogical().getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made),
-        "vkCreateGraphicsPipelines");
+            device.getLogical().getHandle(), device.getPipelineCache(), 1, &pipeline, nullptr, &made
+        ),
+        "vkCreateGraphicsPipelines"
+    );
     Owned<VkPipeline, vkDestroyPipeline> handle(device.getGraveyard(), made);
 
     creation.finish(handle.get());
@@ -187,7 +197,11 @@ Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
 }
 
 void beginDrawingOver(
-    const VkCommandBuffer commands, const Image& target, const ClipUp up, const Underneath underneath) {
+    const VkCommandBuffer commands,
+    const Image& target,
+    const ClipUp up,
+    const Underneath underneath
+) {
     assert((target.getUsage() & VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT) != 0);
 
     const VkRenderingAttachmentInfo colour{

@@ -40,7 +40,8 @@ TEST(RtxPlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDiffe
         .mStorage = Usage::Storage{ .mReadBytes = 64, .mWrittenBytes = 48 },
         .mSwitches = Usage::Switches{ .mVoluntary = 30, .mInvoluntary = 9 } };
     constexpr Usage spent = later.since(earlier);
-    EXPECT_EQ(spent,
+    EXPECT_EQ(
+        spent,
         (Usage{ .mLived = std::chrono::seconds(4),
             .mUser = std::chrono::seconds(3),
             .mSystem = std::chrono::seconds(3),
@@ -48,7 +49,8 @@ TEST(RtxPlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDiffe
             .mCalls = Usage::Calls{ .mReadCalls = 15, .mWriteCalls = 1, .mReadBytes = 300, .mWrittenBytes = 100 },
             .mMajorFaults = 5,
             .mStorage = Usage::Storage{ .mReadBytes = 48, .mWrittenBytes = 8 },
-            .mSwitches = Usage::Switches{ .mVoluntary = 20, .mInvoluntary = 5 } }));
+            .mSwitches = Usage::Switches{ .mVoluntary = 20, .mInvoluntary = 5 } })
+    );
 
     Usage coarse = earlier;
     coarse.mCalls.reset();
@@ -74,13 +76,15 @@ TEST(RtxPlatformProcessTest, whatAProcessTookBetweenTwoReadingsIsEachCountsDiffe
         .mStorageFull = std::chrono::milliseconds(60),
         .mSwappedInBytes = 12288,
         .mSwappedOutBytes = 40960 };
-    EXPECT_EQ(after.since(before),
+    EXPECT_EQ(
+        after.since(before),
         (MachineStalls{ .mMemorySome = std::chrono::milliseconds(1500),
             .mMemoryFull = std::chrono::milliseconds(500),
             .mStorageSome = std::chrono::milliseconds(300),
             .mStorageFull = std::chrono::milliseconds(50),
             .mSwappedInBytes = 8192,
-            .mSwappedOutBytes = 32768 }));
+            .mSwappedOutBytes = 32768 })
+    );
 }
 
 /// **The system's own reading grows by what the process does between two of them**: a megabyte written through

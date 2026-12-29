@@ -78,7 +78,12 @@ class CopyLandTexturesCommand : public ImportLandTexturesCommand
 {
 public:
     CopyLandTexturesCommand(
-        IdTable& landTable, IdTable& ltexTable, std::string origin, std::string dest, QUndoCommand* parent = nullptr);
+        IdTable& landTable,
+        IdTable& ltexTable,
+        std::string origin,
+        std::string dest,
+        QUndoCommand* parent = nullptr
+    );
 
 private:
     const std::string& getOriginId() const override;
@@ -125,7 +130,11 @@ class ModifyCommand : public QUndoCommand
 
 public:
     explicit ModifyCommand(
-        QAbstractItemModel& model, const QModelIndex& index, QVariant newValue, QUndoCommand* parent = nullptr);
+        QAbstractItemModel& model,
+        const QModelIndex& index,
+        QVariant newValue,
+        QUndoCommand* parent = nullptr
+    );
 
     void redo() override;
 
@@ -168,8 +177,13 @@ class CloneCommand : public CreateCommand
     std::vector<std::pair<std::int32_t, QVariant>> mOverrideValues;
 
 public:
-    explicit CloneCommand(IdTable& model, const std::string& idOrigin, const std::string& idDestination,
-        const UniversalId::Type type, QUndoCommand* parent = nullptr);
+    explicit CloneCommand(
+        IdTable& model,
+        const std::string& idOrigin,
+        const std::string& idDestination,
+        const UniversalId::Type type,
+        QUndoCommand* parent = nullptr
+    );
 
     void redo() override;
 
@@ -210,8 +224,12 @@ class DeleteCommand : public QUndoCommand
 public:
     DeleteCommand(const DeleteCommand&) = delete;
     DeleteCommand& operator=(const DeleteCommand&) = delete;
-    DeleteCommand(IdTable& model, const std::string& id, UniversalId::Type type = UniversalId::Type_None,
-        QUndoCommand* parent = nullptr);
+    DeleteCommand(
+        IdTable& model,
+        const std::string& id,
+        UniversalId::Type type = UniversalId::Type_None,
+        QUndoCommand* parent = nullptr
+    );
 
     ~DeleteCommand() override = default;
 
@@ -292,8 +310,13 @@ class DeleteNestedCommand : public QUndoCommand, private NestedTableStoring
     ModifyCommand* mModifyParentCommand;
 
 public:
-    DeleteNestedCommand(IdTree& model, const std::string& id, std::int32_t nestedRow, std::int32_t parentColumn,
-        QUndoCommand* parent = nullptr);
+    DeleteNestedCommand(
+        IdTree& model,
+        const std::string& id,
+        std::int32_t nestedRow,
+        std::int32_t parentColumn,
+        QUndoCommand* parent = nullptr
+    );
 
     void redo() override;
 
@@ -314,8 +337,13 @@ class AddNestedCommand : public QUndoCommand, private NestedTableStoring
     ModifyCommand* mModifyParentCommand;
 
 public:
-    AddNestedCommand(IdTree& model, const std::string& id, std::int32_t nestedRow, std::int32_t parentColumn,
-        QUndoCommand* parent = nullptr);
+    AddNestedCommand(
+        IdTree& model,
+        const std::string& id,
+        std::int32_t nestedRow,
+        std::int32_t parentColumn,
+        QUndoCommand* parent = nullptr
+    );
 
     void redo() override;
 

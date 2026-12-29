@@ -36,8 +36,13 @@ Result<float, std::string> radiusOf(Moon moon, float size) {
 }
 } // namespace
 
-MoonFaces addMoonFaces(SceneDesc& scene, Resource::ImageManager& images, const MoonSizes& sizes, ThreadContent& thread,
-    std::vector<ReadingHold>& holds) {
+MoonFaces addMoonFaces(
+    SceneDesc& scene,
+    Resource::ImageManager& images,
+    const MoonSizes& sizes,
+    ThreadContent& thread,
+    std::vector<ReadingHold>& holds
+) {
     // A moon of a size that is no size is refused and not drawn.
     const auto drawnWidth = [&](Moon moon, float size) {
         const Result<float, std::string> radius = radiusOf(moon, size);

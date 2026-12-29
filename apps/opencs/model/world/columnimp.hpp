@@ -61,8 +61,11 @@ template <typename ESXRecordT>
 struct StringIdColumn : public Column<ESXRecordT>
 {
     explicit StringIdColumn(bool hidden = false)
-        : Column<ESXRecordT>(Columns::ColumnId_Id, ColumnBase::Display_Id,
-              hidden ? 0 : ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue) {}
+        : Column<ESXRecordT>(
+              Columns::ColumnId_Id,
+              ColumnBase::Display_Id,
+              hidden ? 0 : ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue
+          ) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return QString::fromStdString(getStringId(record.get().mId));
@@ -119,8 +122,11 @@ template <typename ESXRecordT>
 struct VarTypeColumn : public Column<ESXRecordT>
 {
     explicit VarTypeColumn(ColumnBase::Display display)
-        : Column<ESXRecordT>(Columns::ColumnId_ValueType, display,
-              ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh) {}
+        : Column<ESXRecordT>(
+              Columns::ColumnId_ValueType,
+              display,
+              ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+          ) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return static_cast<std::int32_t>(record.get().mValue.getType());
@@ -140,8 +146,11 @@ template <typename ESXRecordT>
 struct VarValueColumn : public Column<ESXRecordT>
 {
     VarValueColumn()
-        : Column<ESXRecordT>(Columns::ColumnId_Value, ColumnBase::Display_Var,
-              ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh) {}
+        : Column<ESXRecordT>(
+              Columns::ColumnId_Value,
+              ColumnBase::Display_Var,
+              ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+          ) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         switch (record.get().mValue.getType()) {
@@ -353,16 +362,19 @@ struct SkillsColumn : public Column<ESXRecordT>
     bool mMajor;
 
     explicit SkillsColumn(std::int32_t index, bool typePrefix = false, bool major = false)
-        : Column<ESXRecordT>((typePrefix ? (major ? Columns::ColumnId_MajorSkill1 : Columns::ColumnId_MinorSkill1)
-                                         : Columns::ColumnId_Skill1)
+        : Column<ESXRecordT>(
+              (typePrefix ? (major ? Columns::ColumnId_MajorSkill1 : Columns::ColumnId_MinorSkill1)
+                          : Columns::ColumnId_Skill1)
                   + index,
-              ColumnBase::Display_Skill)
+              ColumnBase::Display_Skill
+          )
         , mIndex(index)
         , mMajor(major) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return QString::fromStdString(
-            record.get().mData.getSkill(static_cast<std::size_t>(mIndex), mMajor).getRefIdString());
+            record.get().mData.getSkill(static_cast<std::size_t>(mIndex), mMajor).getRefIdString()
+        );
     }
 
     void set(Record<ESXRecordT>& record, const QVariant& data) override {
@@ -428,8 +440,12 @@ struct FlagColumn : public Column<ESXRecordT>
     std::int32_t mMask;
     bool mInverted;
 
-    FlagColumn(std::int32_t columnId, std::int32_t mask,
-        std::int32_t flags = ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue, bool inverted = false)
+    FlagColumn(
+        std::int32_t columnId,
+        std::int32_t mask,
+        std::int32_t flags = ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue,
+        bool inverted = false
+    )
         : Column<ESXRecordT>(columnId, ColumnBase::Display_Boolean, flags)
         , mMask(mask)
         , mInverted(inverted) {}
@@ -506,9 +522,11 @@ struct WeightHeightColumn : public Column<ESXRecordT>
     bool mWeight;
 
     WeightHeightColumn(bool male, bool weight)
-        : Column<ESXRecordT>(male ? (weight ? Columns::ColumnId_MaleWeight : Columns::ColumnId_MaleHeight)
-                                  : (weight ? Columns::ColumnId_FemaleWeight : Columns::ColumnId_FemaleHeight),
-              ColumnBase::Display_Float)
+        : Column<ESXRecordT>(
+              male ? (weight ? Columns::ColumnId_MaleWeight : Columns::ColumnId_MaleHeight)
+                   : (weight ? Columns::ColumnId_FemaleWeight : Columns::ColumnId_FemaleHeight),
+              ColumnBase::Display_Float
+          )
         , mMale(male)
         , mWeight(weight) {}
 
@@ -562,10 +580,11 @@ struct SoundParamColumn : public Column<ESXRecordT>
     Type mType;
 
     explicit SoundParamColumn(Type type)
-        : Column<ESXRecordT>(type == Type_Volume
-                  ? Columns::ColumnId_Volume
-                  : (type == Type_MinRange ? Columns::ColumnId_MinRange : Columns::ColumnId_MaxRange),
-              ColumnBase::Display_Integer)
+        : Column<ESXRecordT>(
+              type == Type_Volume ? Columns::ColumnId_Volume
+                                  : (type == Type_MinRange ? Columns::ColumnId_MinRange : Columns::ColumnId_MaxRange),
+              ColumnBase::Display_Integer
+          )
         , mType(type) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
@@ -742,9 +761,11 @@ struct ScriptColumn : public Column<ESXRecordT>
     };
 
     explicit ScriptColumn(Type type)
-        : Column<ESXRecordT>(Columns::ColumnId_ScriptText,
+        : Column<ESXRecordT>(
+              Columns::ColumnId_ScriptText,
               type == Type_File ? ColumnBase::Display_ScriptFile : ColumnBase::Display_ScriptLines,
-              type == Type_File ? 0 : ColumnBase::Flag_Dialogue) {}
+              type == Type_File ? 0 : ColumnBase::Flag_Dialogue
+          ) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return QString::fromUtf8(record.get().mScriptText.c_str());
@@ -1159,8 +1180,10 @@ struct PosColumn : public Column<ESXRecordT>
     bool mIsDoor;
 
     PosColumn(ESM::Position ESXRecordT::* position, std::int32_t index, bool door)
-        : Column<ESXRecordT>((door ? Columns::ColumnId_DoorPositionXPos : Columns::ColumnId_PositionXPos) + index,
-              ColumnBase::Display_Float)
+        : Column<ESXRecordT>(
+              (door ? Columns::ColumnId_DoorPositionXPos : Columns::ColumnId_PositionXPos) + index,
+              ColumnBase::Display_Float
+          )
         , mPosition(position)
         , mIndex(index)
         , mIsDoor(door) {}
@@ -1194,8 +1217,10 @@ struct RotColumn : public Column<ESXRecordT>
     bool mIsDoor;
 
     RotColumn(ESM::Position ESXRecordT::* position, std::int32_t index, bool door)
-        : Column<ESXRecordT>((door ? Columns::ColumnId_DoorPositionXRot : Columns::ColumnId_PositionXRot) + index,
-              ColumnBase::Display_Double)
+        : Column<ESXRecordT>(
+              (door ? Columns::ColumnId_DoorPositionXRot : Columns::ColumnId_PositionXRot) + index,
+              ColumnBase::Display_Double
+          )
         , mPosition(position)
         , mIndex(index)
         , mIsDoor(door) {}
@@ -1225,8 +1250,11 @@ template <typename ESXRecordT>
 struct DialogueTypeColumn : public Column<ESXRecordT>
 {
     explicit DialogueTypeColumn(bool hidden = false)
-        : Column<ESXRecordT>(Columns::ColumnId_DialogueType, ColumnBase::Display_DialogueType,
-              hidden ? 0 : ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue) {}
+        : Column<ESXRecordT>(
+              Columns::ColumnId_DialogueType,
+              ColumnBase::Display_DialogueType,
+              hidden ? 0 : ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue
+          ) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return static_cast<std::int32_t>(record.get().mType);
@@ -1308,8 +1336,10 @@ template <typename ESXRecordT>
 struct TopicColumn : public Column<ESXRecordT>
 {
     explicit TopicColumn(bool journal)
-        : Column<ESXRecordT>(journal ? Columns::ColumnId_Journal : Columns::ColumnId_Topic,
-              journal ? ColumnBase::Display_Journal : ColumnBase::Display_Topic) {}
+        : Column<ESXRecordT>(
+              journal ? Columns::ColumnId_Journal : Columns::ColumnId_Topic,
+              journal ? ColumnBase::Display_Journal : ColumnBase::Display_Topic
+          ) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return QString::fromUtf8(record.get().mTopicId.getRefIdString().c_str());
@@ -1868,14 +1898,17 @@ template <typename ESXRecordT>
 struct EffectTextureColumn : public Column<ESXRecordT>
 {
     explicit EffectTextureColumn(Columns::ColumnId columnId)
-        : Column<ESXRecordT>(columnId,
-              columnId == Columns::ColumnId_Particle ? ColumnBase::Display_Texture : ColumnBase::Display_Icon) {
+        : Column<ESXRecordT>(
+              columnId,
+              columnId == Columns::ColumnId_Particle ? ColumnBase::Display_Texture : ColumnBase::Display_Icon
+          ) {
         assert(this->mColumnId == Columns::ColumnId_Icon || this->mColumnId == Columns::ColumnId_Particle);
     }
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         return QString::fromStdString(
-            (this->mColumnId == Columns::ColumnId_Icon ? record.get().mIcon : record.get().mParticle).getOriginal());
+            (this->mColumnId == Columns::ColumnId_Icon ? record.get().mIcon : record.get().mParticle).getOriginal()
+        );
     }
 
     void set(Record<ESXRecordT>& record, const QVariant& data) override {
@@ -1894,10 +1927,14 @@ template <typename ESXRecordT>
 struct EffectObjectColumn : public Column<ESXRecordT>
 {
     explicit EffectObjectColumn(Columns::ColumnId columnId)
-        : Column<ESXRecordT>(columnId,
-              columnId == Columns::ColumnId_BoltObject ? ColumnBase::Display_Weapon : ColumnBase::Display_Static) {
-        assert(this->mColumnId == Columns::ColumnId_CastingObject || this->mColumnId == Columns::ColumnId_HitObject
-            || this->mColumnId == Columns::ColumnId_AreaObject || this->mColumnId == Columns::ColumnId_BoltObject);
+        : Column<ESXRecordT>(
+              columnId,
+              columnId == Columns::ColumnId_BoltObject ? ColumnBase::Display_Weapon : ColumnBase::Display_Static
+          ) {
+        assert(
+            this->mColumnId == Columns::ColumnId_CastingObject || this->mColumnId == Columns::ColumnId_HitObject
+            || this->mColumnId == Columns::ColumnId_AreaObject || this->mColumnId == Columns::ColumnId_BoltObject
+        );
     }
 
     QVariant get(const Record<ESXRecordT>& record) const override {
@@ -1962,8 +1999,10 @@ struct EffectSoundColumn : public Column<ESXRecordT>
 {
     explicit EffectSoundColumn(Columns::ColumnId columnId)
         : Column<ESXRecordT>(columnId, ColumnBase::Display_Sound) {
-        assert(this->mColumnId == Columns::ColumnId_CastingSound || this->mColumnId == Columns::ColumnId_HitSound
-            || this->mColumnId == Columns::ColumnId_AreaSound || this->mColumnId == Columns::ColumnId_BoltSound);
+        assert(
+            this->mColumnId == Columns::ColumnId_CastingSound || this->mColumnId == Columns::ColumnId_HitSound
+            || this->mColumnId == Columns::ColumnId_AreaSound || this->mColumnId == Columns::ColumnId_BoltSound
+        );
     }
 
     QVariant get(const Record<ESXRecordT>& record) const override {

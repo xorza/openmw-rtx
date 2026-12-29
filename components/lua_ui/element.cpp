@@ -42,8 +42,10 @@ std::string widgetType(const sol::table& layout) {
     if (templateTypeField != sol::nil) {
         std::string templateType = LuaUtil::getValueOrDefault(templateTypeField, defaultWidgetType);
         if (typeField != sol::nil && templateType != type) {
-            throw std::logic_error(std::string("Template layout type ") + type
-                + std::string(" doesn't match template type ") + templateType);
+            throw std::logic_error(
+                std::string("Template layout type ") + type + std::string(" doesn't match template type ")
+                + templateType
+            );
         }
         type = std::move(templateType);
     }
@@ -104,11 +106,21 @@ WidgetExtension* pluckElementRoot(const sol::object& child, std::uint64_t depth)
 }
 
 WidgetExtension* createWidget(
-    const sol::table& layout, bool isRoot, std::uint64_t depth, bool menu, ResourceManager* resources);
+    const sol::table& layout,
+    bool isRoot,
+    std::uint64_t depth,
+    bool menu,
+    ResourceManager* resources
+);
 void updateWidget(WidgetExtension* ext, const sol::table& layout, std::uint64_t depth);
 
-std::vector<WidgetExtension*> updateContent(const std::vector<WidgetExtension*>& children,
-    const sol::object& contentObj, std::uint64_t depth, bool menu, ResourceManager* resources) {
+std::vector<WidgetExtension*> updateContent(
+    const std::vector<WidgetExtension*>& children,
+    const sol::object& contentObj,
+    std::uint64_t depth,
+    bool menu,
+    ResourceManager* resources
+) {
     ++depth;
     std::vector<WidgetExtension*> result;
     if (contentObj == sol::nil) {
@@ -165,7 +177,8 @@ void setTemplate(WidgetExtension* ext, const sol::object& templateLayout, std::u
     ext->setTemplateProperties(props);
     sol::object content = LuaUtil::getFieldOrNil(templateLayout, LayoutKeys::content);
     ext->setTemplateChildren(
-        updateContent(ext->templateChildren(), content, depth, ext->isMenu(), ext->resourceManager()));
+        updateContent(ext->templateChildren(), content, depth, ext->isMenu(), ext->resourceManager())
+    );
 }
 
 void setEventCallbacks(WidgetExtension* ext, const sol::object& eventsObj) {
@@ -190,7 +203,12 @@ void setEventCallbacks(WidgetExtension* ext, const sol::object& eventsObj) {
 }
 
 WidgetExtension* createWidget(
-    const sol::table& layout, bool isRoot, std::uint64_t depth, bool menu, ResourceManager* resources) {
+    const sol::table& layout,
+    bool isRoot,
+    std::uint64_t depth,
+    bool menu,
+    ResourceManager* resources
+) {
     static auto widgetTypeMap = widgetTypeToName();
     std::string type = widgetType(layout);
     if (!widgetTypeMap.contains(type)) {
@@ -221,7 +239,8 @@ void updateWidget(WidgetExtension* ext, const sol::table& layout, std::uint64_t 
     ext->setProperties(layout.get<sol::object>(LayoutKeys::props));
     setEventCallbacks(ext, layout.get<sol::object>(LayoutKeys::events));
     ext->setChildren(updateContent(
-        ext->children(), layout.get<sol::object>(LayoutKeys::content), depth, ext->isMenu(), ext->resourceManager()));
+        ext->children(), layout.get<sol::object>(LayoutKeys::content), depth, ext->isMenu(), ext->resourceManager()
+    ));
     ext->updateCoord();
 }
 
@@ -257,7 +276,11 @@ Element::Element(sol::table layout, bool menu, sol::optional<sol::table> options
 }
 
 std::shared_ptr<Element> Element::make(
-    sol::table layout, bool menu, sol::optional<sol::table> options, ResourceManager* resources) {
+    sol::table layout,
+    bool menu,
+    sol::optional<sol::table> options,
+    ResourceManager* resources
+) {
     std::shared_ptr<Element> ptr(new Element(std::move(layout), menu, std::move(options), resources));
     auto& container = menu ? sMenuElements : sGameElements;
     container[ptr.get()] = ptr;

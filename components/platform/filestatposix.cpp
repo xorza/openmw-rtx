@@ -23,7 +23,8 @@ Result<FileStat, std::error_code> statOf(const std::filesystem::path& path) {
     const std::chrono::sys_time<std::chrono::nanoseconds> modified(sinceEpoch(status.st_mtim));
     return FileStat{ .mSize = static_cast<std::uint64_t>(status.st_size),
         .mModified = std::chrono::time_point_cast<std::filesystem::file_time_type::duration>(
-            std::chrono::file_clock::from_sys(modified)),
+            std::chrono::file_clock::from_sys(modified)
+        ),
         .mChanged = sinceEpoch(status.st_ctim) };
 }
 } // namespace Platform

@@ -41,8 +41,13 @@ double solidAngle(const osg::Vec3d& a, const osg::Vec3d& b, const osg::Vec3d& c)
 
 /// Where along `direction` from `origin` the ray meets the triangle `a`, `b`, `c`, from
 /// either side, or infinity where it misses (Moller and Trumbore, 1997).
-float rayMeets(const osg::Vec3f& origin, const osg::Vec3f& direction, const osg::Vec3f& a, const osg::Vec3f& b,
-    const osg::Vec3f& c) {
+float rayMeets(
+    const osg::Vec3f& origin,
+    const osg::Vec3f& direction,
+    const osg::Vec3f& a,
+    const osg::Vec3f& b,
+    const osg::Vec3f& c
+) {
     constexpr float miss = std::numeric_limits<float>::infinity();
 
     const osg::Vec3f edge1 = b - a;
@@ -168,8 +173,10 @@ void PocketTree::build(std::span<const osg::Vec3f> positions, std::span<const st
         const std::int32_t axis
             = spread.x() >= spread.y() && spread.x() >= spread.z() ? 0 : (spread.y() >= spread.z() ? 1 : 2);
         const std::uint32_t middle = begin + (end - begin) / 2;
-        std::nth_element(mOrder.begin() + begin, mOrder.begin() + middle, mOrder.begin() + end,
-            [&](std::uint32_t a, std::uint32_t b) { return mCentroids[a][axis] < mCentroids[b][axis]; });
+        std::nth_element(
+            mOrder.begin() + begin, mOrder.begin() + middle, mOrder.begin() + end,
+            [&](std::uint32_t a, std::uint32_t b) { return mCentroids[a][axis] < mCentroids[b][axis]; }
+        );
 
         built.mFirst = static_cast<std::uint32_t>(mNodes.size());
         mNodes[node] = built;
@@ -184,7 +191,12 @@ const osg::BoundingBoxf& PocketTree::getBounds() const {
 }
 
 PocketTree::Facing PocketTree::firstFacing(
-    std::uint32_t t, const osg::Vec3f& from, float nearest, float reach, float facing) {
+    std::uint32_t t,
+    const osg::Vec3f& from,
+    float nearest,
+    float reach,
+    float facing
+) {
     const osg::Vec3f& normal = mNormals[t];
     Facing met{ std::numeric_limits<float>::infinity(), 0 };
     if (mNodes.empty()) {
@@ -244,8 +256,9 @@ double PocketTree::windingAt(const osg::Vec3f& point) {
 
         for (std::uint32_t at = node.mFirst; at < node.mFirst + node.mCount; ++at) {
             const std::uint32_t t = mOrder[at];
-            sum += solidAngle(osg::Vec3d(corner(t, 0)) - origin, osg::Vec3d(corner(t, 1)) - origin,
-                osg::Vec3d(corner(t, 2)) - origin);
+            sum += solidAngle(
+                osg::Vec3d(corner(t, 0)) - origin, osg::Vec3d(corner(t, 1)) - origin, osg::Vec3d(corner(t, 2)) - origin
+            );
         }
     }
     return sum / (4.0 * std::numbers::pi);

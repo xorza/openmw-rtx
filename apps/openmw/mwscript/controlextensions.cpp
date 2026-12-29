@@ -164,54 +164,73 @@ public:
 void installOpcodes(Interpreter::Interpreter& interpreter) {
     for (std::int32_t i = 0; i < Compiler::Control::numberOfControls; ++i) {
         interpreter.installSegment5<OpSetControl>(
-            Compiler::Control::opcodeEnable + i, Compiler::Control::controls[i], true);
+            Compiler::Control::opcodeEnable + i, Compiler::Control::controls[i], true
+        );
         interpreter.installSegment5<OpSetControl>(
-            Compiler::Control::opcodeDisable + i, Compiler::Control::controls[i], false);
+            Compiler::Control::opcodeDisable + i, Compiler::Control::controls[i], false
+        );
         interpreter.installSegment5<OpGetDisabled>(
-            Compiler::Control::opcodeGetDisabled + i, Compiler::Control::controls[i]);
+            Compiler::Control::opcodeGetDisabled + i, Compiler::Control::controls[i]
+        );
     }
 
     interpreter.installSegment5<OpToggleCollision>(Compiler::Control::opcodeToggleCollision);
 
     // Force Run
     interpreter.installSegment5<OpClearMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeClearForceRun, MWMechanics::CreatureStats::Flag_ForceRun);
+        Compiler::Control::opcodeClearForceRun, MWMechanics::CreatureStats::Flag_ForceRun
+    );
     interpreter.installSegment5<OpClearMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeClearForceRunExplicit, MWMechanics::CreatureStats::Flag_ForceRun);
+        Compiler::Control::opcodeClearForceRunExplicit, MWMechanics::CreatureStats::Flag_ForceRun
+    );
     interpreter.installSegment5<OpSetMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeForceRun, MWMechanics::CreatureStats::Flag_ForceRun);
+        Compiler::Control::opcodeForceRun, MWMechanics::CreatureStats::Flag_ForceRun
+    );
     interpreter.installSegment5<OpSetMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeForceRunExplicit, MWMechanics::CreatureStats::Flag_ForceRun);
+        Compiler::Control::opcodeForceRunExplicit, MWMechanics::CreatureStats::Flag_ForceRun
+    );
 
     // Force Jump
     interpreter.installSegment5<OpClearMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeClearForceJump, MWMechanics::CreatureStats::Flag_ForceJump);
+        Compiler::Control::opcodeClearForceJump, MWMechanics::CreatureStats::Flag_ForceJump
+    );
     interpreter.installSegment5<OpClearMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeClearForceJumpExplicit, MWMechanics::CreatureStats::Flag_ForceJump);
+        Compiler::Control::opcodeClearForceJumpExplicit, MWMechanics::CreatureStats::Flag_ForceJump
+    );
     interpreter.installSegment5<OpSetMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeForceJump, MWMechanics::CreatureStats::Flag_ForceJump);
+        Compiler::Control::opcodeForceJump, MWMechanics::CreatureStats::Flag_ForceJump
+    );
     interpreter.installSegment5<OpSetMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeForceJumpExplicit, MWMechanics::CreatureStats::Flag_ForceJump);
+        Compiler::Control::opcodeForceJumpExplicit, MWMechanics::CreatureStats::Flag_ForceJump
+    );
 
     // Force MoveJump
     interpreter.installSegment5<OpClearMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeClearForceMoveJump, MWMechanics::CreatureStats::Flag_ForceMoveJump);
+        Compiler::Control::opcodeClearForceMoveJump, MWMechanics::CreatureStats::Flag_ForceMoveJump
+    );
     interpreter.installSegment5<OpClearMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeClearForceMoveJumpExplicit, MWMechanics::CreatureStats::Flag_ForceMoveJump);
+        Compiler::Control::opcodeClearForceMoveJumpExplicit, MWMechanics::CreatureStats::Flag_ForceMoveJump
+    );
     interpreter.installSegment5<OpSetMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeForceMoveJump, MWMechanics::CreatureStats::Flag_ForceMoveJump);
+        Compiler::Control::opcodeForceMoveJump, MWMechanics::CreatureStats::Flag_ForceMoveJump
+    );
     interpreter.installSegment5<OpSetMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeForceMoveJumpExplicit, MWMechanics::CreatureStats::Flag_ForceMoveJump);
+        Compiler::Control::opcodeForceMoveJumpExplicit, MWMechanics::CreatureStats::Flag_ForceMoveJump
+    );
 
     // Force Sneak
     interpreter.installSegment5<OpClearMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeClearForceSneak, MWMechanics::CreatureStats::Flag_ForceSneak);
+        Compiler::Control::opcodeClearForceSneak, MWMechanics::CreatureStats::Flag_ForceSneak
+    );
     interpreter.installSegment5<OpClearMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeClearForceSneakExplicit, MWMechanics::CreatureStats::Flag_ForceSneak);
+        Compiler::Control::opcodeClearForceSneakExplicit, MWMechanics::CreatureStats::Flag_ForceSneak
+    );
     interpreter.installSegment5<OpSetMovementFlag<ImplicitRef>>(
-        Compiler::Control::opcodeForceSneak, MWMechanics::CreatureStats::Flag_ForceSneak);
+        Compiler::Control::opcodeForceSneak, MWMechanics::CreatureStats::Flag_ForceSneak
+    );
     interpreter.installSegment5<OpSetMovementFlag<ExplicitRef>>(
-        Compiler::Control::opcodeForceSneakExplicit, MWMechanics::CreatureStats::Flag_ForceSneak);
+        Compiler::Control::opcodeForceSneakExplicit, MWMechanics::CreatureStats::Flag_ForceSneak
+    );
 
     interpreter.installSegment5<OpGetPcRunning>(Compiler::Control::opcodeGetPcRunning);
     interpreter.installSegment5<OpGetPcSneaking>(Compiler::Control::opcodeGetPcSneaking);

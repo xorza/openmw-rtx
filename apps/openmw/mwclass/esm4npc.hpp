@@ -26,18 +26,29 @@ public:
         return MWWorld::Ptr(cell.insert(ref), &cell);
     }
 
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override {
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override {
         renderingInterface.getObjects().insertNPC(ptr);
     }
 
-    void insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override {
+    void insertObject(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override {
         insertObjectPhysics(ptr, model, rotation, physics);
     }
 
-    void insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics) const override {
+    void insertObjectPhysics(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const override {
         // ESM4Impl::insertObjectPhysics(ptr, getModel(ptr), rotation, physics);
     }
 

@@ -87,13 +87,19 @@ TEST_P(ESMVariantWriteToOStreamTest, should_write) {
     ASSERT_EQ(s.str(), result);
 }
 
-INSTANTIATE_TEST_SUITE_P(VariantAsString, ESMVariantWriteToOStreamTest,
-    Values(std::make_tuple(Variant(), "variant none"), std::make_tuple(Variant(std::int32_t{ 42 }), "variant long: 42"),
+INSTANTIATE_TEST_SUITE_P(
+    VariantAsString,
+    ESMVariantWriteToOStreamTest,
+    Values(
+        std::make_tuple(Variant(), "variant none"),
+        std::make_tuple(Variant(std::int32_t{ 42 }), "variant long: 42"),
         std::make_tuple(Variant(float{ 2.7f }), "variant float: 2.7"),
         std::make_tuple(Variant(std::string("foo")), "variant string: \"foo\""),
         std::make_tuple(makeVariant(VT_Unknown), "variant unknown"),
         std::make_tuple(makeVariant(VT_Short, 42), "variant short: 42"),
-        std::make_tuple(makeVariant(VT_Int, 42), "variant int: 42")));
+        std::make_tuple(makeVariant(VT_Int, 42), "variant int: 42")
+    )
+);
 
 struct ESMVariantGetTypeTest : Test
 {
@@ -437,9 +443,13 @@ TEST_P(ESMVariantWriteToESMFailTest, write_is_not_supported) {
     ASSERT_THROW(param.mVariant.write(writer, param.mFormat), std::runtime_error);
 }
 
-INSTANTIATE_TEST_SUITE_P(VariantAndFormat, ESMVariantWriteToESMFailTest,
-    Values(WriteToESMTestCase{ Variant(), Variant::Format_Global },
-        WriteToESMTestCase{ Variant(), Variant::Format_Info }, WriteToESMTestCase{ Variant(), Variant::Format_Local },
+INSTANTIATE_TEST_SUITE_P(
+    VariantAndFormat,
+    ESMVariantWriteToESMFailTest,
+    Values(
+        WriteToESMTestCase{ Variant(), Variant::Format_Global },
+        WriteToESMTestCase{ Variant(), Variant::Format_Info },
+        WriteToESMTestCase{ Variant(), Variant::Format_Local },
         WriteToESMTestCase{ Variant(std::int32_t{ 42 }), Variant::Format_Gmst },
         WriteToESMTestCase{ Variant(std::int32_t{ 42 }), Variant::Format_Info },
         WriteToESMTestCase{ Variant(std::int32_t{ 42 }), Variant::Format_Local },
@@ -449,5 +459,7 @@ INSTANTIATE_TEST_SUITE_P(VariantAndFormat, ESMVariantWriteToESMFailTest,
         WriteToESMTestCase{ makeVariant(VT_Unknown), Variant::Format_Global },
         WriteToESMTestCase{ makeVariant(VT_Int, 42), Variant::Format_Global },
         WriteToESMTestCase{ makeVariant(VT_Short, 42), Variant::Format_Gmst },
-        WriteToESMTestCase{ makeVariant(VT_Short, 42), Variant::Format_Info }));
+        WriteToESMTestCase{ makeVariant(VT_Short, 42), Variant::Format_Info }
+    )
+);
 } // namespace

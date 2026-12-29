@@ -92,13 +92,22 @@ public:
     /// Takes one traced frame of `stop`, and with it whatever the device answered for an earlier
     /// one. `Ended` once the stop has measured its length or its route has `arrived`.
     Verdict frame(
-        const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report, bool arrived);
+        const Stop& stop,
+        const MWRender::FrameContext& context,
+        const MWRender::FrameReport& report,
+        bool arrived
+    );
 
     /// Closes `stop` on the frame `report` is of, its last measured one: waits out the frames
     /// still on the queue, writes what the stop asked through `writer`, and gives back the place
     /// it came to, `travelled` of its route flown.
-    BenchPlace finish(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report,
-        float travelled, StopWriter& writer);
+    BenchPlace finish(
+        const Stop& stop,
+        const MWRender::FrameContext& context,
+        const MWRender::FrameReport& report,
+        float travelled,
+        StopWriter& writer
+    );
 
     /// Closes a stop that began and measured no place, one that failed while its world arrived or in its
     /// measured frames: what its window started stops, and its refused textures are counted as its own, so the

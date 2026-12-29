@@ -128,18 +128,22 @@ TEST(RtxRunRecordTest, aRunThatDifferedIsToldApartFromOneThatFailed) {
 
     // **A stop passed over fails the run where somebody named it**, and not where it came of every view.
     RunRecord passed;
-    passed.skip(Stop{ .mPlace = { .mName = "mournhold-arrival" }, .mWhenAbsent = WhenAbsent::Skips },
-        R"(no interior is called "Mournhold, Royal Palace: Reception Area")");
+    passed.skip(
+        Stop{ .mPlace = { .mName = "mournhold-arrival" }, .mWhenAbsent = WhenAbsent::Skips },
+        R"(no interior is called "Mournhold, Royal Palace: Reception Area")"
+    );
     EXPECT_EQ(passed.conclude(nullptr).mExitStatus, ExitStatus::Passed);
     EXPECT_EQ(passed.conclude(nullptr).mPassedOver, (std::vector<std::string>{ "mournhold-arrival" }));
-    EXPECT_EQ(passed.getReport(),
+    EXPECT_EQ(
+        passed.getReport(),
         "\nmournhold-arrival: passed over, no interior is called \"Mournhold, Royal Palace: Reception Area\", "
-        "which a run of every view does not fail on\n");
+        "which a run of every view does not fail on\n"
+    );
     passed.skip(Stop{ .mPlace = { .mName = "mournhold-palace" } }, "no interior is called \"Mournhold\"");
     EXPECT_EQ(passed.conclude(nullptr).mExitStatus, ExitStatus::Failed) << "a named stop's absence fails the run";
     EXPECT_EQ(
-        passed.conclude(nullptr).mPassedOver, (std::vector<std::string>{ "mournhold-arrival", "mournhold-palace" }))
-        << "passed over whether or not the run fails for it, in the order met";
+        passed.conclude(nullptr).mPassedOver, (std::vector<std::string>{ "mournhold-arrival", "mournhold-palace" })
+    ) << "passed over whether or not the run fails for it, in the order met";
     EXPECT_TRUE(passed.getReport().ends_with("\nmournhold-palace: passed over, no interior is called \"Mournhold\"\n"));
 }
 
@@ -237,12 +241,14 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
     place.mCounted.mMachine = Platform::Process::MachineStalls{ .mMemorySome = std::chrono::milliseconds(500),
         .mSwappedOutBytes = 2 * (std::uint64_t{ 1 } << 20) };
     record.add(place);
-    EXPECT_NE(record.getReport().find(
-                  "  since the program started:\n  the machine meanwhile stalled 0.400 s on memory, 0.000 of "
-                  "it every task, and 0.000 s on storage, 0.000 of it every task, and swapped 0.0 MiB in and "
-                  "2.0 MiB out\n"),
-        std::string::npos)
-        << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "  since the program started:\n  the machine meanwhile stalled 0.400 s on memory, 0.000 of "
+            "it every task, and 0.000 s on storage, 0.000 of it every task, and swapped 0.0 MiB in and "
+            "2.0 MiB out\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
 
     BenchPlace balmora;
     balmora.mView = "balmora";
@@ -296,48 +302,57 @@ TEST(RtxRunRecordTest, whatAPlaceSpentIsCountedFromThePlaceBefore) {
     record.add(balmora);
     EXPECT_EQ(record.getReport().find("  since the place before, over"), std::string::npos)
         << "balmora follows a place with no reading of the process";
-    EXPECT_NE(record.getReport().find(
-                  "  since the place before:\n"
-                  "  the machine meanwhile stalled 0.500 s on memory, 0.250 of it every task, and 0.100 s on "
-                  "storage, 0.000 of it every task, and swapped 4.0 MiB in and 8.0 MiB out\n"),
-        std::string::npos)
-        << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "  since the place before:\n"
+            "  the machine meanwhile stalled 0.500 s on memory, 0.250 of it every task, and 0.100 s on "
+            "storage, 0.000 of it every task, and swapped 4.0 MiB in and 8.0 MiB out\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
     record.add(vivec);
-    EXPECT_NE(record.getReport().find(
-                  "  since the place before, over 10.0 s: the process kept 1.00 processors busy, 0.10 of them in "
-                  "the system, took 300 faults, 2 of them waiting on storage, read 48.0 MiB in 40 calls, 16.0 MiB "
-                  "of it from storage and wrote 4.0 MiB in 5 calls, 4.0 MiB owed to storage, and gave the processor "
-                  "up 30 times and lost it 7\n"
-                  "  the machine meanwhile stalled 1.500 s on memory, 0.500 of it every task, and 0.300 s on "
-                  "storage, 0.050 of it every task, and swapped 8.0 MiB in and 20.0 MiB out\n"
-                  "  caches  no cache loaded anything; the navigator's tiles 0 found of 15 asks, 0 read from their "
-                  "store and 0 handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of "
-                  "0.0 MiB, 5 looks for room finding all in use\n"),
-        std::string::npos)
-        << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "  since the place before, over 10.0 s: the process kept 1.00 processors busy, 0.10 of them in "
+            "the system, took 300 faults, 2 of them waiting on storage, read 48.0 MiB in 40 calls, 16.0 MiB "
+            "of it from storage and wrote 4.0 MiB in 5 calls, 4.0 MiB owed to storage, and gave the processor "
+            "up 30 times and lost it 7\n"
+            "  the machine meanwhile stalled 1.500 s on memory, 0.500 of it every task, and 0.300 s on "
+            "storage, 0.050 of it every task, and swapped 8.0 MiB in and 20.0 MiB out\n"
+            "  caches  no cache loaded anything; the navigator's tiles 0 found of 15 asks, 0 read from their "
+            "store and 0 handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of "
+            "0.0 MiB, 5 looks for room finding all in use\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
 
     record.finish(request);
-    EXPECT_NE(record.getReport().find(
-                  "\nover the run, from the program's start, over 40.0 s: the process kept 1.00 processors busy, "
-                  "0.25 of them in the system, took 500 faults, 3 of them waiting on storage, read 64.0 MiB in 70 "
-                  "calls, 24.0 MiB of it from storage and wrote 6.0 MiB in 9 calls, 5.0 MiB owed to storage, and "
-                  "gave the processor up 80 times and lost it 12\n"
-                  "  the machine meanwhile stalled 2.400 s on memory, 0.750 of it every task, and 0.400 s on "
-                  "storage, 0.050 of it every task, and swapped 12.0 MiB in and 30.0 MiB out\n"
-                  "  caches  no cache loaded anything; the navigator's tiles 0 found of 25 asks, 0 read from their "
-                  "store and 0 handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of "
-                  "0.0 MiB, 7 looks for room finding all in use\n"),
-        std::string::npos)
-        << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "\nover the run, from the program's start, over 40.0 s: the process kept 1.00 processors busy, "
+            "0.25 of them in the system, took 500 faults, 3 of them waiting on storage, read 64.0 MiB in 70 "
+            "calls, 24.0 MiB of it from storage and wrote 6.0 MiB in 9 calls, 5.0 MiB owed to storage, and "
+            "gave the processor up 80 times and lost it 12\n"
+            "  the machine meanwhile stalled 2.400 s on memory, 0.750 of it every task, and 0.400 s on "
+            "storage, 0.050 of it every task, and swapped 12.0 MiB in and 30.0 MiB out\n"
+            "  caches  no cache loaded anything; the navigator's tiles 0 found of 25 asks, 0 read from their "
+            "store and 0 handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of "
+            "0.0 MiB, 7 looks for room finding all in use\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
     EXPECT_NE(record.getReport().find("\nthe kernel compacted memory 3 times during the run, "), std::string::npos)
         << record.getReport();
 
     // **The record writes what each place spent, never its counts**: vivec's its difference from balmora's.
     const std::string json = textOf(file);
-    EXPECT_NE(json.find(R"("spent": {"process": {"livedSeconds": 10.000, "userSeconds": 9.000, )"
-                        R"("systemSeconds": 1.000, "faults": 300, "majorFaults": 2, "readCalls": 40, )"),
-        std::string::npos)
-        << json;
+    EXPECT_NE(
+        json.find(
+            R"("spent": {"process": {"livedSeconds": 10.000, "userSeconds": 9.000, )"
+            R"("systemSeconds": 1.000, "faults": 300, "majorFaults": 2, "readCalls": 40, )"
+        ),
+        std::string::npos
+    ) << json;
     EXPECT_NE(json.find(R"("compactionStalls": 3, "texelReads": )"), std::string::npos) << json;
 
     // **A stall as the run's first place loaded is the run's**, though no place stood before it.
@@ -427,30 +442,41 @@ TEST(RtxRunRecordTest, eachFiguresPeakNamesTheStopThatFoundIt) {
     record.add(vivec);
     record.finish(SessionRequest{});
     EXPECT_NE(record.getReport().find("\n3 places"), std::string::npos) << record.getReport();
-    EXPECT_NE(record.getReport().find("\nthe device held at most 1050.0 MiB by use, at balmora: frame 100.0 of "
-                                      "400.0 kept   essential 50.0, growth 0.0   content 900.0\n"),
-        std::string::npos)
-        << record.getReport();
-    EXPECT_NE(record.getReport().find("\nthe geometry reached at most 1.60 M vertices and 3.00 M indices, at "
-                                      "vivec: 0.30 M and 0.60 M of them resting, 0.10 M and 0.60 M in 12 "
-                                      "and 34 holes; 40.0 MiB on the host, 60.0 MiB on the device\n"),
-        std::string::npos)
-        << record.getReport();
-    EXPECT_NE(record.getReport().find("\nthe ring held at most 6 meshes standing in no placement, 0.60 M "
-                                      "vertices, at vivec\nthe reader held at most 10.0 MiB of room for 5.0 MiB "
-                                      "of models, at balmora\nthe game held at most 40 cell stores loaded, at "
-                                      "vivec\n"),
-        std::string::npos)
-        << record.getReport();
-    EXPECT_NE(record.getReport().find(
-                  "\nthe process's anonymous memory at its most, at balmora:\n  the process held 1200.0 MiB of "
-                  "anonymous memory, 200.0 MiB of it swapped out, with 1100.0 MiB of every kind resident, "
-                  "1300.0 at the most since it "
-                  "started; the heap took 300.0 MiB, 50.0 MiB of it free, in "
-                  "5 arenas, the most free 30.0 of 100.0 MiB, 10.0 of 60.0 MiB, 8.0 of 80.0 MiB, "
-                  "2.0 of 40.0 MiB\n"),
-        std::string::npos)
-        << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "\nthe device held at most 1050.0 MiB by use, at balmora: frame 100.0 of "
+            "400.0 kept   essential 50.0, growth 0.0   content 900.0\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "\nthe geometry reached at most 1.60 M vertices and 3.00 M indices, at "
+            "vivec: 0.30 M and 0.60 M of them resting, 0.10 M and 0.60 M in 12 "
+            "and 34 holes; 40.0 MiB on the host, 60.0 MiB on the device\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "\nthe ring held at most 6 meshes standing in no placement, 0.60 M "
+            "vertices, at vivec\nthe reader held at most 10.0 MiB of room for 5.0 MiB "
+            "of models, at balmora\nthe game held at most 40 cell stores loaded, at "
+            "vivec\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
+    EXPECT_NE(
+        record.getReport().find(
+            "\nthe process's anonymous memory at its most, at balmora:\n  the process held 1200.0 MiB of "
+            "anonymous memory, 200.0 MiB of it swapped out, with 1100.0 MiB of every kind resident, "
+            "1300.0 at the most since it "
+            "started; the heap took 300.0 MiB, 50.0 MiB of it free, in "
+            "5 arenas, the most free 30.0 of 100.0 MiB, 10.0 of 60.0 MiB, 8.0 of 80.0 MiB, "
+            "2.0 of 40.0 MiB\n"
+        ),
+        std::string::npos
+    ) << record.getReport();
 }
 
 /// **A save adds what the record gained since the last, a line each, and writes nothing twice**: the header
@@ -496,20 +522,25 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
         record.add(placeAt("leg-3"));
         record.count(FindingCounts{ .mFaults = 1, .mCosts = 2, .mExpected = 0 });
         record.finish(request);
-        EXPECT_NE(record.getReport().find(
-                      "wrote " + Files::pathToUnicodeString(std::get<Flies>(request.mPurpose).mFiles.mJson)),
-            std::string::npos)
-            << record.getReport();
+        EXPECT_NE(
+            record.getReport().find(
+                "wrote " + Files::pathToUnicodeString(std::get<Flies>(request.mPurpose).mFiles.mJson)
+            ),
+            std::string::npos
+        ) << record.getReport();
     }
-    EXPECT_EQ(linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson),
+    EXPECT_EQ(
+        linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson),
         (std::vector<std::string>{ R"({"header": {"recor)", R"({"place": {"view":)", R"({"findings": {"fau)",
-            R"({"place": {"view":)", R"({"place": {"view":)", R"({"findings": {"fau)" }));
+            R"({"place": {"view":)", R"({"place": {"view":)", R"({"findings": {"fau)" })
+    );
 
     std::get<Flies>(request.mPurpose).mFiles.mJson = folder / "nothing.jsonl";
     RunRecord nothing;
     nothing.finish(request);
     EXPECT_EQ(
-        linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson), (std::vector<std::string>{ R"({"header": {"recor)" }));
+        linesOf(std::get<Flies>(request.mPurpose).mFiles.mJson), (std::vector<std::string>{ R"({"header": {"recor)" })
+    );
 }
 
 /// **A record that cannot be written fails the run and keeps its report.** The close runs inside
@@ -534,11 +565,11 @@ TEST(RtxRunRecordTest, aFileItCannotWriteFailsTheRunAndKeepsTheReport) {
     EXPECT_EQ(result.mExitStatus, ExitStatus::Failed);
     EXPECT_EQ(result.mReport.find(place), 0u) << result.mReport;
     EXPECT_NE(
-        result.mReport.find("could not write " + Files::pathToUnicodeString(nowhere / "hashes.csv")), std::string::npos)
-        << result.mReport;
-    EXPECT_NE(result.mReport.find("could not write " + Files::pathToUnicodeString(nowhere / "record.json")),
-        std::string::npos)
-        << result.mReport;
+        result.mReport.find("could not write " + Files::pathToUnicodeString(nowhere / "hashes.csv")), std::string::npos
+    ) << result.mReport;
+    EXPECT_NE(
+        result.mReport.find("could not write " + Files::pathToUnicodeString(nowhere / "record.json")), std::string::npos
+    ) << result.mReport;
     EXPECT_EQ(result.mReport.find("wrote"), std::string::npos) << result.mReport;
 }
 

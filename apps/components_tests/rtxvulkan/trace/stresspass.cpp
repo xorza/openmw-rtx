@@ -73,7 +73,8 @@ TEST_F(RtxStressPassTest, theHoldIsTheTimeAskedOnEveryFrameWhateverTheCardsClock
 
     // Where the loop leaves its reading, as the ring's frame slot holds it.
     Buffer counts = Buffer::readBack(
-        device.getMakers(), sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "frame counts");
+        device.getMakers(), sizeof(Shaders::FrameCounts), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "frame counts"
+    );
 
     std::array<double, 2> shortestZoneMs{};
     std::array<double, 2> heldThenMs{};

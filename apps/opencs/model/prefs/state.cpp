@@ -37,20 +37,24 @@ void CSMPrefs::State::declare() {
     declareBool(mValues->mWindows.mShowStatusbar, "Show Status Bar")
         .setTooltip(
             "Whether a newly open top level window will show status bars. "
-            " Note that this does not affect existing windows.");
+            " Note that this does not affect existing windows."
+        );
     declareBool(mValues->mWindows.mReuse, "Reuse Subviews")
         .setTooltip(
-            "When a new subview is requested and a matching subview already exists, reuse the existing subview.");
+            "When a new subview is requested and a matching subview already exists, reuse the existing subview."
+        );
     declareInt(mValues->mWindows.mMaxSubviews, "Maximum Number of Subviews per Top-Level Window")
         .setTooltip(
             "If the maximum number is reached and a new subview is opened "
-            "it will be placed into a new top-level window.")
+            "it will be placed into a new top-level window."
+        )
         .setRange(1, 256);
     declareBool(mValues->mWindows.mHideSubview, "Hide Single Subview")
         .setTooltip(
             "When a view contains only a single subview, hide the subview title "
             "bar and if this subview is closed also close the view (unless it is the last "
-            "view for this document)");
+            "view for this document)"
+        );
     declareInt(mValues->mWindows.mMinimumWidth, "Minimum Subview Width")
         .setTooltip("Minimum width of subviews.")
         .setRange(50, 10000);
@@ -69,17 +73,20 @@ void CSMPrefs::State::declare() {
     declareEnum(mValues->mIdTables.mDoubleSc, "Shift Control Double Click");
     declareEnum(mValues->mIdTables.mJumpToAdded, "Action on Adding or Cloning a Record");
     declareBool(
-        mValues->mIdTables.mExtendedConfig, "Manually Specify Affected Record Types for an Extended Delete/Revert")
+        mValues->mIdTables.mExtendedConfig, "Manually Specify Affected Record Types for an Extended Delete/Revert"
+    )
         .setTooltip(
             "Delete and revert commands have an extended form that also affects "
             "associated records.\n\n"
             "If this option is enabled, types of affected records are selected "
             "manually before a command execution.\nOtherwise, all associated "
-            "records are deleted/reverted immediately.");
+            "records are deleted/reverted immediately."
+        );
     declareBool(mValues->mIdTables.mSubviewNewWindow, "Open Record in a New Window")
         .setTooltip(
             "When editing a record, open the view in a new window,"
-            " rather than docked in the main view.");
+            " rather than docked in the main view."
+        );
     declareInt(mValues->mIdTables.mFilterDelay, "Filter Apply Delay (ms)");
 
     declareCategory("ID Dialogues");
@@ -103,7 +110,8 @@ void CSMPrefs::State::declare() {
     declareBool(mValues->mScripts.mShowLinenum, "Show Line Numbers")
         .setTooltip(
             "Show line numbers to the left of the script editor window."
-            "The current row and column numbers of the text cursor are shown at the bottom.");
+            "The current row and column numbers of the text cursor are shown at the bottom."
+        );
     declareBool(mValues->mScripts.mWrapLines, "Wrap Lines")
         .setTooltip("Wrap lines that are longer than the width of the script editor.");
     declareBool(mValues->mScripts.mMonoFont, "Use Monospace Font");
@@ -128,7 +136,8 @@ void CSMPrefs::State::declare() {
     declareBool(mValues->mGeneralInput.mCycle, "Cyclic Next/Previous")
         .setTooltip(
             "When using next/previous functions at the last/first item of a "
-            "list go to the first/last item");
+            "list go to the first/last item"
+        );
 
     declareCategory("3D Scene Input");
 
@@ -180,17 +189,20 @@ void CSMPrefs::State::declare() {
     declareColour(mValues->mRendering.mSceneDayGradientColour, "Day Gradient  Colour")
         .setTooltip(
             "Sets the gradient color to use in conjunction with the day background color. Ignored if "
-            "the gradient option is disabled.");
+            "the gradient option is disabled."
+        );
     declareColour(mValues->mRendering.mSceneBrightBackgroundColour, "Scene Bright Background Colour");
     declareColour(mValues->mRendering.mSceneBrightGradientColour, "Scene Bright Gradient Colour")
         .setTooltip(
             "Sets the gradient color to use in conjunction with the bright background color. Ignored if "
-            "the gradient option is disabled.");
+            "the gradient option is disabled."
+        );
     declareColour(mValues->mRendering.mSceneNightBackgroundColour, "Scene Night Background Colour");
     declareColour(mValues->mRendering.mSceneNightGradientColour, "Scene Night Gradient Colour")
         .setTooltip(
             "Sets the gradient color to use in conjunction with the night background color. Ignored if "
-            "the gradient option is disabled.");
+            "the gradient option is disabled."
+        );
     declareBool(mValues->mRendering.mSceneDayNightSwitchNodes, "Use Day/Night Switch Nodes");
 
     declareCategory("Tooltips");
@@ -205,14 +217,16 @@ void CSMPrefs::State::declare() {
     declareInt(mValues->mSceneEditing.mDistance, "Drop Distance")
         .setTooltip(
             "If the dropped instance cannot be placed against another object at the "
-            "insertion point, it will be placed at this distance from the insertion point.");
+            "insertion point, it will be placed at this distance from the insertion point."
+        );
     declareEnum(mValues->mSceneEditing.mOutsideDrop, "Instance Dropping Outside of Cells");
     declareEnum(mValues->mSceneEditing.mOutsideVisibleDrop, "Instance Dropping Outside of Visible Cells");
     declareEnum(mValues->mSceneEditing.mOutsideLandedit, "Terrain Editing Outside of Cells")
         .setTooltip("Behaviour of terrain editing if land editing brush reaches an area without a cell record.");
     declareEnum(mValues->mSceneEditing.mOutsideVisibleLandedit, "Terrain Editing Outside of Visible Cells")
         .setTooltip(
-            "Behaviour of terrain editing if land editing brush reaches an area that is not currently visible.");
+            "Behaviour of terrain editing if land editing brush reaches an area that is not currently visible."
+        );
     declareInt(mValues->mSceneEditing.mTexturebrushMaximumsize, "Maximum Texture Brush Size").setMin(1);
     declareInt(mValues->mSceneEditing.mShapebrushMaximumsize, "Maximum Height Edit Brush Size")
         .setTooltip("Setting for the slider range of brush size in terrain height editing.")
@@ -222,21 +236,25 @@ void CSMPrefs::State::declare() {
     declareDouble(mValues->mSceneEditing.mLandeditPostSmoothstrength, "Post-Edit Smoothing Strength")
         .setTooltip(
             "Smoothing strength for Smooth Land after Height Painting setting. "
-            "Negative values may be used to invert the effect and make the terrain rougher.")
+            "Negative values may be used to invert the effect and make the terrain rougher."
+        )
         .setMin(-1)
         .setMax(1);
     declareBool(mValues->mSceneEditing.mOpenListView, "Open Action Shows Instances Table")
         .setTooltip(
             "Opening an instance from the scene view will open the instances table instead of the record view for that "
-            "instance.");
+            "instance."
+        );
     declareEnum(mValues->mSceneEditing.mPrimarySelectAction, "Primary Select Action")
         .setTooltip(
             "Selection can be chosen between select only, add to selection, remove from selection and invert "
-            "selection.");
+            "selection."
+        );
     declareEnum(mValues->mSceneEditing.mSecondarySelectAction, "Secondary Select Action")
         .setTooltip(
             "Selection can be chosen between select only, add to selection, remove from selection and invert "
-            "selection.");
+            "selection."
+        );
 
     declareCategory("Key Bindings");
 
@@ -456,7 +474,8 @@ CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, con
     }
 
     auto* setting = new CSMPrefs::EnumSetting(
-        &mCurrentCategory->second, &mMutex, value.getValue().mName, label, value.getEnumValues(), *mIndex);
+        &mCurrentCategory->second, &mMutex, value.getValue().mName, label, value.getEnumValues(), *mIndex
+    );
 
     mCurrentCategory->second.addSetting(setting);
 
@@ -464,7 +483,9 @@ CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, con
 }
 
 CSMPrefs::ColourSetting& CSMPrefs::State::declareColour(
-    Settings::SettingValue<std::string>& value, const QString& label) {
+    Settings::SettingValue<std::string>& value,
+    const QString& label
+) {
     if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
     }
@@ -477,7 +498,9 @@ CSMPrefs::ColourSetting& CSMPrefs::State::declareColour(
 }
 
 CSMPrefs::ShortcutSetting& CSMPrefs::State::declareShortcut(
-    Settings::SettingValue<std::string>& value, const QString& label) {
+    Settings::SettingValue<std::string>& value,
+    const QString& label
+) {
     if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
     }
@@ -495,7 +518,9 @@ CSMPrefs::ShortcutSetting& CSMPrefs::State::declareShortcut(
 }
 
 CSMPrefs::StringSetting& CSMPrefs::State::declareString(
-    Settings::SettingValue<std::string>& value, const QString& label) {
+    Settings::SettingValue<std::string>& value,
+    const QString& label
+) {
     if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
     }
@@ -508,7 +533,9 @@ CSMPrefs::StringSetting& CSMPrefs::State::declareString(
 }
 
 CSMPrefs::ModifierSetting& CSMPrefs::State::declareModifier(
-    Settings::SettingValue<std::string>& value, const QString& label) {
+    Settings::SettingValue<std::string>& value,
+    const QString& label
+) {
     if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
     }
@@ -531,7 +558,8 @@ void CSMPrefs::State::declareSubcategory(const QString& label) {
     }
 
     mCurrentCategory->second.addSubcategory(
-        new CSMPrefs::Subcategory(&mCurrentCategory->second, &mMutex, label, *mIndex));
+        new CSMPrefs::Subcategory(&mCurrentCategory->second, &mMutex, label, *mIndex)
+    );
 }
 
 CSMPrefs::State::State(const Files::ConfigurationManager& configurationManager)

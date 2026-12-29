@@ -7,7 +7,11 @@
 namespace RtxTool
 {
 MeasureWindow::MeasureWindow(
-    const std::uint32_t warmup, const std::uint32_t pauseLimit, const bool played, const WorldStands stands)
+    const std::uint32_t warmup,
+    const std::uint32_t pauseLimit,
+    const bool played,
+    const WorldStands stands
+)
     : mStands(stands)
     , mWarmup(stands == WorldStands::Already ? 1 : warmup)
     , mPauseLimit(pauseLimit)
@@ -99,13 +103,17 @@ std::string describeUnstood(const Rtx::WorldLack& unstood) {
     add(unstood.mCellsToStand > 0, std::format("{} cells short", unstood.mCellsToStand));
     const Rtx::MissingResidents& missing = unstood.mMissing;
     add(missing.textures() > 0,
-        std::format("{} images still being made ({} on their way, {} come and waiting for room, not yet asked {} "
-                    "files, {} bakes and {} composites, and {} made with no room)",
+        std::format(
+            "{} images still being made ({} on their way, {} come and waiting for room, not yet asked {} "
+            "files, {} bakes and {} composites, and {} made with no room)",
             missing.textures(), missing.mAsked, missing.mArrived, missing.mUnaskedFiles, missing.mUnaskedBakes,
-            missing.mUnaskedComposites, missing.mUnaskedForRoom));
+            missing.mUnaskedComposites, missing.mUnaskedForRoom
+        ));
     add(missing.mMeshes > 0,
-        std::format("{} meshes still being built ({} with no room, {} of them of a large class)", missing.mMeshes,
-            missing.mMeshesForRoom, missing.mMeshesForRoomLarge));
+        std::format(
+            "{} meshes still being built ({} with no room, {} of them of a large class)", missing.mMeshes,
+            missing.mMeshesForRoom, missing.mMeshesForRoomLarge
+        ));
     add(unstood.mDeferred > 0, std::format("{} images deferred for want of the system's memory", unstood.mDeferred));
     add(unstood.mArriving, "content still arriving");
     return text;

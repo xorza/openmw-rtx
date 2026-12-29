@@ -114,7 +114,8 @@ void Registry::insert(const Info& info) {
     }
     if (!validateActionValue(info.mDefaultValue, info.mType)) {
         throw std::logic_error(
-            "Invalid value: \"" + LuaUtil::toString(info.mDefaultValue) + "\" for action \"" + info.mKey + "\"");
+            "Invalid value: \"" + LuaUtil::toString(info.mDefaultValue) + "\" for action \"" + info.mKey + "\""
+        );
     }
     Id id = mBindingTree.insert();
     mKeys.push_back(info.mKey);
@@ -154,7 +155,10 @@ Registry::Id Registry::safeIdByKey(std::string_view key) {
 }
 
 bool Registry::bind(
-    std::string_view key, const LuaUtil::Callback& callback, const std::vector<std::string_view>& dependencies) {
+    std::string_view key,
+    const LuaUtil::Callback& callback,
+    const std::vector<std::string_view>& dependencies
+) {
     Id id = safeIdByKey(key);
     std::vector<Id> dependencyIds;
     dependencyIds.reserve(dependencies.size());
@@ -163,10 +167,12 @@ bool Registry::bind(
     }
     bool validEdge = mBindingTree.multiEdge(id, dependencyIds);
     if (validEdge) {
-        mBindings[id].push_back(Binding{
-            callback,
-            std::move(dependencyIds),
-        });
+        mBindings[id].push_back(
+            Binding{
+                callback,
+                std::move(dependencyIds),
+            }
+        );
     }
     return validEdge;
 }
@@ -192,31 +198,34 @@ void Registry::update(double dt) {
     mBindingTree.traverse([this, &dependencyValues, dt](Id node) {
         sol::main_object newValue = mValues[node];
         std::vector<Binding>& bindings = mBindings[node];
-        bindings.erase(std::remove_if(bindings.begin(), bindings.end(),
-                           [&](const Binding& binding) {
-                               if (!binding.mCallback.isValid()) {
-                                   return true;
-                               }
+        bindings.erase(
+            std::remove_if(
+                bindings.begin(), bindings.end(),
+                [&](const Binding& binding) {
+                    if (!binding.mCallback.isValid()) {
+                        return true;
+                    }
 
-                               dependencyValues.clear();
-                               for (Id parent : binding.mDependencies) {
-                                   dependencyValues.push_back(mValues[parent]);
-                               }
-                               try {
-                                   newValue = sol::main_object(
-                                       binding.mCallback.call(dt, newValue, sol::as_args(dependencyValues)));
-                               } catch (std::exception& e) {
-                                   if (!validateActionValue(newValue, mInfo[node].mType)) {
-                                       Log(Debug::Error)
-                                           << "Error due to invalid value of action \"" << mKeys[node] << "\"(\""
-                                           << LuaUtil::toString(newValue) << "\"): " << e.what();
-                                   } else {
-                                       Log(Debug::Error) << "Error in callback: " << e.what();
-                                   }
-                               }
-                               return false;
-                           }),
-            bindings.end());
+                    dependencyValues.clear();
+                    for (Id parent : binding.mDependencies) {
+                        dependencyValues.push_back(mValues[parent]);
+                    }
+                    try {
+                        newValue
+                            = sol::main_object(binding.mCallback.call(dt, newValue, sol::as_args(dependencyValues)));
+                    } catch (std::exception& e) {
+                        if (!validateActionValue(newValue, mInfo[node].mType)) {
+                            Log(Debug::Error) << "Error due to invalid value of action \"" << mKeys[node] << "\"(\""
+                                              << LuaUtil::toString(newValue) << "\"): " << e.what();
+                        } else {
+                            Log(Debug::Error) << "Error in callback: " << e.what();
+                        }
+                    }
+                    return false;
+                }
+            ),
+            bindings.end()
+        );
 
         if (!validateActionValue(newValue, mInfo[node].mType)) {
             Log(Debug::Error) << "Invalid value of action \"" << mKeys[node] << "\": " << LuaUtil::toString(newValue);
@@ -224,15 +233,19 @@ void Registry::update(double dt) {
         if (mValues[node] != newValue) {
             mValues[node] = sol::object(newValue);
             std::vector<LuaUtil::Callback>& handlers = mHandlers[node];
-            handlers.erase(std::remove_if(handlers.begin(), handlers.end(),
-                               [&](const LuaUtil::Callback& handler) {
-                                   if (!handler.isValid()) {
-                                       return true;
-                                   }
-                                   handler.tryCall(newValue);
-                                   return false;
-                               }),
-                handlers.end());
+            handlers.erase(
+                std::remove_if(
+                    handlers.begin(), handlers.end(),
+                    [&](const LuaUtil::Callback& handler) {
+                        if (!handler.isValid()) {
+                            return true;
+                        }
+                        handler.tryCall(newValue);
+                        return false;
+                    }
+                ),
+                handlers.end()
+            );
         }
     });
 }
@@ -303,15 +316,19 @@ void Registry::registerHandler(std::string_view key, const LuaUtil::Callback& ca
 void Registry::activate(std::string_view key) {
     Id id = safeIdByKey(key);
     std::vector<LuaUtil::Callback>& handlers = mHandlers[id];
-    handlers.erase(std::remove_if(handlers.begin(), handlers.end(),
-                       [&](const LuaUtil::Callback& handler) {
-                           if (!handler.isValid()) {
-                               return true;
-                           }
-                           handler.tryCall();
-                           return false;
-                       }),
-        handlers.end());
+    handlers.erase(
+        std::remove_if(
+            handlers.begin(), handlers.end(),
+            [&](const LuaUtil::Callback& handler) {
+                if (!handler.isValid()) {
+                    return true;
+                }
+                handler.tryCall();
+                return false;
+            }
+        ),
+        handlers.end()
+    );
 }
 
 void Registry::clear(bool force) {

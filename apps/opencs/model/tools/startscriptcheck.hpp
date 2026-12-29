@@ -26,8 +26,10 @@ class StartScriptCheckStage : public CSMDoc::Stage
     bool mIgnoreBaseRecords;
 
 public:
-    StartScriptCheckStage(const CSMWorld::IdCollection<ESM::StartScript>& startScripts,
-        const CSMWorld::IdCollection<ESM::Script>& scripts);
+    StartScriptCheckStage(
+        const CSMWorld::IdCollection<ESM::StartScript>& startScripts,
+        const CSMWorld::IdCollection<ESM::Script>& scripts
+    );
 
     void perform(std::int32_t stage, CSMDoc::Messages& messages) override;
     std::int32_t setup() override;

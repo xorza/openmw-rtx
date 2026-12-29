@@ -80,10 +80,15 @@ TYPED_TEST_P(MiscStringUtilsCiEqualEmptyTest, empty_strings_should_be_equal) {
 
 REGISTER_TYPED_TEST_SUITE_P(MiscStringUtilsCiEqualEmptyTest, empty_strings_should_be_equal);
 
-using EmptyStringTypePairsTypes = Types<std::pair<std::string, std::string>, std::pair<std::string, std::string_view>,
-    std::pair<std::string, const char[1]>, std::pair<std::string_view, std::string>,
-    std::pair<std::string_view, std::string_view>, std::pair<std::string_view, const char[1]>,
-    std::pair<const char[1], std::string>, std::pair<const char[1], std::string_view>,
+using EmptyStringTypePairsTypes = Types<
+    std::pair<std::string, std::string>,
+    std::pair<std::string, std::string_view>,
+    std::pair<std::string, const char[1]>,
+    std::pair<std::string_view, std::string>,
+    std::pair<std::string_view, std::string_view>,
+    std::pair<std::string_view, const char[1]>,
+    std::pair<const char[1], std::string>,
+    std::pair<const char[1], std::string_view>,
     std::pair<const char[1], const char[1]>>;
 
 INSTANTIATE_TYPED_TEST_SUITE_P(EmptyStringTypePairs, MiscStringUtilsCiEqualEmptyTest, EmptyStringTypePairsTypes);
@@ -122,17 +127,29 @@ TYPED_TEST_P(MiscStringUtilsCiEqualNotEmptyTest, different_strings_content_shoul
     EXPECT_FALSE(ciEqual(a, b)) << a << "\n" << b;
 }
 
-REGISTER_TYPED_TEST_SUITE_P(MiscStringUtilsCiEqualNotEmptyTest, same_strings_should_be_equal,
-    same_strings_with_different_case_sensetivity_should_be_equal, different_strings_content_should_not_be_equal);
+REGISTER_TYPED_TEST_SUITE_P(
+    MiscStringUtilsCiEqualNotEmptyTest,
+    same_strings_should_be_equal,
+    same_strings_with_different_case_sensetivity_should_be_equal,
+    different_strings_content_should_not_be_equal
+);
 
-using NotEmptyStringTypePairsTypes = Types<std::pair<std::string, std::string>,
-    std::pair<std::string, std::string_view>, std::pair<std::string, const char[4]>,
-    std::pair<std::string_view, std::string>, std::pair<std::string_view, std::string_view>,
-    std::pair<std::string_view, const char[4]>, std::pair<const char[4], std::string>,
-    std::pair<const char[4], std::string_view>, std::pair<const char[4], const char[4]>>;
+using NotEmptyStringTypePairsTypes = Types<
+    std::pair<std::string, std::string>,
+    std::pair<std::string, std::string_view>,
+    std::pair<std::string, const char[4]>,
+    std::pair<std::string_view, std::string>,
+    std::pair<std::string_view, std::string_view>,
+    std::pair<std::string_view, const char[4]>,
+    std::pair<const char[4], std::string>,
+    std::pair<const char[4], std::string_view>,
+    std::pair<const char[4], const char[4]>>;
 
 INSTANTIATE_TYPED_TEST_SUITE_P(
-    NotEmptyStringTypePairs, MiscStringUtilsCiEqualNotEmptyTest, NotEmptyStringTypePairsTypes);
+    NotEmptyStringTypePairs,
+    MiscStringUtilsCiEqualNotEmptyTest,
+    NotEmptyStringTypePairsTypes
+);
 
 TEST(MiscStringUtilsCiEqualTest, string_with_different_length_should_not_be_equal) {
     EXPECT_FALSE(ciEqual("a", "aa"));

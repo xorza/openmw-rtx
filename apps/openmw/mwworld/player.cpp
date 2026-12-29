@@ -312,7 +312,8 @@ bool Player::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         MWBase::Environment::get().getWorldModel()->registerPtr(getPlayer());
         if (reader.mActorIdConverter) {
             reader.mActorIdConverter->mMappings.emplace(
-                player.mObject.mCreatureStats.mActorId, mPlayer.mRef.getRefNum());
+                player.mObject.mCreatureStats.mActorId, mPlayer.mRef.getRefNum()
+            );
         }
 
         mSaveAttributes = player.mSaveAttributes;

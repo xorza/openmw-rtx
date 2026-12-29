@@ -93,8 +93,15 @@ protected:
 class TracedTerrain final : public Terrain::World
 {
 public:
-    TracedTerrain(osg::Group& sceneRoot, osg::Group& worldRoot, Terrain::Storage& storage,
-        Resource::SceneManager& scenes, const StandingGround& distance, std::uint32_t nodeMask, ESM::RefId worldspace);
+    TracedTerrain(
+        osg::Group& sceneRoot,
+        osg::Group& worldRoot,
+        Terrain::Storage& storage,
+        Resource::SceneManager& scenes,
+        const StandingGround& distance,
+        std::uint32_t nodeMask,
+        ESM::RefId worldspace
+    );
 
     /// Out of line, where the grids' types are whole.
     ~TracedTerrain() override;
@@ -106,8 +113,13 @@ public:
 
     /// Stands a band hidden around `viewPoint` from the next walk on, outdoors, and returns: the ring reads and
     /// stands the cells on the frame's share (`Rtx::CellStreamer`). On the preload worker.
-    void preload(Terrain::View* view, const osg::Vec3f& viewPoint, const osg::Vec4i& cellgrid, std::atomic<bool>& abort,
-        Loading::Reporter& reporter) override;
+    void preload(
+        Terrain::View* view,
+        const osg::Vec3f& viewPoint,
+        const osg::Vec4i& cellgrid,
+        std::atomic<bool>& abort,
+        Loading::Reporter& reporter
+    ) override;
 
     /// Stands the cell's grid for the intersector out of one a cell that left gave back, the arrays
     /// refilled in place, so a cell arriving allocates nothing after the first few.

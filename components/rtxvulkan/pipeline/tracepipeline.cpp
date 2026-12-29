@@ -18,7 +18,10 @@
 namespace Rtx
 {
 Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
-    const Device& device, const ShaderCode& code, const TracePipelineSpec& spec) {
+    const Device& device,
+    const ShaderCode& code,
+    const TracePipelineSpec& spec
+) {
     const PipelineLayout& layout = spec.mLayout;
     const std::string_view raygen = spec.mRaygen;
     const std::span<const std::uint32_t> specialization = spec.mSpecialization;
@@ -31,7 +34,8 @@ Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
     const VkPipelineShaderStageCreateInfo stage{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
         .pNext = code.stage(
-            raygen, VK_SHADER_STAGE_RAYGEN_BIT_KHR, layout.getSetTables(), layout.getPushRange(), specialization),
+            raygen, VK_SHADER_STAGE_RAYGEN_BIT_KHR, layout.getSetTables(), layout.getPushRange(), specialization
+        ),
         .flags = 0,
         .stage = VK_SHADER_STAGE_RAYGEN_BIT_KHR,
         .module = VK_NULL_HANDLE,
@@ -71,10 +75,13 @@ Owned<VkPipeline, vkDestroyPipeline> makeTracePipeline(
         .basePipelineIndex = 0,
     };
     VkPipeline made = VK_NULL_HANDLE;
-    checkVk(device.getLogical(),
+    checkVk(
+        device.getLogical(),
         vkCreateRayTracingPipelinesKHR(
-            device.getLogical().getHandle(), VK_NULL_HANDLE, device.getPipelineCache(), 1, &pipeline, nullptr, &made),
-        "vkCreateRayTracingPipelinesKHR");
+            device.getLogical().getHandle(), VK_NULL_HANDLE, device.getPipelineCache(), 1, &pipeline, nullptr, &made
+        ),
+        "vkCreateRayTracingPipelinesKHR"
+    );
     Owned<VkPipeline, vkDestroyPipeline> handle(device.getGraveyard(), made);
 
     creation.finish(handle.get());
@@ -89,33 +96,45 @@ ShaderBindingTable::ShaderBindingTable(const Device& device, const VkPipeline pi
     // The ray generation region's size is its stride, and both are aligned to the base
     // alignment rather than the handle's.
     const VkDeviceSize stride = alignUp(
-        alignUp(limits.shaderGroupHandleSize, limits.shaderGroupHandleAlignment), limits.shaderGroupBaseAlignment);
+        alignUp(limits.shaderGroupHandleSize, limits.shaderGroupHandleAlignment), limits.shaderGroupBaseAlignment
+    );
 
     // The record is kept here and uploaded by the first launch (`traceRays`): this runs on a
     // compile thread while the main thread submits, and a compile thread records nothing.
-    mTable = Buffer::deviceLocal(device.getMakers(), stride,
+    mTable = Buffer::deviceLocal(
+        device.getMakers(), stride,
         VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
             | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-        name);
+        name
+    );
     mRecord.assign(stride, std::byte{ 0 });
-    checkVk(device.getLogical(),
+    checkVk(
+        device.getLogical(),
         vkGetRayTracingShaderGroupHandlesKHR(
-            device.getLogical().getHandle(), pipeline, 0, 1, limits.shaderGroupHandleSize, mRecord.data()),
-        "vkGetRayTracingShaderGroupHandlesKHR");
+            device.getLogical().getHandle(), pipeline, 0, 1, limits.shaderGroupHandleSize, mRecord.data()
+        ),
+        "vkGetRayTracingShaderGroupHandlesKHR"
+    );
 
     // A shader binding table's buffer is placed at the base alignment by the allocator —
     // `alignmentOwedBy` asks for it — so its address is aligned without offsetting into it.
     // Asserted rather than worked around, because a table that has to be offset into is a
     // table this renderer does not have.
     const VkDeviceAddress base = mTable.getDeviceAddress();
-    assert(base % limits.shaderGroupBaseAlignment == 0
-        && "a shader binding table the device would not read from where it was put");
+    assert(
+        base % limits.shaderGroupBaseAlignment == 0
+        && "a shader binding table the device would not read from where it was put"
+    );
 
     mRaygen = VkStridedDeviceAddressRegionKHR{ .deviceAddress = base, .stride = stride, .size = stride };
 }
 
 void ShaderBindingTable::traceRays(
-    VkCommandBuffer commands, std::uint32_t width, std::uint32_t height, std::uint32_t depth) const {
+    VkCommandBuffer commands,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::uint32_t depth
+) const {
     // **Uploaded by the first launch, through a batch deferred ahead of it**, which the pool
     // submits first: written once, the record belongs in video memory, and a deferred batch
     // runs whatever becomes of the recording this launch is in — an update recorded into it

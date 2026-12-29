@@ -44,7 +44,8 @@ public:
                     return variant.ptr();
                 }
             },
-            mVariant);
+            mVariant
+        );
     }
 
     Object object() const { return Object(ptr()); }

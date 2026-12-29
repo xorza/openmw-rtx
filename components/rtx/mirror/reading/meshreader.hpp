@@ -133,7 +133,11 @@ public:
     /// @param model the model the drawable stands in (`modelOf`), whose other shapes the split cuts its normals
     ///        across — `CreaseSplit::Beside` — or null for none.
     Result<MeshRead, std::string> read(
-        ContentPreprocessor& content, const DrawableRead& read, const osg::Node* model, MeshReading& into);
+        ContentPreprocessor& content,
+        const DrawableRead& read,
+        const osg::Node* model,
+        MeshReading& into
+    );
 
     /// Hands the model last read beside, and the shapes its faces were read off, to `released`: held past the
     /// walk they were the game's to drop, and the next model's read dropped them where it stood, on the frame's
@@ -155,7 +159,10 @@ private:
     /// Collects `geometry`'s triangles into `into`, degenerate ones left out, and answers
     /// whether any is left. An error where one names a vertex at or past `vertices`.
     static Result<MeshRead, std::string> collectTriangles(
-        const osg::Geometry& geometry, std::size_t vertices, std::vector<std::uint32_t>& into);
+        const osg::Geometry& geometry,
+        std::size_t vertices,
+        std::vector<std::uint32_t>& into
+    );
 
     /// Fills the beside scratch with the triangles of `model`'s other shapes that stand where
     /// `self` stands and reach into `reach`, `self`'s own box: positions and normals are matched

@@ -265,8 +265,10 @@ public:
         PCDT pcdt;
         pcdt.load(esm);
 
-        convertPCDT(pcdt, mContext->mPlayer, mContext->mDialogueState.mKnownTopics, mFirstPersonCam,
-            mTeleportingEnabled, mLevitationEnabled, mContext->mControlsState);
+        convertPCDT(
+            pcdt, mContext->mPlayer, mContext->mDialogueState.mKnownTopics, mFirstPersonCam, mTeleportingEnabled,
+            mLevitationEnabled, mContext->mControlsState
+        );
     }
     void write(ESM::ESMWriter& esm) const override {
         esm.startRecord(ESM::REC_ENAB);
@@ -401,13 +403,17 @@ public:
         for (const auto& stolenItem : mStolenItems) {
             std::map<std::pair<ESM::RefId, bool>, std::int32_t> owners;
             for (const auto& ownerIt : stolenItem.second) {
-                owners.insert(std::make_pair(std::make_pair(ESM::RefId::stringRefId(ownerIt.first), ownerIt.second)
-                    // Since OpenMW doesn't suffer from the owner contamination bug,
-                    // it needs a count argument. But for legacy savegames, we don't know
-                    // this count, so must assume all items of that ID are stolen,
-                    // like vanilla MW did.
-                    ,
-                    std::numeric_limits<std::int32_t>::max()));
+                owners.insert(
+                    std::make_pair(
+                        std::make_pair(ESM::RefId::stringRefId(ownerIt.first), ownerIt.second)
+                        // Since OpenMW doesn't suffer from the owner contamination bug,
+                        // it needs a count argument. But for legacy savegames, we don't know
+                        // this count, so must assume all items of that ID are stolen,
+                        // like vanilla MW did.
+                        ,
+                        std::numeric_limits<std::int32_t>::max()
+                    )
+                );
             }
 
             items.mStolenItems.insert(std::make_pair(ESM::RefId::stringRefId(stolenItem.first), owners));

@@ -11,9 +11,11 @@ AppendFile AppendFile::open(const std::filesystem::path& path, const AppendStart
     const bool emptied = start == AppendStart::Emptied;
     // Shared with every other writer and reader: the game and its monitor hold it at once, and
     // a player reads it while the game runs.
-    const HANDLE handle = CreateFileW(path.c_str(), FILE_APPEND_DATA | (emptied ? GENERIC_WRITE : 0),
+    const HANDLE handle = CreateFileW(
+        path.c_str(), FILE_APPEND_DATA | (emptied ? GENERIC_WRITE : 0),
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, emptied ? CREATE_ALWAYS : OPEN_ALWAYS,
-        FILE_ATTRIBUTE_NORMAL, nullptr);
+        FILE_ATTRIBUTE_NORMAL, nullptr
+    );
     if (handle == INVALID_HANDLE_VALUE) {
         return file;
     }

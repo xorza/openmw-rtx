@@ -22,8 +22,9 @@ void addESM4TerminalBindings(sol::table term, const Context& context) {
     record[sol::meta_function::to_string] = [](const ESM4::Terminal& rec) -> std::string {
         return "ESM4_Terminal[" + ESM::RefId(rec.mId).toDebugString() + "]";
     };
-    record["id"] = sol::readonly_property(
-        [](const ESM4::Terminal& rec) -> std::string { return ESM::RefId(rec.mId).serializeText(); });
+    record["id"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string {
+        return ESM::RefId(rec.mId).serializeText();
+    });
     record["editorId"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mEditorId; });
     record["text"] = sol::readonly_property([](const ESM4::Terminal& rec) -> std::string { return rec.mText; });
     record["resultText"]

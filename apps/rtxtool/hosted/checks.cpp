@@ -61,8 +61,13 @@ constexpr float sActiveGridWidth = static_cast<float>(Constants::CellSizeInUnits
 
 /// Whether one check holds of what the run was handed and what it drew, with what it found in `found`
 /// either way.
-bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameReport& report, const Check check,
-    const StopFacts& facts, std::string& found) {
+bool checkHolds(
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    const Check check,
+    const StopFacts& facts,
+    std::string& found
+) {
     const Rtx::SceneDesc& scene = context.mMirror.getScene();
     const Rtx::ExtractionStats& stats = report.mWalked.mFound;
 
@@ -84,7 +89,8 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
                 "{} meshes and {} materials added by the second walk, {} drawables resolved, "
                 "{} passed frozen, {} stood again; the first walk met {}",
                 again.mMeshesAdded, again.mMaterialsAdded, again.mMeshesReused, again.mPassedFrozen, again.mRestood,
-                met ? "drawables" : "none");
+                met ? "drawables" : "none"
+            );
             return again.mMeshesAdded == 0 && again.mMaterialsAdded == 0
                 && (again.mMeshesReused + again.mPassedFrozen > 0 || !met) && again.mRestood == 0;
         }
@@ -93,14 +99,18 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             // **The emitters are reported and not asserted**: a refused emitter is content the
             // log names, and every world carries one of the rasterizer's that the traced path
             // answers for itself.
-            found = std::format("{} surfaces undescribed, {} emitters refused", stats.mUndescribedSurfaces,
-                scene.refusals().count(Rtx::Refused::Emitter));
+            found = std::format(
+                "{} surfaces undescribed, {} emitters refused", stats.mUndescribedSurfaces,
+                scene.refusals().count(Rtx::Refused::Emitter)
+            );
             return stats.mUndescribedSurfaces == 0;
 
         case Check::LightsPlaced: {
             const bool indoors = !MWBase::Environment::get().getWorld()->isCellExterior();
-            found = std::format("{} lights casting {}", scene.lights().size(),
-                indoors ? "in a room" : "under a sky, where none is a fair answer");
+            found = std::format(
+                "{} lights casting {}", scene.lights().size(),
+                indoors ? "in a room" : "under a sky, where none is a fair answer"
+            );
             return !indoors || !scene.lights().empty();
         }
 
@@ -115,18 +125,21 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             // ground this is about.
             // About the scene's origin, as the boxes it is held against are.
             const osg::Vec3f eye = scene.getOrigin().about(
-                MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getWorldPosition());
+                MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getWorldPosition()
+            );
             const float reach = context.mMirror.getReach();
             const float sky = std::numeric_limits<float>::max();
             const osg::BoundingBoxf region(
-                eye.x() - reach, eye.y() - reach, -sky, eye.x() + reach, eye.y() + reach, sky);
+                eye.x() - reach, eye.y() - reach, -sky, eye.x() + reach, eye.y() + reach, sky
+            );
 
             const osg::BoundingBoxf bounds = scene.getContentBoundsWithin(region);
             const float widest
                 = bounds.valid() ? std::max(bounds.xMax() - bounds.xMin(), bounds.yMax() - bounds.yMin()) : 0.0f;
 
             found = std::format(
-                "the ground spans {:.0f} units against an active grid {:.0f} wide", widest, sActiveGridWidth);
+                "the ground spans {:.0f} units against an active grid {:.0f} wide", widest, sActiveGridWidth
+            );
             return !outdoors || widest > sActiveGridWidth;
         }
 
@@ -138,7 +151,8 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             const bool outdoors = MWBase::Environment::get().getWorld()->isCellExterior();
             std::uint32_t expected = 0;
             context.mMirror.getGrid().forEachCellWithin(
-                context.mMirror.getEye(), context.mMirror.getReach(), [&](const osg::Vec2i&) { ++expected; });
+                context.mMirror.getEye(), context.mMirror.getReach(), [&](const osg::Vec2i&) { ++expected; }
+            );
 
             // **Short by no more than one cell a frame leaves it, and never under the player**: a stop that
             // flies gains cells at its band's rim faster than the ring adopts them, by the ring's own rule
@@ -152,7 +166,8 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             found = std::format(
                 "{} cells of ground stand against {} in the reach, {} of the game's own cells "
                 "among those lacking, where one cell a frame leaves the band {} behind",
-                stats.mGroundCells, outdoors ? expected : 0, nearLacking, backlog);
+                stats.mGroundCells, outdoors ? expected : 0, nearLacking, backlog
+            );
             return !outdoors || (stats.mGroundCells <= expected && nearLacking == 0 && lacking <= backlog);
         }
 
@@ -169,7 +184,8 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
 
             const auto doubled = std::adjacent_find(where.begin(), where.end());
             found = std::format(
-                "{} lights, {}", where.size(), doubled == where.end() ? "no two at one point" : "two at one point");
+                "{} lights, {}", where.size(), doubled == where.end() ? "no two at one point" : "two at one point"
+            );
 
             return doubled == where.end();
         }
@@ -192,13 +208,16 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
                 }
 
                 if (doubled++ == 0) {
-                    first = std::format(", the first {} at {}", stood.getCellRef().getRefId().toDebugString(),
-                        stood.getCell()->getCell()->getDescription());
+                    first = std::format(
+                        ", the first {} at {}", stood.getCellRef().getRefId().toDebugString(),
+                        stood.getCell()->getCell()->getDescription()
+                    );
                 }
             }
 
             found = std::format(
-                "{} statics the ring stands, {} of them stood by the game too{}", standing.size(), doubled, first);
+                "{} statics the ring stands, {} of them stood by the game too{}", standing.size(), doubled, first
+            );
             return doubled == 0;
         }
 
@@ -223,16 +242,19 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
                 }
 
                 if (disagree++ == 0) {
-                    first = std::format(", the first {} at {}, which the gate {} and the game {}",
+                    first = std::format(
+                        ", the first {} at {}, which the gate {} and the game {}",
                         held.getCellRef().getRefId().toDebugString(), held.getCell()->getCell()->getDescription(),
-                        verdict.mStands ? "stands" : "keeps down", stands ? "stands" : "keeps down");
+                        verdict.mStands ? "stands" : "keeps down", stands ? "stands" : "keeps down"
+                    );
                 }
             }
 
             found = std::format(
                 "{} references behind a gate that decided in the active grid, {} of them "
                 "otherwise in the game{}",
-                verdicts.size(), disagree, first);
+                verdicts.size(), disagree, first
+            );
             return disagree == 0;
         }
 
@@ -259,13 +281,15 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
         case Check::FramesOverlap: {
             const Overlap& overlap = facts.mOverlap;
             found = std::format(
-                "{:.2f} frames in flight at a submit, {} at the least", overlap.getMean(), overlap.mLeast);
+                "{:.2f} frames in flight at a submit, {} at the least", overlap.getMean(), overlap.mLeast
+            );
             return overlap.mFrames > 0 && overlap.mLeast == Rtx::sFramesInFlight;
         }
 
         case Check::QueueHeld: {
-            const auto zone = std::find_if(facts.mZones.begin(), facts.mZones.end(),
-                [](const GpuZone& held) { return held.mZone == Rtx::FrameZone::Stress; });
+            const auto zone = std::find_if(facts.mZones.begin(), facts.mZones.end(), [](const GpuZone& held) {
+                return held.mZone == Rtx::FrameZone::Stress;
+            });
             if (zone == facts.mZones.end() || zone->mFrames == 0) {
                 found = "no frame timed the hold";
                 return false;
@@ -285,7 +309,8 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
                 "{} ms held by the loop at the shortest frame of {} asked, {} at the "
                 "longest, {} timed around it at the shortest, on {} of {} frames",
                 hold.mShortestMs, facts.mHoldAskedMs, hold.mLongestMs, zone->mTimes.mBest, zone->mFrames,
-                zone->mOfFrames);
+                zone->mOfFrames
+            );
             return zone->mFrames == zone->mOfFrames && hold.heldEvery(facts.mHoldAskedMs, zone->mOfFrames);
         }
 
@@ -295,9 +320,11 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             const MWBase::World& world = *MWBase::Environment::get().getWorld();
             const std::optional<Rtx::Weather> standing = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId());
             const std::optional<Rtx::Weather> next = Rtx::weatherOfScriptId(world.getNextWeatherScriptId());
-            found = std::format("under {}{}, named {}", standing.has_value() ? Rtx::nameOf(*standing) : "no weather",
+            found = std::format(
+                "under {}{}, named {}", standing.has_value() ? Rtx::nameOf(*standing) : "no weather",
                 next.has_value() ? std::format(" crossing into {}", Rtx::nameOf(*next)) : std::string(),
-                Rtx::nameOf(*facts.mWeather));
+                Rtx::nameOf(*facts.mWeather)
+            );
             return standing == facts.mWeather && !next.has_value();
         }
 
@@ -337,8 +364,13 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
 }
 } // namespace
 
-void askChecks(const MWRender::FrameContext& context, const MWRender::FrameReport& report,
-    const std::span<const Check> checks, const StopFacts& facts, RunRecord& record) {
+void askChecks(
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    const std::span<const Check> checks,
+    const StopFacts& facts,
+    RunRecord& record
+) {
     for (const Check check : checks) {
         std::string found;
         const bool held = checkHolds(context, report, check, facts, found);

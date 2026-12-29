@@ -69,10 +69,12 @@ TEST(RtxMemoryPricesTest, theReportIsALineAPrice) {
 TEST(RtxMemoryPricesTest, aCopysRateIsItsBytesOverItsTime) {
     const std::array<CopyRate, 2> rates{ CopyRate{ .mSide = 1024, .mCopies = 16, .mBytes = 16 * 1398128, .mMs = 2.0 },
         CopyRate{ .mSide = 64, .mCopies = 0, .mBytes = 0, .mMs = 0.0 } };
-    EXPECT_EQ(describe(std::span<const CopyRate>(rates)),
+    EXPECT_EQ(
+        describe(std::span<const CopyRate>(rates)),
         "copies of BC7 chains on the device: the chains, their texels, the time, the rate, one chain's time\n"
         "   1024     16 chains    22370048 bytes     2.000 ms    10.4 GiB/s    0.1250 ms a chain\n"
-        "     64      0 chains           0 bytes     0.000 ms     0.0 GiB/s    0.0000 ms a chain\n");
+        "     64      0 chains           0 bytes     0.000 ms     0.0 GiB/s    0.0000 ms a chain\n"
+    );
 }
 
 /// **With no device a texture costs its texels**, every priced format at every side to 4096, 13 a format, in
@@ -80,14 +82,16 @@ TEST(RtxMemoryPricesTest, aCopysRateIsItsBytesOverItsTime) {
 TEST(RtxMemoryPricesTest, withNoDeviceATextureCostsItsTexels) {
     const MemoryPrices prices = NullRenderer(RendererOptions{}).priceMemory();
     ASSERT_EQ(prices.mTextures.size(), sPricedFormats.size() * 13);
-    EXPECT_EQ(prices.mTextures[0],
+    EXPECT_EQ(
+        prices.mTextures[0],
         (TexturePrice{ .mFormat = sPricedFormats[0],
             .mSide = 1,
             .mLevels = 1,
             .mTexelBytes = 8,
             .mBytes = 8,
             .mAlignment = 1,
-            .mKinds = 0 }));
+            .mKinds = 0 })
+    );
     EXPECT_EQ(prices.mTextures[12].mSide, 4096u);
     EXPECT_EQ(prices.mTextures[13].mFormat, sPricedFormats[1]);
     EXPECT_TRUE(prices.mStructures.empty());

@@ -20,8 +20,11 @@ class Lockpick : public MWWorld::RegisteredClass<Lockpick>
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
@@ -57,7 +60,9 @@ public:
     ///< Return name of inventory icon.
 
     std::pair<std::int32_t, std::string_view> canBeEquipped(
-        const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const override;
+        const MWWorld::ConstPtr& ptr,
+        const MWWorld::Ptr& npc
+    ) const override;
 
     std::unique_ptr<MWWorld::Action> use(const MWWorld::Ptr& ptr, bool force = false) const override;
     ///< Generate action for using via inventory menu

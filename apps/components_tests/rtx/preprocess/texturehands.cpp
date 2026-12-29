@@ -45,7 +45,10 @@ namespace
 {
 /// A request for `file` read as colour, from level `first` to its last, under `ticket`.
 FeedRequest requestOf(
-    const osg::ref_ptr<const osg::Image>& file, const std::uint32_t ticket, const std::uint8_t first) {
+    const osg::ref_ptr<const osg::Image>& file,
+    const std::uint32_t ticket,
+    const std::uint8_t first
+) {
     const ImageShape shape = shapeOfFile(*file, nullptr, TextureEncoding::Colour);
     return FeedRequest{ .mTicket = FeedTicket{ ticket },
         .mFile = file,
@@ -76,8 +79,10 @@ private:
 /// A block colour file of `side` with its whole chain, under `name`: one whose own chain stands as it holds it,
 /// a byte a texel and sixteen a block.
 osg::ref_ptr<osg::Image> standingChain(const std::string& name, const std::uint32_t side) {
-    return Testing::makeBlockChain(name, side, side, static_cast<std::uint32_t>(std::bit_width(side)),
-        GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{});
+    return Testing::makeBlockChain(
+        name, side, side, static_cast<std::uint32_t>(std::bit_width(side)), GL_COMPRESSED_RGBA_S3TC_DXT5_EXT,
+        std::array<std::uint8_t, 16>{}
+    );
 }
 
 /// Says which thread destroyed it: what a file's image carries to tell where its last hold went.
@@ -234,7 +239,8 @@ TEST(RtxTextureHandsTest, aStandingFileIsChargedToThePoolAndGivenBackToAHand) {
 
     ASSERT_EQ(hands.ask(requestOf(file, 1, 0), FeedRoom::Open), FeedAdmission::Admitted);
     EXPECT_EQ(
-        hands.ask(requestOf(standingChain("textures/second.dds", 256), 2, 0), FeedRoom::Open), FeedAdmission::NoRoom);
+        hands.ask(requestOf(standingChain("textures/second.dds", 256), 2, 0), FeedRoom::Open), FeedAdmission::NoRoom
+    );
     hands.flush();
     std::optional<FeedArrival> arrival = hands.take();
     ASSERT_TRUE(arrival.has_value());
@@ -270,11 +276,14 @@ TEST(RtxTextureHandsTest, everyHandLetsGoOfItsScratchBeforeItWaits) {
     BufferPool pool(TextureHands::sPoolBytes);
     TextureHands hands(nullptr, pool, 2, nullptr);
     for (std::uint32_t round = 0; round < 4; ++round) {
-        ASSERT_EQ(hands.ask(requestOf(Testing::makeImage("textures/one.dds", 256, 256), 2 * round, 0), FeedRoom::Open),
-            FeedAdmission::Admitted);
+        ASSERT_EQ(
+            hands.ask(requestOf(Testing::makeImage("textures/one.dds", 256, 256), 2 * round, 0), FeedRoom::Open),
+            FeedAdmission::Admitted
+        );
         ASSERT_EQ(
             hands.ask(requestOf(Testing::makeImage("textures/two.dds", 256, 256), 2 * round + 1, 0), FeedRoom::Open),
-            FeedAdmission::Admitted);
+            FeedAdmission::Admitted
+        );
         hands.flush();
         EXPECT_EQ(hands.getScratchBytes(), 0u) << "round " << round;
         EXPECT_EQ(takeAll(hands).size(), 2u);
@@ -393,11 +402,13 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
     const osg::ref_ptr<const osg::Image> diffuse = Testing::makeImage("textures/classic.tga", 8, 8);
     const osg::ref_ptr<const osg::Image> specular = Testing::makeImage("textures/classic_spec.tga", 8, 8);
     const osg::ref_ptr<const osg::Image> normal = Testing::makeBlockChain(
-        "textures/two_n.dds", 8, 8, 1, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, std::array<std::uint8_t, 16>{});
+        "textures/two_n.dds", 8, 8, 1, GL_COMPRESSED_RED_GREEN_RGTC2_EXT, std::array<std::uint8_t, 16>{}
+    );
     const osg::ref_ptr<const osg::Image> widened
         = Testing::makeImage("textures/widened.tga", 256, 256, GL_RGB, GL_UNSIGNED_BYTE);
     const osg::ref_ptr<const osg::Image> block = Testing::makeBlockChain(
-        "textures/block.dds", 8, 8, 1, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{});
+        "textures/block.dds", 8, 8, 1, GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, std::array<std::uint8_t, 16>{}
+    );
     const auto asking = [](const osg::ref_ptr<const osg::Image>& file, const osg::ref_ptr<const osg::Image>& partner,
                             const TextureEncoding encoding, const std::uint32_t ticket) {
         return FeedRequest{ .mTicket = FeedTicket{ ticket },
@@ -408,14 +419,22 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
             .mLevel = 0 };
     };
     const auto askAll = [&](const std::uint32_t from) {
-        EXPECT_EQ(hands.ask(asking(specular, diffuse, TextureEncoding::ConvertedSpecular, from), FeedRoom::Open),
-            FeedAdmission::Admitted);
-        EXPECT_EQ(hands.ask(asking(normal, nullptr, TextureEncoding::Normal, from + 1), FeedRoom::Open),
-            FeedAdmission::Admitted);
-        EXPECT_EQ(hands.ask(asking(widened, nullptr, TextureEncoding::Colour, from + 2), FeedRoom::Open),
-            FeedAdmission::Admitted);
-        EXPECT_EQ(hands.ask(asking(block, nullptr, TextureEncoding::Colour, from + 3), FeedRoom::Open),
-            FeedAdmission::Admitted);
+        EXPECT_EQ(
+            hands.ask(asking(specular, diffuse, TextureEncoding::ConvertedSpecular, from), FeedRoom::Open),
+            FeedAdmission::Admitted
+        );
+        EXPECT_EQ(
+            hands.ask(asking(normal, nullptr, TextureEncoding::Normal, from + 1), FeedRoom::Open),
+            FeedAdmission::Admitted
+        );
+        EXPECT_EQ(
+            hands.ask(asking(widened, nullptr, TextureEncoding::Colour, from + 2), FeedRoom::Open),
+            FeedAdmission::Admitted
+        );
+        EXPECT_EQ(
+            hands.ask(asking(block, nullptr, TextureEncoding::Colour, from + 3), FeedRoom::Open),
+            FeedAdmission::Admitted
+        );
         hands.flush();
         return takeAll(hands);
     };

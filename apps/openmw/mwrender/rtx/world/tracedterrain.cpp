@@ -108,7 +108,11 @@ private:
 /// The part of the segment from `from` to `to` over the box from `low` to `high`, as the
 /// two parameters along it, or nothing where it misses: the slab rule on two axes.
 std::optional<osg::Vec2d> clipToBox(
-    const osg::Vec2d& from, const osg::Vec2d& to, const osg::Vec2d& low, const osg::Vec2d& high) {
+    const osg::Vec2d& from,
+    const osg::Vec2d& to,
+    const osg::Vec2d& low,
+    const osg::Vec2d& high
+) {
     double enter = 0.0;
     double leave = 1.0;
     for (std::int32_t axis = 0; axis < 2; ++axis) {
@@ -138,7 +142,12 @@ std::optional<osg::Vec2d> clipToBox(
 /// as many cells as the two ends are apart in columns and rows, plus the first.
 template <std::predicate<const osg::Vec2i&> Visit>
 void walkCells(
-    const osg::Vec2d& from, const osg::Vec2d& to, const osg::Vec2d& low, const osg::Vec2d& high, Visit visit) {
+    const osg::Vec2d& from,
+    const osg::Vec2d& to,
+    const osg::Vec2d& low,
+    const osg::Vec2d& high,
+    Visit visit
+) {
     const std::optional<osg::Vec2d> over = clipToBox(from, to, low, high);
     if (!over.has_value()) {
         return;
@@ -149,7 +158,8 @@ void walkCells(
     const osg::Vec2d last = from + d * over->y();
     osg::Vec2i cell(static_cast<std::int32_t>(std::floor(first.x())), static_cast<std::int32_t>(std::floor(first.y())));
     const osg::Vec2i end(
-        static_cast<std::int32_t>(std::floor(last.x())), static_cast<std::int32_t>(std::floor(last.y())));
+        static_cast<std::int32_t>(std::floor(last.x())), static_cast<std::int32_t>(std::floor(last.y()))
+    );
     const osg::Vec2i step(d.x() < 0.0 ? -1 : 1, d.y() < 0.0 ? -1 : 1);
     constexpr double never = std::numeric_limits<double>::infinity();
     const auto firstCrossing = [&](const std::int32_t axis) {
@@ -177,12 +187,19 @@ void walkCells(
 /// `walkCells` over the plane in cells, for `segment`, over `land`, the worldspace's land in cells
 /// (`TracedTerrain::mLand`), and `margin` cells past it on every side.
 template <std::predicate<const osg::Vec2i&> Visit>
-void walkLand(const osg::BoundingBoxd& land, double cellSize, const osgUtil::LineSegmentIntersector& segment,
-    const double margin, Visit visit) {
+void walkLand(
+    const osg::BoundingBoxd& land,
+    double cellSize,
+    const osgUtil::LineSegmentIntersector& segment,
+    const double margin,
+    Visit visit
+) {
     const osg::Vec2d from(segment.getStart().x() / cellSize, segment.getStart().y() / cellSize);
     const osg::Vec2d to(segment.getEnd().x() / cellSize, segment.getEnd().y() / cellSize);
-    walkCells(from, to, osg::Vec2d(land.xMin() - margin, land.yMin() - margin),
-        osg::Vec2d(land.xMax() + margin, land.yMax() + margin), visit);
+    walkCells(
+        from, to, osg::Vec2d(land.xMin() - margin, land.yMin() - margin),
+        osg::Vec2d(land.xMax() + margin, land.yMax() + margin), visit
+    );
 }
 
 /// The land `storage` has in `worldspace`, in cells: a walk of every land record, read once.
@@ -196,9 +213,15 @@ osg::BoundingBoxd landOf(Terrain::Storage& storage, ESM::RefId worldspace) {
 }
 } // namespace
 
-TracedTerrain::TracedTerrain(osg::Group& sceneRoot, osg::Group& worldRoot, Terrain::Storage& storage,
-    Resource::SceneManager& scenes, const StandingGround& distance, const std::uint32_t nodeMask,
-    const ESM::RefId worldspace)
+TracedTerrain::TracedTerrain(
+    osg::Group& sceneRoot,
+    osg::Group& worldRoot,
+    Terrain::Storage& storage,
+    Resource::SceneManager& scenes,
+    const StandingGround& distance,
+    const std::uint32_t nodeMask,
+    const ESM::RefId worldspace
+)
     : Terrain::World(&sceneRoot, &storage, nodeMask, worldspace)
     , mNormals(new osg::Vec3Array)
     , mColours(new osg::Vec4ubArray)
@@ -236,8 +259,13 @@ std::unique_ptr<Terrain::View> TracedTerrain::createView() {
     return std::make_unique<BandView>(mDistance.getPredictedBands());
 }
 
-void TracedTerrain::preload(Terrain::View* const view, const osg::Vec3f& viewPoint, const osg::Vec4i& /*cellgrid*/,
-    std::atomic<bool>& /*abort*/, Loading::Reporter& /*reporter*/) {
+void TracedTerrain::preload(
+    Terrain::View* const view,
+    const osg::Vec3f& viewPoint,
+    const osg::Vec4i& /*cellgrid*/,
+    std::atomic<bool>& /*abort*/,
+    Loading::Reporter& /*reporter*/
+) {
     // Every view upstream hands back is one `createView` made.
     assert(dynamic_cast<BandView*>(view) != nullptr && "a view another terrain made");
     static_cast<BandView*>(view)->place(viewPoint);

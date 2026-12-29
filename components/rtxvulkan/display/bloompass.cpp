@@ -33,14 +33,19 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BLOOM_HALVE_BINDINGS
 };
 
 ComputePipeline<Shaders::BloomConstants> makeHalving(
-    const Device& device, const PipelineLayout& layout, const bool karis) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const bool karis
+) {
     std::array<std::uint32_t, Shaders::BLOOM_SPEC_COUNT> specialization{};
     specialization[Shaders::BLOOM_SPEC_KARIS] = karis ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::BloomConstants>(device,
+    return ComputePipeline<Shaders::BloomConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "bloomdown.comp.spv",
             .mName = karis ? "bloom halve frame" : "bloom halve",
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 } // namespace
 
@@ -48,7 +53,8 @@ BloomPass::BloomPass(const Device& device)
     : mDevice(device)
     , mHalveLayout(computeLayout<Shaders::BloomConstants>(device, sBindings))
     , mSpreadLayout(
-          computeLayout<Shaders::BloomConstants>(device, std::span(sBindings).first<Shaders::BLOOM_SPREAD_BINDINGS>()))
+          computeLayout<Shaders::BloomConstants>(device, std::span(sBindings).first<Shaders::BLOOM_SPREAD_BINDINGS>())
+      )
     , mFramePipeline(makeHalving(device, mHalveLayout, true))
     , mHalvePipeline(makeHalving(device, mHalveLayout, false))
     , mSpreadPipeline(device, { .mLayout = mSpreadLayout, .mModule = "bloomup.comp.spv", .mName = "bloom spread" })
@@ -61,7 +67,10 @@ namespace
 /// what this pass produces and so the only thing a reader can check it by —
 /// the G-buffer's readable channels carry the bit for the same reason, and it costs no memory either.
 std::optional<ImageDescription> levelDescription(
-    const std::uint32_t level, const std::uint32_t width, const std::uint32_t height) {
+    const std::uint32_t level,
+    const std::uint32_t width,
+    const std::uint32_t height
+) {
     const std::uint32_t columns = width >> (level + 1);
     const std::uint32_t rows = height >> (level + 1);
     if (level >= Shaders::BLOOM_LEVELS || columns < Shaders::BLOOM_NARROWEST || rows < Shaders::BLOOM_NARROWEST) {
@@ -105,8 +114,14 @@ void BloomPass::handOver(VkCommandBuffer commands, const Image& level) const {
     level.transition(commands, Use::sComputeWrite, Use::sComputeSample);
 }
 
-void BloomPass::run(VkCommandBuffer commands, const ComputePipeline<Shaders::BloomConstants>& pipeline,
-    const Image& source, const Image& target, const Buffer* exposure, float mix) const {
+void BloomPass::run(
+    VkCommandBuffer commands,
+    const ComputePipeline<Shaders::BloomConstants>& pipeline,
+    const Image& source,
+    const Image& target,
+    const Buffer* exposure,
+    float mix
+) const {
     // Sampled from `GENERAL` rather than moved to a read-only layout. A level is written as
     // a storage image and read as a sampled one within a few dispatches of each other, and the
     // layout this renderer keeps everything in is one both accesses are legal from.
@@ -125,8 +140,10 @@ void BloomPass::run(VkCommandBuffer commands, const ComputePipeline<Shaders::Blo
         .mMix = mix,
     };
 
-    dispatch(commands, pipeline, writes, constants,
-        Groups::covering(target.getWidth(), target.getHeight(), Shaders::BLOOM_WORKGROUP));
+    dispatch(
+        commands, pipeline, writes, constants,
+        Groups::covering(target.getWidth(), target.getHeight(), Shaders::BLOOM_WORKGROUP)
+    );
 }
 
 void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffer& exposure, GpuTimer* timer) const {

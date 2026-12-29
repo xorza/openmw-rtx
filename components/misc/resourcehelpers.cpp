@@ -75,8 +75,11 @@ bool Misc::ResourceHelpers::changeExtensionToDds(std::string& path) {
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
-    std::span<const VFS::Path::NormalizedView> topLevelDirectories, VFS::Path::NormalizedView resPath,
-    const VFS::Manager& vfs, std::span<const VFS::Path::ExtensionView> exts) {
+    std::span<const VFS::Path::NormalizedView> topLevelDirectories,
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs,
+    std::span<const VFS::Path::ExtensionView> exts
+) {
     VFS::Path::Normalized correctedPath = topLevelDirectories.front() / resPath;
     VFS::Path::Normalized fallback = topLevelDirectories.front() / resPath.filename();
 
@@ -122,29 +125,41 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
 // looking for textures.
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctTexturePath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
+) {
     return correctResourcePath({ { textures, bookart } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctIconPath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
+) {
     return correctResourcePath({ { icons } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBigIconPath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
+) {
     std::string name("b_");
     name += resPath.filename().value();
     return correctIconPath(VFS::Path::join(resPath.parent(), name), vfs);
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
+) {
     return correctResourcePath({ { bookart, textures } }, resPath, vfs, { { dds } });
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(
-    VFS::Path::NormalizedView resPath, std::int32_t width, std::int32_t height, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    std::int32_t width,
+    std::int32_t height,
+    const VFS::Manager& vfs
+) {
     VFS::Path::Normalized image = correctBookartPath(resPath, vfs);
 
     // Apparently a bug with some morrowind versions, they reference the image without the size suffix.
@@ -160,7 +175,9 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctBookartPath(
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctActorModelPath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager* vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager* vfs
+) {
     std::string mdlname(resPath.value());
     std::string::size_type p = mdlname.find_last_of('/');
     if (p != std::string::npos) {
@@ -182,7 +199,9 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctActorModelPath(
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctMaterialPath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
+) {
     return correctResourcePath({ { materials } }, resPath, vfs);
 }
 
@@ -213,7 +232,9 @@ std::string_view Misc::ResourceHelpers::soundPathForESM3(std::string_view resPat
 }
 
 VFS::Path::Normalized Misc::ResourceHelpers::correctSoundPath(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
+) {
     // Note: likely should be replaced with
     //     return correctResourcePath({ { "sound" } }, resPath, vfs, mp3);
     // but there is a slight difference in behaviour:
@@ -246,7 +267,10 @@ VFS::Path::Normalized getLODMeshNameImpl(VFS::Path::NormalizedView resPath, std:
 }
 
 VFS::Path::Normalized getBestLODMeshName(
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::string_view pattern) {
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs,
+    std::string_view pattern
+) {
     if (VFS::Path::Normalized result = getLODMeshNameImpl(resPath, pattern); vfs.exists(result)) {
         return result;
     }
@@ -275,7 +299,11 @@ std::string_view getDistantMeshPattern(ESM::GameFormat gameFormat) {
 } // namespace
 
 VFS::Path::Normalized Misc::ResourceHelpers::getLODMeshName(
-    ESM::GameFormat gameFormat, VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::uint8_t lod) {
+    ESM::GameFormat gameFormat,
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs,
+    std::uint8_t lod
+) {
     const std::string_view distantMeshPattern = getDistantMeshPattern(gameFormat);
     for (std::int32_t l = lod; l >= 0; --l) {
         std::stringstream patern;

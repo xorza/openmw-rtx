@@ -89,8 +89,12 @@ void JailScreen::updateProgressBar() {
     const float progress = std::min(mBarProgress, static_cast<float>(mDaysServed) / static_cast<float>(mDays));
 
     mProgressBar->setScrollPosition(0);
-    mProgressBar->setTrackSize(static_cast<std::int32_t>(progress * 100.f
-        / static_cast<float>(mProgressBar->getScrollRange()) * static_cast<float>(mProgressBar->getLineSize())));
+    mProgressBar->setTrackSize(
+        static_cast<std::int32_t>(
+            progress * 100.f / static_cast<float>(mProgressBar->getScrollRange())
+            * static_cast<float>(mProgressBar->getLineSize())
+        )
+    );
 }
 
 void JailScreen::serveDay() {

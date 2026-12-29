@@ -114,27 +114,37 @@ PackedRuns PackedStreams::append(const MeshArrays& arrays, const FoldedShape sha
     assert(arrays.mNormals.empty() || arrays.mNormals.size() == positions.size());
     assert(arrays.mTexCoords.empty() || arrays.mTexCoords.size() == positions.size());
     [[maybe_unused]] const std::uint32_t extraSets = extraSetsOf(arrays.mExtraTexCoords.size(), positions.size());
-    assert(arrays.mExtraTexCoords.size() == std::size_t{ extraSets } * positions.size()
-        && "extra coordinates that are not whole sets");
+    assert(
+        arrays.mExtraTexCoords.size() == std::size_t{ extraSets } * positions.size()
+        && "extra coordinates that are not whole sets"
+    );
     assert(extraSets <= Shaders::TEXCOORD_EXTRA_SETS_MOST);
     for (std::uint32_t unit = 0; unit < 32 / Shaders::UNIT_SET_BITS; ++unit) {
-        assert(((arrays.mUnitSets >> (unit * Shaders::UNIT_SET_BITS)) & Shaders::UNIT_SET_MASK) <= extraSets
-            && "a unit reads a set the mesh did not bring");
+        assert(
+            ((arrays.mUnitSets >> (unit * Shaders::UNIT_SET_BITS)) & Shaders::UNIT_SET_MASK) <= extraSets
+            && "a unit reads a set the mesh did not bring"
+        );
     }
     assert(arrays.mColours.empty() || arrays.mColours.size() == positions.size());
     assert(arrays.mTangents.empty() || arrays.mTangents.size() == positions.size());
-    assert(std::ranges::all_of(positions, [](const osg::Vec3f& position) { return isFinite(position); })
-        && "a vertex that is not finite, which the reader refuses");
-    assert(std::ranges::all_of(arrays.mColours, [](const osg::Vec3f& colour) { return isFinite(colour); })
-        && "a colour that is not finite, which the reader reads as white");
-    assert(std::ranges::all_of(arrays.mNormals, [](const osg::Vec3f& normal) { return isFinite(normal); })
-        && "a normal that is not finite, which the reader reads as none");
-    assert(std::ranges::all_of(arrays.mTangents, [](const osg::Vec4f& tangent) { return isFinite(tangent); })
-        && "a tangent that is not finite, which the reader reads as none");
-    assert(std::ranges::all_of(arrays.mTexCoords, [](const osg::Vec2f& coord) { return isFinite(coord); })
-        && "a texture coordinate that is not finite, which the reader reads as none");
-    assert(std::ranges::all_of(arrays.mExtraTexCoords, [](const osg::Vec2f& coord) { return isFinite(coord); })
-        && "a texture coordinate that is not finite in a set past the first, which the reader reads as none");
+    assert(std::ranges::all_of(positions, [](const osg::Vec3f& position) {
+        return isFinite(position);
+    }) && "a vertex that is not finite, which the reader refuses");
+    assert(std::ranges::all_of(arrays.mColours, [](const osg::Vec3f& colour) {
+        return isFinite(colour);
+    }) && "a colour that is not finite, which the reader reads as white");
+    assert(std::ranges::all_of(arrays.mNormals, [](const osg::Vec3f& normal) {
+        return isFinite(normal);
+    }) && "a normal that is not finite, which the reader reads as none");
+    assert(std::ranges::all_of(arrays.mTangents, [](const osg::Vec4f& tangent) {
+        return isFinite(tangent);
+    }) && "a tangent that is not finite, which the reader reads as none");
+    assert(std::ranges::all_of(arrays.mTexCoords, [](const osg::Vec2f& coord) {
+        return isFinite(coord);
+    }) && "a texture coordinate that is not finite, which the reader reads as none");
+    assert(std::ranges::all_of(arrays.mExtraTexCoords, [](const osg::Vec2f& coord) {
+        return isFinite(coord);
+    }) && "a texture coordinate that is not finite in a set past the first, which the reader reads as none");
     assert(arrays.mIndices.size() % 3 == 0);
     assert(std::ranges::all_of(arrays.mIndices, [&](const std::uint32_t at) { return at < positions.size(); }));
 
@@ -157,8 +167,9 @@ PackedRuns PackedStreams::append(const MeshArrays& arrays, const FoldedShape sha
 
     // **Tangents that all pack to nought are none**: a generator that found no texture coordinates to build from
     // leaves tangents of no length, and the device reads a word of nought as no tangent either way.
-    if (std::ranges::all_of(runs.mTangents.in(std::span<const std::uint32_t>(mTangents)),
-            [](const std::uint32_t word) { return word == 0; })) {
+    if (std::ranges::all_of(runs.mTangents.in(std::span<const std::uint32_t>(mTangents)), [](const std::uint32_t word) {
+            return word == 0;
+        })) {
         mTangents.resize(runs.mTangents.mOffset);
         runs.mTangents.mCount = 0;
     }

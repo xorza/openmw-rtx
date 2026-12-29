@@ -69,8 +69,10 @@ TEST(OpenMWOptionsFromArguments, should_support_multi_component_load_savegame_pa
     const std::array arguments{ "openmw", "--load-savegame", "/home/user/openmw/save.omwsave" };
     bpo::variables_map variables;
     parseArgs(arguments, variables, description);
-    EXPECT_EQ(Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()),
-        "/home/user/openmw/save.omwsave");
+    EXPECT_EQ(
+        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()),
+        "/home/user/openmw/save.omwsave"
+    );
 }
 
 TEST(OpenMWOptionsFromArguments, should_support_windows_multi_component_load_savegame_path) {
@@ -78,8 +80,9 @@ TEST(OpenMWOptionsFromArguments, should_support_windows_multi_component_load_sav
     const std::array arguments{ "openmw", "--load-savegame", R"(C:\OpenMW\save.omwsave)" };
     bpo::variables_map variables;
     parseArgs(arguments, variables, description);
-    EXPECT_EQ(Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()),
-        R"(C:\OpenMW\save.omwsave)");
+    EXPECT_EQ(
+        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), R"(C:\OpenMW\save.omwsave)"
+    );
 }
 
 TEST(OpenMWOptionsFromArguments, should_support_load_savegame_path_with_spaces) {
@@ -112,7 +115,8 @@ TEST(OpenMWOptionsFromArguments, should_support_load_savegame_path_with_quote) {
     bpo::variables_map variables;
     parseArgs(arguments, variables, description);
     EXPECT_EQ(
-        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), R"(my"save.omwsave)");
+        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), R"(my"save.omwsave)"
+    );
 }
 
 TEST(OpenMWOptionsFromArguments, should_support_quoted_load_savegame_path) {
@@ -153,7 +157,8 @@ TEST(OpenMWOptionsFromArguments, should_support_load_savegame_path_with_multiple
     bpo::variables_map variables;
     parseArgs(arguments, variables, description);
     EXPECT_EQ(
-        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), R"(my"save".omwsave)");
+        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), R"(my"save".omwsave)"
+    );
 }
 
 TEST(OpenMWOptionsFromArguments, should_compose_data) {
@@ -193,8 +198,11 @@ TEST_P(OpenMWOptionsFromArgumentsStrings, should_support_paths_with_certain_char
     EXPECT_EQ(Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), path);
 }
 
-INSTANTIATE_TEST_SUITE_P(SupportedCharacters, OpenMWOptionsFromArgumentsStrings,
-    ValuesIn(generateSupportedCharacters(u8"👍", u8"Ъ", u8"Ǽ", "\n")));
+INSTANTIATE_TEST_SUITE_P(
+    SupportedCharacters,
+    OpenMWOptionsFromArgumentsStrings,
+    ValuesIn(generateSupportedCharacters(u8"👍", u8"Ъ", u8"Ǽ", "\n"))
+);
 
 TEST(OpenMWOptionsFromConfig, should_support_single_word_load_savegame_path) {
     bpo::options_description description = makeOptionsDescription();
@@ -304,8 +312,10 @@ TEST(OpenMWOptionsFromConfig, should_support_multi_component_load_savegame_path)
     std::istringstream stream("load-savegame=/home/user/openmw/save.omwsave");
     bpo::variables_map variables;
     Files::parseConfig(stream, variables, description);
-    EXPECT_EQ(Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()),
-        "/home/user/openmw/save.omwsave");
+    EXPECT_EQ(
+        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()),
+        "/home/user/openmw/save.omwsave"
+    );
 }
 
 TEST(OpenMWOptionsFromConfig, should_support_windows_multi_component_load_savegame_path) {
@@ -313,8 +323,9 @@ TEST(OpenMWOptionsFromConfig, should_support_windows_multi_component_load_savega
     std::istringstream stream(R"(load-savegame=C:\OpenMW\save.omwsave)");
     bpo::variables_map variables;
     Files::parseConfig(stream, variables, description);
-    EXPECT_EQ(Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()),
-        R"(C:\OpenMW\save.omwsave)");
+    EXPECT_EQ(
+        Files::pathToUnicodeString(variables["load-savegame"].as<Files::MaybeQuotedPath>()), R"(C:\OpenMW\save.omwsave)"
+    );
 }
 
 TEST(OpenMWOptionsFromConfig, should_compose_data) {
@@ -363,5 +374,8 @@ TEST_P(OpenMWOptionsFromConfigStrings, should_support_paths_with_certain_charact
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SupportedCharacters, OpenMWOptionsFromConfigStrings, ValuesIn(generateSupportedCharacters(u8"👍", u8"Ъ", u8"Ǽ")));
+    SupportedCharacters,
+    OpenMWOptionsFromConfigStrings,
+    ValuesIn(generateSupportedCharacters(u8"👍", u8"Ъ", u8"Ǽ"))
+);
 } // namespace

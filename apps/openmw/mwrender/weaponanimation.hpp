@@ -45,8 +45,11 @@ public:
     void releaseArrow(MWWorld::Ptr actor, float attackStrength, float attackWindUp);
 
     /// Add WeaponAnimation-related controllers to \a nodes and store the added controllers in \a map.
-    void addControllers(const Animation::NodeMap& nodes,
-        std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<osg::Callback>>>& map, osg::Node* objectRoot);
+    void addControllers(
+        const Animation::NodeMap& nodes,
+        std::vector<std::pair<osg::ref_ptr<osg::Node>, osg::ref_ptr<osg::Callback>>>& map,
+        osg::Node* objectRoot
+    );
 
     void deleteControllers();
 

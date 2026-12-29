@@ -26,7 +26,10 @@ std::int32_t CSVWorld::EnumDelegate::getValueIndex(const QModelIndex& index, std
 }
 
 void CSVWorld::EnumDelegate::setModelDataImp(
-    QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
+    QWidget* editor,
+    QAbstractItemModel* model,
+    const QModelIndex& index
+) const {
     if (auto* comboBox = dynamic_cast<QComboBox*>(editor)) {
         QString value = comboBox->currentText();
 
@@ -46,18 +49,29 @@ void CSVWorld::EnumDelegate::addCommands(QAbstractItemModel* model, const QModel
     getUndoStack().push(new CSMWorld::ModifyCommand(*model, index, type));
 }
 
-CSVWorld::EnumDelegate::EnumDelegate(const std::vector<std::pair<std::int32_t, QString>>& values,
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent)
+CSVWorld::EnumDelegate::EnumDelegate(
+    const std::vector<std::pair<std::int32_t, QString>>& values,
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+)
     : CommandDelegate(dispatcher, document, parent)
     , mValues(values) {}
 
 QWidget* CSVWorld::EnumDelegate::createEditor(
-    QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     return createEditor(parent, option, index, CSMWorld::ColumnBase::Display_None);
 }
 
-QWidget* CSVWorld::EnumDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
-    const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
+QWidget* CSVWorld::EnumDelegate::createEditor(
+    QWidget* parent,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index,
+    CSMWorld::ColumnBase::Display display
+) const {
     if (!index.data(Qt::EditRole).isValid() && !index.data(Qt::DisplayRole).isValid()) {
         return nullptr;
     }
@@ -91,7 +105,10 @@ void CSVWorld::EnumDelegate::setEditorData(QWidget* editor, const QModelIndex& i
 }
 
 void CSVWorld::EnumDelegate::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QPainter* painter,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     std::int32_t valueIndex = getValueIndex(index);
     if (valueIndex != -1) {
         QStyleOptionViewItem itemOption(option);
@@ -132,7 +149,9 @@ CSVWorld::EnumDelegateFactory::EnumDelegateFactory(const char** names, bool allo
 }
 
 CSVWorld::EnumDelegateFactory::EnumDelegateFactory(
-    const std::vector<std::pair<std::int32_t, std::string>>& names, bool allowNone) {
+    const std::vector<std::pair<std::int32_t, std::string>>& names,
+    bool allowNone
+) {
     if (allowNone) {
         add(-1, "");
     }
@@ -145,7 +164,10 @@ CSVWorld::EnumDelegateFactory::EnumDelegateFactory(
 }
 
 CSVWorld::CommandDelegate* CSVWorld::EnumDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+) const {
     return new EnumDelegate(mValues, dispatcher, document, parent);
 }
 

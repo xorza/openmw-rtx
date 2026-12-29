@@ -37,8 +37,10 @@ osg::Vec2f Presentation::toDrawable(const osg::Vec2f frame) const {
 }
 
 float Presentation::shownScale() const {
-    return std::min(static_cast<float>(mDrawable.x()) / static_cast<float>(mFrame.x()),
-        static_cast<float>(mDrawable.y()) / static_cast<float>(mFrame.y()));
+    return std::min(
+        static_cast<float>(mDrawable.x()) / static_cast<float>(mFrame.x()),
+        static_cast<float>(mDrawable.y()) / static_cast<float>(mFrame.y())
+    );
 }
 
 float Presentation::interfaceScale(const float setting, const float displayScale) const {
@@ -47,7 +49,8 @@ float Presentation::interfaceScale(const float setting, const float displayScale
 
 osg::Vec2i FrameBounds::clamp(const osg::Vec2i frame) const {
     return osg::Vec2i(
-        std::clamp(frame.x(), mSmallest.x(), mLargest.x()), std::clamp(frame.y(), mSmallest.y(), mLargest.y()));
+        std::clamp(frame.x(), mSmallest.x(), mLargest.x()), std::clamp(frame.y(), mSmallest.y(), mLargest.y())
+    );
 }
 
 osg::Vec2i askedFrame(const osg::Vec2i asked, const osg::Vec2i drawable) {
@@ -71,11 +74,15 @@ Presentation present(const osg::Vec2i asked, const osg::Vec2i drawable, const Fr
     // other follows at the frame's aspect, never under a pixel nor over the drawable.
     osg::Vec2i& shown = presentation.mShownSize;
     if (drawableX * frameY <= drawableY * frameX) {
-        shown = osg::Vec2i(presentation.mDrawable.x(),
-            std::clamp(divideRounded(frameY * drawableX, frameX), 1, presentation.mDrawable.y()));
+        shown = osg::Vec2i(
+            presentation.mDrawable.x(),
+            std::clamp(divideRounded(frameY * drawableX, frameX), 1, presentation.mDrawable.y())
+        );
     } else {
-        shown = osg::Vec2i(std::clamp(divideRounded(frameX * drawableY, frameY), 1, presentation.mDrawable.x()),
-            presentation.mDrawable.y());
+        shown = osg::Vec2i(
+            std::clamp(divideRounded(frameX * drawableY, frameY), 1, presentation.mDrawable.x()),
+            presentation.mDrawable.y()
+        );
     }
 
     presentation.mShownOrigin = (presentation.mDrawable - shown) / 2;

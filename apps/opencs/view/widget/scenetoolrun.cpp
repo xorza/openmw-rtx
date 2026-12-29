@@ -61,7 +61,11 @@ void CSVWidget::SceneToolRun::updatePanel() {
 }
 
 CSVWidget::SceneToolRun::SceneToolRun(
-    SceneToolbar* parent, QString toolTip, const QString& icon, CSMWorld::IdTable& debugProfiles)
+    SceneToolbar* parent,
+    QString toolTip,
+    const QString& icon,
+    CSMWorld::IdTable& debugProfiles
+)
     : SceneTool(parent, Type_TopAction)
     , mSelected(mProfiles.end())
     , mToolTip(std::move(toolTip))

@@ -42,8 +42,13 @@ private:
     std::map<std::pair<std::int32_t, std::int32_t>, std::vector<ESM::ESM_Context>> mCellContexts;
 
 public:
-    void init(const Store<ESM::Static>& statics, const Files::Collections& fileCollections,
-        const std::vector<std::string>& groundcoverFiles, ToUTF8::Utf8Encoder* encoder, Loading::Listener* listener);
+    void init(
+        const Store<ESM::Static>& statics,
+        const Files::Collections& fileCollections,
+        const std::vector<std::string>& groundcoverFiles,
+        ToUTF8::Utf8Encoder* encoder,
+        Loading::Listener* listener
+    );
 
     VFS::Path::NormalizedView getGroundcoverModel(ESM::RefId id) const {
         auto it = mMeshCache.find(id);

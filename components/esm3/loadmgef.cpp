@@ -732,7 +732,9 @@ namespace
 {
 template <typename Collection, typename Comparator = std::less<typename Collection::value_type>>
 std::map<typename Collection::value_type, std::int32_t, Comparator> initToIndexMap(
-    const Collection& data, Comparator comp = Comparator()) {
+    const Collection& data,
+    Comparator comp = Comparator()
+) {
     std::map<typename Collection::value_type, std::int32_t, Comparator> map(comp);
     for (std::size_t i = 0; i < data.size(); ++i) {
         map[data[i]] = static_cast<std::int32_t>(i);

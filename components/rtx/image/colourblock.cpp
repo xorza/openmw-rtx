@@ -18,7 +18,8 @@ osg::Vec3f decode565(std::uint16_t packed) {
 ColourBlock ColourBlock::read(std::span<const std::byte, 8> bytes, bool punchThrough) {
     const auto read16 = [&](std::size_t at) {
         return static_cast<std::uint16_t>(
-            std::to_integer<std::uint32_t>(bytes[at]) | std::to_integer<std::uint32_t>(bytes[at + 1]) << 8);
+            std::to_integer<std::uint32_t>(bytes[at]) | std::to_integer<std::uint32_t>(bytes[at + 1]) << 8
+        );
     };
 
     const std::uint16_t first = read16(0);

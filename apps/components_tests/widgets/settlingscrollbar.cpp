@@ -27,7 +27,8 @@ struct Bar
     Bar() {
         MyGUI::ResourceManager::getInstance().load("openmw_list.skin.xml");
         mBar = MyGUI::Gui::getInstance().createWidget<SettlingScrollBar>(
-            "MW_HScroll", MyGUI::IntCoord(0, 0, 200, 14), MyGUI::Align::Default, "Windows");
+            "MW_HScroll", MyGUI::IntCoord(0, 0, 200, 14), MyGUI::Align::Default, "Windows"
+        );
         mBar->setScrollRange(51);
         mBar->eventScrollChangePosition += MyGUI::newDelegate(this, &Bar::moved);
         mBar->eventScrollSettled += MyGUI::newDelegate(this, &Bar::settled);

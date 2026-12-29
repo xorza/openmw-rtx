@@ -191,7 +191,8 @@ TEST_P(MiscToEulerAnglesXZMatrixTest, shouldMatchQuatOverload) {
     EXPECT_THAT(toEulerAnglesXZ(glm::mat4_cast(quat)), GlmVec3Eq(expected, 1e-5f));
     // An osg::Matrixf carried over with Misc::Convert::toGlm describes the same rotation.
     EXPECT_THAT(
-        toEulerAnglesXZ(Misc::Convert::toGlm(osg::Matrixf(Misc::Convert::toOsg(quat)))), GlmVec3Eq(expected, 1e-5f));
+        toEulerAnglesXZ(Misc::Convert::toGlm(osg::Matrixf(Misc::Convert::toOsg(quat)))), GlmVec3Eq(expected, 1e-5f)
+    );
 }
 
 INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesXZMatrixTest, ValuesIn(eulerAnglesXZQuat));
@@ -318,7 +319,8 @@ TEST_P(MiscToEulerAnglesZYXMatrixTest, shouldMatchQuatOverload) {
     EXPECT_THAT(toEulerAnglesZYX(glm::mat4_cast(quat)), GlmVec3Eq(expected, 1e-5f));
     // An osg::Matrixf carried over with Misc::Convert::toGlm describes the same rotation.
     EXPECT_THAT(
-        toEulerAnglesZYX(Misc::Convert::toGlm(osg::Matrixf(Misc::Convert::toOsg(quat)))), GlmVec3Eq(expected, 1e-5f));
+        toEulerAnglesZYX(Misc::Convert::toGlm(osg::Matrixf(Misc::Convert::toOsg(quat)))), GlmVec3Eq(expected, 1e-5f)
+    );
 }
 
 INSTANTIATE_TEST_SUITE_P(FromQuat, MiscToEulerAnglesZYXMatrixTest, ValuesIn(eulerAnglesZYXQuat));

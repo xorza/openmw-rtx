@@ -54,8 +54,9 @@ TEST(RtxGpuClockTest, aClockNothingAnsweredForPrintsNothing) {
 
     // A card at its own clock says so in words, rather than trailing an empty dash.
     const GpuClock free = GpuClock::reading(2325, 9001, 43, 0u);
-    EXPECT_EQ(describeClock(free),
-        "  clock 2325 MHz core over 1 reading, 9001 MHz memory, 43 °C — nothing holding it back\n");
+    EXPECT_EQ(
+        describeClock(free), "  clock 2325 MHz core over 1 reading, 9001 MHz memory, 43 °C — nothing holding it back\n"
+    );
 
     // **What the instrument cannot read is not printed as a reading.** AMD's sysfs states no
     // reasons, and a missing hwmon file no temperature: nought for either would claim an
@@ -85,8 +86,10 @@ TEST(RtxGpuClockTest, everyReadingCountsTowardTheMeanAndTheCountIsPrinted) {
     // The hottest it got, and every reason any reading saw — a card that went idle at one
     // point and was capped at another was both, and each says something about the numbers.
     EXPECT_EQ(place.mTemperatureC, 66u);
-    EXPECT_EQ(describeClock(place),
-        "  clock 1945 MHz core over 3 readings, 1785–2070, 9001 MHz memory, 66 °C — gpu idle, sw power cap\n");
+    EXPECT_EQ(
+        describeClock(place),
+        "  clock 1945 MHz core over 3 readings, 1785–2070, 9001 MHz memory, 66 °C — gpu idle, sw power cap\n"
+    );
 
     // **A reading nothing answered adds nothing**, so a sample that failed leaves the rest
     // standing rather than pulling the range down to zero or the mean toward it.
@@ -109,8 +112,10 @@ TEST(RtxGpuClockTest, everyReadingCountsTowardTheMeanAndTheCountIsPrinted) {
     // from one asked once.
     GpuClock still = GpuClock::reading(2325, 9001, 43, 0u);
     still.add(GpuClock::reading(2325, 9001, 44, 0u));
-    EXPECT_EQ(describeClock(still),
-        "  clock 2325 MHz core over 2 readings, 9001 MHz memory, 44 °C — nothing holding it back\n");
+    EXPECT_EQ(
+        describeClock(still),
+        "  clock 2325 MHz core over 2 readings, 9001 MHz memory, 44 °C — nothing holding it back\n"
+    );
 
     // **The memory clock is the same statistic as the core's**, so a card that dropped its
     // memory clock for most of a place reads its mean and not its peak. Its count is its own,
@@ -124,9 +129,11 @@ TEST(RtxGpuClockTest, everyReadingCountsTowardTheMeanAndTheCountIsPrinted) {
     EXPECT_EQ(dropped.mMemory.mReadings, 2u);
     EXPECT_EQ(dropped.mTemperatureC, std::nullopt);
     EXPECT_EQ(dropped.mThrottleMask, std::optional<std::uint64_t>(0x5u));
-    EXPECT_EQ(describeClock(dropped),
+    EXPECT_EQ(
+        describeClock(dropped),
         "  clock 1945 MHz core over 3 readings, 1785–2070, 8500 MHz memory over 2 readings, 8000–9001 — gpu "
-        "idle, sw power cap\n");
+        "idle, sw power cap\n"
+    );
 }
 } // namespace
 } // namespace RtxTool

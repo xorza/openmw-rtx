@@ -44,7 +44,12 @@ WidgetExtension::WidgetExtension()
     , mHasCursor(false) {}
 
 void WidgetExtension::initialize(
-    lua_State* lua, MyGUI::Widget* self, bool isRoot, bool menu, ResourceManager* resources) {
+    lua_State* lua,
+    MyGUI::Widget* self,
+    bool isRoot,
+    bool menu,
+    ResourceManager* resources
+) {
     mLua = lua;
     mWidget = self;
     mElementRoot = isRoot;
@@ -198,8 +203,12 @@ sol::object WidgetExtension::keyEvent(LuaUtil::LuaView& view, MyGUI::KeyCode cod
     return sol::make_object(view.sol(), event);
 }
 
-sol::object WidgetExtension::mouseEvent(LuaUtil::LuaView& view, std::int32_t left, std::int32_t top,
-    MyGUI::MouseButton button = MyGUI::MouseButton::None) const {
+sol::object WidgetExtension::mouseEvent(
+    LuaUtil::LuaView& view,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton button = MyGUI::MouseButton::None
+) const {
     glm::vec2 position(static_cast<float>(left), static_cast<float>(top));
     MyGUI::IntPoint absolutePosition = mWidget->getAbsolutePosition();
     glm::vec2 offset
@@ -404,8 +413,10 @@ MyGUI::IntPoint WidgetExtension::getContentOffset() const {
 
 MyGUI::IntSize WidgetExtension::getContentSize() const {
     MyGUI::IntSize fullSize = calculateSize();
-    return MyGUI::IntSize(std::max(0, fullSize.width - (mPadding.mLeft + mPadding.mRight)),
-        std::max(0, fullSize.height - (mPadding.mTop + mPadding.mBottom)));
+    return MyGUI::IntSize(
+        std::max(0, fullSize.width - (mPadding.mLeft + mPadding.mRight)),
+        std::max(0, fullSize.height - (mPadding.mTop + mPadding.mBottom))
+    );
 }
 
 MyGUI::IntSize WidgetExtension::calculateSize() const {
@@ -431,9 +442,11 @@ MyGUI::IntPoint WidgetExtension::calculatePosition(const MyGUI::IntSize& size) c
         MyGUI::IntSize pSize = parentSize();
         newPosition = mAbsoluteCoord.point();
         newPosition.left += static_cast<std::int32_t>(
-            mRelativeCoord.left * static_cast<float>(pSize.width) - mAnchor.width * static_cast<float>(size.width));
+            mRelativeCoord.left * static_cast<float>(pSize.width) - mAnchor.width * static_cast<float>(size.width)
+        );
         newPosition.top += static_cast<std::int32_t>(
-            mRelativeCoord.top * static_cast<float>(pSize.height) - mAnchor.height * static_cast<float>(size.height));
+            mRelativeCoord.top * static_cast<float>(pSize.height) - mAnchor.height * static_cast<float>(size.height)
+        );
     }
     newPosition.left = std::clamp(newPosition.left, -sExtCalcPositionLeftCap, sExtCalcPositionLeftCap);
     newPosition.top = std::clamp(newPosition.top, -sExtCalcPositionTopCap, sExtCalcPositionTopCap);
@@ -490,7 +503,8 @@ bool WidgetExtension::collectWarnings(Warnings& warnings, std::int32_t depth, bo
             return true;
         }
         warnings.emplace_back(
-            std::string((static_cast<std::size_t>(depth + 1)) * 2, ' ') + "in content[" + std::to_string(i) + "]:");
+            std::string((static_cast<std::size_t>(depth + 1)) * 2, ' ') + "in content[" + std::to_string(i) + "]:"
+        );
         std::ranges::move(childWarnings, std::back_inserter(warnings));
     }
     if (!warnings.empty()) {

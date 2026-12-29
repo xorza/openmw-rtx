@@ -12,7 +12,8 @@ std::size_t footprintStep(const float footprint) {
         return 0;
     }
     return std::min(
-        static_cast<std::size_t>(std::min(step, static_cast<float>(sFootprintSteps - 1))), sFootprintSteps - 1);
+        static_cast<std::size_t>(std::min(step, static_cast<float>(sFootprintSteps - 1))), sFootprintSteps - 1
+    );
 }
 
 std::size_t levelAsked(const std::size_t step, const float offset, const std::size_t ceiling) {

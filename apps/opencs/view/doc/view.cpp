@@ -58,9 +58,16 @@ enum class WidthUpdate
     Grow,
 };
 
-void updateSubViewSize(QMainWindow& view, QMainWindow& subViewsWindow, QScrollArea* scroll,
-    std::string_view scrollbarMode, WidthUpdate update, const QRect& screen, std::int32_t manualMinimumWidth,
-    std::int32_t startupWidth) {
+void updateSubViewSize(
+    QMainWindow& view,
+    QMainWindow& subViewsWindow,
+    QScrollArea* scroll,
+    std::string_view scrollbarMode,
+    WidthUpdate update,
+    const QRect& screen,
+    std::int32_t manualMinimumWidth,
+    std::int32_t startupWidth
+) {
     if (scrollbarMode == ScrollbarOnly) {
         if (update == WidthUpdate::Recalculate) {
             subViewsWindow.setMinimumWidth(manualMinimumWidth);
@@ -227,7 +234,8 @@ void CSVDoc::View::updateSeparatorResize(std::int32_t position) {
     mManualMinimumWidth = mManualExtraWidth > 0 ? dockWidth : 0;
     mSubViewWindow.setMinimumWidth(mManualMinimumWidth != 0 ? std::max(layoutMinimum, mManualMinimumWidth) : 0);
     mSubViewWindow.resize(
-        std::max({ dockWidth, layoutMinimum, mScroll->viewport()->width() }), mSubViewWindow.height());
+        std::max({ dockWidth, layoutMinimum, mScroll->viewport()->width() }), mSubViewWindow.height()
+    );
 
     const QList<QDockWidget*> docks = { resize.mResizeLeft.data(), resize.mResizeRight.data() };
     const std::int32_t newLeftWidth = std::max(leftMin, resize.mResizeLeftWidth + delta);
@@ -495,11 +503,14 @@ void CSVDoc::View::setupDebugMenu() {
 
     mGlobalDebugProfileMenu = new GlobalDebugProfileMenu(
         &dynamic_cast<CSMWorld::IdTable&>(
-            *mDocument->getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles)),
-        this);
+            *mDocument->getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles)
+        ),
+        this
+    );
 
-    connect(mGlobalDebugProfileMenu, &GlobalDebugProfileMenu::triggered, this,
-        [this](const std::string& profile) { this->run(profile, ""); });
+    connect(mGlobalDebugProfileMenu, &GlobalDebugProfileMenu::triggered, this, [this](const std::string& profile) {
+        this->run(profile, "");
+    });
 
     QAction* runDebug = debug->addMenu(mGlobalDebugProfileMenu);
     runDebug->setText(tr("Run OpenMW"));
@@ -545,7 +556,11 @@ QAction* CSVDoc::View::createMenuEntry(CSMWorld::UniversalId::Type type, QMenu* 
 }
 
 QAction* CSVDoc::View::createMenuEntry(
-    const std::string& title, const std::string& iconName, QMenu* menu, const char* shortcutName) {
+    const std::string& title,
+    const std::string& iconName,
+    QMenu* menu,
+    const char* shortcutName
+) {
     auto* entry = new QAction(QString::fromStdString(title), this);
     setupShortcut(shortcutName, entry);
     if (!iconName.empty() && iconName != ":placeholder") {
@@ -775,7 +790,8 @@ void CSVDoc::View::addSubView(const CSMWorld::UniversalId& id, const std::string
     SubView* view = nullptr;
     if (isReferenceable) {
         view = mSubViewFactory.makeSubView(
-            CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Referenceable, id), *mDocument);
+            CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Referenceable, id), *mDocument
+        );
     } else {
         view = mSubViewFactory.makeSubView(id, *mDocument);
     }
@@ -917,11 +933,14 @@ void CSVDoc::View::infoAbout() {
         "href=\"https://gitlab.com/OpenMW/openmw/issues\">https://gitlab.com/OpenMW/openmw/issues</a></td></tr>"
         "<tr><td>%7</td><td><a href=\"https://web.libera.chat/#openmw\">ircs://irc.libera.chat/#openmw</a></td></tr>"
         "</table>"
-        "</p>")
-                            .arg(versionInfo,
+        "</p>"
+    )
+                            .arg(
+                                versionInfo,
                                 tr("OpenMW-CS is a content file editor for OpenMW, a modern, free and open source game "
                                    "engine."),
-                                copyrightInfo, tr("Home Page:"), tr("Forum:"), tr("Bug Tracker:"), tr("IRC:"));
+                                copyrightInfo, tr("Home Page:"), tr("Forum:"), tr("Bug Tracker:"), tr("IRC:")
+                            );
 
     QMessageBox::about(this, "About OpenMW-CS", aboutText);
 }
@@ -1164,7 +1183,8 @@ void CSVDoc::View::scheduleWidthUpdate(bool grow, SubView* scrollTo) {
                 scheduleScrollbarUpdate(target);
             }
         },
-        Qt::QueuedConnection);
+        Qt::QueuedConnection
+    );
 }
 
 void CSVDoc::View::scheduleScrollbarUpdate(SubView* scrollTo) {
@@ -1176,7 +1196,8 @@ void CSVDoc::View::scheduleScrollbarUpdate(SubView* scrollTo) {
                 mScroll->ensureWidgetVisible(target, 0, 0);
             }
         },
-        Qt::QueuedConnection);
+        Qt::QueuedConnection
+    );
 }
 
 void CSVDoc::View::updateWidth(bool grow) {
@@ -1195,7 +1216,8 @@ void CSVDoc::View::updateWidth(bool grow) {
 
     auto updateMode = grow ? WidthUpdate::Grow : WidthUpdate::Recalculate;
     updateSubViewSize(
-        *this, mSubViewWindow, mScroll, scrollbarMode, updateMode, screen, mManualMinimumWidth, mStartupWidth);
+        *this, mSubViewWindow, mScroll, scrollbarMode, updateMode, screen, mManualMinimumWidth, mStartupWidth
+    );
     if (releaseManualWidth && mScroll) {
         const auto width = std::max(mScroll->viewport()->width(), mSubViewWindow.minimumSizeHint().width());
         mSubViewWindow.resize(width, mSubViewWindow.height());

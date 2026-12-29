@@ -144,7 +144,10 @@ osg::Vec2f splitSeconds(double seconds);
 /// world, which the field is laid over, turned as the scale is turned, reduced against the scale's tile in
 /// double and handed over as a fraction of it.
 std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
-    const osg::Vec2d& carried, double skySeconds, const SceneOrigin& origin);
+    const osg::Vec2d& carried,
+    double skySeconds,
+    const SceneOrigin& origin
+);
 
 /// Writes the frame's world half into the constants it is traced with, and answers what rides
 /// beside them: the exposure's bias, the glare fader and the sea's clock. The
@@ -157,6 +160,11 @@ std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
 /// @param origin the origin of the scene the frame is traced against: what is laid over the world and
 ///        read at a place in the scene's space — the fog's field, the cloud sheet, the rain's rings — is
 ///        handed where the origin lies on it.
-WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, FogDrift& drift,
-    const SceneOrigin& origin, Shaders::VisibilityConstants& constants);
+WorldOptions describeWorld(
+    const WorldReading& reading,
+    const SkyContent& sky,
+    FogDrift& drift,
+    const SceneOrigin& origin,
+    Shaders::VisibilityConstants& constants
+);
 } // namespace Rtx

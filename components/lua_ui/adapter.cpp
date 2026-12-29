@@ -16,7 +16,8 @@ LuaAdapter::LuaAdapter()
     : mElement(nullptr)
     , mContainer(nullptr) {
     mContainer = MyGUI::Gui::getInstancePtr()->createWidget<LuaContainer>(
-        "", MyGUI::IntCoord(), MyGUI::Align::Default, "", "");
+        "", MyGUI::IntCoord(), MyGUI::Align::Default, "", ""
+    );
     mContainer->initialize(luaState, mContainer, false, false, nullptr);
     mContainer->widget()->eventChangeCoord += MyGUI::newDelegate(this, &LuaAdapter::containerChangedCoord);
     mContainer->widget()->attachToWidget(this);

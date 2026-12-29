@@ -49,8 +49,14 @@ public:
 
     void setWorldspace(ESM::RefId worldspace, const UpdateGuard* guard);
 
-    bool addObject(ObjectId id, const CollisionShape& shape, const btTransform& transform, AreaType areaType,
-        ObjectPlacement placement, const UpdateGuard* guard);
+    bool addObject(
+        ObjectId id,
+        const CollisionShape& shape,
+        const btTransform& transform,
+        AreaType areaType,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    );
 
     /// Tells where the object stands now, which is not yet where it rests: its tiles stand as they were built
     /// until `settle` finds it at rest. False when it is told where it rests, or where it was told last.
@@ -69,7 +75,11 @@ public:
     void removeWater(const osg::Vec2i& cellPosition, const UpdateGuard* guard);
 
     void addHeightfield(
-        const osg::Vec2i& cellPosition, std::int32_t cellSize, const HeightfieldShape& shape, const UpdateGuard* guard);
+        const osg::Vec2i& cellPosition,
+        std::int32_t cellSize,
+        const HeightfieldShape& shape,
+        const UpdateGuard* guard
+    );
 
     void removeHeightfield(const osg::Vec2i& cellPosition, const UpdateGuard* guard);
 
@@ -162,10 +172,14 @@ private:
     inline static ObjectIndexValue makeObjectIndexValue(const TilesPositionsRange& range, ObjectData* id);
 
     inline static WaterIndexValue makeWaterIndexValue(
-        const TilesPositionsRange& range, std::map<osg::Vec2i, WaterData>::const_iterator it);
+        const TilesPositionsRange& range,
+        std::map<osg::Vec2i, WaterData>::const_iterator it
+    );
 
     inline static HeightfieldIndexValue makeHeightfieldIndexValue(
-        const TilesPositionsRange& range, std::map<osg::Vec2i, HeightfieldData>::const_iterator it);
+        const TilesPositionsRange& range,
+        std::map<osg::Vec2i, HeightfieldData>::const_iterator it
+    );
 
     inline static auto makeIndexQuery(const TilePosition& tilePosition)
         -> decltype(boost::geometry::index::intersects(IndexBox()));

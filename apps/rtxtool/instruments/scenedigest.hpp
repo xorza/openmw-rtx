@@ -122,7 +122,9 @@ public:
     /// Every part's digest of `scene` as it stands, and of `frame`, the constants it is traced
     /// with, or null where nothing is traced.
     const ScenePartDigests& digest(
-        const Rtx::SceneDesc& scene, const Rtx::Shaders::VisibilityConstants* frame = nullptr);
+        const Rtx::SceneDesc& scene,
+        const Rtx::Shaders::VisibilityConstants* frame = nullptr
+    );
 
 private:
     void digestVertices(const Rtx::SceneDesc& scene);

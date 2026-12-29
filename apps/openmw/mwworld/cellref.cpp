@@ -36,21 +36,25 @@ CellRef CellRef::loadedOver(const CellRef& made, const ESM::CellRef& saved) {
 // An exception here ends the process, which is what this function means.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 ESM::RefNum CellRef::getRefNum() const noexcept {
-    return std::visit(ESM::VisitOverload{
-                          [&](const ESM4::Reference& ref) -> ESM::RefNum { return ref.mId; },
-                          [&](const ESM4::ActorCharacter& ref) -> ESM::RefNum { return ref.mId; },
-                          [&](const ESM::CellRef& ref) -> ESM::RefNum { return ref.mRefNum; },
-                      },
-        mCellRef.mVariant);
+    return std::visit(
+        ESM::VisitOverload{
+            [&](const ESM4::Reference& ref) -> ESM::RefNum { return ref.mId; },
+            [&](const ESM4::ActorCharacter& ref) -> ESM::RefNum { return ref.mId; },
+            [&](const ESM::CellRef& ref) -> ESM::RefNum { return ref.mRefNum; },
+        },
+        mCellRef.mVariant
+    );
 }
 
 ESM::RefNum CellRef::getOrAssignRefNum(ESM::RefNum& lastAssignedRefNum) {
-    ESM::RefNum& refNum = std::visit(ESM::VisitOverload{
-                                         [&](ESM4::Reference& ref) -> ESM::RefNum& { return ref.mId; },
-                                         [&](ESM4::ActorCharacter& ref) -> ESM::RefNum& { return ref.mId; },
-                                         [&](ESM::CellRef& ref) -> ESM::RefNum& { return ref.mRefNum; },
-                                     },
-        mCellRef.mVariant);
+    ESM::RefNum& refNum = std::visit(
+        ESM::VisitOverload{
+            [&](ESM4::Reference& ref) -> ESM::RefNum& { return ref.mId; },
+            [&](ESM4::ActorCharacter& ref) -> ESM::RefNum& { return ref.mId; },
+            [&](ESM::CellRef& ref) -> ESM::RefNum& { return ref.mRefNum; },
+        },
+        mCellRef.mVariant
+    );
     if (!refNum.isSet()) {
         // Generated RefNums have negative mContentFile
         assert(lastAssignedRefNum.mContentFile < 0);
@@ -70,12 +74,14 @@ ESM::RefNum CellRef::getOrAssignRefNum(ESM::RefNum& lastAssignedRefNum) {
 }
 
 void CellRef::setRefNum(ESM::RefNum refNum) {
-    std::visit(ESM::VisitOverload{
-                   [&](ESM4::Reference& ref) { ref.mId = refNum; },
-                   [&](ESM4::ActorCharacter& ref) { ref.mId = refNum; },
-                   [&](ESM::CellRef& ref) { ref.mRefNum = refNum; },
-               },
-        mCellRef.mVariant);
+    std::visit(
+        ESM::VisitOverload{
+            [&](ESM4::Reference& ref) { ref.mId = refNum; },
+            [&](ESM4::ActorCharacter& ref) { ref.mId = refNum; },
+            [&](ESM::CellRef& ref) { ref.mRefNum = refNum; },
+        },
+        mCellRef.mVariant
+    );
 }
 
 ESM::Position CellRef::getDoorDest() const {
@@ -86,7 +92,8 @@ ESM::Position CellRef::getDoorDest() const {
             [&](const ESM::CellRef& ref) -> ESM::Position { return ref.mDoorDest; },
             [&](const ESM4::ActorCharacter&) -> ESM::Position { throw std::logic_error("Not applicable"); },
         },
-        mCellRef.mVariant);
+        mCellRef.mVariant
+    );
 }
 
 ESM::RefId CellRef::getDestCell() const {
@@ -129,12 +136,14 @@ void CellRef::setPosition(const ESM::Position& position) {
 }
 
 float CellRef::getEnchantmentCharge() const {
-    return std::visit(ESM::VisitOverload{
-                          [&](const ESM4::Reference& /*ref*/) { return 0.f; },
-                          [&](const ESM::CellRef& ref) { return ref.mEnchantmentCharge; },
-                          [&](const ESM4::ActorCharacter&) -> float { throw std::logic_error("Not applicable"); },
-                      },
-        mCellRef.mVariant);
+    return std::visit(
+        ESM::VisitOverload{
+            [&](const ESM4::Reference& /*ref*/) { return 0.f; },
+            [&](const ESM::CellRef& ref) { return ref.mEnchantmentCharge; },
+            [&](const ESM4::ActorCharacter&) -> float { throw std::logic_error("Not applicable"); },
+        },
+        mCellRef.mVariant
+    );
 }
 
 float CellRef::getNormalizedEnchantmentCharge(const ESM::Enchantment& enchantment) const {
@@ -152,12 +161,14 @@ void CellRef::setEnchantmentCharge(float charge) {
     if (charge != getEnchantmentCharge()) {
         mChanged = true;
 
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mEnchantmentCharge = charge; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mEnchantmentCharge = charge; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
@@ -165,12 +176,14 @@ void CellRef::setCharge(std::int32_t charge) {
     if (charge != getCharge()) {
         mChanged = true;
 
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mChargeInt = charge; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mChargeInt = charge; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
@@ -185,54 +198,64 @@ void CellRef::applyChargeRemainderToBeSubtracted(float chargeRemainder) {
             mChanged = true;
         }
     };
-    std::visit(ESM::VisitOverload{
-                   [&](ESM4::Reference& /*ref*/) {},
-                   [&](ESM4::ActorCharacter&) {},
-                   esm3Visit,
-               },
-        mCellRef.mVariant);
+    std::visit(
+        ESM::VisitOverload{
+            [&](ESM4::Reference& /*ref*/) {},
+            [&](ESM4::ActorCharacter&) {},
+            esm3Visit,
+        },
+        mCellRef.mVariant
+    );
 }
 
 void CellRef::setChargeIntRemainder(float chargeRemainder) {
-    std::visit(ESM::VisitOverload{
-                   [&](ESM4::Reference& /*ref*/) {},
-                   [&](ESM4::ActorCharacter&) {},
-                   [&](ESM::CellRef& ref) { ref.mChargeIntRemainder = chargeRemainder; },
-               },
-        mCellRef.mVariant);
+    std::visit(
+        ESM::VisitOverload{
+            [&](ESM4::Reference& /*ref*/) {},
+            [&](ESM4::ActorCharacter&) {},
+            [&](ESM::CellRef& ref) { ref.mChargeIntRemainder = chargeRemainder; },
+        },
+        mCellRef.mVariant
+    );
 }
 
 void CellRef::setChargeFloat(float charge) {
     if (charge != getChargeFloat()) {
         mChanged = true;
 
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mChargeFloat = charge; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mChargeFloat = charge; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
 ESM::RefId CellRef::getGlobalVariable() const {
-    return std::visit(ESM::VisitOverload{
-                          [&](const ESM4::Reference& /*ref*/) { return ESM::RefId(); },
-                          [&](const ESM4::ActorCharacter& /*ref*/) { return ESM::RefId(); },
-                          [&](const ESM::CellRef& ref) { return ref.mGlobalVariable; },
-                      },
-        mCellRef.mVariant);
+    return std::visit(
+        ESM::VisitOverload{
+            [&](const ESM4::Reference& /*ref*/) { return ESM::RefId(); },
+            [&](const ESM4::ActorCharacter& /*ref*/) { return ESM::RefId(); },
+            [&](const ESM::CellRef& ref) { return ref.mGlobalVariable; },
+        },
+        mCellRef.mVariant
+    );
 }
 
 void CellRef::setGlobalVariable(const ESM::RefId& globalVariable) {
     if (globalVariable != getGlobalVariable()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter& /*ref*/) {},
-                       [&](ESM::CellRef& ref) { ref.mGlobalVariable = globalVariable; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter& /*ref*/) {},
+                [&](ESM::CellRef& ref) { ref.mGlobalVariable = globalVariable; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
@@ -241,55 +264,64 @@ void CellRef::setFactionRank(std::int32_t factionRank) {
         mChanged = true;
         std::visit(
             ESM::VisitOverload{ [&](ESM4::ActorCharacter&) {}, [&](auto&& ref) { ref.mFactionRank = factionRank; } },
-            mCellRef.mVariant);
+            mCellRef.mVariant
+        );
     }
 }
 
 void CellRef::setOwner(const ESM::RefId& owner) {
     if (owner != getOwner()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mOwner = owner; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mOwner = owner; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
 void CellRef::setSoul(const ESM::RefId& soul) {
     if (soul != getSoul()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mSoul = soul; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mSoul = soul; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
 void CellRef::setFaction(const ESM::RefId& faction) {
     if (faction != getFaction()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mFaction = faction; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mFaction = faction; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
 void CellRef::setLockLevel(std::int32_t lockLevel) {
     if (lockLevel != getLockLevel()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& ref) { ref.mLockLevel = static_cast<std::int8_t>(lockLevel); },
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mLockLevel = lockLevel; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& ref) { ref.mLockLevel = static_cast<std::int8_t>(lockLevel); },
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mLockLevel = lockLevel; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
@@ -314,47 +346,55 @@ bool CellRef::isLocked() const {
 }
 
 void CellRef::setLocked(bool locked) {
-    std::visit(ESM::VisitOverload{
-                   [&](ESM4::Reference& ref) { ref.mIsLocked = locked; },
-                   [&](ESM4::ActorCharacter&) {},
-                   [&](ESM::CellRef& ref) { ref.mIsLocked = locked; },
-               },
-        mCellRef.mVariant);
+    std::visit(
+        ESM::VisitOverload{
+            [&](ESM4::Reference& ref) { ref.mIsLocked = locked; },
+            [&](ESM4::ActorCharacter&) {},
+            [&](ESM::CellRef& ref) { ref.mIsLocked = locked; },
+        },
+        mCellRef.mVariant
+    );
 }
 
 void CellRef::setTrap(const ESM::RefId& trap) {
     if (trap != getTrap()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mTrap = trap; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mTrap = trap; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
 void CellRef::setKey(const ESM::RefId& key) {
     if (key != getKey()) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& /*ref*/) {},
-                       [&](ESM4::ActorCharacter&) {},
-                       [&](ESM::CellRef& ref) { ref.mKey = key; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& /*ref*/) {},
+                [&](ESM4::ActorCharacter&) {},
+                [&](ESM::CellRef& ref) { ref.mKey = key; },
+            },
+            mCellRef.mVariant
+        );
     }
 }
 
 void CellRef::setCount(std::int32_t value) {
     if (value != getCount(false)) {
         mChanged = true;
-        std::visit(ESM::VisitOverload{
-                       [&](ESM4::Reference& ref) { ref.mCount = value; },
-                       [&](ESM4::ActorCharacter& ref) { ref.mCount = value; },
-                       [&](ESM::CellRef& ref) { ref.mCount = value; },
-                   },
-            mCellRef.mVariant);
+        std::visit(
+            ESM::VisitOverload{
+                [&](ESM4::Reference& ref) { ref.mCount = value; },
+                [&](ESM4::ActorCharacter& ref) { ref.mCount = value; },
+                [&](ESM::CellRef& ref) { ref.mCount = value; },
+            },
+            mCellRef.mVariant
+        );
         if (value == 0) {
             MWBase::Environment::get().getWorld()->removeRefScript(this);
         }
@@ -362,11 +402,13 @@ void CellRef::setCount(std::int32_t value) {
 }
 
 void CellRef::writeState(ESM::ObjectState& state) const {
-    std::visit(ESM::VisitOverload{
-                   [&](const ESM4::Reference& /*ref*/) {},
-                   [&](const ESM4::ActorCharacter&) {},
-                   [&](const ESM::CellRef& ref) { state.mRef = ref; },
-               },
-        mCellRef.mVariant);
+    std::visit(
+        ESM::VisitOverload{
+            [&](const ESM4::Reference& /*ref*/) {},
+            [&](const ESM4::ActorCharacter&) {},
+            [&](const ESM::CellRef& ref) { state.mRef = ref; },
+        },
+        mCellRef.mVariant
+    );
 }
 } // namespace MWWorld

@@ -43,14 +43,16 @@ TEST(RtxFrameSamplingTest, theProfileAnswersWhatTheFrameDidNotAsk) {
         = sampleFrame(stated(), FrameOptions{}, profile, Reconstruction{}, InstanceCounts{}, nullptr);
     EXPECT_EQ(played.mShow, static_cast<std::uint32_t>(SurfaceView::Albedo));
     EXPECT_EQ(played.mLitEnvironmentMaps, 1u);
-    EXPECT_EQ(sampleFrame(stated(), FrameOptions{}, RenderProfile{}, Reconstruction{}, InstanceCounts{}, nullptr)
-                  .mLitEnvironmentMaps,
-        0u)
-        << "the setting's default";
+    EXPECT_EQ(
+        sampleFrame(stated(), FrameOptions{}, RenderProfile{}, Reconstruction{}, InstanceCounts{}, nullptr)
+            .mLitEnvironmentMaps,
+        0u
+    ) << "the setting's default";
 
     // And the frame's own ask stands over it, which is how a test of one input asks for it.
     const Shaders::VisibilityConstants asked = sampleFrame(
-        stated(), FrameOptions{ .mShow = SurfaceView::Shaded }, profile, Reconstruction{}, InstanceCounts{}, nullptr);
+        stated(), FrameOptions{ .mShow = SurfaceView::Shaded }, profile, Reconstruction{}, InstanceCounts{}, nullptr
+    );
     EXPECT_EQ(asked.mShow, static_cast<std::uint32_t>(SurfaceView::Shaded));
 }
 
@@ -100,8 +102,8 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     Reconstruction upscalerFilters = jittering;
     upscalerFilters.mFilter = LightFilter::Upscaler;
     EXPECT_EQ(
-        sampleFrame(stated(), FrameOptions{}, RenderProfile{}, upscalerFilters, counts, &previous).mPaneTracks, 0u)
-        << "the upscaler filters, and no pane filter reads the tracks";
+        sampleFrame(stated(), FrameOptions{}, RenderProfile{}, upscalerFilters, counts, &previous).mPaneTracks, 0u
+    ) << "the upscaler filters, and no pane filter reads the tracks";
     Reconstruction cut = jittering;
     cut.mSoftEdgeDither = false;
     EXPECT_EQ(sampleFrame(stated(), FrameOptions{}, RenderProfile{}, cut, counts, &previous).mSoftEdgeDither, 0u)
@@ -125,9 +127,10 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     Shaders::VisibilityConstants next = stated();
     next.mFrame = 5;
     const FrameBefore keptBefore{ .mBlock = kept, .mEyeMotion = osg::Vec3f() };
-    EXPECT_EQ(sampleFrame(next, FrameOptions{}, RenderProfile{}, jittering, counts, &keptBefore).mPreviousJitter,
-        haltonJitter(4))
-        << "the next frame's previous jitter is this frame's";
+    EXPECT_EQ(
+        sampleFrame(next, FrameOptions{}, RenderProfile{}, jittering, counts, &keptBefore).mPreviousJitter,
+        haltonJitter(4)
+    ) << "the next frame's previous jitter is this frame's";
 
     // What the statement carried passes through untouched.
     EXPECT_EQ(sampled.mOrigin, stated().mOrigin);
@@ -162,8 +165,9 @@ TEST(RtxFrameSamplingTest, everySampledFieldComesFromWhatDecidesIt) {
     EXPECT_EQ(unbounced.mBounceRays, 0u) << "off traces no bounce ray, whatever the slider holds";
     EXPECT_EQ(unbounced.mBounceShare, 0.0f) << "and no ray is worth anything";
 
-    const Shaders::VisibilityConstants offset = sampleFrame(stated(),
-        FrameOptions{ .mJitter = osg::Vec2f(0.25f, 0.0f) }, RenderProfile{}, Reconstruction{}, counts, nullptr);
+    const Shaders::VisibilityConstants offset = sampleFrame(
+        stated(), FrameOptions{ .mJitter = osg::Vec2f(0.25f, 0.0f) }, RenderProfile{}, Reconstruction{}, counts, nullptr
+    );
     EXPECT_EQ(offset.mEyes.mWorld.mJitter, osg::Vec2f(0.25f, 0.0f));
 }
 } // namespace

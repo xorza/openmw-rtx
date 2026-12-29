@@ -55,7 +55,8 @@ void CSVWidget::SceneToolToggle::adjustIcon() {
             for (const auto& [button, description] : mButtons) {
                 if (button->isChecked()) {
                     painter.drawImage(
-                        getIconBox(description.mIndex), QImage(QString::fromUtf8(description.mSmallIcon.c_str())));
+                        getIconBox(description.mIndex), QImage(QString::fromUtf8(description.mSmallIcon.c_str()))
+                    );
                 }
             }
         }
@@ -133,14 +134,20 @@ void CSVWidget::SceneToolToggle::showPanel(const QPoint& position) {
     }
 }
 
-void CSVWidget::SceneToolToggle::addButton(const std::string& icon, std::uint32_t mask, const std::string& smallIcon,
-    const QString& name, const QString& tooltip) {
+void CSVWidget::SceneToolToggle::addButton(
+    const std::string& icon,
+    std::uint32_t mask,
+    const std::string& smallIcon,
+    const QString& name,
+    const QString& tooltip
+) {
     if (mButtons.size() >= 9) {
         throw std::runtime_error("Exceeded number of buttons in toggle type tool");
     }
 
     auto* button = new PushButton(
-        QIcon(QPixmap(icon.c_str())), PushButton::Type_Toggle, tooltip.isEmpty() ? name : tooltip, mPanel);
+        QIcon(QPixmap(icon.c_str())), PushButton::Type_Toggle, tooltip.isEmpty() ? name : tooltip, mPanel
+    );
 
     button->setSizePolicy(QSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed));
     button->setIconSize(QSize(mIconSize, mIconSize));

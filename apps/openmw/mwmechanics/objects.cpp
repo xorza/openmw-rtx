@@ -92,7 +92,12 @@ void Objects::onClose(const MWWorld::Ptr& ptr) {
 }
 
 bool Objects::playAnimationGroup(
-    const MWWorld::Ptr& ptr, std::string_view groupName, std::int32_t mode, std::uint32_t number, bool scripted) {
+    const MWWorld::Ptr& ptr,
+    std::string_view groupName,
+    std::int32_t mode,
+    std::uint32_t number,
+    bool scripted
+) {
     const auto iter = mIndex.find(ptr.mRef);
     if (iter != mIndex.end()) {
         return iter->second->playGroup(groupName, mode, number, scripted);
@@ -102,8 +107,15 @@ bool Objects::playAnimationGroup(
     }
 }
 
-bool Objects::playAnimationGroupLua(const MWWorld::Ptr& ptr, std::string_view groupName, std::uint32_t loops,
-    float speed, std::string_view startKey, std::string_view stopKey, bool forceLoop) {
+bool Objects::playAnimationGroupLua(
+    const MWWorld::Ptr& ptr,
+    std::string_view groupName,
+    std::uint32_t loops,
+    float speed,
+    std::string_view startKey,
+    std::string_view stopKey,
+    bool forceLoop
+) {
     const auto iter = mIndex.find(ptr.mRef);
     if (iter != mIndex.end()) {
         return iter->second->playGroupLua(groupName, speed, startKey, stopKey, loops, forceLoop);

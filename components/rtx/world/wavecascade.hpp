@@ -52,11 +52,14 @@ inline constexpr std::array<WaveTile, Shaders::WAVE_CASCADES> sWaveTiles{
     WaveTile{ .mExtent = 4096.0f, .mGrid = Shaders::WAVE_GRID },
     WaveTile{ .mExtent = 1519.0f, .mGrid = 128 },
 };
-static_assert(std::ranges::all_of(sWaveTiles, [](const WaveTile& tile) { return tile.reach() < tile.mGrid / 2; }),
-    "a tile whose spectrum runs off its grid");
+static_assert(
+    std::ranges::all_of(sWaveTiles, [](const WaveTile& tile) { return tile.reach() < tile.mGrid / 2; }),
+    "a tile whose spectrum runs off its grid"
+);
 static_assert(
     std::ranges::all_of(sWaveTiles, [](const WaveTile& tile) { return std::countr_zero(tile.mGrid) % 2 == 1; }),
-    "a grid of an even number of stages, which the transform's passes of two would leave one over");
+    "a grid of an even number of stages, which the transform's passes of two would leave one over"
+);
 
 /// One tile of the sea, as the complex amplitudes an inverse transform turns into a field.
 /// Built once for a sea state: a frame turns its phases, which is a multiply, where deriving

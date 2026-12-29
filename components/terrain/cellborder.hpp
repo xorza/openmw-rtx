@@ -35,9 +35,17 @@ public:
     */
     void destroyCellBorderGeometry();
 
-    static osg::ref_ptr<osg::Group> createBorderGeometry(float x, float y, float size, Storage* terrain,
-        Resource::SceneManager* sceneManager, std::int32_t mask, ESM::RefId worldspace, float offset = 10.0,
-        osg::Vec4f color = { 1, 1, 0, 0 });
+    static osg::ref_ptr<osg::Group> createBorderGeometry(
+        float x,
+        float y,
+        float size,
+        Storage* terrain,
+        Resource::SceneManager* sceneManager,
+        std::int32_t mask,
+        ESM::RefId worldspace,
+        float offset = 10.0,
+        osg::Vec4f color = { 1, 1, 0, 0 }
+    );
 
 protected:
     Terrain::World* mWorld;

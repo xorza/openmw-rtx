@@ -36,13 +36,15 @@ struct RtxSpriteLightPassTest : Testing::DeviceTest
         const TexturePasses passes(device);
 
         const auto levels = static_cast<std::uint32_t>(sprite.mLevels.size());
-        const Image bake(MemoryUse::Essential, device.getMakers(),
+        const Image bake(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = sprite.mWidth,
                 .mHeight = sprite.mHeight,
                 .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                 .mMipLevels = levels },
-            "sprite light test bake");
+            "sprite light test bake"
+        );
 
         Batch upload(getPool());
         TextureArrival arrival(device);
@@ -100,7 +102,8 @@ TEST_F(RtxSpriteLightPassTest, theDeviceBakeIsTheHostsToAByte) {
 
     Testing::TestTexture wide;
     Testing::addAlphaLevel(
-        wide, 6, 3, { 10, 200, 40, 90, 255, 0, 120, 30, 180, 60, 220, 15, 5, 75, 140, 250, 35, 100 });
+        wide, 6, 3, { 10, 200, 40, 90, 255, 0, 120, 30, 180, 60, 220, 15, 5, 75, 140, 250, 35, 100 }
+    );
     compare(wide, 1);
 
     const std::vector<std::vector<std::uint8_t>> device = bakeOf(sprite.mData);

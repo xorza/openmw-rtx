@@ -136,5 +136,8 @@ Shaders::StarField describeStars(float fade, float glare, float turn, const SkyC
 /// @param patches written here rather than returned, so a frame's description costs no
 ///        allocation.
 void describePatches(
-    float turn, const SkyContent& textures, std::span<Shaders::SkyPatch, Shaders::SKY_PATCH_COUNT> patches);
+    float turn,
+    const SkyContent& textures,
+    std::span<Shaders::SkyPatch, Shaders::SKY_PATCH_COUNT> patches
+);
 } // namespace Rtx

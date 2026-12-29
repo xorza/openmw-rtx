@@ -87,7 +87,8 @@ void ChunkSupply::serve(const std::stop_token& stop) {
                     continue;
                 }
                 made.push_back(
-                    BlockMade{ .mBlock = asked->mBlock, .mMemory = mAllocator.takeBlock(asked->mType, asked->mBytes) });
+                    BlockMade{ .mBlock = asked->mBlock, .mMemory = mAllocator.takeBlock(asked->mType, asked->mBytes) }
+                );
             } else {
                 mAllocator.giveBlock(std::move(std::get<DeviceMemory>(request)));
             }

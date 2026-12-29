@@ -60,8 +60,12 @@ public:
         }
     };
 
-    osgUtil::StateGraph* cullStateGraph(osgUtil::StateGraph* sg, osgUtil::StateGraph* root,
-        std::unordered_set<osgUtil::StateGraph*>& uninteresting, bool cullFaceOverridden);
+    osgUtil::StateGraph* cullStateGraph(
+        osgUtil::StateGraph* sg,
+        osgUtil::StateGraph* root,
+        std::unordered_set<osgUtil::StateGraph*>& uninteresting,
+        bool cullFaceOverridden
+    );
 
 private:
     ShadowsBin() {}

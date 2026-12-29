@@ -28,8 +28,10 @@ struct WriteRefId
     void operator()(StringRefId v) const {
         constexpr StringSizeType maxSize = std::numeric_limits<StringSizeType>::max();
         if (v.getValue().size() > maxSize) {
-            throw std::runtime_error("RefId string size is too long: \"" + v.getValue().substr(0, 64) + "<...>\" ("
-                + std::to_string(v.getValue().size()) + " > " + std::to_string(maxSize) + ")");
+            throw std::runtime_error(
+                "RefId string size is too long: \"" + v.getValue().substr(0, 64) + "<...>\" ("
+                + std::to_string(v.getValue().size()) + " > " + std::to_string(maxSize) + ")"
+            );
         }
         if constexpr (sizedString) {
             mWriter.writeT(RefIdType::SizedString);
@@ -224,15 +226,19 @@ void ESMWriter::writeMaybeFixedSizeString(const std::string& data, std::size_t s
     }
     if (mHeader.mFormatVersion <= MaxLimitedSizeStringsFormatVersion) {
         if (string.size() > size) {
-            throw std::runtime_error("Fixed string data is too long: \"" + string + "\" ("
-                + std::to_string(string.size()) + " > " + std::to_string(size) + ")");
+            throw std::runtime_error(
+                "Fixed string data is too long: \"" + string + "\" (" + std::to_string(string.size()) + " > "
+                + std::to_string(size) + ")"
+            );
         }
         string.resize(size);
     } else {
         constexpr StringSizeType maxSize = std::numeric_limits<StringSizeType>::max();
         if (string.size() > maxSize) {
-            throw std::runtime_error("String size is too long: \"" + string.substr(0, 64) + "<...>\" ("
-                + std::to_string(string.size()) + " > " + std::to_string(maxSize) + ")");
+            throw std::runtime_error(
+                "String size is too long: \"" + string.substr(0, 64) + "<...>\" (" + std::to_string(string.size())
+                + " > " + std::to_string(maxSize) + ")"
+            );
         }
         writeT(static_cast<StringSizeType>(string.size()));
     }

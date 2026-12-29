@@ -139,11 +139,18 @@ public:
 
     /// `VulkanRenderer::traceFrame`: a frame traced from a block written whole.
     void traceFrame(
-        const Shaders::VisibilityConstants& constants, const FrameOptions& options, const WorldOptions& described = {});
+        const Shaders::VisibilityConstants& constants,
+        const FrameOptions& options,
+        const WorldOptions& described = {}
+    );
 
     /// `VulkanRenderer::tracePicture`: a picture inside the interface from a block written whole.
     bool tracePicture(
-        GuiSlot texture, SceneSlot scene, const Shaders::VisibilityConstants& camera, const GuiTraceOptions& options);
+        GuiSlot texture,
+        SceneSlot scene,
+        const Shaders::VisibilityConstants& camera,
+        const GuiTraceOptions& options
+    );
 
 private:
     /// `image`, a channel or the composed frame, read back in the frame's order at its width:

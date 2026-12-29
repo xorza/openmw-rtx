@@ -25,7 +25,12 @@ class ShortcutSetting final : public TypedSetting<std::string>
 
 public:
     explicit ShortcutSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     SettingWidgets makeWidgets(QWidget* parent) override;
 

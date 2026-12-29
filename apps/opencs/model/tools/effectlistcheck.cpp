@@ -14,7 +14,10 @@
 namespace CSMTools
 {
 void effectListCheck(
-    const std::vector<ESM::IndexedENAMstruct>& list, CSMDoc::Messages& messages, const CSMWorld::UniversalId& id) {
+    const std::vector<ESM::IndexedENAMstruct>& list,
+    CSMDoc::Messages& messages,
+    const CSMWorld::UniversalId& id
+) {
     if (list.empty()) {
         messages.add(id, "No magic effects", "", CSMDoc::Message::Severity_Warning);
         return;
@@ -61,8 +64,10 @@ void effectListCheck(
         }
 
         if (effect.mData.mMagnMin > effect.mData.mMagnMax) {
-            messages.add(id, "Effect #" + number + ": minimum magnitude is higher than maximum magnitude", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Effect #" + number + ": minimum magnitude is higher than maximum magnitude", "",
+                CSMDoc::Message::Severity_Error
+            );
         }
 
         ++i;
@@ -70,7 +75,10 @@ void effectListCheck(
 }
 
 void ingredientEffectListCheck(
-    const ESM::Ingredient& ingredient, CSMDoc::Messages& messages, const CSMWorld::UniversalId& id) {
+    const ESM::Ingredient& ingredient,
+    CSMDoc::Messages& messages,
+    const CSMWorld::UniversalId& id
+) {
     bool hasEffects = false;
 
     for (std::size_t i = 0; i < 4; i++) {

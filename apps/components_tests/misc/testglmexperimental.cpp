@@ -135,7 +135,8 @@ TEST(GlmExperimentalDecompose, SingularMatrixFails) {
 
 TEST(LuaUtilBox, FromTransformRoundTrips) {
     const LuaUtil::Box box(
-        glm::vec3(10, -5, 2), glm::vec3(1, 2, 3), glm::angleAxis(0.4f, glm::normalize(glm::vec3(1, 1, 0))));
+        glm::vec3(10, -5, 2), glm::vec3(1, 2, 3), glm::angleAxis(0.4f, glm::normalize(glm::vec3(1, 1, 0)))
+    );
     const LuaUtil::Box fromTransform(box.asTransform());
     expectNear(fromTransform.mCenter, box.mCenter);
     expectNear(fromTransform.mHalfSize, box.mHalfSize);

@@ -39,8 +39,9 @@ void TracedOverlay::paintTile(const SceneUtil::ImageRegion& destination, std::sh
 }
 
 void TracedOverlay::finish() {
-    mPending.finish(
-        [this](const SceneUtil::ImageRegion& destination, const osg::Image& drawn) { composite(destination, drawn); });
+    mPending.finish([this](const SceneUtil::ImageRegion& destination, const osg::Image& drawn) {
+        composite(destination, drawn);
+    });
 }
 
 void TracedOverlay::composite(const SceneUtil::ImageRegion& destination, const osg::Image& tile) {
@@ -50,7 +51,10 @@ void TracedOverlay::composite(const SceneUtil::ImageRegion& destination, const o
 }
 
 void TracedOverlay::paintImage(
-    const SceneUtil::ImageRegion& destination, osg::ref_ptr<osg::Image> image, const SceneUtil::ImageRegion& source) {
+    const SceneUtil::ImageRegion& destination,
+    osg::ref_ptr<osg::Image> image,
+    const SceneUtil::ImageRegion& source
+) {
     mPending.clear();
     std::memset(mImage->data(), 0, mImage->getTotalSizeInBytes());
 

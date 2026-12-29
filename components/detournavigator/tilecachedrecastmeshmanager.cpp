@@ -166,8 +166,14 @@ void TileCachedRecastMeshManager::setWorldspace(ESM::RefId worldspace, const Upd
     mCache.clear();
 }
 
-bool TileCachedRecastMeshManager::addObject(ObjectId id, const CollisionShape& shape, const btTransform& transform,
-    const AreaType areaType, const ObjectPlacement placement, const UpdateGuard* guard) {
+bool TileCachedRecastMeshManager::addObject(
+    ObjectId id,
+    const CollisionShape& shape,
+    const btTransform& transform,
+    const AreaType areaType,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
     const TilesPositionsRange range = makeTilesPositionsRange(shape.getShape(), transform, mSettings);
     {
         const MaybeLockGuard lock(mMutex, guard);
@@ -176,13 +182,15 @@ bool TileCachedRecastMeshManager::addObject(ObjectId id, const CollisionShape& s
             return false;
         }
         ObjectData* const dataPtr = mObjects
-                                        .emplace_hint(it, id,
+                                        .emplace_hint(
+                                            it, id,
                                             std::make_unique<ObjectData>(ObjectData{
                                                 .mObject = RecastMeshObject(shape, transform, areaType),
                                                 .mRange = range,
                                                 .mPlacement = placement,
                                                 .mStir = {},
-                                            }))
+                                            })
+                                        )
                                         ->second.get();
         assert(range.mBegin != range.mEnd);
         mObjectIndex.insert(makeObjectIndexValue(range, dataPtr));
@@ -193,7 +201,11 @@ bool TileCachedRecastMeshManager::addObject(ObjectId id, const CollisionShape& s
 }
 
 bool TileCachedRecastMeshManager::updateObject(
-    ObjectId id, const btTransform& transform, const AreaType areaType, const UpdateGuard* guard) {
+    ObjectId id,
+    const btTransform& transform,
+    const AreaType areaType,
+    const UpdateGuard* guard
+) {
     const MaybeLockGuard lock(mMutex, guard);
     const auto it = mObjects.find(id);
     if (it == mObjects.end()) {
@@ -223,7 +235,10 @@ bool TileCachedRecastMeshManager::updateObject(
 }
 
 void TileCachedRecastMeshManager::settle(
-    const std::chrono::nanoseconds worldTime, const std::chrono::nanoseconds restTime, const UpdateGuard* guard) {
+    const std::chrono::nanoseconds worldTime,
+    const std::chrono::nanoseconds restTime,
+    const UpdateGuard* guard
+) {
     const MaybeLockGuard lock(mMutex, guard);
     std::erase_if(mStirring, [&](ObjectData* const object) {
         Stir& stir = *object->mStir;
@@ -278,7 +293,11 @@ void TileCachedRecastMeshManager::removeObject(ObjectId id, const UpdateGuard* g
 }
 
 void TileCachedRecastMeshManager::addWater(
-    const osg::Vec2i& cellPosition, const std::int32_t cellSize, const float level, const UpdateGuard* guard) {
+    const osg::Vec2i& cellPosition,
+    const std::int32_t cellSize,
+    const float level,
+    const UpdateGuard* guard
+) {
     const btVector3 shift = Misc::Convert::toBullet(getWaterShift3d(cellPosition, cellSize, level));
     const std::optional<TilesPositionsRange> range = cellSize == std::numeric_limits<std::int32_t>::max()
         ? std::optional<TilesPositionsRange>()
@@ -290,12 +309,14 @@ void TileCachedRecastMeshManager::addWater(
             return;
         }
         const std::size_t revision = mRevision + 1;
-        it = mWater.emplace_hint(it, cellPosition,
+        it = mWater.emplace_hint(
+            it, cellPosition,
             WaterData{
                 .mWater = Water{ .mCellSize = cellSize, .mLevel = level },
                 .mRange = range,
                 .mRevision = revision,
-            });
+            }
+        );
         if (range.has_value()) {
             mWaterIndex.insert(makeWaterIndexValue(*range, it));
         } else {
@@ -326,8 +347,12 @@ void TileCachedRecastMeshManager::removeWater(const osg::Vec2i& cellPosition, co
     addChangedTiles(range);
 }
 
-void TileCachedRecastMeshManager::addHeightfield(const osg::Vec2i& cellPosition, const std::int32_t cellSize,
-    const HeightfieldShape& shape, const UpdateGuard* guard) {
+void TileCachedRecastMeshManager::addHeightfield(
+    const osg::Vec2i& cellPosition,
+    const std::int32_t cellSize,
+    const HeightfieldShape& shape,
+    const UpdateGuard* guard
+) {
     const btVector3 shift = getHeightfieldShift(shape, cellPosition, cellSize);
     const std::optional<TilesPositionsRange> range = cellSize == std::numeric_limits<std::int32_t>::max()
         ? std::optional<TilesPositionsRange>()
@@ -339,13 +364,15 @@ void TileCachedRecastMeshManager::addHeightfield(const osg::Vec2i& cellPosition,
             return;
         }
         const std::size_t revision = mRevision + 1;
-        it = mHeightfields.emplace_hint(it, cellPosition,
+        it = mHeightfields.emplace_hint(
+            it, cellPosition,
             HeightfieldData{
                 .mCellSize = cellSize,
                 .mShape = shape,
                 .mRange = range,
                 .mRevision = revision,
-            });
+            }
+        );
         if (range.has_value()) {
             mHeightfieldIndex.insert(makeHeightfieldIndexValue(*range, it));
         } else {
@@ -377,7 +404,9 @@ void TileCachedRecastMeshManager::removeHeightfield(const osg::Vec2i& cellPositi
 }
 
 std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getMesh(
-    ESM::RefId worldspace, const TilePosition& tilePosition) {
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition
+) {
     {
         const std::scoped_lock lock(mMutex);
         if (mWorldspace != worldspace) {
@@ -394,17 +423,21 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getMesh(
     auto result = makeMesh(tilePosition);
     if (result != nullptr) {
         const std::scoped_lock lock(mMutex);
-        mCache.insert_or_assign(tilePosition,
+        mCache.insert_or_assign(
+            tilePosition,
             CachedTile{
                 .mVersion = result->getVersion(),
                 .mRecastMesh = result,
-            });
+            }
+        );
     }
     return result;
 }
 
 std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getCachedMesh(
-    ESM::RefId worldspace, const TilePosition& tilePosition) const {
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition
+) const {
     const std::scoped_lock lock(mMutex);
     if (mWorldspace != worldspace) {
         return nullptr;
@@ -420,7 +453,9 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getCachedMesh(
 }
 
 std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getNewMesh(
-    ESM::RefId worldspace, const TilePosition& tilePosition) const {
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition
+) const {
     {
         const std::scoped_lock lock(mMutex);
         if (mWorldspace != worldspace) {
@@ -497,17 +532,23 @@ TileCachedRecastMeshManager::IndexBox TileCachedRecastMeshManager::makeIndexBox(
 }
 
 TileCachedRecastMeshManager::ObjectIndexValue TileCachedRecastMeshManager::makeObjectIndexValue(
-    const TilesPositionsRange& range, ObjectData* id) {
+    const TilesPositionsRange& range,
+    ObjectData* id
+) {
     return { makeIndexBox(range), id };
 }
 
 TileCachedRecastMeshManager::WaterIndexValue TileCachedRecastMeshManager::makeWaterIndexValue(
-    const TilesPositionsRange& range, std::map<osg::Vec2i, WaterData>::const_iterator it) {
+    const TilesPositionsRange& range,
+    std::map<osg::Vec2i, WaterData>::const_iterator it
+) {
     return { makeIndexBox(range), it };
 }
 
 TileCachedRecastMeshManager::HeightfieldIndexValue TileCachedRecastMeshManager::makeHeightfieldIndexValue(
-    const TilesPositionsRange& range, std::map<osg::Vec2i, HeightfieldData>::const_iterator it) {
+    const TilesPositionsRange& range,
+    std::map<osg::Vec2i, HeightfieldData>::const_iterator it
+) {
     return { makeIndexBox(range), it };
 }
 
@@ -551,7 +592,8 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::makeMesh(const TilePosi
             if (mInfiniteHeightfield != mHeightfields.end()) {
                 std::visit(
                     AddHeightfield{ mInfiniteHeightfield->first, mInfiniteHeightfield->second.mCellSize, builder },
-                    mInfiniteHeightfield->second.mShape);
+                    mInfiniteHeightfield->second.mShape
+                );
             }
             version.mGeneration = mGeneration;
             version.mRevision = mRevision;

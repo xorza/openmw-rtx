@@ -101,7 +101,8 @@ TEST(RtxLampChangesTest, aLampThatWentPairsWithTheNearestThatCameWithinReach) {
     settle(changes, std::array{ lampAt(osg::Vec3f()) });
 
     changes.see(
-        std::array{ lampAt(osg::Vec3f(30.0f, 0.0f, 0.0f)), lampAt(osg::Vec3f(20.0f, 0.0f, 0.0f)) }, SceneOrigin());
+        std::array{ lampAt(osg::Vec3f(30.0f, 0.0f, 0.0f)), lampAt(osg::Vec3f(20.0f, 0.0f, 0.0f)) }, SceneOrigin()
+    );
     const std::span<const GpuLampChange> paired = changes.spend(osg::Vec3f());
     ASSERT_EQ(paired.size(), 2u);
     expectSphere(paired[0].mFrom, osg::Vec3f(), 100.0f, 2.0f);
@@ -194,12 +195,16 @@ TEST(RtxLampChangesTest, aChangeIsTheShareOfTheLampsLightItChanged) {
 
     const GpuLampSphere far{ .mCentre = osg::Vec3f(), .mReach = 1000.0f, .mSource = 1.0f };
     const GpuLampSphere stepped{ .mCentre = osg::Vec3f(1.0f, 0.0f, 0.0f), .mReach = 1000.0f, .mSource = 1.0f };
-    EXPECT_NEAR(Shaders::lampChangeShare(GpuLampChange{ .mFrom = far, .mTo = stepped }, osg::Vec3f(10.0f, 0.0f, 0.0f)),
-        19.0f / 101.0f, 1e-6f);
+    EXPECT_NEAR(
+        Shaders::lampChangeShare(GpuLampChange{ .mFrom = far, .mTo = stepped }, osg::Vec3f(10.0f, 0.0f, 0.0f)),
+        19.0f / 101.0f, 1e-6f
+    );
 
     const GpuLampSphere grown{ .mCentre = osg::Vec3f(), .mReach = 101.0f, .mSource = 1.0f };
-    EXPECT_NEAR(Shaders::lampChangeShare(GpuLampChange{ .mFrom = lamp, .mTo = grown }, osg::Vec3f(50.0f, 0.0f, 0.0f)),
-        0.0045786f, 2e-6f);
+    EXPECT_NEAR(
+        Shaders::lampChangeShare(GpuLampChange{ .mFrom = lamp, .mTo = grown }, osg::Vec3f(50.0f, 0.0f, 0.0f)),
+        0.0045786f, 2e-6f
+    );
 }
 } // namespace
 } // namespace Rtx

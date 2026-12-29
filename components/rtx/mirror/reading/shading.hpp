@@ -103,7 +103,11 @@ struct Shading
     /// @param keys null for a walk that keys no material itself: the cell ring's reader, whose readings the frame
     ///        keys as it adopts them.
     static Shading under(
-        std::span<const Shading> chain, const osg::StateSet& stateSet, const Controlled& controlled, ChainKeys* keys);
+        std::span<const Shading> chain,
+        const osg::StateSet& stateSet,
+        const Controlled& controlled,
+        ChainKeys* keys
+    );
 
     /// What a material read off the chain down to here is held under: `mMaterialKey`, or this
     /// link's own state set where nothing on the chain states anything, which keys the

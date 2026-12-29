@@ -129,8 +129,10 @@ void CreatureStats::load(ESMReader& esm) {
             std::int32_t actorId = 0;
             esm.getHNT(actorId, "ACID");
             mSummonedCreatureMap[SummonKey(ESM::MagicEffect::indexToRefId(magicEffect), source, effectIndex)] = actorId;
-            mSummonedCreatures.emplace(ESM::MagicEffect::indexToRefId(magicEffect),
-                RefNum{ .mIndex = static_cast<std::uint32_t>(actorId), .mContentFile = -1 });
+            mSummonedCreatures.emplace(
+                ESM::MagicEffect::indexToRefId(magicEffect),
+                RefNum{ .mIndex = static_cast<std::uint32_t>(actorId), .mContentFile = -1 }
+            );
         }
     } else {
         while (esm.isNextSub("SUMM")) {

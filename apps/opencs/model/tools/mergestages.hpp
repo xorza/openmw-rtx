@@ -68,7 +68,9 @@ public:
 
 template <typename RecordType, typename Collection>
 MergeIdCollectionStage<RecordType, Collection>::MergeIdCollectionStage(
-    MergeState& state, Collection& (CSMWorld::Data::*accessor)())
+    MergeState& state,
+    Collection& (CSMWorld::Data::*accessor)()
+)
     : mState(state)
     , mAccessor(accessor) {}
 
@@ -85,8 +87,11 @@ void MergeIdCollectionStage<RecordType, Collection>::perform(std::int32_t stage,
     const CSMWorld::Record<RecordType>& record = source.getRecord(stage);
 
     if (!record.isDeleted()) {
-        target.appendRecord(std::make_unique<CSMWorld::Record<RecordType>>(
-            CSMWorld::Record<RecordType>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())));
+        target.appendRecord(
+            std::make_unique<CSMWorld::Record<RecordType>>(
+                CSMWorld::Record<RecordType>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())
+            )
+        );
     }
 }
 

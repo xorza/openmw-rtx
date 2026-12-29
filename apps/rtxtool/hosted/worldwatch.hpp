@@ -30,8 +30,11 @@ public:
 
     /// The frame `report` describes as the watch reads it, `measured` the span its arrival closed where it was
     /// measured. Valid until the next ask: the active cells are kept here.
-    WatchFrame frameOf(const MWRender::FrameContext& context, const MWRender::FrameReport& report,
-        const std::optional<ClosedSpan>& measured);
+    WatchFrame frameOf(
+        const MWRender::FrameContext& context,
+        const MWRender::FrameReport& report,
+        const std::optional<ClosedSpan>& measured
+    );
 
     /// The stop that would put a camera back where the frame stands, and the sky it stands under.
     FindingPlace read(std::string_view leg, std::uint32_t frame, const Rtx::AirClock& air) override;

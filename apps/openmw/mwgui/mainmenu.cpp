@@ -53,11 +53,13 @@ MenuVideo::MenuVideo(const VFS::Manager* vfs)
     : mRunning(true) {
     // Use black background to correct aspect ratio
     mVideoBackground = MyGUI::Gui::getInstance().createWidgetReal<MyGUI::ImageBox>(
-        "ImageBox", 0, 0, 1, 1, MyGUI::Align::Default, "MainMenuBackground");
+        "ImageBox", 0, 0, 1, 1, MyGUI::Align::Default, "MainMenuBackground"
+    );
     mVideoBackground->setImageTexture("black");
 
     mVideo = mVideoBackground->createWidget<VideoWidget>(
-        "ImageBox", 0, 0, 1, 1, MyGUI::Align::Stretch, "MainMenuBackground");
+        "ImageBox", 0, 0, 1, 1, MyGUI::Align::Stretch, "MainMenuBackground"
+    );
     mVideo->setVFS(vfs);
 
     mVideo->playVideo("video\\menu_background.bik");
@@ -239,7 +241,8 @@ void MainMenu::showBackground(bool show) {
     } else {
         if (!mBackground) {
             mBackground = MyGUI::Gui::getInstance().createWidgetReal<BackgroundImage>(
-                "ImageBox", 0, 0, 1, 1, MyGUI::Align::Stretch, "MainMenuBackground");
+                "ImageBox", 0, 0, 1, 1, MyGUI::Align::Stretch, "MainMenuBackground"
+            );
             mBackground->setBackgroundImage("textures\\menu_morrowind.dds", true, stretch);
         }
         mBackground->setVisible(true);
@@ -305,7 +308,8 @@ void MainMenu::updateMenu() {
     for (std::string_view id : { "return", "newgame", "savegame", "loadgame", "options", "credits", "exitgame" }) {
         if (!mButtons.contains(id)) {
             auto* button = mButtonBox->createWidget<Gui::ImageButton>(
-                "ImageBox", MyGUI::IntCoord(0, curH, 0, 0), MyGUI::Align::Default);
+                "ImageBox", MyGUI::IntCoord(0, curH, 0, 0), MyGUI::Align::Default
+            );
             const std::string& buttonId = mButtons.emplace(id, button).first->first;
             button->setProperty("ImageHighlighted", "textures\\menu_" + buttonId + "_over.dds");
             button->setProperty("ImageNormal", "textures\\menu_" + buttonId + ".dds");
@@ -339,12 +343,16 @@ void MainMenu::updateMenu() {
         // Trim off some of the excessive padding
         // TODO: perhaps do this within ImageButton?
         std::int32_t height = requested.height;
-        button->setImageTile(MyGUI::IntSize(
-            requested.width, static_cast<std::int32_t>(static_cast<float>(requested.height) - 16 * scale)));
+        button->setImageTile(
+            MyGUI::IntSize(
+                requested.width, static_cast<std::int32_t>(static_cast<float>(requested.height) - 16 * scale)
+            )
+        );
         button->setCoord(
             static_cast<std::int32_t>((static_cast<float>(maxwidth) - static_cast<float>(requested.width) / scale) / 2),
             curH, static_cast<std::int32_t>(static_cast<float>(requested.width) / scale),
-            static_cast<std::int32_t>(static_cast<float>(height) / scale - 16));
+            static_cast<std::int32_t>(static_cast<float>(height) / scale - 16)
+        );
         curH += static_cast<std::int32_t>(static_cast<float>(height) / scale - 16);
     }
 

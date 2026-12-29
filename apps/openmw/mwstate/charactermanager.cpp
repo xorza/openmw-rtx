@@ -57,7 +57,8 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
         auto c = nameStream.consume();
         if (c <= 0x7F
             && std::isalnum(
-                static_cast<std::int32_t>(c))) { // Ignore multibyte characters and non alphanumeric characters
+                static_cast<std::int32_t>(c)
+            )) { // Ignore multibyte characters and non alphanumeric characters
             stream << static_cast<char>(c);
         } else {
             stream << '_';

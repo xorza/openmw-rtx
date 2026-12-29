@@ -91,16 +91,19 @@ TEST(RtxBrdfTest, theSmithTermsAreReciprocalAndAgree) {
         for (const float toEye : { 0.05f, 0.3f, 0.7f, 1.0f }) {
             for (const float toLight : { 0.02f, 0.4f, 0.9f }) {
                 EXPECT_FLOAT_EQ(
-                    Shaders::smithVisibility(alpha, toEye, toLight), Shaders::smithVisibility(alpha, toLight, toEye))
-                    << alpha << ' ' << toEye << ' ' << toLight;
+                    Shaders::smithVisibility(alpha, toEye, toLight), Shaders::smithVisibility(alpha, toLight, toEye)
+                ) << alpha
+                  << ' ' << toEye << ' ' << toLight;
 
                 const double eye = toEye;
                 const double light = toLight;
                 const double shadowing
                     = static_cast<double>(Shaders::smithVisibility(alpha, toEye, toLight)) * 4.0 * eye * light;
-                EXPECT_NEAR(Shaders::smithShadowingGivenMasking(alpha, toEye, toLight),
-                    shadowing / smithMasking(alpha, eye), 1e-6)
-                    << alpha << ' ' << toEye << ' ' << toLight;
+                EXPECT_NEAR(
+                    Shaders::smithShadowingGivenMasking(alpha, toEye, toLight), shadowing / smithMasking(alpha, eye),
+                    1e-6
+                ) << alpha
+                  << ' ' << toEye << ' ' << toLight;
             }
         }
     }
@@ -137,15 +140,17 @@ TEST(RtxBrdfTest, aBoundedDrawWastesFewerReflectionsAndKeepsTheLobesMean) {
             for (std::uint32_t at = 0; at < samples; ++at) {
                 const float turn = Shaders::TAU * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples);
                 const osg::Vec3f facet = Shaders::visibleNormal(
-                    eye, alpha, radicalInverse(at, 2), osg::Vec2f(std::cos(turn), std::sin(turn)), bound);
+                    eye, alpha, radicalInverse(at, 2), osg::Vec2f(std::cos(turn), std::sin(turn)), bound
+                );
                 const osg::Vec3f reflected = facet * (2.0f * (eye * facet)) - eye;
                 if (!(reflected.z() > 0.0f)) {
                     wastedAndMean.first += 1.0 / samples;
                     continue;
                 }
-                wastedAndMean.second
-                    += static_cast<double>(Shaders::smithShadowingGivenMasking(alpha, eye.z(), reflected.z())
-                           * Shaders::boundedWeight(eye, alpha, bound))
+                wastedAndMean.second += static_cast<double>(
+                                            Shaders::smithShadowingGivenMasking(alpha, eye.z(), reflected.z())
+                                            * Shaders::boundedWeight(eye, alpha, bound)
+                                        )
                     / samples;
             }
             return wastedAndMean;
@@ -188,7 +193,8 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
             for (std::uint32_t at = 0; at < samples; ++at) {
                 const float turn = Shaders::TAU * (static_cast<float>(at) + 0.5f) / static_cast<float>(samples);
                 const osg::Vec3f facet = Shaders::visibleNormal(
-                    eye, alpha, radicalInverse(at, 2), osg::Vec2f(std::cos(turn), std::sin(turn)), 1.0f);
+                    eye, alpha, radicalInverse(at, 2), osg::Vec2f(std::cos(turn), std::sin(turn)), 1.0f
+                );
 
                 const double x = facet.x();
                 const double y = facet.y();
@@ -214,8 +220,10 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
                     for (std::uint32_t step = 0; step < steps; ++step) {
                         const double beta = low + (high - low) * (step + 0.5) / steps;
                         const double sine = std::sin(beta);
-                        mass += positiveCosineIntegral(eyeZ * std::sin(2.0 * beta), 2.0 * eyeX * stretch * sine * sine,
-                            pi * column / bins, pi * (column + 1) / bins);
+                        mass += positiveCosineIntegral(
+                            eyeZ * std::sin(2.0 * beta), 2.0 * eyeX * stretch * sine * sine, pi * column / bins,
+                            pi * (column + 1) / bins
+                        );
                     }
                     mass *= (high - low) / steps * masking / (pi * eyeZ);
                     total += mass;

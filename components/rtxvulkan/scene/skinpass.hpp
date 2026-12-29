@@ -80,8 +80,15 @@ private:
     /// it needs where `bound` is not already it. The mesh deforms and has vertices, which the
     /// caller asked first. `into`, `normalsInto` and `tangentsInto` are `what`'s three tables at
     /// its own slot, taken once by the caller rather than per mesh.
-    void pose(VkCommandBuffer commands, const Skinning& what, MeshIndex index, const BlockRun& into,
-        const BlockRun& normalsInto, const BlockRun& tangentsInto, const Pipeline*& bound) const;
+    void pose(
+        VkCommandBuffer commands,
+        const Skinning& what,
+        MeshIndex index,
+        const BlockRun& into,
+        const BlockRun& normalsInto,
+        const BlockRun& tangentsInto,
+        const Pipeline*& bound
+    ) const;
 
     PipelineLayout mSkinLayout;
     ComputePipeline<Shaders::SkinConstants> mSkin;

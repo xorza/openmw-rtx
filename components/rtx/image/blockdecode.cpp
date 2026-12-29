@@ -90,8 +90,11 @@ void decodeFourColours(const std::span<const std::byte, 8> colour, Block& into) 
 
 /// A block of eight bytes of alpha and eight of colour, as BC2 and BC3 both lay it, its alpha read by
 /// `decodeAlpha`.
-void decodeColourUnderAlpha(const std::span<const std::byte, 16> block, Block& into,
-    void (*const decodeAlpha)(std::span<const std::byte, 8>, BlockAlpha&)) {
+void decodeColourUnderAlpha(
+    const std::span<const std::byte, 16> block,
+    Block& into,
+    void (*const decodeAlpha)(std::span<const std::byte, 8>, BlockAlpha&)
+) {
     decodeFourColours(block.last<8>(), into);
     BlockAlpha alpha;
     decodeAlpha(block.first<8>(), alpha);
@@ -141,8 +144,13 @@ bool decodeBlock(const TextureFormat format, const std::span<const std::byte> bl
 }
 } // namespace
 
-bool decodeBlocks(const TextureFormat format, const std::span<const std::byte> blocks, const std::uint32_t width,
-    const std::uint32_t height, const std::span<std::uint8_t> into) {
+bool decodeBlocks(
+    const TextureFormat format,
+    const std::span<const std::byte> blocks,
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const std::span<std::uint8_t> into
+) {
     // A level of no texels has no first block to tell the format by.
     if (format == TextureFormat::Unnamed || width == 0 || height == 0) {
         return false;
@@ -161,14 +169,16 @@ bool decodeBlocks(const TextureFormat format, const std::span<const std::byte> b
         for (std::uint32_t bx = 0; bx < across; ++bx) {
             // A format this does not decode is refused at the level's first block, before a texel is written.
             if (!decodeBlock(
-                    format, blocks.subspan((std::size_t{ by } * across + bx) * blockBytes, blockBytes), texels)) {
+                    format, blocks.subspan((std::size_t{ by } * across + bx) * blockBytes, blockBytes), texels
+                )) {
                 return false;
             }
             const std::uint32_t columns = std::min(4u, width - bx * 4);
             for (std::uint32_t row = 0; row < 4 && by * 4 + row < height; ++row) {
                 std::memcpy(
                     into.data() + ((std::size_t{ by } * 4 + row) * width + static_cast<std::size_t>(bx) * 4) * 4,
-                    texels.data() + std::size_t{ row } * 16, std::size_t{ columns } * 4);
+                    texels.data() + std::size_t{ row } * 16, std::size_t{ columns } * 4
+                );
             }
         }
     }

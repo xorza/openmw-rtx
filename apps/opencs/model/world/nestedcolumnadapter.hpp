@@ -30,8 +30,12 @@ public:
     virtual QVariant getData(const Record<ESXRecordT>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const
         = 0;
 
-    virtual void setData(Record<ESXRecordT>& record, const QVariant& value, std::int32_t subRowIndex,
-        std::int32_t subColIndex) const = 0;
+    virtual void setData(
+        Record<ESXRecordT>& record,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const = 0;
 
     virtual std::int32_t getColumnsCount(const Record<ESXRecordT>& record) const = 0;
 

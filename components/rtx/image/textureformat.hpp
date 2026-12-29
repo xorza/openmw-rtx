@@ -226,7 +226,12 @@ struct FormatTraits
 namespace FormatRows
 {
 constexpr FormatTraits block(
-    TextureFormat format, std::string_view name, std::uint32_t bytes, bool srgb, ColourRead colour) {
+    TextureFormat format,
+    std::string_view name,
+    std::uint32_t bytes,
+    bool srgb,
+    ColourRead colour
+) {
     return FormatTraits{ .mFormat = format,
         .mName = name,
         .mLayout = TexelLayout{ .mSide = 4, .mBytes = bytes },
@@ -265,8 +270,13 @@ constexpr std::uint32_t channelBytes(ChannelType type) {
 }
 
 /// `spare` channels past the last one read: a texel the file pads.
-constexpr FormatTraits loose(TextureFormat format, std::string_view name, ChannelType type,
-    std::array<std::int8_t, 4> from, std::uint8_t spare = 0) {
+constexpr FormatTraits loose(
+    TextureFormat format,
+    std::string_view name,
+    ChannelType type,
+    std::array<std::int8_t, 4> from,
+    std::uint8_t spare = 0
+) {
     std::uint8_t count = 0;
     for (const std::int8_t channel : from) {
         count = std::max<std::uint8_t>(count, static_cast<std::uint8_t>(channel + 1));
@@ -303,10 +313,16 @@ inline constexpr std::array<FormatTraits, sTextureFormatCount> sFormatTraits{ {
     FormatRows::block(TextureFormat::Bc7Unorm, "BC7 (linear)", 16, false, ColourRead::Block),
     FormatRows::packed(TextureFormat::Rgb565, "R5G6B5", ChannelBits{ .mRed = 5, .mGreen = 6, .mBlue = 5 }),
     FormatRows::packed(
-        TextureFormat::Argb1555, "A1R5G5B5", ChannelBits{ .mAlpha = 1, .mRed = 5, .mGreen = 5, .mBlue = 5 }),
+        TextureFormat::Argb1555,
+        "A1R5G5B5",
+        ChannelBits{ .mAlpha = 1, .mRed = 5, .mGreen = 5, .mBlue = 5 }
+    ),
     FormatRows::packed(TextureFormat::Xrgb1555, "X1R5G5B5", ChannelBits{ .mRed = 5, .mGreen = 5, .mBlue = 5 }),
     FormatRows::packed(
-        TextureFormat::Argb4444, "A4R4G4B4", ChannelBits{ .mAlpha = 4, .mRed = 4, .mGreen = 4, .mBlue = 4 }),
+        TextureFormat::Argb4444,
+        "A4R4G4B4",
+        ChannelBits{ .mAlpha = 4, .mRed = 4, .mGreen = 4, .mBlue = 4 }
+    ),
     FormatRows::packed(TextureFormat::Xrgb4444, "X4R4G4B4", ChannelBits{ .mRed = 4, .mGreen = 4, .mBlue = 4 }),
     FormatRows::loose(TextureFormat::Rgb8, "RGB8", ChannelType::Unorm8, FormatRows::sRgb),
     FormatRows::loose(TextureFormat::Bgr8, "BGR8", ChannelType::Unorm8, { 2, 1, 0, FormatRows::sNo }),
@@ -315,7 +331,11 @@ inline constexpr std::array<FormatTraits, sTextureFormatCount> sFormatTraits{ {
     FormatRows::loose(TextureFormat::Luminance, "L8", ChannelType::Unorm8, { 0, 0, 0, FormatRows::sNo }),
     FormatRows::loose(TextureFormat::LuminanceAlpha, "LA8", ChannelType::Unorm8, { 0, 0, 0, 1 }),
     FormatRows::loose(
-        TextureFormat::Alpha8, "A8", ChannelType::Unorm8, { FormatRows::sNo, FormatRows::sNo, FormatRows::sNo, 0 }),
+        TextureFormat::Alpha8,
+        "A8",
+        ChannelType::Unorm8,
+        { FormatRows::sNo, FormatRows::sNo, FormatRows::sNo, 0 }
+    ),
     FormatRows::loose(TextureFormat::Red8, "R8", ChannelType::Unorm8, FormatRows::sRed),
     FormatRows::loose(TextureFormat::Rg8, "R8G8", ChannelType::Unorm8, FormatRows::sRg),
     FormatRows::loose(TextureFormat::Rgba16, "RGBA16", ChannelType::Unorm16, FormatRows::sRgba),

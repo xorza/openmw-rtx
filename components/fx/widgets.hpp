@@ -156,7 +156,11 @@ private:
     }
 
     void notifyMouseButtonDragged(
-        MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+        MyGUI::Widget* /*sender*/,
+        std::int32_t left,
+        std::int32_t top,
+        MyGUI::MouseButton id
+    ) {
         if (id != MyGUI::MouseButton::Left) {
             return;
         }
@@ -166,7 +170,8 @@ private:
         // allow finer tuning when shift is pressed
         constexpr double scaling = 20.0;
         T step = static_cast<T>(
-            MyGUI::InputManager::getInstance().isShiftPressed() ? mUniform->mStep / scaling : mUniform->mStep);
+            MyGUI::InputManager::getInstance().isShiftPressed() ? mUniform->mStep / scaling : mUniform->mStep
+        );
 
         if (step == 0) {
             if constexpr (std::is_integral_v<T>) {
@@ -186,7 +191,11 @@ private:
     }
 
     void notifyMouseButtonPressed(
-        MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+        MyGUI::Widget* /*sender*/,
+        std::int32_t left,
+        std::int32_t top,
+        MyGUI::MouseButton id
+    ) {
         if (id != MyGUI::MouseButton::Left) {
             return;
         }
@@ -196,11 +205,19 @@ private:
 
     void increment(T step) {
         if constexpr (std::is_fundamental_v<UType>) {
-            setValue(std::clamp<T>(mUniform->template getValue<UType>() + step, mUniform->template getMin<UType>(),
-                mUniform->template getMax<T>()));
+            setValue(
+                std::clamp<T>(
+                    mUniform->template getValue<UType>() + step, mUniform->template getMin<UType>(),
+                    mUniform->template getMax<T>()
+                )
+            );
         } else {
-            setValue(std::clamp<T>(mUniform->template getValue<UType>().ptr()[mIndex] + step,
-                mUniform->template getMin<UType>().ptr()[mIndex], mUniform->template getMax<UType>().ptr()[mIndex]));
+            setValue(
+                std::clamp<T>(
+                    mUniform->template getValue<UType>().ptr()[mIndex] + step,
+                    mUniform->template getMin<UType>().ptr()[mIndex], mUniform->template getMax<UType>().ptr()[mIndex]
+                )
+            );
         }
     }
 

@@ -109,23 +109,43 @@ public:
     ///
     /// @param name what a capture calls it. Empty where the build names no objects.
     /// @param regions the caller's scratch, cleared and refilled here with one copy per level.
-    void standFile(const Device& device, Batch& batch, TextureArrival& arrival, const TextureData& data,
-        std::uint32_t first, std::string_view name, std::vector<VkBufferImageCopy>& regions, const TexturePlace& place);
+    void standFile(
+        const Device& device,
+        Batch& batch,
+        TextureArrival& arrival,
+        const TextureData& data,
+        std::uint32_t first,
+        std::string_view name,
+        std::vector<VkBufferImageCopy>& regions,
+        const TexturePlace& place
+    );
 
     /// Stands `from` in this one, which is empty, `dropped` levels down at `place`: its levels past the first
     /// `dropped` copied on the device, nothing read from the host. A move out of a draining slab drops none, and
     /// copies a normal map's spread with it; a lowering measures the spread again, of the level it now starts at.
     /// `from` stays where it is until `arrival` records.
-    void standMovedDown(const Device& device, TextureArrival& arrival, const Texture& from, std::uint32_t dropped,
-        std::string_view name, const TexturePlace& place);
+    void standMovedDown(
+        const Device& device,
+        TextureArrival& arrival,
+        const Texture& from,
+        std::uint32_t dropped,
+        std::string_view name,
+        const TexturePlace& place
+    );
 
     /// Stands a sprite's light bake in this one, which is empty, at `place`: shaped like `source`, made from its
     /// alpha. `source` stands, uploaded in an earlier batch or in `arrival`'s run, which records every copy ahead
     /// of every bake.
     ///
     /// @param format what the description says the bake is, which is its image's format.
-    void standBake(const Device& device, TextureArrival& arrival, const Texture& source, TextureFormat format,
-        std::string_view name, const TexturePlace& place);
+    void standBake(
+        const Device& device,
+        TextureArrival& arrival,
+        const Texture& source,
+        TextureFormat format,
+        std::string_view name,
+        const TexturePlace& place
+    );
 
     /// Stands a chunk's flattened ground in this one, which is empty, at `place`: `GROUND_COMPOSITE_EXTENT` square
     /// in BC7, with a chain to one texel, left undefined. Copied into by `TextureArray::bakeComposites`, in the
@@ -133,12 +153,21 @@ public:
     ///
     /// @param map which of the ground's two maps it is, said by its description and never told from its format.
     void standComposite(
-        const Device& device, const GroundMapStood& map, std::string_view name, const TexturePlace& place);
+        const Device& device,
+        const GroundMapStood& map,
+        std::string_view name,
+        const TexturePlace& place
+    );
 
     /// Stands one texel of `colour` in this one, which is empty, whole floats so the value is the one named, under
     /// the neutral map: what `TEXTURE_NEUTRAL` stands, once, when the array is made. Essential.
     void standColour(
-        const Device& device, Batch& batch, TextureArrival& arrival, std::string_view name, const osg::Vec4f& colour);
+        const Device& device,
+        Batch& batch,
+        TextureArrival& arrival,
+        std::string_view name,
+        const osg::Vec4f& colour
+    );
 
     Texture(Texture&&) noexcept = default;
     Texture& operator=(Texture&&) noexcept = default;
@@ -223,8 +252,15 @@ public:
     /// @param passes the renderer's, which the stand-in and the neutral texel are made with.
     /// @param arrival the renderer's, which every array's arrivals are recorded through.
     /// @param anisotropy `RenderProfile::mAnisotropy`: what the footprint binding filters by.
-    TextureArray(const Device& device, Batch& batch, const SetLayout& layout, const TexturePasses& passes,
-        TextureArrival& arrival, std::uint32_t slots, std::uint32_t anisotropy = 1);
+    TextureArray(
+        const Device& device,
+        Batch& batch,
+        const SetLayout& layout,
+        const TexturePasses& passes,
+        TextureArrival& arrival,
+        std::uint32_t slots,
+        std::uint32_t anisotropy = 1
+    );
 
     /// The shape of every set an array here holds: the bindless array and its companions', partially bound and
     /// updated after bind.
@@ -259,8 +295,13 @@ public:
     /// Records the bake of every composite that arrived since the last call, into the composites themselves,
     /// reading `slot`'s set and texel counts and the tables `tables` names. After `sync(slot)`. True where a bake
     /// was recorded. Timed as `FrameZone::Ground` on `timer`, null where nothing is timed.
-    bool bakeComposites(VkCommandBuffer commands, const GroundCompositePass& pass, FrameSlot slot,
-        const Shaders::GpuTables& tables, GpuTimer* timer);
+    bool bakeComposites(
+        VkCommandBuffer commands,
+        const GroundCompositePass& pass,
+        FrameSlot slot,
+        const Shaders::GpuTables& tables,
+        GpuTimer* timer
+    );
 
     /// Waits until nothing on the queue binds `slot`'s set, ahead of the `sync` that writes it.
     void finishReads(CommandPool& pool, FrameSlot slot) const;
@@ -328,9 +369,15 @@ private:
 
     /// Queues a write of `image` into `set` at `binding[element]`, behind the image info the write names by
     /// address.
-    static void queueWrite(VkDescriptorSet set, std::uint32_t binding, std::uint32_t element, VkDescriptorType type,
-        const VkDescriptorImageInfo& image, std::vector<VkDescriptorImageInfo>& images,
-        std::vector<VkWriteDescriptorSet>& writes);
+    static void queueWrite(
+        VkDescriptorSet set,
+        std::uint32_t binding,
+        std::uint32_t element,
+        VkDescriptorType type,
+        const VkDescriptorImageInfo& image,
+        std::vector<VkDescriptorImageInfo>& images,
+        std::vector<VkWriteDescriptorSet>& writes
+    );
 
     const Device& mDevice;
 

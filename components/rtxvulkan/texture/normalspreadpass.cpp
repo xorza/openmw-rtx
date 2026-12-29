@@ -44,13 +44,23 @@ NormalSpreadPass::NormalSpreadPass(const Device& device)
               .getProperties()
               .mProperties2.properties.limits.minStorageBufferOffsetAlignment) {}
 
-void NormalSpreadPass::recordLevel(const VkCommandBuffer commands, const Image& map, const Image& spread,
-    const std::uint32_t level, const Buffer& means, const std::uint32_t meansAt) const {
-    assert(spread.getWidth() == std::max(map.getWidth() / 2, 1u)
-        && spread.getHeight() == std::max(map.getHeight() / 2, 1u) && "a spread shaped unlike its map's second level");
+void NormalSpreadPass::recordLevel(
+    const VkCommandBuffer commands,
+    const Image& map,
+    const Image& spread,
+    const std::uint32_t level,
+    const Buffer& means,
+    const std::uint32_t meansAt
+) const {
+    assert(
+        spread.getWidth() == std::max(map.getWidth() / 2, 1u) && spread.getHeight() == std::max(map.getHeight() / 2, 1u)
+        && "a spread shaped unlike its map's second level"
+    );
     assert(level < spread.getMipLevels() && "a level past the spread");
-    assert((VkDeviceSize{ meansAt } + meansTexels(spread)) * Shaders::NORMAL_SPREAD_MEAN_BYTES <= means.getSize()
-        && "means past the room they are carried in");
+    assert(
+        (VkDeviceSize{ meansAt } + meansTexels(spread)) * Shaders::NORMAL_SPREAD_MEAN_BYTES <= means.getSize()
+        && "means past the room they are carried in"
+    );
 
     // The first level reads the map, so its level before is the map's own extent and no means.
     const bool first = level == 0;
@@ -71,8 +81,9 @@ void NormalSpreadPass::recordLevel(const VkCommandBuffer commands, const Image& 
         = (VkDeviceSize{ meanAt } + VkDeviceSize{ width } * height) * Shaders::NORMAL_SPREAD_MEAN_BYTES;
 
     DescriptorWrites writes(mPipeline);
-    writes.image(Shaders::NORMALSPREAD_BIND_SOURCE,
-        map.describeSampled(VK_NULL_HANDLE, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL));
+    writes.image(
+        Shaders::NORMALSPREAD_BIND_SOURCE, map.describeSampled(VK_NULL_HANDLE, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL)
+    );
     writes.buffer(Shaders::NORMALSPREAD_BIND_MEANS, means.describe(bound, end - bound));
     writes.image(Shaders::NORMALSPREAD_BIND_SPREAD, spread.describeStorage(level));
 
@@ -86,7 +97,9 @@ void NormalSpreadPass::recordLevel(const VkCommandBuffer commands, const Image& 
         .mMeanAt = meanAt - before,
     };
 
-    dispatch(commands, mPipeline, writes, constants,
-        Groups::covering(constants.mWidth, constants.mHeight, Shaders::NORMAL_SPREAD_WORKGROUP));
+    dispatch(
+        commands, mPipeline, writes, constants,
+        Groups::covering(constants.mWidth, constants.mHeight, Shaders::NORMAL_SPREAD_WORKGROUP)
+    );
 }
 } // namespace Rtx

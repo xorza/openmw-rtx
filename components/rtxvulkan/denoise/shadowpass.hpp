@@ -36,20 +36,33 @@ public:
     /// must have been handed over, and `DenoiseHistory::discard` has readied the images.
     ///
     /// The rays' bits packed, and the widest penumbra of each tile.
-    void recordMask(VkCommandBuffer commands, const DenoiseHistory::ShadowImages& images, const GBuffer& buffer,
-        const DenoiseFrame& frame) const;
+    void recordMask(
+        VkCommandBuffer commands,
+        const DenoiseHistory::ShadowImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
     /// The temporal blend and the tiles' classification.
-    void recordTiles(VkCommandBuffer commands, const DenoiseHistory::ShadowImages& images, const GBuffer& buffer,
-        const DenoiseFrame& frame) const;
+    void recordTiles(
+        VkCommandBuffer commands,
+        const DenoiseHistory::ShadowImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
     /// One of the spatial filter's `SHADOW_FILTER_LEVELS`, in order, over every field whose bit
     /// `filtering` sets (`SHADOW_FIELD_*`), one dispatch reading the surface once for all of them.
     /// At least one. `fields` holds each field's images at its index, the ones not filtered as
     /// well, which the module names all the same.
-    void recordLevel(VkCommandBuffer commands, std::uint32_t level,
-        const std::array<const DenoiseHistory::ShadowImages*, sShadowFields>& fields, std::uint32_t filtering,
-        const GBuffer& buffer, const DenoiseFrame& frame) const;
+    void recordLevel(
+        VkCommandBuffer commands,
+        std::uint32_t level,
+        const std::array<const DenoiseHistory::ShadowImages*, sShadowFields>& fields,
+        std::uint32_t filtering,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
 private:
     /// A layout a module: the mask's, the temporal pass's two and the filter's nine.

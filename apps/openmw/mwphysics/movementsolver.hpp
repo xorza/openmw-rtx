@@ -38,10 +38,19 @@ struct WorldFrameData;
 class MovementSolver
 {
 public:
-    static Misc::WorldPosition traceDown(const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, Actor* actor,
-        btCollisionWorld* collisionWorld, float maxHeight);
+    static Misc::WorldPosition traceDown(
+        const MWWorld::Ptr& ptr,
+        const Misc::WorldPosition& position,
+        Actor* actor,
+        btCollisionWorld* collisionWorld,
+        float maxHeight
+    );
     static void move(
-        ActorFrameData& actor, float time, const btCollisionWorld* collisionWorld, const WorldFrameData& worldData);
+        ActorFrameData& actor,
+        float time,
+        const btCollisionWorld* collisionWorld,
+        const WorldFrameData& worldData
+    );
     static void move(ProjectileFrameData& projectile, float time, const btCollisionWorld* collisionWorld);
     static void unstuck(ActorFrameData& actor, const btCollisionWorld* collisionWorld);
 };

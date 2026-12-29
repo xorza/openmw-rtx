@@ -29,7 +29,10 @@ Potion::Potion()
     : MWWorld::RegisteredClass<Potion>(ESM::Potion::sRecordId) {}
 
 void Potion::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }

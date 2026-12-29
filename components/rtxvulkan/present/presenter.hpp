@@ -42,8 +42,13 @@ public:
     /// @param surface the window's, which the device was chosen to present to: this one's from
     ///        here on, which a rebuild makes again where it was lost.
     /// @param hdr as `followDisplay` takes it.
-    Presenter(const Device& device, std::unique_ptr<Surface> surface, SDL_Window* window, VerticalSync verticalSync,
-        bool hdr);
+    Presenter(
+        const Device& device,
+        std::unique_ptr<Surface> surface,
+        SDL_Window* window,
+        VerticalSync verticalSync,
+        bool hdr
+    );
     ~Presenter();
 
     /// Blits `frame` onto the next swapchain image where `Misc::present` places it, black beside

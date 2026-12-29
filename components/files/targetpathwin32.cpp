@@ -55,7 +55,8 @@ std::filesystem::path getRegistryPath(LPCWSTR subKey, LPCWSTR valueName, bool us
             buffer.resize(len / sizeof(wchar_t) + 1);
             len = static_cast<DWORD>(buffer.size() * sizeof(wchar_t));
             result = RegQueryValueExW(
-                key.mKey, valueName, nullptr, nullptr, reinterpret_cast<LPBYTE>(buffer.data()), &len);
+                key.mKey, valueName, nullptr, nullptr, reinterpret_cast<LPBYTE>(buffer.data()), &len
+            );
         }
         if (result == ERROR_SUCCESS) {
             // This should always be true. Note that we don't need to care above because of the trailing \0
@@ -164,7 +165,8 @@ std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
     }
     {
         std::filesystem::path steam = getRegistryPath(
-            L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 22320", L"InstallLocation", false);
+            L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 22320", L"InstallLocation", false
+        );
         if (!steam.empty() && std::filesystem::is_directory(steam)) {
             paths.emplace_back(std::move(steam));
         }

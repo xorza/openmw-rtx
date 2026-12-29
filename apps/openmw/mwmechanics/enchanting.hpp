@@ -48,8 +48,8 @@ public:
     void nextCastStyle(); // Set enchant type to next possible type (for mOldItemPtr object)
     std::int32_t getCastStyle() const;
     float getEnchantPoints(bool precise = true) const;
-    std::int32_t getEffectiveCastCost()
-        const; // Effective cost taking player Enchant skill into account, used for preview purposes in the UI
+    std::int32_t getEffectiveCastCost() const; // Effective cost taking player Enchant skill into account, used for
+                                               // preview purposes in the UI
     std::int32_t getEnchantPrice() const { return getEnchantPrice(getEnchantItemsCount()); }
     std::int32_t getMaxEnchantValue() const;
     std::int32_t getGemCharge() const;

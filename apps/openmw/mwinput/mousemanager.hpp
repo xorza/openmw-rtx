@@ -29,7 +29,10 @@ class MouseManager : public SDLUtil::MouseListener
 public:
     /// `renderer` places the frame in the window, which a point of the pointer is mapped through.
     MouseManager(
-        BindingsManager* bindingsManager, SDLUtil::InputWrapper* inputWrapper, const MWRender::Renderer& renderer);
+        BindingsManager* bindingsManager,
+        SDLUtil::InputWrapper* inputWrapper,
+        const MWRender::Renderer& renderer
+    );
 
     ~MouseManager() override = default;
 

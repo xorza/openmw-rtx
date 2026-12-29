@@ -39,8 +39,14 @@ class NestedTable : public DragRecordTable
     CSMWorld::CommandDispatcher* mDispatcher;
 
 public:
-    NestedTable(CSMDoc::Document& document, const CSMWorld::UniversalId& id, CSMWorld::NestedTableProxyModel* model,
-        QWidget* parent = nullptr, bool editable = true, bool fixedRows = false);
+    NestedTable(
+        CSMDoc::Document& document,
+        const CSMWorld::UniversalId& id,
+        CSMWorld::NestedTableProxyModel* model,
+        QWidget* parent = nullptr,
+        bool editable = true,
+        bool fixedRows = false
+    );
 
     std::vector<CSMWorld::UniversalId> getDraggedRecords() const override;
 

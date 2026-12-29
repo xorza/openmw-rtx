@@ -203,7 +203,8 @@ void ToolTips::update(float frameDuration) {
                 mFocusObject = pair.second->getItem(pair.first).mBase;
                 bool isAllowedToUse = pair.second->allowedToUseItems();
                 tooltipSize = getToolTipViaPtr(
-                    static_cast<std::int32_t>(pair.second->getItem(pair.first).mCount), false, !isAllowedToUse);
+                    static_cast<std::int32_t>(pair.second->getItem(pair.first).mCount), false, !isAllowedToUse
+                );
             } else if (type == "ToolTipInfo") {
                 tooltipSize = createToolTip(*focus->getUserData<MWGui::ToolTipInfo>());
             } else if (type == "AvatarItemSelection") {
@@ -303,9 +304,12 @@ void ToolTips::update(float frameDuration) {
             MyGUI::IntSize tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true, checkOwned());
 
             const std::int32_t left = viewSize.width / 2 - tooltipSize.width / 2;
-            const std::int32_t top = std::max(0,
-                static_cast<std::int32_t>(mFocusToolTipY * static_cast<float>(viewSize.height)
-                    - static_cast<float>(tooltipSize.height) - 20));
+            const std::int32_t top = std::max(
+                0,
+                static_cast<std::int32_t>(
+                    mFocusToolTipY * static_cast<float>(viewSize.height) - static_cast<float>(tooltipSize.height) - 20
+                )
+            );
             setCoord(left, top, tooltipSize.width, tooltipSize.height);
 
             mDynamicToolTipBox->setVisible(true);
@@ -316,9 +320,12 @@ void ToolTips::update(float frameDuration) {
 void ToolTips::position(MyGUI::IntPoint& position, MyGUI::IntSize size, MyGUI::IntSize viewportSize) {
     position += MyGUI::IntPoint(0, 32)
         - MyGUI::IntPoint(
-            static_cast<std::int32_t>(static_cast<float>(MyGUI::InputManager::getInstance().getMousePosition().left)
-                / static_cast<float>(viewportSize.width) * static_cast<float>(size.width)),
-            0);
+            static_cast<std::int32_t>(
+                static_cast<float>(MyGUI::InputManager::getInstance().getMousePosition().left)
+                / static_cast<float>(viewportSize.width) * static_cast<float>(size.width)
+            ),
+            0
+        );
 
     if ((position.left + size.width) > viewportSize.width) {
         position.left = viewportSize.width - size.width;
@@ -386,10 +393,12 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     const std::int32_t showOwned = Settings::game().mShowOwned;
     if ((showOwned == 1 || showOwned == 3) && isOwned) {
         mDynamicToolTipBox->changeWidgetSkin(
-            MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp_Owned" : "HUD_Box_Owned");
+            MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp_Owned" : "HUD_Box_Owned"
+        );
     } else {
         mDynamicToolTipBox->changeWidgetSkin(
-            MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp" : "HUD_Box");
+            MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp" : "HUD_Box"
+        );
     }
 
     const std::string& caption = info.caption;
@@ -435,10 +444,12 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
         = MyGUI::RenderManager::getInstance().getViewSize().width - imageCaptionHPadding * 2;
 
     const VFS::Path::Normalized realImage = Misc::ResourceHelpers::correctIconPath(
-        VFS::Path::toNormalized(image), *MWBase::Environment::get().getResourceSystem()->getVFS());
+        VFS::Path::toNormalized(image), *MWBase::Environment::get().getResourceSystem()->getVFS()
+    );
 
     auto* captionWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>(
-        "NormalText", MyGUI::IntCoord(0, 0, 300, 300), MyGUI::Align::Left | MyGUI::Align::Top, "ToolTipCaption");
+        "NormalText", MyGUI::IntCoord(0, 0, 300, 300), MyGUI::Align::Left | MyGUI::Align::Top, "ToolTipCaption"
+    );
     captionWidget->setEditStatic(true);
     captionWidget->setNeedKeyFocus(false);
     captionWidget->setCaptionWithReplacing(caption);
@@ -446,9 +457,11 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
 
     std::int32_t captionHeight = std::max(!caption.empty() ? captionSize.height : 0, imageSize);
 
-    auto* textWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>("SandText",
+    auto* textWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>(
+        "SandText",
         MyGUI::IntCoord(0, captionHeight + imageCaptionVPadding, 300, 300 - captionHeight - imageCaptionVPadding),
-        MyGUI::Align::Stretch, "ToolTipText");
+        MyGUI::Align::Stretch, "ToolTipText"
+    );
     textWidget->setEditStatic(true);
     textWidget->setEditMultiLine(true);
     textWidget->setEditWordWrap(info.wordWrap);
@@ -460,17 +473,23 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     captionSize += MyGUI::IntSize(imageSize, 0); // adjust for image
     MyGUI::IntSize totalSize = MyGUI::IntSize(
         std::min(
-            std::max(textSize.width, captionSize.width + ((!image.empty()) ? imageCaptionHPadding : 0)), maximumWidth),
-        (!text.empty() ? textSize.height + imageCaptionVPadding : 0) + captionHeight);
+            std::max(textSize.width, captionSize.width + ((!image.empty()) ? imageCaptionHPadding : 0)), maximumWidth
+        ),
+        (!text.empty() ? textSize.height + imageCaptionVPadding : 0) + captionHeight
+    );
 
     for (const std::string& note : info.notes) {
         auto* icon = mDynamicToolTipBox->createWidget<MyGUI::ImageBox>(
-            "MarkerButton", MyGUI::IntCoord(padding.left, totalSize.height + padding.top, 8, 8), MyGUI::Align::Default);
+            "MarkerButton", MyGUI::IntCoord(padding.left, totalSize.height + padding.top, 8, 8), MyGUI::Align::Default
+        );
         icon->setColour(MyGUI::Colour(1.0f, 0.3f, 0.3f));
-        auto* edit = mDynamicToolTipBox->createWidget<Gui::EditBox>("SandText",
-            MyGUI::IntCoord(padding.left + 8 + 4, totalSize.height + padding.top, 300 - padding.left - 8 - 4,
-                300 - totalSize.height),
-            MyGUI::Align::Default);
+        auto* edit = mDynamicToolTipBox->createWidget<Gui::EditBox>(
+            "SandText",
+            MyGUI::IntCoord(
+                padding.left + 8 + 4, totalSize.height + padding.top, 300 - padding.left - 8 - 4, 300 - totalSize.height
+            ),
+            MyGUI::Align::Default
+        );
         constexpr std::size_t maxLength = 60;
         std::string shortenedNote = note.substr(0, std::min(maxLength, note.find('\n')));
         if (shortenedNote.size() < note.size()) {
@@ -485,9 +504,10 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     }
 
     if (!info.effects.empty()) {
-        auto* effectArea = mDynamicToolTipBox->createWidget<MyGUI::Widget>({},
-            MyGUI::IntCoord(padding.left, totalSize.height, 300 - padding.left, 300 - totalSize.height),
-            MyGUI::Align::Stretch);
+        auto* effectArea = mDynamicToolTipBox->createWidget<MyGUI::Widget>(
+            {}, MyGUI::IntCoord(padding.left, totalSize.height, 300 - padding.left, 300 - totalSize.height),
+            MyGUI::Align::Stretch
+        );
 
         MyGUI::IntCoord coord(0, 6, totalSize.width, 24);
 
@@ -505,9 +525,10 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     }
 
     if (enchant) {
-        auto* enchantArea = mDynamicToolTipBox->createWidget<MyGUI::Widget>({},
-            MyGUI::IntCoord(padding.left, totalSize.height, 300 - padding.left, 300 - totalSize.height),
-            MyGUI::Align::Stretch);
+        auto* enchantArea = mDynamicToolTipBox->createWidget<MyGUI::Widget>(
+            {}, MyGUI::IntCoord(padding.left, totalSize.height, 300 - padding.left, 300 - totalSize.height),
+            MyGUI::Align::Stretch
+        );
 
         MyGUI::IntCoord coord(0, 6, totalSize.width, 24);
 
@@ -530,7 +551,8 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
             const std::int32_t chargeWidth = 204;
 
             auto* chargeText = enchantArea->createWidget<MyGUI::TextBox>(
-                "SandText", MyGUI::IntCoord(0, 0, 10, 18), MyGUI::Align::Default, "ToolTipEnchantChargeText");
+                "SandText", MyGUI::IntCoord(0, 0, 10, 18), MyGUI::Align::Default, "ToolTipEnchantChargeText"
+            );
             chargeText->setCaptionWithReplacing("#{sCharges}");
 
             const std::int32_t chargeTextWidth = chargeText->getTextSize().width + 5;
@@ -547,7 +569,8 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
                 chargeCoord = MyGUI::IntCoord(0, coord.top + 6, chargeWidth, 18);
             } else {
                 chargeCoord = MyGUI::IntCoord(
-                    (totalSize.width - chargeAndTextWidth) / 2 + chargeTextWidth, coord.top + 6, chargeWidth, 18);
+                    (totalSize.width - chargeAndTextWidth) / 2 + chargeTextWidth, coord.top + 6, chargeWidth, 18
+                );
             }
             auto chargeWidget
                 = enchantArea->createWidget<Widgets::MWDynamicStat>("MW_ChargeBar", chargeCoord, MyGUI::Align::Default);
@@ -557,9 +580,11 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     }
 
     if (!extra.empty()) {
-        auto* extraWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>("SandText",
+        auto* extraWidget = mDynamicToolTipBox->createWidget<Gui::EditBox>(
+            "SandText",
             MyGUI::IntCoord(padding.left, totalSize.height + 12, 300 - padding.left, 300 - totalSize.height),
-            MyGUI::Align::Stretch, "ToolTipExtraText");
+            MyGUI::Align::Stretch, "ToolTipExtraText"
+        );
 
         extraWidget->setEditStatic(true);
         extraWidget->setEditMultiLine(true);
@@ -573,8 +598,10 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
         totalSize.width = std::max(totalSize.width, extraTextSize.width);
     }
 
-    captionWidget->setCoord((totalSize.width - captionSize.width) / 2 + imageSize,
-        (captionHeight - captionSize.height) / 2, captionSize.width - imageSize, captionSize.height);
+    captionWidget->setCoord(
+        (totalSize.width - captionSize.width) / 2 + imageSize, (captionHeight - captionSize.height) / 2,
+        captionSize.width - imageSize, captionSize.height
+    );
 
     // if its too long we do hscroll with the caption
     if (captionSize.width > maximumWidth) {
@@ -593,14 +620,20 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
         captionWidget->setPosition(captionWidget->getPosition() + padding);
     }
 
-    textWidget->setPosition(textWidget->getPosition()
-        + MyGUI::IntPoint(0,
-            padding.top)); // only apply vertical padding, the horizontal works automatically due to Align::HCenter
+    textWidget->setPosition(
+        textWidget->getPosition()
+        + MyGUI::IntPoint(
+            0,
+            padding.top
+        )
+    ); // only apply vertical padding, the horizontal works automatically due to Align::HCenter
 
     if (!image.empty()) {
-        auto* imageWidget = mDynamicToolTipBox->createWidget<MyGUI::ImageBox>("ImageBox",
+        auto* imageWidget = mDynamicToolTipBox->createWidget<MyGUI::ImageBox>(
+            "ImageBox",
             MyGUI::IntCoord((totalSize.width - captionSize.width - imageCaptionHPadding) / 2, 0, imageSize, imageSize),
-            MyGUI::Align::Left | MyGUI::Align::Top);
+            MyGUI::Align::Left | MyGUI::Align::Top
+        );
         imageWidget->setImageTexture(realImage);
         imageWidget->setPosition(imageWidget->getPosition() + padding);
     }
@@ -794,8 +827,9 @@ void ToolTips::createSkillToolTip(MyGUI::Widget* widget, ESM::RefId skillId) {
     widget->setUserString("ToolTipLayout", "SkillNoProgressToolTip");
     widget->setUserString("Caption_SkillNoProgressName", MyGUI::TextIterator::toTagsString(skill->mName));
     widget->setUserString("Caption_SkillNoProgressDescription", skill->mDescription);
-    widget->setUserString("Caption_SkillNoProgressAttribute",
-        "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName));
+    widget->setUserString(
+        "Caption_SkillNoProgressAttribute", "#{sGoverningAttribute}: " + MyGUI::TextIterator::toTagsString(attr->mName)
+    );
     widget->setUserString("ImageTexture_SkillNoProgressImage", skill->mIcon.getNormalized());
 }
 
@@ -845,7 +879,8 @@ void ToolTips::createBirthsignToolTip(MyGUI::Widget* widget, const ESM::RefId& b
     widget->setUserString("ToolTipType", "Layout");
     widget->setUserString("ToolTipLayout", "BirthSignToolTip");
     widget->setUserString(
-        "ImageTexture_BirthSignImage", Misc::ResourceHelpers::correctTexturePath(sign->mTexture.getNormalized(), *vfs));
+        "ImageTexture_BirthSignImage", Misc::ResourceHelpers::correctTexturePath(sign->mTexture.getNormalized(), *vfs)
+    );
     widget->setUserString("Caption_BirthSignName", sign->mName);
     widget->setUserString("Caption_BirthSignDescription", sign->mDescription);
 
@@ -916,15 +951,18 @@ void ToolTips::createMagicEffectToolTip(MyGUI::Widget* widget, ESM::RefId effect
     const ESM::MagicEffect* effect = store->get<ESM::MagicEffect>().find(effectId);
 
     const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
-        effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS());
+        effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
+    );
 
     widget->setUserString("ToolTipType", "Layout");
     widget->setUserString("ToolTipLayout", "MagicEffectToolTip");
     widget->setUserString("Caption_MagicEffectName", effect->mName);
     widget->setUserString("Caption_MagicEffectDescription", effect->mDescription);
-    widget->setUserString("Caption_MagicEffectSchool",
+    widget->setUserString(
+        "Caption_MagicEffectSchool",
         "#{sSchool}: "
-            + MyGUI::TextIterator::toTagsString(store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName));
+            + MyGUI::TextIterator::toTagsString(store->get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mName)
+    );
     widget->setUserString("ImageTexture_MagicEffectImage", iconPath);
 }
 } // namespace MWGui

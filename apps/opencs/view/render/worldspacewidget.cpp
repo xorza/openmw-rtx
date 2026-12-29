@@ -71,8 +71,10 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
     QAbstractItemModel* referenceables = document.getData().getTableModel(CSMWorld::UniversalId::Type_Referenceables);
 
     connect(referenceables, &QAbstractItemModel::dataChanged, this, &WorldspaceWidget::referenceableDataChanged);
-    connect(referenceables, &QAbstractItemModel::rowsAboutToBeRemoved, this,
-        &WorldspaceWidget::referenceableAboutToBeRemoved);
+    connect(
+        referenceables, &QAbstractItemModel::rowsAboutToBeRemoved, this,
+        &WorldspaceWidget::referenceableAboutToBeRemoved
+    );
     connect(referenceables, &QAbstractItemModel::rowsInserted, this, &WorldspaceWidget::referenceableAdded);
 
     QAbstractItemModel* references = document.getData().getTableModel(CSMWorld::UniversalId::Type_References);
@@ -110,38 +112,53 @@ CSVRender::WorldspaceWidget::WorldspaceWidget(CSMDoc::Document& document, QWidge
 
     auto* secondaryEditShortcut = new CSMPrefs::Shortcut("scene-edit-secondary", this);
     connect(
-        secondaryEditShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &WorldspaceWidget::secondaryEdit);
+        secondaryEditShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &WorldspaceWidget::secondaryEdit
+    );
 
     auto* primarySelectShortcut = new CSMPrefs::Shortcut("scene-select-primary", this);
     connect(
-        primarySelectShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &WorldspaceWidget::primarySelect);
+        primarySelectShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &WorldspaceWidget::primarySelect
+    );
 
     auto* secondarySelectShortcut = new CSMPrefs::Shortcut("scene-select-secondary", this);
-    connect(secondarySelectShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
-        &WorldspaceWidget::secondarySelect);
+    connect(
+        secondarySelectShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
+        &WorldspaceWidget::secondarySelect
+    );
 
     auto* tertiarySelectShortcut = new CSMPrefs::Shortcut("scene-select-tertiary", this);
-    connect(tertiarySelectShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this,
-        &WorldspaceWidget::tertiarySelect);
+    connect(
+        tertiarySelectShortcut, qOverload<bool>(&CSMPrefs::Shortcut::activated), this, &WorldspaceWidget::tertiarySelect
+    );
 
     auto* abortShortcut = new CSMPrefs::Shortcut("scene-edit-abort", this);
     connect(abortShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this, &WorldspaceWidget::abortDrag);
 
-    connect(new CSMPrefs::Shortcut("scene-toggle-visibility", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
-        &WorldspaceWidget::toggleHiddenInstances);
+    connect(
+        new CSMPrefs::Shortcut("scene-toggle-visibility", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
+        &WorldspaceWidget::toggleHiddenInstances
+    );
 
-    connect(new CSMPrefs::Shortcut("scene-unhide-all", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
-        &WorldspaceWidget::unhideAll);
+    connect(
+        new CSMPrefs::Shortcut("scene-unhide-all", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
+        &WorldspaceWidget::unhideAll
+    );
 
-    connect(new CSMPrefs::Shortcut("scene-clear-selection", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
-        [this] { clearSelection(Mask_Reference); });
+    connect(
+        new CSMPrefs::Shortcut("scene-clear-selection", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
+        [this] { clearSelection(Mask_Reference); }
+    );
 
     auto* switchPerspectiveShortcut = new CSMPrefs::Shortcut("scene-cam-cycle", this);
-    connect(switchPerspectiveShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this,
-        &WorldspaceWidget::cycleNavigationMode);
+    connect(
+        switchPerspectiveShortcut, qOverload<>(&CSMPrefs::Shortcut::activated), this,
+        &WorldspaceWidget::cycleNavigationMode
+    );
 
-    connect(new CSMPrefs::Shortcut("scene-toggle-marker", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
-        [this]() { mSelectionMarker->toggleVisibility(); });
+    connect(
+        new CSMPrefs::Shortcut("scene-toggle-marker", this), qOverload<>(&CSMPrefs::Shortcut::activated), this,
+        [this]() { mSelectionMarker->toggleVisibility(); }
+    );
 }
 
 void CSVRender::WorldspaceWidget::settingChanged(const CSMPrefs::Setting* setting) {
@@ -183,7 +200,8 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CS
 
     /// \todo replace icons
     /// \todo consider user-defined button-mapping
-    tool->addButton(":scenetoolbar/1st-person", "1st",
+    tool->addButton(
+        ":scenetoolbar/1st-person", "1st",
         "First Person"
         "<ul><li>Camera is held upright</li>"
         "<li>Mouse-Look while holding {scene-navi-primary}</li>"
@@ -191,8 +209,10 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CS
         "<li>Strafing (also vertically) by holding {scene-navi-secondary}</li>"
         "<li>Mouse wheel moves the camera forward/backward</li>"
         "<li>Hold {scene-speed-modifier} to speed up movement</li>"
-        "</ul>");
-    tool->addButton(":scenetoolbar/free-camera", "free",
+        "</ul>"
+    );
+    tool->addButton(
+        ":scenetoolbar/free-camera", "free",
         "Free Camera"
         "<ul><li>Mouse-Look while holding {scene-navi-primary}</li>"
         "<li>Movement keys: {free-forward}(forward), {free-left}(left), {free-backward}(back), {free-right}(right)</li>"
@@ -200,9 +220,11 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CS
         "<li>Strafing (also vertically) by holding {scene-navi-secondary}</li>"
         "<li>Mouse wheel moves the camera forward/backward</li>"
         "<li>Hold {free-forward:mod} to speed up movement</li>"
-        "</ul>");
+        "</ul>"
+    );
     tool->addButton(
-        new CSVRender::OrbitCameraMode(this, Misc::ScalableIcon::load(":scenetoolbar/orbiting-camera"),
+        new CSVRender::OrbitCameraMode(
+            this, Misc::ScalableIcon::load(":scenetoolbar/orbiting-camera"),
             "Orbiting Camera"
             "<ul><li>Always facing the centre point</li>"
             "<li>Rotate around the centre point via {orbit-up}, {orbit-left}, {orbit-down}, {orbit-right} or by moving "
@@ -213,8 +235,10 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CS
             "<li>Mouse wheel moves camera away or towards centre point but can not pass through it</li>"
             "<li>Hold {scene-speed-modifier} to speed up movement</li>"
             "</ul>",
-            tool),
-        "orbit");
+            tool
+        ),
+        "orbit"
+    );
 
     mCameraMode = tool;
 
@@ -225,24 +249,28 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeNavigationSelector(CS
 
 CSVWidget::SceneToolToggle2* CSVRender::WorldspaceWidget::makeSceneVisibilitySelector(CSVWidget::SceneToolbar* parent) {
     mSceneElements = new CSVWidget::SceneToolToggle2(
-        parent, "Scene Element Visibility", ":scenetoolbar/scene-view-c", ":scenetoolbar/scene-view-");
+        parent, "Scene Element Visibility", ":scenetoolbar/scene-view-c", ":scenetoolbar/scene-view-"
+    );
 
     addVisibilitySelectorButtons(mSceneElements);
 
     mSceneElements->setSelectionMask(0xffffffff);
 
-    connect(mSceneElements, &CSVWidget::SceneToolToggle2::selectionChanged, this,
-        &WorldspaceWidget::elementSelectionChanged);
+    connect(
+        mSceneElements, &CSVWidget::SceneToolToggle2::selectionChanged, this, &WorldspaceWidget::elementSelectionChanged
+    );
 
     return mSceneElements;
 }
 
 CSVWidget::SceneToolRun* CSVRender::WorldspaceWidget::makeRunTool(CSVWidget::SceneToolbar* parent) {
     CSMWorld::IdTable& debugProfiles = dynamic_cast<CSMWorld::IdTable&>(
-        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles));
+        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_DebugProfiles)
+    );
 
     mRun = new CSVWidget::SceneToolRun(
-        parent, "Run OpenMW from the current camera position", ":scenetoolbar/play", debugProfiles);
+        parent, "Run OpenMW from the current camera position", ":scenetoolbar/play", debugProfiles
+    );
 
     connect(mRun, &CSVWidget::SceneToolRun::runRequest, this, &WorldspaceWidget::runRequest);
 
@@ -260,7 +288,8 @@ CSVWidget::SceneToolMode* CSVRender::WorldspaceWidget::makeEditModeSelector(CSVW
 }
 
 CSVRender::WorldspaceWidget::DropType CSVRender::WorldspaceWidget::getDropType(
-    const std::vector<CSMWorld::UniversalId>& data) {
+    const std::vector<CSMWorld::UniversalId>& data
+) {
     DropType output = Type_Other;
 
     for (auto iter(data.cbegin()); iter != data.end(); ++iter) {
@@ -343,7 +372,8 @@ const CSMDoc::Document& CSVRender::WorldspaceWidget::getDocument() const {
 
 template <typename Tag>
 std::optional<CSVRender::WorldspaceHitResult> CSVRender::WorldspaceWidget::checkTag(
-    const osgUtil::LineSegmentIntersector::Intersection& intersection) const {
+    const osgUtil::LineSegmentIntersector::Intersection& intersection
+) const {
     for (auto* node : intersection.nodePath) {
         if (auto* tag = dynamic_cast<Tag*>(node->getUserData())) {
             WorldspaceHitResult hit = { true, tag, 0, 0, 0, intersection.getWorldIntersectPoint() };
@@ -359,7 +389,9 @@ std::optional<CSVRender::WorldspaceHitResult> CSVRender::WorldspaceWidget::check
 }
 
 std::tuple<osg::Vec3d, osg::Vec3d, osg::Vec3d> CSVRender::WorldspaceWidget::getStartEndDirection(
-    std::int32_t pointX, std::int32_t pointY) const {
+    std::int32_t pointX,
+    std::int32_t pointY
+) const {
     // (0,0) is considered the lower left corner of an OpenGL window
     auto x = static_cast<std::int32_t>(pointX * devicePixelRatio());
     auto y = static_cast<std::int32_t>(height() * devicePixelRatio() - pointY * devicePixelRatio());
@@ -378,12 +410,15 @@ std::tuple<osg::Vec3d, osg::Vec3d, osg::Vec3d> CSVRender::WorldspaceWidget::getS
 }
 
 CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
-    const QPoint& localPos, std::uint32_t interactionMask) const {
+    const QPoint& localPos,
+    std::uint32_t interactionMask
+) const {
     auto [start, end, direction] = getStartEndDirection(localPos.x(), localPos.y());
 
     // Get intersection
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end));
+        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end)
+    );
 
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::NO_LIMIT);
     osgUtil::IntersectionVisitor visitor(intersector);
@@ -401,8 +436,9 @@ CSVRender::WorldspaceHitResult CSVRender::WorldspaceWidget::mousePick(
         return direction * i.getWorldIntersectNormal() > 0;
     };
 
-    validIntersections.erase(std::remove_if(validIntersections.begin(), validIntersections.end(), removeBackfaces),
-        validIntersections.end());
+    validIntersections.erase(
+        std::remove_if(validIntersections.begin(), validIntersections.end(), removeBackfaces), validIntersections.end()
+    );
 
     // Default placement
     direction.normalize();
@@ -547,7 +583,8 @@ void CSVRender::WorldspaceWidget::handleMarkerHighlight(const std::int32_t x, co
     auto [start, end, _] = getStartEndDirection(x, y);
 
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end));
+        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end)
+    );
 
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::NO_LIMIT);
     osgUtil::IntersectionVisitor visitor(intersector);

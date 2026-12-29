@@ -84,7 +84,10 @@ osg::Matrixd AutoTransform::computeMatrix(const osg::NodeVisitor* nv) const {
 }
 
 osg::Matrixd AutoTransform::computeMatrixForFrame(
-    const osg::Vec3d& eye, const osg::Vec3d& look, const osg::Vec3d& up) const {
+    const osg::Vec3d& eye,
+    const osg::Vec3d& look,
+    const osg::Vec3d& up
+) const {
     osg::Matrixd mat;
 
     const osg::Quat invBaseRotation = mBaseRotation.inverse();
@@ -117,8 +120,10 @@ osg::Matrixd AutoTransform::computeMatrixForFrame(
             }
         } else // Mode::RigidFaceCamera
         {
-            mat.set(relRight.x(), relRight.y(), relRight.z(), 0.0, relUp.x(), relUp.y(), relUp.z(), 0.0, relForward.x(),
-                relForward.y(), relForward.z(), 0.0, 0.0, 0.0, 0.0, 1.0);
+            mat.set(
+                relRight.x(), relRight.y(), relRight.z(), 0.0, relUp.x(), relUp.y(), relUp.z(), 0.0, relForward.x(),
+                relForward.y(), relForward.z(), 0.0, 0.0, 0.0, 0.0, 1.0
+            );
         }
     } else if (mMode == Mode::RotateAboutUp) {
         const osg::Vec3d relDelta = invBaseRotation * (eye - _matrix.getTrans());

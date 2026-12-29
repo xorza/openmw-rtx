@@ -97,7 +97,11 @@ private:
 
 public:
     explicit GenericCreator(
-        CSMWorld::Data& worldData, QUndoStack& undoStack, CSMWorld::UniversalId id, bool relaxedIdRules = false);
+        CSMWorld::Data& worldData,
+        QUndoStack& undoStack,
+        CSMWorld::UniversalId id,
+        bool relaxedIdRules = false
+    );
 
     void setEditLock(bool locked) override;
 

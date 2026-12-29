@@ -71,8 +71,13 @@ public:
     /// \param refreshState Document state to check for refresh function. If value is
     /// 0 no refresh function exists. If the document current has the specified state
     /// the refresh function is disabled.
-    ReportTable(CSMDoc::Document& document, const CSMWorld::UniversalId& id, bool richTextDescription,
-        std::int32_t refreshState = 0, QWidget* parent = nullptr);
+    ReportTable(
+        CSMDoc::Document& document,
+        const CSMWorld::UniversalId& id,
+        bool richTextDescription,
+        std::int32_t refreshState = 0,
+        QWidget* parent = nullptr
+    );
 
     std::vector<CSMWorld::UniversalId> getDraggedRecords() const override;
 

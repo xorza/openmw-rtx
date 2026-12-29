@@ -84,33 +84,41 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
         Device& device = getDevice();
         const Bc7EncodePass pass(device);
 
-        const Image source(MemoryUse::Essential, device.getMakers(),
+        const Image source(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = sWidth,
                 .mHeight = sHeight,
                 .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                 .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
                 .mMipLevels = levels },
-            "bc7 source");
-        const Image target(MemoryUse::Essential, device.getMakers(),
+            "bc7 source"
+        );
+        const Image target(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = sWidth,
                 .mHeight = sHeight,
                 .mFormat = VK_FORMAT_BC7_UNORM_BLOCK,
                 .mUsage
                 = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                 .mMipLevels = levels },
-            "bc7 target");
-        const Image decoded(MemoryUse::Essential, device.getMakers(),
+            "bc7 target"
+        );
+        const Image decoded(
+            MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = sWidth,
                 .mHeight = sHeight,
                 .mFormat = VK_FORMAT_R8G8B8A8_UNORM,
                 .mUsage
                 = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
                 .mMipLevels = levels },
-            "bc7 decoded");
+            "bc7 decoded"
+        );
 
         const BlockChain chain = BlockChain::of(sWidth, sHeight, levels, Shaders::BC7_BLOCK_BYTES);
-        const Buffer blocks = Buffer::deviceLocal(device.getMakers(), chain.mBytes,
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "bc7 blocks");
+        const Buffer blocks = Buffer::deviceLocal(
+            device.getMakers(), chain.mBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
+            "bc7 blocks"
+        );
         const Buffer landing
             = Buffer::readBack(device.getMakers(), chain.mBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "bc7 blocks back");
         const Buffer staging
@@ -126,19 +134,23 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
             offset += VkDeviceSize{ shape.mWidth } * shape.mHeight * sizeof(Texel);
             const VkOffset3D end{ static_cast<std::int32_t>(shape.mWidth), static_cast<std::int32_t>(shape.mHeight),
                 1 };
-            blits.push_back(VkImageBlit{
-                .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
-                .srcOffsets = { VkOffset3D{ 0, 0, 0 }, end },
-                .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
-                .dstOffsets = { VkOffset3D{ 0, 0, 0 }, end },
-            });
+            blits.push_back(
+                VkImageBlit{
+                    .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                    .srcOffsets = { VkOffset3D{ 0, 0, 0 }, end },
+                    .dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 },
+                    .dstOffsets = { VkOffset3D{ 0, 0, 0 }, end },
+                }
+            );
         }
         EXPECT_EQ(offset, texels.size_bytes()) << "texels for another chain";
 
         getPool().submitAndWait([&](VkCommandBuffer commands) {
             source.transition(commands, Use::sUndefined, Use::sCopyWrite);
-            vkCmdCopyBufferToImage(commands, staging.getHandle(), source.getHandle(),
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, levels, regions.data());
+            vkCmdCopyBufferToImage(
+                commands, staging.getHandle(), source.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, levels,
+                regions.data()
+            );
             source.transition(commands, Use::sCopyWrite, Use::sComputeRead);
 
             pass.record(commands, source, blocks, target, weighsAlpha);
@@ -148,8 +160,10 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
             // nearest.
             target.transition(commands, Use::sTextureSample, Use::sBlitRead);
             decoded.transition(commands, Use::sUndefined, Use::sBlitWrite);
-            vkCmdBlitImage(commands, target.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, decoded.getHandle(),
-                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, levels, blits.data(), VK_FILTER_NEAREST);
+            vkCmdBlitImage(
+                commands, target.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, decoded.getHandle(),
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, levels, blits.data(), VK_FILTER_NEAREST
+            );
             decoded.transition(commands, Use::sBlitWrite, Use::sCopyRead);
         });
 
@@ -161,9 +175,12 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
             encoded.mHost.resize(start + std::size_t{ shape.mWidth } * shape.mHeight);
             const std::uint32_t across = (shape.mWidth + 3) / 4;
             for (std::uint32_t block = 0; block < shape.mBlocks; ++block) {
-                const std::array<Texel, 16> texelsOf = decodeMode6(std::span<const std::byte, Shaders::BC7_BLOCK_BYTES>(
-                    bytes + shape.mOffset + static_cast<std::size_t>(block) * Shaders::BC7_BLOCK_BYTES,
-                    Shaders::BC7_BLOCK_BYTES));
+                const std::array<Texel, 16> texelsOf = decodeMode6(
+                    std::span<const std::byte, Shaders::BC7_BLOCK_BYTES>(
+                        bytes + shape.mOffset + static_cast<std::size_t>(block) * Shaders::BC7_BLOCK_BYTES,
+                        Shaders::BC7_BLOCK_BYTES
+                    )
+                );
                 for (std::uint32_t texel = 0; texel < 16; ++texel) {
                     const std::uint32_t x = block % across * 4 + texel % 4;
                     const std::uint32_t y = block / across * 4 + texel / 4;
@@ -284,7 +301,8 @@ TEST_F(RtxBc7EncodePassTest, everyLevelOfAChainIsEncodedInItsOwnPlace) {
     const BlockChain chain = BlockChain::of(sWidth, sHeight, 4, Shaders::BC7_BLOCK_BYTES);
     for (std::uint32_t level = 0; level < 4; ++level) {
         texels.insert(
-            texels.end(), std::size_t{ chain.mLevels[level].mWidth } * chain.mLevels[level].mHeight, colours[level]);
+            texels.end(), std::size_t{ chain.mLevels[level].mWidth } * chain.mLevels[level].mHeight, colours[level]
+        );
     }
 
     const Encoded encoded = encode(texels, 4, false);

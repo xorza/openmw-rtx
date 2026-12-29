@@ -27,7 +27,9 @@ class PingPongCanvas : public osg::Geometry
 {
 public:
     PingPongCanvas(
-        Shader::ShaderManager& shaderManager, const std::shared_ptr<LuminanceCalculator>& luminanceCalculator);
+        Shader::ShaderManager& shaderManager,
+        const std::shared_ptr<LuminanceCalculator>& luminanceCalculator
+    );
 
     void drawGeometry(osg::RenderInfo& renderInfo) const;
 

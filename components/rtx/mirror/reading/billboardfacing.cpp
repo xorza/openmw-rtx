@@ -8,7 +8,10 @@
 namespace Rtx
 {
 osg::Matrixd facingEye(
-    const NifOsg::AutoTransform& billboard, const osg::Matrixd& parentToWorld, const std::optional<ViewBasis>& eye) {
+    const NifOsg::AutoTransform& billboard,
+    const osg::Matrixd& parentToWorld,
+    const std::optional<ViewBasis>& eye
+) {
     osg::Matrixd toLocal;
     if (!eye.has_value() || !toLocal.invert(parentToWorld) || !toLocal.valid()) {
         return billboard.computeMatrix(nullptr);

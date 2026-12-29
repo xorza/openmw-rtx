@@ -81,8 +81,9 @@ void walkInstructions(const std::span<const std::uint32_t> module, Visit&& visit
             throw InputError(std::format("the instruction at word {} runs past the module", at));
         }
 
-        if (!visit(Instruction(
-                static_cast<spv::Op>(module[at] & spv::OpCodeMask), at, module.subspan(at + 1, count - 1)))) {
+        if (!visit(
+                Instruction(static_cast<spv::Op>(module[at] & spv::OpCodeMask), at, module.subspan(at + 1, count - 1))
+            )) {
             return;
         }
         at += count;

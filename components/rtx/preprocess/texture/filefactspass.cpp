@@ -59,7 +59,8 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
         readTexelBand(texture, level, row / 4, scratch.mColours);
         for (const osg::Vec3f& texel : scratch.mColours) {
             spread += static_cast<double>(
-                std::max({ texel.x(), texel.y(), texel.z() }) - std::min({ texel.x(), texel.y(), texel.z() }));
+                std::max({ texel.x(), texel.y(), texel.z() }) - std::min({ texel.x(), texel.y(), texel.z() })
+            );
         }
     }
     const double texels = static_cast<double>(level.mWidth) * level.mHeight;

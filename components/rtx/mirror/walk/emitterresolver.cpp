@@ -47,8 +47,10 @@ osg::Vec3f leant(const osg::Vec3f& axis, const osg::Vec3f& angle) {
     }
 
     osg::Matrixf turn;
-    turn.makeRotate(angle.x(), osg::Vec3f(1.0f, 0.0f, 0.0f), angle.y(), osg::Vec3f(0.0f, 1.0f, 0.0f), angle.z(),
-        osg::Vec3f(0.0f, 0.0f, 1.0f));
+    turn.makeRotate(
+        angle.x(), osg::Vec3f(1.0f, 0.0f, 0.0f), angle.y(), osg::Vec3f(0.0f, 1.0f, 0.0f), angle.z(),
+        osg::Vec3f(0.0f, 0.0f, 1.0f)
+    );
 
     return axis * turn;
 }
@@ -57,7 +59,9 @@ osg::Vec3f leant(const osg::Vec3f& axis, const osg::Vec3f& angle) {
 /// a surface that names none, which draws untextured, or why it names one this cannot draw —
 /// a system the game draws and this renderer leaves out.
 Result<const osg::Image*, std::string_view> readSprite(
-    std::span<const Shading> shading, SurfaceDescription& described) {
+    std::span<const Shading> shading,
+    SurfaceDescription& described
+) {
     // **Nothing describing the surface is OpenGL's own state**: no texture and no material,
     // so each particle is drawn in its own colour.
     if (!describeSurface(shading, described)) {
@@ -79,7 +83,10 @@ Result<const osg::Image*, std::string_view> readSprite(
 } // namespace
 
 void EmitterResolver::describeSprite(
-    const osgParticle::ParticleSystem& particles, HeldSprite& held, const std::span<const Shading> shading) {
+    const osgParticle::ParticleSystem& particles,
+    HeldSprite& held,
+    const std::span<const Shading> shading
+) {
     // One question, because a particle's whole silhouette is its texture's alpha and an emitter
     // this cannot name a sprite for draws nothing.
     SurfaceDescription described;
@@ -154,8 +161,13 @@ void EmitterResolver::releaseSprite(HeldSprite& held) {
     mScene.drop(std::move(held.mLighting));
 }
 
-void EmitterResolver::add(const osgParticle::ParticleSystem& particles, std::span<const Shading> shading,
-    const osg::Matrixf& place, const std::optional<std::size_t> glow, const bool firstPerson) {
+void EmitterResolver::add(
+    const osgParticle::ParticleSystem& particles,
+    std::span<const Shading> shading,
+    const osg::Matrixf& place,
+    const std::optional<std::size_t> glow,
+    const bool firstPerson
+) {
     // Registered the first time the emitter is seen and not the first time it has a particle
     // alive, or a flame that lights up two hundred frames later would add a texture on a frame
     // that only re-places. In a map of its own, because a sprite's texture is on no material.
@@ -190,14 +202,16 @@ void EmitterResolver::add(const osgParticle::ParticleSystem& particles, std::spa
     // this frame depends on where its `ParticleSystemUpdater` sits among its siblings — above
     // it in everything `NifOsg` builds, but that is the content's promise and not this walk's.
     // Reading after the walk has settled is what makes the question stop existing.
-    mPending.push_back(Pending{
-        .mParticles = &particles,
-        .mPlace = place,
-        .mFalls = mPass.mFalls,
-        .mGlow = glow,
-        .mFade = shading.empty() ? 1.0f : shading.back().mFade.mPlacement,
-        .mFirstPerson = firstPerson,
-    });
+    mPending.push_back(
+        Pending{
+            .mParticles = &particles,
+            .mPlace = place,
+            .mFalls = mPass.mFalls,
+            .mGlow = glow,
+            .mFade = shading.empty() ? 1.0f : shading.back().mFade.mPlacement,
+            .mFirstPerson = firstPerson,
+        }
+    );
 }
 
 void EmitterResolver::flush(const std::span<Glow> glows) {
@@ -344,13 +358,15 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
     // An untextured system is the white texel coloured by its particles, as the rasterizer
     // draws one, and lit as a flat card, having no alpha to bake.
     const TextureIndex texture = held.mUntextured ? TextureIndex(Shaders::TEXTURE_NEUTRAL) : held.mSlot.get();
-    mScene.addEmitter(mSpriteScratch,
+    mScene.addEmitter(
+        mSpriteScratch,
         EmitterSpec{ .mTexture = texture,
             .mBlend = held.mBlend,
             .mWidth = width,
             .mLighting = held.mLighting.get(),
             .mFalls = pending.mFalls,
-            .mFirstPerson = pending.mFirstPerson });
+            .mFirstPerson = pending.mFirstPerson }
+    );
 
     ++stats.mEmitters;
     stats.mSprites += static_cast<std::uint32_t>(mSpriteScratch.size());

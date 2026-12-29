@@ -67,9 +67,17 @@ void pushCommand(QUndoStack& undoStack, CSMWorld::CommandMacro* macro, QUndoComm
 } // namespace
 
 CSVRender::TerrainTextureMode::TerrainTextureMode(
-    WorldspaceWidget* worldspaceWidget, osg::Group* parentNode, QWidget* parent)
-    : EditMode(worldspaceWidget, Misc::ScalableIcon::load(":scenetoolbar/editing-terrain-texture"),
-          Mask_Terrain | Mask_Reference, getTooltip(), parent)
+    WorldspaceWidget* worldspaceWidget,
+    osg::Group* parentNode,
+    QWidget* parent
+)
+    : EditMode(
+          worldspaceWidget,
+          Misc::ScalableIcon::load(":scenetoolbar/editing-terrain-texture"),
+          Mask_Terrain | Mask_Reference,
+          getTooltip(),
+          parent
+      )
     , mBrushSize(1)
     , mBrushShape(CSVWidget::BrushShape_Point)
     , mTextureBrushScenetool(nullptr)
@@ -84,32 +92,52 @@ QString CSVRender::TerrainTextureMode::getTooltip() {
         "<li>Press {scene-edit-secondary} to apply the texture beneath the cursor to the brush</li>"
         "<li>Press {scene-select-primary} and {scene-select-secondary} to select terrain tiles</li>"
         "<li>Drag records from the Land Textures table to terrain tiles to apply textures to them</li>"
-        "<li>Drag records from the Land Textures table to the brush button to apply texture to the brush</li></ul>");
+        "<li>Drag records from the Land Textures table to the brush button to apply texture to the brush</li></ul>"
+    );
 }
 
 void CSVRender::TerrainTextureMode::activate(CSVWidget::SceneToolbar* toolbar) {
     if (!mTextureBrushScenetool) {
         mTextureBrushScenetool = new CSVWidget::SceneToolTextureBrush(
-            toolbar, "scenetooltexturebrush", getWorldspaceWidget().getDocument());
-        connect(mTextureBrushScenetool, &CSVWidget::SceneTool::clicked, mTextureBrushScenetool,
-            &CSVWidget::SceneToolTextureBrush::activate);
-        connect(mTextureBrushScenetool->mTextureBrushWindow, &CSVWidget::TextureBrushWindow::passBrushSize, this,
-            &TerrainTextureMode::setBrushSize);
-        connect(mTextureBrushScenetool->mTextureBrushWindow, &CSVWidget::TextureBrushWindow::passBrushShape, this,
-            &TerrainTextureMode::setBrushShape);
-        connect(mTextureBrushScenetool->mTextureBrushWindow->mSizeSliders->mBrushSizeSlider, &QSlider::valueChanged,
-            this, &TerrainTextureMode::setBrushSize);
-        connect(mTextureBrushScenetool, &CSVWidget::SceneToolTextureBrush::passTextureId, this,
-            &TerrainTextureMode::setBrushTexture);
-        connect(mTextureBrushScenetool->mTextureBrushWindow, &CSVWidget::TextureBrushWindow::passTextureId, this,
-            &TerrainTextureMode::setBrushTexture);
+            toolbar, "scenetooltexturebrush", getWorldspaceWidget().getDocument()
+        );
+        connect(
+            mTextureBrushScenetool, &CSVWidget::SceneTool::clicked, mTextureBrushScenetool,
+            &CSVWidget::SceneToolTextureBrush::activate
+        );
+        connect(
+            mTextureBrushScenetool->mTextureBrushWindow, &CSVWidget::TextureBrushWindow::passBrushSize, this,
+            &TerrainTextureMode::setBrushSize
+        );
+        connect(
+            mTextureBrushScenetool->mTextureBrushWindow, &CSVWidget::TextureBrushWindow::passBrushShape, this,
+            &TerrainTextureMode::setBrushShape
+        );
+        connect(
+            mTextureBrushScenetool->mTextureBrushWindow->mSizeSliders->mBrushSizeSlider, &QSlider::valueChanged, this,
+            &TerrainTextureMode::setBrushSize
+        );
+        connect(
+            mTextureBrushScenetool, &CSVWidget::SceneToolTextureBrush::passTextureId, this,
+            &TerrainTextureMode::setBrushTexture
+        );
+        connect(
+            mTextureBrushScenetool->mTextureBrushWindow, &CSVWidget::TextureBrushWindow::passTextureId, this,
+            &TerrainTextureMode::setBrushTexture
+        );
 
-        connect(mTextureBrushScenetool, qOverload<QDropEvent*>(&CSVWidget::SceneToolTextureBrush::passEvent), this,
-            &TerrainTextureMode::handleDropEvent);
-        connect(this, &TerrainTextureMode::passBrushTexture, mTextureBrushScenetool->mTextureBrushWindow,
-            &CSVWidget::TextureBrushWindow::setBrushTexture);
-        connect(this, &TerrainTextureMode::passBrushTexture, mTextureBrushScenetool,
-            &CSVWidget::SceneToolTextureBrush::updateBrushHistory);
+        connect(
+            mTextureBrushScenetool, qOverload<QDropEvent*>(&CSVWidget::SceneToolTextureBrush::passEvent), this,
+            &TerrainTextureMode::handleDropEvent
+        );
+        connect(
+            this, &TerrainTextureMode::passBrushTexture, mTextureBrushScenetool->mTextureBrushWindow,
+            &CSVWidget::TextureBrushWindow::setBrushTexture
+        );
+        connect(
+            this, &TerrainTextureMode::passBrushTexture, mTextureBrushScenetool,
+            &CSVWidget::SceneToolTextureBrush::updateBrushHistory
+        );
     }
 
     if (!mTerrainTextureSelection) {
@@ -277,7 +305,11 @@ bool CSVRender::TerrainTextureMode::secondarySelectStartDrag(const QPoint& pos) 
 }
 
 void CSVRender::TerrainTextureMode::drag(
-    const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor) {
+    const QPoint& pos,
+    std::int32_t diffX,
+    std::int32_t diffY,
+    double speedFactor
+) {
     if (mDragMode == InteractionType_PrimaryEdit) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
         CSMDoc::Document& document = getWorldspaceWidget().getDocument();
@@ -445,10 +477,16 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
     std::int32_t cellY = cellCoordinatesPair.first.getY();
 
     // The coordinates of hit in mCellId
-    auto xHitInCell(static_cast<std::int32_t>(
-        static_cast<float>(((hit.worldPos.x() - (cellX * cellSize)) * landTextureSize / cellSize) - 0.25)));
-    auto yHitInCell(static_cast<std::int32_t>(
-        static_cast<float>(((hit.worldPos.y() - (cellY * cellSize)) * landTextureSize / cellSize) + 0.25)));
+    auto xHitInCell(
+        static_cast<std::int32_t>(
+            static_cast<float>(((hit.worldPos.x() - (cellX * cellSize)) * landTextureSize / cellSize) - 0.25)
+        )
+    );
+    auto yHitInCell(
+        static_cast<std::int32_t>(
+            static_cast<float>(((hit.worldPos.y() - (cellY * cellSize)) * landTextureSize / cellSize) + 0.25)
+        )
+    );
     if (xHitInCell < 0) {
         xHitInCell = xHitInCell + landTextureSize;
         cellX = cellX - 1;
@@ -631,9 +669,11 @@ void CSVRender::TerrainTextureMode::editTerrainTextureGrid(const WorldspaceHitRe
                         = static_cast<std::uint16_t>(brushInt);
                 } else {
                     auto cellXDifference = static_cast<std::int32_t>(std::floor(
-                        1.0f * static_cast<float>((xHitInCell + value.first)) / static_cast<float>(landTextureSize)));
+                        1.0f * static_cast<float>((xHitInCell + value.first)) / static_cast<float>(landTextureSize)
+                    ));
                     auto cellYDifference = static_cast<std::int32_t>(std::floor(
-                        1.0f * static_cast<float>((yHitInCell + value.second)) / static_cast<float>(landTextureSize)));
+                        1.0f * static_cast<float>((yHitInCell + value.second)) / static_cast<float>(landTextureSize)
+                    ));
                     std::int32_t xInOtherCell = xHitInCell + value.first - cellXDifference * landTextureSize;
                     std::int32_t yInOtherCell = yHitInCell + value.second - cellYDifference * landTextureSize;
 
@@ -663,7 +703,9 @@ bool CSVRender::TerrainTextureMode::isInCellSelection(std::int32_t globalSelecti
 }
 
 void CSVRender::TerrainTextureMode::selectTerrainTextures(
-    const std::pair<std::int32_t, std::int32_t>& texCoords, std::uint8_t selectMode) {
+    const std::pair<std::int32_t, std::int32_t>& texCoords,
+    std::uint8_t selectMode
+) {
     std::int32_t r = mBrushSize / 2;
     std::vector<std::pair<std::int32_t, std::int32_t>> selections;
 
@@ -732,15 +774,20 @@ void CSVRender::TerrainTextureMode::selectTerrainTextures(
     }
 }
 
-void CSVRender::TerrainTextureMode::pushEditToCommand(CSMWorld::LandTexturesColumn::DataType& newLandGrid,
-    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId) {
+void CSVRender::TerrainTextureMode::pushEditToCommand(
+    CSMWorld::LandTexturesColumn::DataType& newLandGrid,
+    CSMDoc::Document& document,
+    CSMWorld::IdTable& landTable,
+    const std::string& cellId
+) {
     auto& ltexTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_LandTextures);
 
     QVariant changedLand;
     changedLand.setValue(newLandGrid);
 
     QModelIndex index(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandTexturesIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandTexturesIndex))
+    );
 
     QUndoStack& undoStack = document.getUndoStack();
     undoStack.push(new CSMWorld::ModifyCommand(landTable, index, changedLand));

@@ -102,9 +102,11 @@ TEST(EsmQuaternionTest, osgAndGlmShouldStoreAndReadTheSame) {
     const Quaternion fromGlm = makeQuat(0.25f, -0.5f, 0.125f, 0.8125f);
     EXPECT_EQ(stored(fromOsg), stored(fromGlm));
     const osg::Quat asOsg = fromGlm;
-    EXPECT_EQ((std::array{ static_cast<float>(asOsg.x()), static_cast<float>(asOsg.y()), static_cast<float>(asOsg.z()),
-                  static_cast<float>(asOsg.w()) }),
-        components(Quat(fromGlm)));
+    EXPECT_EQ(
+        (std::array{ static_cast<float>(asOsg.x()), static_cast<float>(asOsg.y()), static_cast<float>(asOsg.z()),
+            static_cast<float>(asOsg.w()) }),
+        components(Quat(fromGlm))
+    );
 }
 
 TEST(EsmIndexToPositionTest, shouldReturnCellCornerForMorrowindExteriors) {

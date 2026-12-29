@@ -93,15 +93,28 @@ Shaders::ScreenBasis screenBasisOf(const Shaders::Basis& basis);
 /// looking down its own -Z. The basis comes out of the matrix rather than from the world's up,
 /// which is what lets a map look straight down. Nothing for a matrix that cannot be inverted
 /// or whose basis collapsed, as `viewBasisOf` says, nor for an angle that is not a field of view.
-std::optional<Viewpoint> makeCameraFromView(const osg::Matrixd& view, float verticalFovDegrees, std::uint32_t width,
-    std::uint32_t height, float near, float far);
+std::optional<Viewpoint> makeCameraFromView(
+    const osg::Matrixd& view,
+    float verticalFovDegrees,
+    std::uint32_t width,
+    std::uint32_t height,
+    float near,
+    float far
+);
 
 /// The same viewpoint with no perspective in it: every ray travels the view direction, and
 /// which one a pixel sends comes from where it sits on a box `worldWidth` by `worldHeight`
 /// centred on the eye. A box with no extent is a caller's contract and not a matrix's, and
 /// `Crash::contract` holds it.
-std::optional<Viewpoint> makeOrthographicCameraFromView(const osg::Matrixd& view, float worldWidth, float worldHeight,
-    std::uint32_t width, std::uint32_t height, float near, float far);
+std::optional<Viewpoint> makeOrthographicCameraFromView(
+    const osg::Matrixd& view,
+    float worldWidth,
+    float worldHeight,
+    std::uint32_t width,
+    std::uint32_t height,
+    float near,
+    float far
+);
 
 /// Where inside its pixel frame `index` should sample, in pixels and centred on zero, in the
 /// image's axes. Halton in bases two and three — 1/2, 1/4, 3/4, 1/8 and 1/3, 2/3, 1/9 —

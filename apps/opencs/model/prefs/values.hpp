@@ -39,15 +39,21 @@ private:
 };
 
 inline std::unique_ptr<Settings::Sanitizer<std::string>> makeEnumSanitizerString(
-    std::span<const EnumValueView> values) {
+    std::span<const EnumValueView> values
+) {
     return std::make_unique<EnumSanitizer>(values);
 }
 
 class EnumSettingValue
 {
 public:
-    explicit EnumSettingValue(Settings::Index& index, std::string_view category, std::string_view name,
-        std::span<const EnumValueView> values, std::size_t defaultValueIndex)
+    explicit EnumSettingValue(
+        Settings::Index& index,
+        std::string_view category,
+        std::string_view name,
+        std::span<const EnumValueView> values,
+        std::size_t defaultValueIndex
+    )
         : mValue(index, category, name, std::string(values[defaultValueIndex].mValue), makeEnumSanitizerString(values))
         , mEnumValues(values) {}
 

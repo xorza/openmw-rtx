@@ -28,7 +28,10 @@ Clothing::Clothing()
     : MWWorld::RegisteredClass<Clothing>(ESM::Clothing::sRecordId) {}
 
 void Clothing::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -161,7 +164,11 @@ ESM::RefId Clothing::getEnchantment(const MWWorld::ConstPtr& ptr) const {
 }
 
 const ESM::RefId& Clothing::applyEnchantment(
-    const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge, const std::string& newName) const {
+    const MWWorld::ConstPtr& ptr,
+    const ESM::RefId& enchId,
+    std::int32_t enchCharge,
+    const std::string& newName
+) const {
     const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
 
     ESM::Clothing newItem = *ref->mBase;
@@ -174,7 +181,9 @@ const ESM::RefId& Clothing::applyEnchantment(
 }
 
 std::pair<std::int32_t, std::string_view> Clothing::canBeEquipped(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& npc
+) const {
     // slots that this item can be equipped in
     std::pair<std::vector<std::int32_t>, bool> slots = getEquipmentSlots(ptr);
 

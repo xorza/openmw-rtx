@@ -212,14 +212,19 @@ sol::table initCoreMagicBindings(const Context& context) {
     sol::table magicApi(state, sol::create);
 
     // Constants
-    magicApi["RANGE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, ESM::RangeType>(state,
-        {
-            { "Self", ESM::RT_Self },
-            { "Touch", ESM::RT_Touch },
-            { "Target", ESM::RT_Target },
-        }));
-    magicApi["SPELL_TYPE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, ESM::Spell::SpellType>(state,
+    magicApi["RANGE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, ESM::RangeType>(
+            state,
+            {
+                { "Self", ESM::RT_Self },
+                { "Touch", ESM::RT_Touch },
+                { "Target", ESM::RT_Target },
+            }
+        )
+    );
+    magicApi["SPELL_TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, ESM::Spell::SpellType>(
+            state,
             {
                 { "Spell", ESM::Spell::ST_Spell },
                 { "Ability", ESM::Spell::ST_Ability },
@@ -227,15 +232,20 @@ sol::table initCoreMagicBindings(const Context& context) {
                 { "Disease", ESM::Spell::ST_Disease },
                 { "Curse", ESM::Spell::ST_Curse },
                 { "Power", ESM::Spell::ST_Power },
-            }));
-    magicApi["ENCHANTMENT_TYPE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, ESM::Enchantment::Type>(state,
+            }
+        )
+    );
+    magicApi["ENCHANTMENT_TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, ESM::Enchantment::Type>(
+            state,
             {
                 { "CastOnce", ESM::Enchantment::Type::CastOnce },
                 { "CastOnStrike", ESM::Enchantment::Type::WhenStrikes },
                 { "CastOnUse", ESM::Enchantment::Type::WhenUsed },
                 { "ConstantEffect", ESM::Enchantment::Type::ConstantEffect },
-            }));
+            }
+        )
+    );
 
     sol::table effect(state, sol::create);
     magicApi["EFFECT_TYPE"] = LuaUtil::makeStrictReadOnly(effect);
@@ -356,8 +366,9 @@ sol::table initCoreMagicBindings(const Context& context) {
     activeSpellT[sol::meta_function::to_string] = [](const ActiveSpell& activeSpell) {
         return "ActiveSpellParams[" + activeSpell.mParams.getSourceSpellId().serializeText() + "]";
     };
-    activeSpellT["name"] = sol::readonly_property(
-        [](const ActiveSpell& activeSpell) -> std::string_view { return activeSpell.mParams.getDisplayName(); });
+    activeSpellT["name"] = sol::readonly_property([](const ActiveSpell& activeSpell) -> std::string_view {
+        return activeSpell.mParams.getDisplayName();
+    });
     activeSpellT["id"] = sol::readonly_property([](const ActiveSpell& activeSpell) -> std::string {
         return activeSpell.mParams.getSourceSpellId().serializeText();
     });
@@ -463,7 +474,9 @@ void applyEffectParams(ESM::ENAMstruct& effect, const sol::table& params) {
 }
 
 std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>> getNameAndMagicEffects(
-    ESM::RefId id, const sol::table& effects) {
+    ESM::RefId id,
+    const sol::table& effects
+) {
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
 
     auto getEffects = [&](const ESM::EffectList& effectList) {
@@ -475,7 +488,8 @@ std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>> getNameAndMagic
             }
             sol::table params = entry.as<sol::table>();
             ESM::IndexedENAMstruct& enam = enams.emplace_back(
-                effectList.mList.at(static_cast<std::size_t>(LuaUtil::cast<std::int32_t>(params["index"]))));
+                effectList.mList.at(static_cast<std::size_t>(LuaUtil::cast<std::int32_t>(params["index"])))
+            );
             applyEffectParams(enam.mData, params);
         }
         return enams;
@@ -483,12 +497,14 @@ std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>> getNameAndMagic
 
     auto getNameAndEffects = [&](auto* record) {
         return std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>>(
-            record->mName, getEffects(record->mEffects));
+            record->mName, getEffects(record->mEffects)
+        );
     };
     auto getNameAndEffectsEnch = [&](auto* record) {
         auto* enchantment = esmStore.get<ESM::Enchantment>().find(record->mEnchant);
         return std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>>(
-            record->mName, getEffects(enchantment->mEffects));
+            record->mName, getEffects(enchantment->mEffects)
+        );
     };
     switch (esmStore.find(id)) {
         case ESM::REC_ALCH:
@@ -659,7 +675,8 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
                 }
             }
             return nullptr;
-        });
+        }
+    );
 
     // pairs(types.Actor.spells(o))
     spellsT[sol::meta_function::pairs] = state["ipairsForArray"].template get<sol::function>();
@@ -911,8 +928,10 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     };
 
     // types.Actor.activeEffects(o):getEffect(id, ?arg)
-    activeEffectsT["getEffect"] = [getEffectKey](const ActorActiveEffects& effects, std::string_view idStr,
-                                      sol::optional<std::string_view> argStr) -> sol::optional<ActiveEffect> {
+    activeEffectsT["getEffect"]
+        = [getEffectKey](
+              const ActorActiveEffects& effects, std::string_view idStr, sol::optional<std::string_view> argStr
+          ) -> sol::optional<ActiveEffect> {
         if (!effects.isActor()) {
             return sol::nullopt;
         }
@@ -928,31 +947,35 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     };
 
     // types.Actor.activeEffects(o):removeEffect(id, ?arg)
-    activeEffectsT["remove"] = [getEffectKey, context](const ActorActiveEffects& effects, std::string_view idStr,
-                                   sol::optional<std::string_view> argStr) {
-        if (!effects.isActor()) {
-            return;
-        }
+    activeEffectsT["remove"]
+        = [getEffectKey, context](
+              const ActorActiveEffects& effects, std::string_view idStr, sol::optional<std::string_view> argStr
+          ) {
+              if (!effects.isActor()) {
+                  return;
+              }
 
-        if (effects.isLObject()) {
-            throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
-        }
+              if (effects.isLObject()) {
+                  throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+              }
 
-        MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
+              MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
 
-        context.mLuaManager->addAction([key, effects]() {
-            // Note that, although this is member method of ActorActiveEffects and we are removing an effect (not a
-            // spell), we still need to use the active spells store to purge this effect from active spells.
-            const auto& ptr = effects.mActor.ptr();
+              context.mLuaManager->addAction([key, effects]() {
+                  // Note that, although this is member method of ActorActiveEffects and we are removing an effect (not
+                  // a spell), we still need to use the active spells store to purge this effect from active spells.
+                  const auto& ptr = effects.mActor.ptr();
 
-            auto& activeSpells = ptr.getClass().getCreatureStats(ptr).getActiveSpells();
-            activeSpells.purgeEffect(ptr, key.mId, key.mArg);
-        });
-    };
+                  auto& activeSpells = ptr.getClass().getCreatureStats(ptr).getActiveSpells();
+                  activeSpells.purgeEffect(ptr, key.mId, key.mArg);
+              });
+          };
 
     // types.Actor.activeEffects(o):set(value, id, ?arg)
-    activeEffectsT["set"] = [getEffectKey](const ActorActiveEffects& effects, std::int32_t value,
-                                std::string_view idStr, sol::optional<std::string_view> argStr) {
+    activeEffectsT["set"] = [getEffectKey](
+                                const ActorActiveEffects& effects, std::int32_t value, std::string_view idStr,
+                                sol::optional<std::string_view> argStr
+                            ) {
         if (!effects.isActor()) {
             return;
         }
@@ -967,8 +990,10 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     };
 
     // types.Actor.activeEffects(o):modify(value, id, ?arg)
-    activeEffectsT["modify"] = [getEffectKey](const ActorActiveEffects& effects, std::int32_t value,
-                                   std::string_view idStr, sol::optional<std::string_view> argStr) {
+    activeEffectsT["modify"] = [getEffectKey](
+                                   const ActorActiveEffects& effects, std::int32_t value, std::string_view idStr,
+                                   sol::optional<std::string_view> argStr
+                               ) {
         if (!effects.isActor()) {
             return;
         }

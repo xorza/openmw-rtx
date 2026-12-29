@@ -40,8 +40,10 @@ public:
     /// Stamps `node`, once for its life: a node stamped again is met by a mirror as something new,
     /// stood again with no history for a reprojection, so a second stamp is refused.
     static void stamp(osg::Node& node, const std::uint64_t id) {
-        assert(node.getUserData() == nullptr
-            && "a node stamped twice, or over another user data: a stable identity is for the node's life");
+        assert(
+            node.getUserData() == nullptr
+            && "a node stamped twice, or over another user data: a stable identity is for the node's life"
+        );
         node.setUserData(new StableIdentity(id));
     }
 

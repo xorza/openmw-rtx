@@ -115,8 +115,11 @@ public:
 
     void setViewSize(std::int32_t width, std::int32_t height) override;
 
-    void registerShader(const std::string& shaderName, const std::string& vertexProgramFile,
-        const std::string& fragmentProgramFile) override;
+    void registerShader(
+        const std::string& shaderName,
+        const std::string& vertexProgramFile,
+        const std::string& fragmentProgramFile
+    ) override;
 
     /// One frame of widget animation, `step` seconds of it.
     ///

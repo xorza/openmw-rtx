@@ -40,7 +40,8 @@ namespace MWGui
 GenerateClassResultDialog::GenerateClassResultDialog()
     : WindowModal("openmw_chargen_generate_class_result.layout") {
     setText(
-        "ReflectT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sMessageQuestionAnswer1", {}));
+        "ReflectT", MWBase::Environment::get().getWindowManager()->getGameSettingString("sMessageQuestionAnswer1", {})
+    );
 
     getWidget(mClassImage, "ClassImage");
     getWidget(mClassName, "ClassName");
@@ -149,15 +150,18 @@ void PickClassDialog::setNextButtonShow(bool shown) {
 
     if (shown) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {}))
+        );
         mControllerButtons.mX = "#{Interface:Next}";
     } else if (Settings::gui().mControllerMenus) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {}))
+        );
         mControllerButtons.mX = "#{Interface:Done}";
     } else {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+        );
     }
 }
 
@@ -274,7 +278,8 @@ void PickClassDialog::updateStats() {
     auto specialization = static_cast<ESM::Class::Specialization>(currentClass->mData.mSpecialization);
 
     std::string_view specName = MWBase::Environment::get().getWindowManager()->getGameSettingString(
-        ESM::Class::sGmstSpecializationIds[specialization], ESM::Class::sGmstSpecializationIds[specialization]);
+        ESM::Class::sGmstSpecializationIds[specialization], ESM::Class::sGmstSpecializationIds[specialization]
+    );
     mSpecializationName->setCaption(MyGUI::UString(specName));
     ToolTips::createSpecializationToolTip(mSpecializationName, specName, specialization);
 
@@ -379,7 +384,8 @@ void InfoBoxDialog::setButtons(ButtonList& buttons) {
     MyGUI::IntCoord coord = MyGUI::IntCoord(0, 0, mButtonBar->getWidth(), 10);
     for (const std::string& text : buttons) {
         button = mButtonBar->createWidget<MyGUI::Button>(
-            "MW_Button", coord, MyGUI::Align::Top | MyGUI::Align::HCenter, {});
+            "MW_Button", coord, MyGUI::Align::Top | MyGUI::Align::HCenter, {}
+        );
         button->getSubWidgetText()->setWordWrap(true);
         button->setCaption(text);
         fitToText(button);
@@ -474,14 +480,17 @@ CreateClassDialog::CreateClassDialog()
     // Centre dialog
     center();
 
-    setText("SpecializationT",
-        MWBase::Environment::get().getWindowManager()->getGameSettingString("sChooseClassMenu1", "Specialization"));
+    setText(
+        "SpecializationT",
+        MWBase::Environment::get().getWindowManager()->getGameSettingString("sChooseClassMenu1", "Specialization")
+    );
     getWidget(mSpecializationName, "SpecializationName");
     mSpecializationName->eventMouseButtonClick += MyGUI::newDelegate(this, &CreateClassDialog::onSpecializationClicked);
 
-    setText("FavoriteAttributesT",
-        MWBase::Environment::get().getWindowManager()->getGameSettingString(
-            "sChooseClassMenu2", "Favorite Attributes:"));
+    setText(
+        "FavoriteAttributesT",
+        MWBase::Environment::get().getWindowManager()->getGameSettingString("sChooseClassMenu2", "Favorite Attributes:")
+    );
     getWidget(mFavoriteAttribute0, "FavoriteAttribute0");
     getWidget(mFavoriteAttribute1, "FavoriteAttribute1");
     mFavoriteAttribute0->eventClicked += MyGUI::newDelegate(this, &CreateClassDialog::onAttributeClicked);
@@ -555,9 +564,11 @@ CreateClassDialog::~CreateClassDialog() = default;
 void CreateClassDialog::update() {
     for (std::int32_t i = 0; i < 5; ++i) {
         ToolTips::createSkillToolTip(
-            mMajorSkill[static_cast<std::size_t>(i)], mMajorSkill[static_cast<std::size_t>(i)]->getSkillId());
+            mMajorSkill[static_cast<std::size_t>(i)], mMajorSkill[static_cast<std::size_t>(i)]->getSkillId()
+        );
         ToolTips::createSkillToolTip(
-            mMinorSkill[static_cast<std::size_t>(i)], mMinorSkill[static_cast<std::size_t>(i)]->getSkillId());
+            mMinorSkill[static_cast<std::size_t>(i)], mMinorSkill[static_cast<std::size_t>(i)]->getSkillId()
+        );
     }
 
     ToolTips::createAttributeToolTip(mFavoriteAttribute0, mFavoriteAttribute0->getAttributeId());
@@ -607,15 +618,18 @@ void CreateClassDialog::setNextButtonShow(bool shown) {
 
     if (shown) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {}))
+        );
         mControllerButtons.mX = "#{Interface:Next}";
     } else if (Settings::gui().mControllerMenus) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {}))
+        );
         mControllerButtons.mX = "#{Interface:Done}";
     } else {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+        );
     }
 }
 
@@ -670,7 +684,8 @@ void CreateClassDialog::onSpecializationSelected() {
 void CreateClassDialog::setSpecialization(std::int32_t id) {
     mSpecializationId = ESM::Class::Specialization(id);
     std::string specName{ MWBase::Environment::get().getWindowManager()->getGameSettingString(
-        ESM::Class::sGmstSpecializationIds[mSpecializationId], ESM::Class::sGmstSpecializationIds[mSpecializationId]) };
+        ESM::Class::sGmstSpecializationIds[mSpecializationId], ESM::Class::sGmstSpecializationIds[mSpecializationId]
+    ) };
     mSpecializationName->setCaption(specName);
     ToolTips::createSpecializationToolTip(mSpecializationName, specName, mSpecializationId);
 }
@@ -761,11 +776,14 @@ SelectSpecializationDialog::SelectSpecializationDialog()
     getWidget(mSpecialization1, "Specialization1");
     getWidget(mSpecialization2, "Specialization2");
     std::string combat{ MWBase::Environment::get().getWindowManager()->getGameSettingString(
-        ESM::Class::sGmstSpecializationIds[ESM::Class::Combat], {}) };
+        ESM::Class::sGmstSpecializationIds[ESM::Class::Combat], {}
+    ) };
     std::string magic{ MWBase::Environment::get().getWindowManager()->getGameSettingString(
-        ESM::Class::sGmstSpecializationIds[ESM::Class::Magic], {}) };
+        ESM::Class::sGmstSpecializationIds[ESM::Class::Magic], {}
+    ) };
     std::string stealth{ MWBase::Environment::get().getWindowManager()->getGameSettingString(
-        ESM::Class::sGmstSpecializationIds[ESM::Class::Stealth], {}) };
+        ESM::Class::sGmstSpecializationIds[ESM::Class::Stealth], {}
+    ) };
 
     mSpecialization0->setCaption(combat);
     mSpecialization0->eventMouseButtonClick
@@ -1039,7 +1057,8 @@ DescriptionDialog::DescriptionDialog()
     getWidget(okButton, "OKButton");
     okButton->eventMouseButtonClick += MyGUI::newDelegate(this, &DescriptionDialog::onOkClicked);
     okButton->setCaption(
-        MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sInputMenu1", {})));
+        MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sInputMenu1", {}))
+    );
 
     // Make sure the edit box has focus
     MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mTextEdit);
@@ -1061,7 +1080,8 @@ void setClassImage(MyGUI::ImageBox* imageBox, const ESM::RefId& classId) {
     if (const auto* id = classId.getIf<ESM::StringRefId>()) {
         const VFS::Manager* const vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
         classImage = Misc::ResourceHelpers::correctTexturePath(
-            VFS::Path::toNormalized("textures\\levelup\\" + id->getValue() + ".dds"), *vfs);
+            VFS::Path::toNormalized("textures\\levelup\\" + id->getValue() + ".dds"), *vfs
+        );
         if (!vfs->exists(classImage)) {
             Log(Debug::Warning) << "No class image for " << classId << ", falling back to default";
             classImage = fallback;

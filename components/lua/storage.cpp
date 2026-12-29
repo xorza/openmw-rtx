@@ -20,12 +20,16 @@ namespace LuaUtil
 LuaStorage::Value LuaStorage::Section::sEmpty;
 
 void LuaStorage::registerLifeTime(LuaUtil::LuaView& view, sol::table& res) {
-    res["LIFE_TIME"] = LuaUtil::makeStrictReadOnly(tableFromPairs<std::string_view, Section::LifeTime>(view.sol(),
-        {
-            { "Persistent", Section::LifeTime::Persistent },
-            { "GameSession", Section::LifeTime::GameSession },
-            { "Temporary", Section::LifeTime::Temporary },
-        }));
+    res["LIFE_TIME"] = LuaUtil::makeStrictReadOnly(
+        tableFromPairs<std::string_view, Section::LifeTime>(
+            view.sol(),
+            {
+                { "Persistent", Section::LifeTime::Persistent },
+                { "GameSession", Section::LifeTime::GameSession },
+                { "Temporary", Section::LifeTime::Temporary },
+            }
+        )
+    );
 }
 
 sol::object LuaStorage::Value::getCopy(lua_State* state) const {
@@ -51,31 +55,40 @@ const LuaStorage::Value& LuaStorage::Section::get(std::string_view key) const {
 
 void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKey) {
     mStorage->mRunningCallbacks.insert(this);
-    mCallbacks.erase(std::remove_if(mCallbacks.begin(), mCallbacks.end(),
-                         [&](const Callback& callback) {
-                             bool valid = callback.isValid();
-                             if (valid) {
-                                 callback.tryCall(mSectionName, changedKey);
-                             }
-                             return !valid;
-                         }),
-        mCallbacks.end());
-    mMenuScriptsCallbacks.erase(std::remove_if(mMenuScriptsCallbacks.begin(), mMenuScriptsCallbacks.end(),
-                                    [&](const Callback& callback) {
-                                        bool valid = callback.isValid();
-                                        if (valid) {
-                                            callback.tryCall(mSectionName, changedKey);
-                                        }
-                                        return !valid;
-                                    }),
-        mMenuScriptsCallbacks.end());
+    mCallbacks.erase(
+        std::remove_if(
+            mCallbacks.begin(), mCallbacks.end(),
+            [&](const Callback& callback) {
+                bool valid = callback.isValid();
+                if (valid) {
+                    callback.tryCall(mSectionName, changedKey);
+                }
+                return !valid;
+            }
+        ),
+        mCallbacks.end()
+    );
+    mMenuScriptsCallbacks.erase(
+        std::remove_if(
+            mMenuScriptsCallbacks.begin(), mMenuScriptsCallbacks.end(),
+            [&](const Callback& callback) {
+                bool valid = callback.isValid();
+                if (valid) {
+                    callback.tryCall(mSectionName, changedKey);
+                }
+                return !valid;
+            }
+        ),
+        mMenuScriptsCallbacks.end()
+    );
     mStorage->mRunningCallbacks.erase(this);
 }
 
 void LuaStorage::Section::throwIfCallbackRecursionIsTooDeep() {
     if (mStorage->mRunningCallbacks.contains(this)) {
         throw std::runtime_error(
-            "Storage handler shouldn't change the storage section it handles (leads to an infinite recursion)");
+            "Storage handler shouldn't change the storage section it handles (leads to an infinite recursion)"
+        );
     }
     if (mStorage->mRunningCallbacks.size() > 10) {
         throw std::runtime_error("Too many subscribe callbacks triggering in a chain, likely an infinite recursion");
@@ -138,7 +151,8 @@ void LuaStorage::initLuaBindings(LuaUtil::LuaView& view) {
         if (!callbacks.empty() && callbacks.size() == callbacks.capacity()) {
             callbacks.erase(
                 std::remove_if(callbacks.begin(), callbacks.end(), [&](const Callback& c) { return !c.isValid(); }),
-                callbacks.end());
+                callbacks.end()
+            );
         }
         callbacks.push_back(Callback::fromLua(callback));
     };

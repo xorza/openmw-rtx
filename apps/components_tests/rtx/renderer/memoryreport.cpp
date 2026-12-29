@@ -40,10 +40,13 @@ TEST(RtxMemoryReportTest, aHeapWithNoBudgetLeavesTheBudgetColumnsOut) {
     EXPECT_EQ(out.find("  heap  0  device    8192.0 MiB   reserved   512.0   live   256.0   8 blocks\n"), 0u) << out;
     EXPECT_NE(out.find("  heap  1  system   32768.0 MiB"), std::string::npos)
         << "the system's heap read as video memory: " << out;
-    EXPECT_NE(out.find("  heap  2  device     256.0 MiB   reserved   128.0   live   120.0   budget   240.0   "
-                       "held   100.0   4 blocks\n"),
-        std::string::npos)
-        << out;
+    EXPECT_NE(
+        out.find(
+            "  heap  2  device     256.0 MiB   reserved   128.0   live   120.0   budget   240.0   "
+            "held   100.0   4 blocks\n"
+        ),
+        std::string::npos
+    ) << out;
 }
 
 /// **The video heap by use, under the heaps, where the renderer says**: what the frame's
@@ -61,9 +64,10 @@ TEST(RtxMemoryReportTest, theUsesLineSaysWhatTheVideoHeapHoldsByUse) {
         .mContent = 1472ull << 20 };
 
     const std::string out = describeMemory(report);
-    EXPECT_NE(out.find("  uses  frame 6000.0 of 6500.0 kept   essential 820.0, growth 96.0   content 1472.0\n"),
-        std::string::npos)
-        << out;
+    EXPECT_NE(
+        out.find("  uses  frame 6000.0 of 6500.0 kept   essential 820.0, growth 96.0   content 1472.0\n"),
+        std::string::npos
+    ) << out;
     EXPECT_EQ(std::count(out.begin(), out.end(), '\n'), 2) << "the heap and the uses";
 }
 
@@ -104,19 +108,23 @@ TEST(RtxMemoryReportTest, theSceneHeldIsOneLine) {
         .mTextureBytes = 176 * sMiB,
         .mTextureBytesBySource
         = TextureSourceBytes{ .mFiles = 21 * sMiB, .mSpriteBakes = 1 * sMiB, .mGroundComposites = 154 * sMiB } };
-    EXPECT_EQ(describeSceneHeld(scene),
+    EXPECT_EQ(
+        describeSceneHeld(scene),
         "40123 instances (12064 cutouts) in 87964 slots   168.0 MiB structures in 178.0 reserved, 274.0 MiB "
         "tables, 96.0 MiB geometry, 77.0 MiB working   1144 textures, 176.0 MiB: files 21.0, bakes 1.0, ground "
-        "154.0, gloss 0.0");
+        "154.0, gloss 0.0"
+    );
 
     scene.mCompactableBytes = 100 * sMiB;
     scene.mCompactableNowBytes = 150 * sMiB;
     scene.mReducedTextureCount = 3;
-    EXPECT_EQ(describeSceneHeld(scene),
+    EXPECT_EQ(
+        describeSceneHeld(scene),
         "40123 instances (12064 cutouts) in 87964 slots   168.0 MiB structures in 178.0 reserved (150.0 of "
         "them would compact to 100.0), 274.0 MiB tables, 96.0 MiB geometry, 77.0 MiB working   1144 textures, "
         "176.0 MiB, 3 of "
-        "them held smaller: files 21.0, bakes 1.0, ground 154.0, gloss 0.0");
+        "them held smaller: files 21.0, bakes 1.0, ground 154.0, gloss 0.0"
+    );
 }
 } // namespace
 } // namespace Rtx

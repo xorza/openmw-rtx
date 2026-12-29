@@ -18,7 +18,9 @@ AnimBlendRulesManager::AnimBlendRulesManager(const VFS::Manager* vfs, double exp
     : ResourceManager(vfs, expiryDelay) {}
 
 std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
-    const VFS::Path::NormalizedView path, const VFS::Path::NormalizedView overridePath) {
+    const VFS::Path::NormalizedView path,
+    const VFS::Path::NormalizedView overridePath
+) {
     // Note: Providing a non-existing path but an existing overridePath is not supported!
     auto tmpl = loadRules(path);
     if (!tmpl) {

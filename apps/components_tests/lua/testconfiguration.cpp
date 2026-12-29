@@ -65,7 +65,8 @@ TEST(LuaConfigurationTest, ValidOMWScripts) {
     EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_CONT, something, ESM::RefNum())), ElementsAre());
     EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_NPC_, something, ESM::RefNum())), ElementsAre(Pair(1, "")));
     EXPECT_THAT(
-        asVector(conf.getLocalConf(ESM::REC_CREA, something, ESM::RefNum())), ElementsAre(Pair(1, ""), Pair(3, "")));
+        asVector(conf.getLocalConf(ESM::REC_CREA, something, ESM::RefNum())), ElementsAre(Pair(1, ""), Pair(3, ""))
+    );
 
     // Check that initialization cleans old data
     cfg = ESM::LuaScriptsCfg();
@@ -75,10 +76,13 @@ TEST(LuaConfigurationTest, ValidOMWScripts) {
 
 TEST(LuaConfigurationTest, InvalidOMWScripts) {
     ESM::LuaScriptsCfg cfg;
-    Testing::expectError([&] { return LuaUtil::parseOMWScripts(cfg, "GLOBAL: something"); },
-        "Lua script should have suffix '.lua', got: GLOBAL: something");
     Testing::expectError(
-        [&] { return LuaUtil::parseOMWScripts(cfg, "something.lua"); }, "No flags found in: something.lua");
+        [&] { return LuaUtil::parseOMWScripts(cfg, "GLOBAL: something"); },
+        "Lua script should have suffix '.lua', got: GLOBAL: something"
+    );
+    Testing::expectError(
+        [&] { return LuaUtil::parseOMWScripts(cfg, "something.lua"); }, "No flags found in: something.lua"
+    );
 
     cfg.mScripts.clear();
     EXPECT_NO_THROW(LuaUtil::parseOMWScripts(cfg, "GLOBAL, PLAYER: something.lua"));
@@ -114,29 +118,47 @@ TEST(LuaConfigurationTest, ConfInit) {
     LuaUtil::ScriptsConfiguration conf;
     conf.init(cfg, false);
     ASSERT_EQ(conf.size(), 2);
-    EXPECT_EQ(LuaUtil::scriptCfgToString(conf[0]),
-        "CUSTOM PLAYER CREATURE NPC : script1.lua ; data 5 bytes ; 3 records ; 4 objects");
+    EXPECT_EQ(
+        LuaUtil::scriptCfgToString(conf[0]),
+        "CUSTOM PLAYER CREATURE NPC : script1.lua ; data 5 bytes ; 3 records ; 4 objects"
+    );
     EXPECT_EQ(LuaUtil::scriptCfgToString(conf[1]), "CUSTOM CONTAINER : script2.lua");
 
     EXPECT_THAT(asVector(conf.getPlayerConf()), ElementsAre(Pair(0, "data1")));
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_CONT, ESM::RefId::stringRefId("something"), ESM::RefNum())),
-        ElementsAre(Pair(1, "")));
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_CREA, ESM::RefId::stringRefId("guar"), ESM::RefNum())),
-        ElementsAre(Pair(0, "data1")));
     EXPECT_THAT(
-        asVector(conf.getLocalConf(ESM::REC_CREA, ESM::RefId::stringRefId("rat"), ESM::RefNum())), ElementsAre());
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_DOOR, ESM::RefId::stringRefId("record1"), ESM::RefNum())),
-        ElementsAre(Pair(0, "dataRecord1")));
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_DOOR, ESM::RefId::stringRefId("record2"), ESM::RefNum())),
-        ElementsAre(Pair(0, "data1")));
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_NPC_, ESM::RefId::stringRefId("record3"), { 1, 1 })),
-        ElementsAre(Pair(0, "data1")));
+        asVector(conf.getLocalConf(ESM::REC_CONT, ESM::RefId::stringRefId("something"), ESM::RefNum())),
+        ElementsAre(Pair(1, ""))
+    );
     EXPECT_THAT(
-        asVector(conf.getLocalConf(ESM::REC_NPC_, ESM::RefId::stringRefId("record3"), { 2, 3 })), ElementsAre());
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_NPC_, ESM::RefId::stringRefId("record3"), { 3, 5 })),
-        ElementsAre(Pair(0, "dataRef35")));
-    EXPECT_THAT(asVector(conf.getLocalConf(ESM::REC_CONT, ESM::RefId::stringRefId("record4"), { 2, 4 })),
-        ElementsAre(Pair(0, "data1"), Pair(1, "")));
+        asVector(conf.getLocalConf(ESM::REC_CREA, ESM::RefId::stringRefId("guar"), ESM::RefNum())),
+        ElementsAre(Pair(0, "data1"))
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_CREA, ESM::RefId::stringRefId("rat"), ESM::RefNum())), ElementsAre()
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_DOOR, ESM::RefId::stringRefId("record1"), ESM::RefNum())),
+        ElementsAre(Pair(0, "dataRecord1"))
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_DOOR, ESM::RefId::stringRefId("record2"), ESM::RefNum())),
+        ElementsAre(Pair(0, "data1"))
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_NPC_, ESM::RefId::stringRefId("record3"), { 1, 1 })),
+        ElementsAre(Pair(0, "data1"))
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_NPC_, ESM::RefId::stringRefId("record3"), { 2, 3 })), ElementsAre()
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_NPC_, ESM::RefId::stringRefId("record3"), { 3, 5 })),
+        ElementsAre(Pair(0, "dataRef35"))
+    );
+    EXPECT_THAT(
+        asVector(conf.getLocalConf(ESM::REC_CONT, ESM::RefId::stringRefId("record4"), { 2, 4 })),
+        ElementsAre(Pair(0, "data1"), Pair(1, ""))
+    );
 
     ESM::LuaScriptCfg& script3 = cfg.mScripts.emplace_back();
     script3.mScriptPath = VFS::Path::Normalized("script1.lua");
@@ -220,7 +242,8 @@ TEST(LuaConfigurationTest, Serialization) {
             EXPECT_EQ(loadedCfg.mScripts[i].mRecords[j].mAttach, cfg.mScripts[i].mRecords[j].mAttach);
             EXPECT_EQ(loadedCfg.mScripts[i].mRecords[j].mRecordId, cfg.mScripts[i].mRecords[j].mRecordId);
             EXPECT_EQ(
-                loadedCfg.mScripts[i].mRecords[j].mInitializationData, cfg.mScripts[i].mRecords[j].mInitializationData);
+                loadedCfg.mScripts[i].mRecords[j].mInitializationData, cfg.mScripts[i].mRecords[j].mInitializationData
+            );
         }
         ASSERT_EQ(loadedCfg.mScripts[i].mRefs.size(), cfg.mScripts[i].mRefs.size());
         for (std::size_t j = 0; j < cfg.mScripts[i].mRefs.size(); ++j) {

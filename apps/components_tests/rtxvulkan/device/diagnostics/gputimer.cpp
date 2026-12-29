@@ -98,12 +98,17 @@ struct Drawn
 };
 
 /// Draws one frame and waits for it, so what comes back is that frame's own report.
-Drawn draw(VulkanRenderer& renderer, Shaders::VisibilityConstants camera, double waterSeconds = 0.0,
-    std::optional<ReconstructionRequest> reconstruction = std::nullopt) {
+Drawn draw(
+    VulkanRenderer& renderer,
+    Shaders::VisibilityConstants camera,
+    double waterSeconds = 0.0,
+    std::optional<ReconstructionRequest> reconstruction = std::nullopt
+) {
     camera.mWaterTime = splitSeconds(waterSeconds);
     const auto start = std::chrono::steady_clock::now();
     Testing::RendererProbe(renderer).traceFrame(
-        camera, FrameOptions{ .mReconstruction = reconstruction }, WorldOptions{ .mWaterSeconds = waterSeconds });
+        camera, FrameOptions{ .mReconstruction = reconstruction }, WorldOptions{ .mWaterSeconds = waterSeconds }
+    );
     const std::optional<FrameResult> result = renderer.finishFrame();
     const double wallMs = since(start, std::chrono::steady_clock::now());
 
@@ -207,7 +212,8 @@ TEST_F(RtxGpuTimerTest, aFrameAccountsForItsOwnDeviceTimePassByPass) {
     // compaction changes them only on a driver whose tight copy is smaller: RADV's copy of
     // this wall is the 448 bytes it was built in.
     ASSERT_TRUE(
-        scene.placements().move(wallPlaced, WorldTransform(osg::Matrixf::translate(0.0f, 50.0f, 0.0f)), Stander::Walk));
+        scene.placements().move(wallPlaced, WorldTransform(osg::Matrixf::translate(0.0f, 50.0f, 0.0f)), Stander::Walk)
+    );
     Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
     const Drawn placed = draw(mRenderer, camera);
 
@@ -366,8 +372,9 @@ TEST_F(RtxGpuTimerReadTest, aZoneNoSubmitWroteEndsTheProcessNamingIt) {
     }
 
     GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
-    device.getPool().submitAndWait(
-        [&](VkCommandBuffer commands) { vkCmdResetQueryPool(commands, timer.getQueryPool(), 0, 2); });
+    device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+        vkCmdResetQueryPool(commands, timer.getQueryPool(), 0, 2);
+    });
 
     timer.beginFrame();
     const LentCommands lent = device.getPool().lend(1);
@@ -379,7 +386,8 @@ TEST_F(RtxGpuTimerReadTest, aZoneNoSubmitWroteEndsTheProcessNamingIt) {
 
     GpuZones zones;
     Testing::expectDies(
-        [&] { timer.resolve(zones); }, "the GPU timer's trace zone was resolved before a submit wrote its timestamps");
+        [&] { timer.resolve(zones); }, "the GPU timer's trace zone was resolved before a submit wrote its timestamps"
+    );
 }
 
 /// **A timer made not to time writes no timestamp and reports no zone**, for a session
@@ -390,16 +398,18 @@ TEST_F(RtxGpuTimerReadTest, aTimerMadeNotToTimeReportsNoZone) {
     const auto zonesOf = [&](bool timing) {
         GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), timing);
         timer.beginFrame();
-        device.getPool().submitAndWait(
-            [&](VkCommandBuffer commands) { const GpuZone timed(&timer, commands, FrameZone::Trace); });
+        device.getPool().submitAndWait([&](VkCommandBuffer commands) {
+            const GpuZone timed(&timer, commands, FrameZone::Trace);
+        });
         GpuZones zones;
         timer.resolve(zones);
         return zones.spans().size();
     };
 
-    EXPECT_EQ(GpuTimer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false).getQueryPool(),
-        VK_NULL_HANDLE)
-        << "a pool for a timer that never reads it";
+    EXPECT_EQ(
+        GpuTimer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false).getQueryPool(),
+        VK_NULL_HANDLE
+    ) << "a pool for a timer that never reads it";
     EXPECT_EQ(zonesOf(false), 0u) << "a timer made not to time reported a zone";
     if (device.getLogical().getPhysicalDevice().getTimestampBits() > 0) {
         EXPECT_EQ(zonesOf(true), 1u) << "a timer that times lost its zone";
@@ -450,8 +460,11 @@ TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies) {
                 openAll(timer, recording.get(), again);
                 std::move(recording).end();
             },
-            std::format("the GPU timer's {} zone was opened more often in a frame than the zone states",
-                sFrameZoneNames.name(again)));
+            std::format(
+                "the GPU timer's {} zone was opened more often in a frame than the zone states",
+                sFrameZoneNames.name(again)
+            )
+        );
     }
 }
 

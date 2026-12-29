@@ -77,7 +77,10 @@ public:
     /// widths, the lamps' grid, the froxel grid and where every table is, the bin's sprites among them. Before
     /// every launch of the trace.
     void write(
-        VkCommandBuffer commands, const VisibilityInputs& inputs, const Shaders::VisibilityConstants& constants) const;
+        VkCommandBuffer commands,
+        const VisibilityInputs& inputs,
+        const Shaders::VisibilityConstants& constants
+    ) const;
 
     /// Pushes set 0 and binds the three shared sets against `bind`'s layout, for every kernel of that bind
     /// point recorded until another layout is pushed there.

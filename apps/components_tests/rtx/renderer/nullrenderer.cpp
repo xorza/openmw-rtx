@@ -36,7 +36,8 @@ FrameRequest skied() {
     static const SkyContent sky;
     const std::optional<Viewpoint> view = makeCameraFromView(
         osg::Matrixd::lookAt(osg::Vec3f(0.0f, -10.0f, 2.0f), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, 1.0f)), 60.0f, 32, 16,
-        1.0f, 1000.0f);
+        1.0f, 1000.0f
+    );
     EXPECT_TRUE(view.has_value());
     FrameRequest request;
     request.mView = *view;
@@ -169,7 +170,8 @@ TEST(RtxNullRendererTest, aResidencyFrameOpenedInsideAnotherDies) {
     Testing::expectAssertDies([&] { residency.closeFrame(renderer); }, "a residency frame closed that none opened");
     residency.openFrame(renderer, feed, {});
     Testing::expectAssertDies(
-        [&] { residency.openFrame(renderer, feed, {}); }, "a residency frame opened inside another");
+        [&] { residency.openFrame(renderer, feed, {}); }, "a residency frame opened inside another"
+    );
     residency.closeFrame(renderer);
 }
 
@@ -186,7 +188,8 @@ TEST(RtxNullRendererTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHol
     const auto hand = [&](const SceneSlot slot) {
         residency.openFrame(renderer, feed, {});
         const SceneUpload::Kind kind = handScene(
-            renderer, SceneHanding{ .mSlot = slot, .mScene = scene, .mResidency = residency, .mFeed = feed })
+            renderer, SceneHanding{ .mSlot = slot, .mScene = scene, .mResidency = residency, .mFeed = feed }
+        )
                                            .mKind;
         residency.closeFrame(renderer);
         feed.nextFrame();
@@ -205,7 +208,8 @@ TEST(RtxNullRendererTest, anUploaderBuildsOncePlacesAndExtendsWhatTheRendererHol
     EXPECT_EQ(view, SceneSlot::view(0));
     EXPECT_EQ(renderer.describeHeld(view).mIdentity, SceneIdentity{});
     static_cast<void>(
-        handScene(renderer, SceneHanding{ .mSlot = view, .mScene = scene, .mResidency = residency, .mFeed = feed }));
+        handScene(renderer, SceneHanding{ .mSlot = view, .mScene = scene, .mResidency = residency, .mFeed = feed })
+    );
     EXPECT_EQ(renderer.describeHeld(view).mIdentity, scene.getIdentity());
 
     residency.forgetScene(view, feed, renderer);
@@ -253,8 +257,9 @@ TEST(RtxNullRendererTest, aPicturesCopyStandsFromTheTraceThatLeftItUntilItsTextu
     EXPECT_TRUE(renderer.takeGuiCopy(texture, into)) << "a trace with no copy took the last one away";
 
     // Lent the rectangle's own bytes, and only the rectangle's.
-    EXPECT_EQ(renderer.lendGuiTexture(texture, GuiRegion{ .mX = 1, .mY = 0, .mWidth = 3, .mHeight = 2 }).size(),
-        3u * 2u * 4u);
+    EXPECT_EQ(
+        renderer.lendGuiTexture(texture, GuiRegion{ .mX = 1, .mY = 0, .mWidth = 3, .mHeight = 2 }).size(), 3u * 2u * 4u
+    );
     renderer.sendGuiTexture(texture);
 
     const GuiSlot second = renderer.addGuiTexture(2, 2);
@@ -317,7 +322,8 @@ TEST(RtxNullRendererTest, theExtentsAndThePictureFollowTheSizeAndTheUpscale) {
     EXPECT_FALSE(renderer.offersHdr()) << "a display found without a window";
     Testing::expectAssertDies([&] { renderer.setGamma(0.0f); }, "a gamma its reader should have refused");
     Testing::expectAssertDies(
-        [&] { renderer.setBounceRays(Shaders::MAX_BOUNCE_RAYS + 1); }, "a count its reader should have refused");
+        [&] { renderer.setBounceRays(Shaders::MAX_BOUNCE_RAYS + 1); }, "a count its reader should have refused"
+    );
 }
 } // namespace
 } // namespace Rtx

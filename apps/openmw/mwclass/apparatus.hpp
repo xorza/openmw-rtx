@@ -17,8 +17,11 @@ class Apparatus : public MWWorld::RegisteredClass<Apparatus>
 public:
     float getWeight(const MWWorld::ConstPtr& ptr) const override;
 
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;

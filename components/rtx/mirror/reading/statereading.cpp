@@ -255,22 +255,28 @@ void readAttribute(const osg::StateAttribute& attribute, SurfaceDescription& mat
             material.markUnread(UnreadState::BlendPair, !readsBlend(static_cast<const osg::BlendFunc&>(attribute)));
             return;
         case osg::StateAttribute::BLENDEQUATION:
-            material.markUnread(UnreadState::BlendEquation,
-                static_cast<const osg::BlendEquation&>(attribute).getEquationRGB() != osg::BlendEquation::FUNC_ADD);
+            material.markUnread(
+                UnreadState::BlendEquation,
+                static_cast<const osg::BlendEquation&>(attribute).getEquationRGB() != osg::BlendEquation::FUNC_ADD
+            );
             return;
         case osg::StateAttribute::CULLFACE:
-            material.markUnread(UnreadState::CulledFront,
-                static_cast<const osg::CullFace&>(attribute).getMode() != osg::CullFace::BACK);
+            material.markUnread(
+                UnreadState::CulledFront, static_cast<const osg::CullFace&>(attribute).getMode() != osg::CullFace::BACK
+            );
             return;
         case osg::StateAttribute::COLORMASK: {
             const auto& mask = static_cast<const osg::ColorMask&>(attribute);
             material.markUnread(
-                UnreadState::ColourMask, !mask.getRedMask() || !mask.getGreenMask() || !mask.getBlueMask());
+                UnreadState::ColourMask, !mask.getRedMask() || !mask.getGreenMask() || !mask.getBlueMask()
+            );
             return;
         }
         case osg::StateAttribute::SHADEMODEL:
-            material.markUnread(UnreadState::FlatShading,
-                static_cast<const osg::ShadeModel&>(attribute).getMode() == osg::ShadeModel::FLAT);
+            material.markUnread(
+                UnreadState::FlatShading,
+                static_cast<const osg::ShadeModel&>(attribute).getMode() == osg::ShadeModel::FLAT
+            );
             return;
         // Its mode says whether it fogs (`readMode`): attached with the mode off, it fogs nothing.
         case osg::StateAttribute::FOG:
@@ -279,8 +285,9 @@ void readAttribute(const osg::StateAttribute& attribute, SurfaceDescription& mat
             // **A test that passes everywhere is no state**: it rejects no fragment, and what it writes
             // matters only to a surface whose own test reads the buffer, which that test's function says.
             // The repack's storm atronach enables one at `ALWAYS` keeping every value, for its draw mode.
-            material.markUnread(UnreadState::Stencil,
-                static_cast<const osg::Stencil&>(attribute).getFunction() != osg::Stencil::ALWAYS);
+            material.markUnread(
+                UnreadState::Stencil, static_cast<const osg::Stencil&>(attribute).getFunction() != osg::Stencil::ALWAYS
+            );
             return;
         case osg::StateAttribute::TEXENV:
         case osg::StateAttribute::TEXGEN:
@@ -294,8 +301,11 @@ void readAttribute(const osg::StateAttribute& attribute, SurfaceDescription& mat
 }
 
 /// The same for a mode, by what `value` turns on.
-void readMode(const osg::StateAttribute::GLMode mode, const osg::StateAttribute::GLModeValue value,
-    SurfaceDescription& material) {
+void readMode(
+    const osg::StateAttribute::GLMode mode,
+    const osg::StateAttribute::GLModeValue value,
+    SurfaceDescription& material
+) {
     if (roleOf(mode) != StateRole::Examined) {
         return;
     }

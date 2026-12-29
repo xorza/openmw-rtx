@@ -37,8 +37,10 @@ public:
 
     /// The whole of it in doubles, for what composes or inverts it.
     osg::Matrixd toMatrix() const {
-        return osg::Matrixd(mLinear[0], mLinear[1], mLinear[2], 0.0, mLinear[3], mLinear[4], mLinear[5], 0.0,
-            mLinear[6], mLinear[7], mLinear[8], 0.0, mTrans.x(), mTrans.y(), mTrans.z(), 1.0);
+        return osg::Matrixd(
+            mLinear[0], mLinear[1], mLinear[2], 0.0, mLinear[3], mLinear[4], mLinear[5], 0.0, mLinear[6], mLinear[7],
+            mLinear[8], 0.0, mTrans.x(), mTrans.y(), mTrans.z(), 1.0
+        );
     }
 
     /// Row `row`, column `column` of the linear part, as `osg::Matrixf::operator()` indexes it.

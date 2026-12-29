@@ -63,21 +63,28 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         record["color"] = sol::readonly_property(std::move(getColor));
     }
     Types::addFlagProperty(
-        record, "isCarriable", ESM::Light::Carry, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isCarriable", ESM::Light::Carry, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
     Types::addFlagProperty(
-        record, "isDynamic", ESM::Light::Dynamic, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isDynamic", ESM::Light::Dynamic, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
     Types::addFlagProperty(record, "isFire", ESM::Light::Fire, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
     Types::addFlagProperty(
-        record, "isFlicker", ESM::Light::Flicker, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isFlicker", ESM::Light::Flicker, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
     Types::addFlagProperty(
-        record, "isFlickerSlow", ESM::Light::FlickerSlow, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isFlickerSlow", ESM::Light::FlickerSlow, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
     Types::addFlagProperty(
-        record, "isNegative", ESM::Light::Negative, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isNegative", ESM::Light::Negative, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
     Types::addFlagProperty(
-        record, "isOffByDefault", ESM::Light::OffDefault, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isOffByDefault", ESM::Light::OffDefault, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
     Types::addFlagProperty(record, "isPulse", ESM::Light::Pulse, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
     Types::addFlagProperty(
-        record, "isPulseSlow", ESM::Light::PulseSlow, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags);
+        record, "isPulseSlow", ESM::Light::PulseSlow, &ESM::Light::mData, &ESM::Light::LHDTstruct::mFlags
+    );
 }
 } // namespace
 

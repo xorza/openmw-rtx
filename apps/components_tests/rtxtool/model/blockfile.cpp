@@ -59,8 +59,9 @@ TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse) {
 
     // **To the double the text spells**: a hundred cells out a float steps by a sixteenth, and would
     // read this x as -966,934.375.
-    EXPECT_EQ(parsePosition("-966934.37109375,94475.6875,8477.25"),
-        Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25));
+    EXPECT_EQ(
+        parsePosition("-966934.37109375,94475.6875,8477.25"), Misc::WorldPosition(-966934.37109375, 94475.6875, 8477.25)
+    );
 
     // **And no further than a float reaches**, 3.4028235e38, where the game's own place of a body ends.
     EXPECT_EQ(parsePosition("0,0,-3.4e38"), Misc::WorldPosition(0.0, 0.0, -3.4e38));
@@ -100,7 +101,8 @@ TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse) {
 TEST(RtxBlockFileTest, blocksKeepTheFilesOrderAndARepeatedNameIsTwo) {
     const BlockFile file = readBlocks(
         "# a comment\n\n[zulu]\ncell = 1,1\n[alpha]\nnote = first\n\n[zulu]\nnote = again\n  weather = Rain "
-        "\n");
+        "\n"
+    );
 
     ASSERT_EQ(file.getBlocks().size(), 3u);
     EXPECT_EQ(file.getBlocks()[0].mName, "zulu");
@@ -117,12 +119,15 @@ TEST(RtxBlockFileTest, blocksKeepTheFilesOrderAndARepeatedNameIsTwo) {
     EXPECT_EQ(refusal("cell = 0,0\n"), "places.cfg:1: a field comes before the first [section]");
     EXPECT_EQ(refusal("[a]\n[b\n"), "places.cfg:2: a section's name is not closed by ]");
     EXPECT_EQ(
-        refusal("[a]\ncell\n"), "places.cfg:2: \"cell\" is neither a [section], a field = value, nor a # comment");
+        refusal("[a]\ncell\n"), "places.cfg:2: \"cell\" is neither a [section], a field = value, nor a # comment"
+    );
 
     // **One value a field**: a second `speed` lost and a second `pos` won, each by whichever
     // reader read it. A field of one name in two sections is two fields.
-    EXPECT_EQ(refusal("[a]\nspeed = 1\nnote = x\nspeed = 2\n"),
-        "places.cfg:4: a second \"speed\" in [a], which line 2 already sets");
+    EXPECT_EQ(
+        refusal("[a]\nspeed = 1\nnote = x\nspeed = 2\n"),
+        "places.cfg:4: a second \"speed\" in [a], which line 2 already sets"
+    );
     EXPECT_EQ(readBlocks("[a]\nspeed = 1\n[b]\nspeed = 2\n").getBlocks().size(), 2u);
 }
 
@@ -140,8 +145,8 @@ TEST(RtxBlockFileTest, theViewsKeepTheFilesOrderAndARepeatedViewIsRefused) {
         ADD_FAILURE() << "a view named twice was read";
     } catch (const std::runtime_error& error) {
         EXPECT_TRUE(
-            std::string_view(error.what()).ends_with(":5: a second view called \"zulu\", which line 1 already defines"))
-            << error.what();
+            std::string_view(error.what()).ends_with(":5: a second view called \"zulu\", which line 1 already defines")
+        ) << error.what();
     }
 }
 
@@ -162,11 +167,15 @@ TEST(RtxBlockFileTest, theFieldParsersRefuseWhatTheyAreNot) {
     };
 
     EXPECT_EQ(
-        refused([&] { file.hour(fields[0]); }), "places.cfg:2: hour \"24\" is not from 0 up to but not including 24");
-    EXPECT_EQ(refused([&] { file.weather(fields[1]); }),
-        "places.cfg:3: weather \"Drizzle\" is none of the weathers the content files name");
+        refused([&] { file.hour(fields[0]); }), "places.cfg:2: hour \"24\" is not from 0 up to but not including 24"
+    );
     EXPECT_EQ(
-        refused([&] { file.point(fields[2]); }), "places.cfg:4: pos \"1,2\" is not three numbers separated by commas");
+        refused([&] { file.weather(fields[1]); }),
+        "places.cfg:3: weather \"Drizzle\" is none of the weathers the content files name"
+    );
+    EXPECT_EQ(
+        refused([&] { file.point(fields[2]); }), "places.cfg:4: pos \"1,2\" is not three numbers separated by commas"
+    );
     EXPECT_EQ(refused([&] { file.boolean(fields[3]); }), "places.cfg:5: settled \"yes\" is not true or false");
     EXPECT_EQ(refused([&] { file.day(fields[4]); }), "places.cfg:6: day \"-1\" is before the first day");
     EXPECT_EQ(refused([&] { file.positive(fields[5], "a speed"); }), "places.cfg:7: speed \"0\" is not a speed");

@@ -43,17 +43,27 @@ public:
     /// @note May return nullptr on failure.
     /// @note Thread safe, use getShaderInternal within the ShaderManager if you've already locked the mutex.
     osg::ref_ptr<osg::Shader> getShader(
-        std::string templateName, const DefineMap& defines = {}, std::optional<osg::Shader::Type> type = std::nullopt);
+        std::string templateName,
+        const DefineMap& defines = {},
+        std::optional<osg::Shader::Type> type = std::nullopt
+    );
 
     typedef std::map<std::string, std::int32_t> SamplerBindingMap;
 
     /// @param samplers Sampler uniforms to bind once per linked program instead of on every stateset.
-    osg::ref_ptr<osg::Program> getProgram(const std::string& templateName, const DefineMap& defines = {},
-        const osg::Program* programTemplate = nullptr, const SamplerBindingMap& samplers = {});
+    osg::ref_ptr<osg::Program> getProgram(
+        const std::string& templateName,
+        const DefineMap& defines = {},
+        const osg::Program* programTemplate = nullptr,
+        const SamplerBindingMap& samplers = {}
+    );
 
-    osg::ref_ptr<osg::Program> getProgram(const osg::ref_ptr<osg::Shader>& vertexShader,
-        const osg::ref_ptr<osg::Shader>& fragmentShader, const osg::Program* programTemplate = nullptr,
-        const SamplerBindingMap& samplers = {});
+    osg::ref_ptr<osg::Program> getProgram(
+        const osg::ref_ptr<osg::Shader>& vertexShader,
+        const osg::ref_ptr<osg::Shader>& fragmentShader,
+        const osg::Program* programTemplate = nullptr,
+        const SamplerBindingMap& samplers = {}
+    );
 
     const osg::Program* getProgramTemplate() const { return mProgramTemplate; }
     void setProgramTemplate(const osg::Program* program) { mProgramTemplate = program; }
@@ -73,8 +83,12 @@ public:
 
     void releaseGLObjects(osg::State* state);
 
-    bool createSourceFromTemplate(std::string& source, std::vector<std::string>& linkedShaderTemplateNames,
-        const std::string& templateName, const ShaderManager::DefineMap& defines);
+    bool createSourceFromTemplate(
+        std::string& source,
+        std::vector<std::string>& linkedShaderTemplateNames,
+        const std::string& templateName,
+        const ShaderManager::DefineMap& defines
+    );
 
     void setMaxTextureUnits(std::int32_t maxTextureUnits) { mMaxTextureUnits = maxTextureUnits; }
     std::int32_t getMaxTextureUnits() const { return mMaxTextureUnits; }
@@ -97,9 +111,15 @@ public:
 
 private:
     osg::ref_ptr<osg::Shader> getShaderInternal(
-        std::string templateName, const DefineMap& defines = {}, std::optional<osg::Shader::Type> type = std::nullopt);
-    void getLinkedShaders(const osg::ref_ptr<osg::Shader>& shader, const std::vector<std::string>& linkedShaderNames,
-        const DefineMap& defines);
+        std::string templateName,
+        const DefineMap& defines = {},
+        std::optional<osg::Shader::Type> type = std::nullopt
+    );
+    void getLinkedShaders(
+        const osg::ref_ptr<osg::Shader>& shader,
+        const std::vector<std::string>& linkedShaderNames,
+        const DefineMap& defines
+    );
     void addLinkedShaders(const osg::ref_ptr<osg::Shader>& shader, const osg::ref_ptr<osg::Program>& program);
 
     std::filesystem::path mPath;
@@ -139,14 +159,26 @@ private:
 
 bool parseForeachDirective(std::string& source, const std::string& templateName, std::size_t foundPos);
 bool parseLinkDirective(
-    std::string& source, std::string& linkTarget, const std::string& templateName, std::size_t foundPos);
+    std::string& source,
+    std::string& linkTarget,
+    const std::string& templateName,
+    std::size_t foundPos
+);
 
-bool parseDefines(std::string& source, const ShaderManager::DefineMap& defines,
-    const ShaderManager::DefineMap& globalDefines, const std::string& templateName);
+bool parseDefines(
+    std::string& source,
+    const ShaderManager::DefineMap& defines,
+    const ShaderManager::DefineMap& globalDefines,
+    const std::string& templateName
+);
 
-bool parseDirectives(std::string& source, std::vector<std::string>& linkedShaderTemplateNames,
-    const ShaderManager::DefineMap& defines, const ShaderManager::DefineMap& globalDefines,
-    const std::string& templateName);
+bool parseDirectives(
+    std::string& source,
+    std::vector<std::string>& linkedShaderTemplateNames,
+    const ShaderManager::DefineMap& defines,
+    const ShaderManager::DefineMap& globalDefines,
+    const std::string& templateName
+);
 
 ShaderManager::DefineMap getDefaultDefines();
 } // namespace Shader

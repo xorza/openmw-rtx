@@ -451,11 +451,15 @@ void MwIniImporter::importArchives(multistrmap& cfg, const multistrmap& ini) con
 }
 
 void MwIniImporter::dependencySortStep(
-    std::string& element, MwIniImporter::dependencyList& source, std::vector<std::string>& result) {
+    std::string& element,
+    MwIniImporter::dependencyList& source,
+    std::vector<std::string>& result
+) {
     auto iter = std::find_if(
         source.begin(), source.end(), [&element](std::pair<std::string, std::vector<std::string>>& sourceElement) {
             return sourceElement.first == element;
-        });
+        }
+    );
     if (iter != source.end()) {
         auto foundElement = std::move(*iter);
         source.erase(iter);
@@ -475,9 +479,12 @@ std::vector<std::string> MwIniImporter::dependencySort(MwIniImporter::dependency
 }
 
 std::vector<std::string>::iterator MwIniImporter::findString(
-    std::vector<std::string>& source, const std::string& string) {
-    return std::find_if(source.begin(), source.end(),
-        [&string](const std::string& sourceString) { return Misc::StringUtils::ciEqual(sourceString, string); });
+    std::vector<std::string>& source,
+    const std::string& string
+) {
+    return std::find_if(source.begin(), source.end(), [&string](const std::string& sourceString) {
+        return Misc::StringUtils::ciEqual(sourceString, string);
+    });
 }
 
 void MwIniImporter::addPaths(std::vector<std::filesystem::path>& output, std::vector<std::string> input) {
@@ -491,7 +498,10 @@ void MwIniImporter::addPaths(std::vector<std::filesystem::path>& output, std::ve
 }
 
 void MwIniImporter::importGameFiles(
-    multistrmap& cfg, const multistrmap& ini, const std::filesystem::path& iniFilename) const {
+    multistrmap& cfg,
+    const multistrmap& ini,
+    const std::filesystem::path& iniFilename
+) const {
     std::vector<std::pair<std::time_t, std::filesystem::path>> contentFiles;
     std::time_t defaultTime = 0;
     ToUTF8::Utf8Encoder encoder(mEncoding);

@@ -18,9 +18,15 @@ struct ActorOverlapTester : public btCollisionWorld::ContactResultCallback
 {
     bool mOverlapping = false;
 
-    btScalar addSingleResult(btManifoldPoint& cp, const btCollisionObjectWrapper* /*colObj0Wrap*/,
-        std::int32_t /*partId0*/, std::int32_t /*index0*/, const btCollisionObjectWrapper* /*colObj1Wrap*/,
-        std::int32_t /*partId1*/, std::int32_t /*index1*/) override {
+    btScalar addSingleResult(
+        btManifoldPoint& cp,
+        const btCollisionObjectWrapper* /*colObj0Wrap*/,
+        std::int32_t /*partId0*/,
+        std::int32_t /*index0*/,
+        const btCollisionObjectWrapper* /*colObj1Wrap*/,
+        std::int32_t /*partId1*/,
+        std::int32_t /*index1*/
+    ) override {
         if (cp.getDistance() <= 0.0f) {
             mOverlapping = true;
         }
@@ -34,7 +40,9 @@ bool ActorConvexCallback::needsCollision(btBroadphaseProxy* proxy) const {
 }
 
 btScalar ActorConvexCallback::addSingleResult(
-    btCollisionWorld::LocalConvexResult& convexResult, bool normalInWorldSpace) {
+    btCollisionWorld::LocalConvexResult& convexResult,
+    bool normalInWorldSpace
+) {
     // override data for actor-actor collisions
     // vanilla Morrowind seems to make overlapping actors collide as though they are both cylinders with a diameter
     // of the distance between them For some reason this doesn't work as well as it should when using capsules, but
@@ -43,8 +51,10 @@ btScalar ActorConvexCallback::addSingleResult(
         ActorOverlapTester isOverlapping;
         // FIXME: This is absolutely terrible and bullet should feel terrible for not making contactPairTest
         // const-correct.
-        ContactTestWrapper::contactPairTest(const_cast<btCollisionWorld*>(mWorld), const_cast<btCollisionObject*>(mMe),
-            const_cast<btCollisionObject*>(convexResult.m_hitCollisionObject), isOverlapping);
+        ContactTestWrapper::contactPairTest(
+            const_cast<btCollisionWorld*>(mWorld), const_cast<btCollisionObject*>(mMe),
+            const_cast<btCollisionObject*>(convexResult.m_hitCollisionObject), isOverlapping
+        );
 
         if (isOverlapping.mOverlapping) {
             auto originA = Misc::Convert::toOsg(mMe->getWorldTransform().getOrigin());

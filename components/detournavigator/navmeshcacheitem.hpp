@@ -95,7 +95,8 @@ private:
 
     void unset(UpdateNavMeshStatus value) {
         mResult = static_cast<UpdateNavMeshStatus>(
-            static_cast<std::uint32_t>(mResult) & ~static_cast<std::uint32_t>(value));
+            static_cast<std::uint32_t>(mResult) & ~static_cast<std::uint32_t>(value)
+        );
     }
 };
 
@@ -113,7 +114,10 @@ public:
     const Version& getVersion() const { return mVersion; }
 
     UpdateNavMeshStatus updateTile(
-        const TilePosition& position, NavMeshTilesCache::Value&& cached, NavMeshData&& navMeshData);
+        const TilePosition& position,
+        NavMeshTilesCache::Value&& cached,
+        NavMeshData&& navMeshData
+    );
 
     UpdateNavMeshStatus removeTile(const TilePosition& position);
 

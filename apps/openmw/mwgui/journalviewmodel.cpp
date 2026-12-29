@@ -125,7 +125,8 @@ struct JournalViewModelImpl : JournalViewModel
         }
 
         void visitSpans(
-            std::function<void(const MWDialogue::Topic*, std::size_t, std::size_t)> visitor) const override {
+            std::function<void(const MWDialogue::Topic*, std::size_t, std::size_t)> visitor
+        ) const override {
             ensureLoaded();
 
             std::size_t i = 0;
@@ -200,7 +201,9 @@ struct JournalViewModelImpl : JournalViewModel
     };
 
     void visitJournalEntries(
-        std::string_view questName, std::function<void(JournalEntry const&)> visitor) const override {
+        std::string_view questName,
+        std::function<void(JournalEntry const&)> visitor
+    ) const override {
         MWBase::Journal* journal = MWBase::Environment::get().getJournal();
 
         if (!questName.empty()) {
@@ -236,7 +239,9 @@ struct JournalViewModelImpl : JournalViewModel
     }
 
     void visitTopicNamesStartingWith(
-        Utf8Stream::UnicodeChar character, std::function<void(std::string_view)> visitor) const override {
+        Utf8Stream::UnicodeChar character,
+        std::function<void(std::string_view)> visitor
+    ) const override {
         MWBase::Journal* journal = MWBase::Environment::get().getJournal();
 
         for (const auto& [_, topic] : journal->getTopics()) {
@@ -256,7 +261,10 @@ struct JournalViewModelImpl : JournalViewModel
         MWDialogue::Topic const& mTopic;
 
         TopicEntryImpl(
-            JournalViewModelImpl const* model, MWDialogue::Topic const& topic, const MWDialogue::Entry& entry)
+            JournalViewModelImpl const* model,
+            MWDialogue::Topic const& topic,
+            const MWDialogue::Entry& entry
+        )
             : BaseEntry(model, entry)
             , mTopic(topic) {}
 
@@ -264,7 +272,9 @@ struct JournalViewModelImpl : JournalViewModel
     };
 
     void visitTopicEntries(
-        const MWDialogue::Topic& topic, std::function<void(TopicEntry const&)> visitor) const override {
+        const MWDialogue::Topic& topic,
+        std::function<void(TopicEntry const&)> visitor
+    ) const override {
         for (const MWDialogue::Entry& entry : topic) {
             visitor(TopicEntryImpl(this, topic, entry));
         }

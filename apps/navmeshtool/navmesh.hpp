@@ -53,9 +53,13 @@ struct GenerateTilesResult
 class NavMeshTilesGenerator
 {
 public:
-    NavMeshTilesGenerator(const DetourNavigator::AgentBounds& agentBounds, const DetourNavigator::Settings& settings,
-        const GenerateAllNavMeshTilesOptions& options, DetourNavigator::NavMeshTileStore& store,
-        SceneUtil::WorkQueue& workQueue);
+    NavMeshTilesGenerator(
+        const DetourNavigator::AgentBounds& agentBounds,
+        const DetourNavigator::Settings& settings,
+        const GenerateAllNavMeshTilesOptions& options,
+        DetourNavigator::NavMeshTileStore& store,
+        SceneUtil::WorkQueue& workQueue
+    );
 
     Status addWorldspace(WorldspaceData&& data);
 

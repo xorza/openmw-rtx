@@ -99,8 +99,11 @@ void CSMTools::MergeReferencesStage::perform(std::int32_t stage, CSMDoc::Message
         ref.mRefNum.mContentFile = -1;
         ref.mNew = false;
 
-        mState.mTarget->getData().getReferences().appendRecord(std::make_unique<CSMWorld::Record<CSMWorld::CellRef>>(
-            CSMWorld::Record<CSMWorld::CellRef>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &ref)));
+        mState.mTarget->getData().getReferences().appendRecord(
+            std::make_unique<CSMWorld::Record<CSMWorld::CellRef>>(
+                CSMWorld::Record<CSMWorld::CellRef>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &ref)
+            )
+        );
     }
 }
 
@@ -115,8 +118,11 @@ void CSMTools::PopulateLandTexturesMergeStage::perform(std::int32_t stage, CSMDo
     const CSMWorld::Record<ESM::LandTexture>& record = mState.mSource.getData().getLandTextures().getRecord(stage);
 
     if (!record.isDeleted()) {
-        mState.mTarget->getData().getLandTextures().appendRecord(std::make_unique<CSMWorld::Record<ESM::LandTexture>>(
-            CSMWorld::Record<ESM::LandTexture>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())));
+        mState.mTarget->getData().getLandTextures().appendRecord(
+            std::make_unique<CSMWorld::Record<ESM::LandTexture>>(
+                CSMWorld::Record<ESM::LandTexture>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())
+            )
+        );
     }
 }
 
@@ -131,8 +137,11 @@ void CSMTools::MergeLandStage::perform(std::int32_t stage, CSMDoc::Messages& mes
     const CSMWorld::Record<CSMWorld::Land>& record = mState.mSource.getData().getLand().getRecord(stage);
 
     if (!record.isDeleted()) {
-        mState.mTarget->getData().getLand().appendRecord(std::make_unique<CSMWorld::Record<CSMWorld::Land>>(
-            CSMWorld::Record<CSMWorld::Land>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())));
+        mState.mTarget->getData().getLand().appendRecord(
+            std::make_unique<CSMWorld::Record<CSMWorld::Land>>(
+                CSMWorld::Record<CSMWorld::Land>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())
+            )
+        );
     }
 }
 
@@ -147,10 +156,12 @@ std::int32_t CSMTools::FixLandsAndLandTexturesMergeStage::setup() {
 void CSMTools::FixLandsAndLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     if (stage < mState.mTarget->getData().getLand().getSize()) {
         CSMWorld::IdTable& landTable = dynamic_cast<CSMWorld::IdTable&>(
-            *mState.mTarget->getData().getTableModel(CSMWorld::UniversalId::Type_Lands));
+            *mState.mTarget->getData().getTableModel(CSMWorld::UniversalId::Type_Lands)
+        );
 
         CSMWorld::IdTable& ltexTable = dynamic_cast<CSMWorld::IdTable&>(
-            *mState.mTarget->getData().getTableModel(CSMWorld::UniversalId::Type_LandTextures));
+            *mState.mTarget->getData().getTableModel(CSMWorld::UniversalId::Type_LandTextures)
+        );
 
         const auto& id = mState.mTarget->getData().getLand().getId(stage);
 
@@ -160,9 +171,12 @@ void CSMTools::FixLandsAndLandTexturesMergeStage::perform(std::int32_t stage, CS
         // Get rid of base data
         const CSMWorld::Record<CSMWorld::Land>& oldRecord = mState.mTarget->getData().getLand().getRecord(stage);
 
-        mState.mTarget->getData().getLand().setRecord(stage,
+        mState.mTarget->getData().getLand().setRecord(
+            stage,
             std::make_unique<CSMWorld::Record<CSMWorld::Land>>(
-                CSMWorld::Record<CSMWorld::Land>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &oldRecord.get())));
+                CSMWorld::Record<CSMWorld::Land>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &oldRecord.get())
+            )
+        );
     }
 }
 

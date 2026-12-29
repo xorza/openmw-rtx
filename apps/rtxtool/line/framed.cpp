@@ -54,7 +54,8 @@ T ShippedDefaults::get(const Settings::SettingValue<T>& setting) const {
         }
 
         throw std::runtime_error(
-            std::format("defaults.bin's [{}] {} is not a finite number: \"{}\"", category, name, text));
+            std::format("defaults.bin's [{}] {} is not a finite number: \"{}\"", category, name, text)
+        );
     }
 }
 

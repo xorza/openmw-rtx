@@ -29,13 +29,16 @@ TEST(RtxPackedStreamsTest, aMeshIsPackedBoundedAndKeyedWhereItIsRead) {
         osg::Vec3f(1.0f, 1.0f, 1.0f) };
 
     PackedStreams streams;
-    const PackedRuns first = streams.append(MeshArrays{ .mPositions = Testing::sUnitQuad,
-                                                .mNormals = normals,
-                                                .mColours = colours,
-                                                .mIndices = Testing::sQuadIndices },
-        FoldedShape{ .mSheet = true });
+    const PackedRuns first = streams.append(
+        MeshArrays{ .mPositions = Testing::sUnitQuad,
+            .mNormals = normals,
+            .mColours = colours,
+            .mIndices = Testing::sQuadIndices },
+        FoldedShape{ .mSheet = true }
+    );
     const PackedRuns second = streams.append(
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, FoldedShape{});
+        MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, FoldedShape{}
+    );
 
     const PackedMesh one = streams.of(first);
     ASSERT_EQ(one.mNormals.size(), 4u);
@@ -61,14 +64,17 @@ TEST(RtxPackedStreamsTest, aMeshIsPackedBoundedAndKeyedWhereItIsRead) {
     EXPECT_EQ(
         again.append(MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, FoldedShape{})
             .mKey,
-        second.mKey)
-        << "one mesh read twice is two keys";
-    EXPECT_NE(again
-                  .append(MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
-                      FoldedShape{ .mSheet = true })
-                  .mKey,
-        second.mKey)
-        << "the shape is not in the key";
+        second.mKey
+    ) << "one mesh read twice is two keys";
+    EXPECT_NE(
+        again
+            .append(
+                MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices },
+                FoldedShape{ .mSheet = true }
+            )
+            .mKey,
+        second.mKey
+    ) << "the shape is not in the key";
 
     // **A mesh that shares its indices is keyed for them where it is read too**, by their digest alone: the
     // key is the indices' whatever the positions, another list keys otherwise, and a mesh whose indices are
@@ -76,7 +82,8 @@ TEST(RtxPackedStreamsTest, aMeshIsPackedBoundedAndKeyedWhereItIsRead) {
     constexpr std::array<std::uint32_t, 6> turned{ 0, 2, 1, 0, 3, 2 };
     const PackedRuns sharer = again.append(
         MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices, .mSharedIndices = true },
-        FoldedShape{});
+        FoldedShape{}
+    );
     EXPECT_EQ(sharer.mSharedIndexKey, std::optional(sharedIndexKeyOf(Testing::sQuadIndices)));
     EXPECT_EQ(again.of(sharer).mSharedIndexKey, sharer.mSharedIndexKey);
     EXPECT_NE(sharedIndexKeyOf(turned), sharedIndexKeyOf(Testing::sQuadIndices));
@@ -90,9 +97,11 @@ TEST(RtxPackedStreamsTest, tangentsThatAllPackToNoughtAreNone) {
     PackedStreams streams;
     const PackedRuns flat = streams.append(
         MeshArrays{ .mPositions = Testing::sUnitQuad, .mTangents = none, .mIndices = Testing::sQuadIndices },
-        FoldedShape{});
+        FoldedShape{}
+    );
     const PackedRuns bare = streams.append(
-        MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, FoldedShape{});
+        MeshArrays{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices }, FoldedShape{}
+    );
     EXPECT_TRUE(flat.mTangents.empty());
     EXPECT_EQ(flat.mKey, bare.mKey);
 
@@ -100,7 +109,8 @@ TEST(RtxPackedStreamsTest, tangentsThatAllPackToNoughtAreNone) {
     one[2] = osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f);
     const PackedRuns lit = streams.append(
         MeshArrays{ .mPositions = Testing::sUnitQuad, .mTangents = one, .mIndices = Testing::sQuadIndices },
-        FoldedShape{});
+        FoldedShape{}
+    );
     ASSERT_EQ(lit.mTangents.mCount, 4u);
     EXPECT_EQ(lit.mTangents.mOffset, 0u) << "the tangents dropped left their room behind";
     EXPECT_EQ(streams.of(lit).mTangents[0], 0u);

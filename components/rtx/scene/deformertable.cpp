@@ -37,7 +37,10 @@ Shaders::GpuBone readBone(const std::span<const PoseWord> words) {
 } // namespace
 
 void packRig(
-    const Shaders::GpuBone& transform, const std::span<const Shaders::GpuBone> bones, std::vector<PoseWord>& into) {
+    const Shaders::GpuBone& transform,
+    const std::span<const Shaders::GpuBone> bones,
+    std::vector<PoseWord>& into
+) {
     into.resize(rigPoseWords(static_cast<std::uint32_t>(bones.size())));
     const std::span<PoseWord> words(into);
     layBone(transform, words.first(3));
@@ -121,8 +124,9 @@ DeformerIndex DeformerTable::addRig(const RigSpec& rig) {
 
 DeformerIndex DeformerTable::addMorph(const MorphSpec& morph) {
     assert(morph.mTargets > 0 && morph.mOffsets.size() % morph.mTargets == 0 && !morph.mOffsets.empty());
-    assert(std::ranges::all_of(morph.mOffsets, [](const osg::Vec3f& offset) { return isFinite(offset); })
-        && "a morph offset that is not finite, which the resolver refuses");
+    assert(std::ranges::all_of(morph.mOffsets, [](const osg::Vec3f& offset) {
+        return isFinite(offset);
+    }) && "a morph offset that is not finite, which the resolver refuses");
 
     return take(Deformer{ .mBy = Morph{ .mOffsets = mOffsets.allocate(morph.mOffsets), .mTargets = morph.mTargets } });
 }
@@ -171,7 +175,8 @@ void DeformerTable::release(const DeformedBy& mesh, const std::uint32_t vertices
                 mOffsets.release(by.mOffsets);
             }
         },
-        deformer.mBy);
+        deformer.mBy
+    );
     deformer = Deformer{};
     freeRow(mesh.mDeformer);
     mArrived.remove(mesh.mDeformer);

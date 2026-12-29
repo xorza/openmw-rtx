@@ -23,7 +23,8 @@ namespace
 {
 Viewpoint viewpoint() {
     const osg::Matrixd view = osg::Matrixd::lookAt(
-        osg::Vec3f(0.0f, -10.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
+        osg::Vec3f(0.0f, -10.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f)
+    );
     const std::optional<Viewpoint> made = makeCameraFromView(view, 60.0f, 32, 16, 1.0f, 1000.0f);
     EXPECT_TRUE(made.has_value());
     return *made;
@@ -119,8 +120,9 @@ TEST(RtxFrameDescriberTest, theEyesMotionIsTakenInTheWorldAcrossAChangeOfOrigin)
     EXPECT_EQ(past->mBlock.mOrigin, first.mConstants.mOrigin) << "the block the frame before was laid about";
 
     // The same blocks said to be about one origin are an eye that came 8,191.125 east.
-    EXPECT_EQ(describer.reprojectingFrom(FramePast{}, second.mConstants, held)->mEyeMotion,
-        osg::Vec3f(8191.125f, 0.0f, 3.0f));
+    EXPECT_EQ(
+        describer.reprojectingFrom(FramePast{}, second.mConstants, held)->mEyeMotion, osg::Vec3f(8191.125f, 0.0f, 3.0f)
+    );
 }
 
 /// **A frame is described without an allocation** once the describer has described one: the viewpoint's

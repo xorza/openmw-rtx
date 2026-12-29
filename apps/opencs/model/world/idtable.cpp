@@ -118,7 +118,8 @@ bool CSMWorld::IdTable::setData(const QModelIndex& index, const QVariant& value,
                 // views that the whole row has changed.
 
                 emit dataChanged(
-                    this->index(index.row(), 0), this->index(index.row(), columnCount(index.parent()) - 1));
+                    this->index(index.row(), 0), this->index(index.row(), columnCount(index.parent()) - 1)
+                );
             } else {
                 emit dataChanged(index, index);
 
@@ -209,7 +210,10 @@ void CSMWorld::IdTable::addRecord(const std::string& id, UniversalId::Type type)
 }
 
 void CSMWorld::IdTable::addRecordWithData(
-    const std::string& id, const std::map<std::int32_t, QVariant>& data, UniversalId::Type type) {
+    const std::string& id,
+    const std::map<std::int32_t, QVariant>& data,
+    UniversalId::Type type
+) {
     ESM::RefId refId = ESM::RefId::stringRefId(id);
     std::int32_t index = mIdCollection->getAppendIndex(refId, type);
 
@@ -225,7 +229,10 @@ void CSMWorld::IdTable::addRecordWithData(
 }
 
 void CSMWorld::IdTable::cloneRecord(
-    const ESM::RefId& origin, const ESM::RefId& destination, CSMWorld::UniversalId::Type type) {
+    const ESM::RefId& origin,
+    const ESM::RefId& destination,
+    CSMWorld::UniversalId::Type type
+) {
     std::int32_t index = mIdCollection->getAppendIndex(destination, type);
 
     beginInsertRows(QModelIndex(), index, index);
@@ -263,7 +270,10 @@ QModelIndex CSMWorld::IdTable::getModelIndex(const std::string& id, std::int32_t
 }
 
 void CSMWorld::IdTable::setRecord(
-    const std::string& id, std::unique_ptr<RecordBase> record, CSMWorld::UniversalId::Type type) {
+    const std::string& id,
+    std::unique_ptr<RecordBase> record,
+    CSMWorld::UniversalId::Type type
+) {
     const ESM::RefId refId = ESM::RefId::stringRefId(id);
     const std::int32_t index = mIdCollection->searchId(refId);
 
@@ -284,7 +294,8 @@ void CSMWorld::IdTable::setRecord(
     } else {
         mIdCollection->replace(index, std::move(record));
         emit dataChanged(
-            CSMWorld::IdTable::index(index, 0), CSMWorld::IdTable::index(index, mIdCollection->getColumns() - 1));
+            CSMWorld::IdTable::index(index, 0), CSMWorld::IdTable::index(index, mIdCollection->getColumns() - 1)
+        );
     }
 }
 
@@ -307,8 +318,10 @@ void CSMWorld::IdTable::reorderRows(std::int32_t baseIndex, const std::vector<st
     if (!mIdCollection->reorderRows(baseIndex, newOrder)) {
         return;
     }
-    emit dataChanged(index(baseIndex, 0),
-        index(baseIndex + static_cast<std::int32_t>(newOrder.size()) - 1, mIdCollection->getColumns() - 1));
+    emit dataChanged(
+        index(baseIndex, 0),
+        index(baseIndex + static_cast<std::int32_t>(newOrder.size()) - 1, mIdCollection->getColumns() - 1)
+    );
 }
 
 std::pair<CSMWorld::UniversalId, std::string> CSMWorld::IdTable::view(std::int32_t row) const {
@@ -360,6 +373,8 @@ CSMWorld::LandTextureIdTable::LandTextureIdTable(CollectionBase* idCollection, s
     : IdTable(idCollection, features) {}
 
 const CSMWorld::Record<ESM::LandTexture>* CSMWorld::LandTextureIdTable::searchRecord(
-    std::uint16_t index, std::int32_t plugin) const {
+    std::uint16_t index,
+    std::int32_t plugin
+) const {
     return static_cast<CSMWorld::IdCollection<ESM::LandTexture>*>(idCollection())->searchRecord(index, plugin);
 }

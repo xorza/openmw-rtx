@@ -18,8 +18,12 @@ void Storage::loadTranslationData(const Files::Collections& dataFileCollections,
     loadData(mKeywords, esmNameNoExtension, "mrk", dataFileCollections);
 }
 
-void Storage::loadData(ContainerType& container, std::string_view fileNameNoExtension, std::string_view extension,
-    const Files::Collections& dataFileCollections) {
+void Storage::loadData(
+    ContainerType& container,
+    std::string_view fileNameNoExtension,
+    std::string_view extension,
+    const Files::Collections& dataFileCollections
+) {
     std::string fileName(fileNameNoExtension);
     fileName += '.';
     fileName += extension;

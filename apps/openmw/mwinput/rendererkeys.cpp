@@ -26,11 +26,16 @@ void RendererKeys::functionKey(const std::int32_t index, const SDLUtil::KeyChang
         return;
     }
     MWBase::Environment::get().getWindowManager()->messageBox(
-        MWRender::notAvailable(std::format("F{}", index + 1), declined));
+        MWRender::notAvailable(std::format("F{}", index + 1), declined)
+    );
 }
 
 void RendererKeys::windowResized(
-    const std::int32_t x, const std::int32_t y, const std::int32_t width, const std::int32_t height) {
+    const std::int32_t x,
+    const std::int32_t y,
+    const std::int32_t width,
+    const std::int32_t height
+) {
     mRenderer.windowResized(x, y, width, height);
 }
 } // namespace MWInput

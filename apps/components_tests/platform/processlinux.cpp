@@ -80,7 +80,8 @@ TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
     const std::filesystem::path written = TestingOpenMW::outputFilePath("ended-shell-id");
     ASSERT_TRUE(
         Platform::Process::runShell("echo $$ > " + Platform::Process::shellWord(Files::pathToUnicodeString(written)))
-            .succeeded());
+            .succeeded()
+    );
     std::uint32_t ended = 0;
     std::ifstream(written) >> ended;
     ASSERT_NE(ended, 0u) << "the shell wrote no id";
@@ -99,7 +100,8 @@ TEST(RtxPlatformProcessTest, aProcessIsRunningUntilItEnds) {
 TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystemListsThem) {
     std::ifstream listed("/sys/devices/cpu_core/cpus");
     const std::optional<std::vector<std::uint32_t>> performance = Platform::LinuxText::parseCpuList(
-        std::string{ std::istreambuf_iterator<char>(listed), std::istreambuf_iterator<char>() });
+        std::string{ std::istreambuf_iterator<char>(listed), std::istreambuf_iterator<char>() }
+    );
 
     EXPECT_EXIT(
         {
@@ -154,7 +156,8 @@ TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystem
             after.join();
             std::_Exit(failure);
         },
-        ::testing::ExitedWithCode(0), "");
+        ::testing::ExitedWithCode(0), ""
+    );
 }
 
 /// **The memory the process may still take is stated on Linux, and no more than the machine has**:
@@ -169,8 +172,10 @@ TEST(RtxPlatformProcessTest, theAvailableMemoryIsWhatTheMachineHasAtMost) {
     }
     ASSERT_TRUE(available.isOk());
     EXPECT_GT(available.value(), 0u);
-    EXPECT_LE(available.value(),
-        static_cast<std::uint64_t>(sysconf(_SC_PHYS_PAGES)) * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)));
+    EXPECT_LE(
+        available.value(),
+        static_cast<std::uint64_t>(sysconf(_SC_PHYS_PAGES)) * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE))
+    );
 }
 
 /// **Linux tells apart what Windows does not**: the faults that waited on storage, no more than the faults in

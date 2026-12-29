@@ -140,7 +140,11 @@ PictureError measureError(const PngImage& picture, const PngImage& reference) {
 }
 
 std::optional<TileNoise> worstTile(
-    const PngImage& frame, const PngImage& frameMean, const PngImage& bar, const PngImage& barLimit) {
+    const PngImage& frame,
+    const PngImage& frameMean,
+    const PngImage& bar,
+    const PngImage& barLimit
+) {
     if (!comparable(frame, frameMean) || !comparable(frame, bar) || !comparable(frame, barLimit)) {
         return std::nullopt;
     }
@@ -291,18 +295,25 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
         return {};
     }
 
-    return Err{ std::format(
-        "--against={} is where this run writes; name another --out", Files::pathToUnicodeString(against)) };
+    return Err{
+        std::format("--against={} is where this run writes; name another --out", Files::pathToUnicodeString(against))
+    };
 }
 
-ExitStatus compareRuns(const PictureShelf& drawn, const std::filesystem::path& wrote,
-    const std::filesystem::path& against, const std::span<const WrittenPicture> pictures) {
+ExitStatus compareRuns(
+    const PictureShelf& drawn,
+    const std::filesystem::path& wrote,
+    const std::filesystem::path& against,
+    const std::span<const WrittenPicture> pictures
+) {
     if (against.empty()) {
         return ExitStatus::Passed;
     }
 
-    Debug::getRawStdout() << std::format("{} {} against {}\n", pictures.size(),
-        pictures.size() == 1 ? "picture" : "pictures", Files::pathToUnicodeString(against));
+    Debug::getRawStdout() << std::format(
+        "{} {} against {}\n", pictures.size(), pictures.size() == 1 ? "picture" : "pictures",
+        Files::pathToUnicodeString(against)
+    );
 
     // Asked to compare and given nothing: "nothing moved" would be a pass that compared nothing.
     if (pictures.empty()) {
@@ -346,13 +357,17 @@ ExitStatus compareRuns(const PictureShelf& drawn, const std::filesystem::path& w
         = noisy == 0 ? std::string() : std::format(", {} within the denoiser's noise on this card", noisy);
 
     if (moved == 0 && unmatched == 0) {
-        Debug::getRawStdout() << std::format("  {}{}{}\n",
-            noisy == 0 ? "every picture judged here is the same" : "no picture judged here moved", noiseNote, hashNote);
+        Debug::getRawStdout() << std::format(
+            "  {}{}{}\n", noisy == 0 ? "every picture judged here is the same" : "no picture judged here moved",
+            noiseNote, hashNote
+        );
         return ExitStatus::Passed;
     }
 
-    Debug::getRawStdout() << std::format("  {} of {} pictures moved, {} had nothing to compare against{}{}\n", moved,
-        judged, unmatched, noiseNote, hashNote);
+    Debug::getRawStdout() << std::format(
+        "  {} of {} pictures moved, {} had nothing to compare against{}{}\n", moved, judged, unmatched, noiseNote,
+        hashNote
+    );
 
     return unmatched > 0 ? ExitStatus::Failed : ExitStatus::Differed;
 }

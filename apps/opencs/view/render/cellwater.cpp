@@ -36,7 +36,11 @@ namespace CSVRender
 const std::int32_t CellWater::CellSize = ESM::Land::REAL_SIZE;
 
 CellWater::CellWater(
-    CSMWorld::Data& data, osg::Group* cellNode, std::string id, const CSMWorld::CellCoordinates& cellCoords)
+    CSMWorld::Data& data,
+    osg::Group* cellNode,
+    std::string id,
+    const CSMWorld::CellCoordinates& cellCoords
+)
     : mData(data)
     , mId(std::move(id))
     , mParentNode(cellNode)
@@ -47,8 +51,12 @@ CellWater::CellWater(
     , mExterior(false)
     , mHasWater(false) {
     mWaterTransform = new osg::PositionAttitudeTransform();
-    mWaterTransform->setPosition(osg::Vec3f(static_cast<float>(cellCoords.getX() * CellSize) + CellSize / 2.f,
-        static_cast<float>(cellCoords.getY() * CellSize) + CellSize / 2.f, 0));
+    mWaterTransform->setPosition(
+        osg::Vec3f(
+            static_cast<float>(cellCoords.getX() * CellSize) + CellSize / 2.f,
+            static_cast<float>(cellCoords.getY() * CellSize) + CellSize / 2.f, 0
+        )
+    );
 
     mWaterTransform->setNodeMask(Mask_Water);
     mParentNode->addChild(mWaterTransform);

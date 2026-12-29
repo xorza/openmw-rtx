@@ -38,8 +38,11 @@ public:
     /// @param listener Gets the progress for every file found.
     /// @param ignoredNames File names skipped while indexing, compared case-insensitively; a name ending in '/'
     /// names a directory, which is skipped with everything under it.
-    FileSystemArchive(std::filesystem::path path, const std::vector<std::string>& ignoredNames,
-        Loading::Listener* listener = nullptr);
+    FileSystemArchive(
+        std::filesystem::path path,
+        const std::vector<std::string>& ignoredNames,
+        Loading::Listener* listener = nullptr
+    );
 
     void listResources(FileMap& out) override;
 

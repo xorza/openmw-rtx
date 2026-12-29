@@ -16,7 +16,8 @@ struct ShaderSettingsTest : Test
     template <typename F>
     void withSettingsFile(const std::string& content, F&& f) {
         auto path = TestingOpenMW::outputFilePath(
-            std::string(UnitTest::GetInstance()->current_test_info()->name()) + ".yaml");
+            std::string(UnitTest::GetInstance()->current_test_info()->name()) + ".yaml"
+        );
 
         {
             std::ofstream stream;

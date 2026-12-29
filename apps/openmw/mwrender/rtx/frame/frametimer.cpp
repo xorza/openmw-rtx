@@ -49,8 +49,10 @@ Misc::CStringView FrameTimer::writeTitle(const std::string_view note) {
 
     std::format_to_n(std::back_inserter(mTitle), room(), "{}", std::string_view(sWindowTitle));
     if (mSecondMeanMs > 0.0) {
-        std::format_to_n(std::back_inserter(mTitle), room(), " - {:.0f} fps, {:.1f} ms, worst {:.1f} ms",
-            sSecondMs / mSecondMeanMs, mSecondMeanMs, mSecondWorstMs);
+        std::format_to_n(
+            std::back_inserter(mTitle), room(), " - {:.0f} fps, {:.1f} ms, worst {:.1f} ms", sSecondMs / mSecondMeanMs,
+            mSecondMeanMs, mSecondWorstMs
+        );
     }
 
     if (!note.empty()) {

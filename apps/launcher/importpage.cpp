@@ -12,8 +12,12 @@
 
 using namespace Process;
 
-Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config::GameSettings& gameSettings,
-    Config::LauncherSettings& launcherSettings, MainDialog* parent)
+Launcher::ImportPage::ImportPage(
+    const Files::ConfigurationManager& cfg,
+    Config::GameSettings& gameSettings,
+    Config::LauncherSettings& launcherSettings,
+    MainDialog* parent
+)
     : QWidget(parent)
     , mCfgMgr(cfg)
     , mGameSettings(gameSettings)
@@ -27,13 +31,17 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
 
     connect(mWizardInvoker->getProcess(), &QProcess::started, this, &ImportPage::wizardStarted);
 
-    connect(mWizardInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
-        &ImportPage::wizardFinished);
+    connect(
+        mWizardInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
+        &ImportPage::wizardFinished
+    );
 
     connect(mImporterInvoker->getProcess(), &QProcess::started, this, &ImportPage::importerStarted);
 
-    connect(mImporterInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
-        &ImportPage::importerFinished);
+    connect(
+        mImporterInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
+        &ImportPage::importerFinished
+    );
 
     // Detect Morrowind configuration files
     QStringList iniPaths;
@@ -97,7 +105,8 @@ void Launcher::ImportPage::on_importerButton_clicked() {
                 tr("<html><head/><body><p><b>Could not open or create %1 for writing </b></p>"
                    "<p>Please make sure you have the right permissions "
                    "and try again.</p></body></html>")
-                    .arg(file.fileName().toHtmlEscaped()));
+                    .arg(file.fileName().toHtmlEscaped())
+            );
             msgBox.exec();
             return;
         }
@@ -134,8 +143,10 @@ void Launcher::ImportPage::on_importerButton_clicked() {
 }
 
 void Launcher::ImportPage::on_browseButton_clicked() {
-    QString iniFile = QFileDialog::getOpenFileName(this, QObject::tr("Select configuration file"), QDir::currentPath(),
-        QString(tr("Morrowind configuration file (*.ini)")));
+    QString iniFile = QFileDialog::getOpenFileName(
+        this, QObject::tr("Select configuration file"), QDir::currentPath(),
+        QString(tr("Morrowind configuration file (*.ini)"))
+    );
 
     if (iniFile.isEmpty()) {
         return;

@@ -162,8 +162,9 @@ bool AiSequence::isEngagedWithActor() const {
 }
 
 bool AiSequence::hasPackage(AiPackageTypeId typeId) const {
-    auto it = std::find_if(
-        mPackages.begin(), mPackages.end(), [typeId](const auto& package) { return package->getTypeId() == typeId; });
+    auto it = std::find_if(mPackages.begin(), mPackages.end(), [typeId](const auto& package) {
+        return package->getTypeId() == typeId;
+    });
     return it != mPackages.end();
 }
 
@@ -223,7 +224,11 @@ bool isActualAiPackage(AiPackageTypeId packageTypeId) {
 } // namespace
 
 void AiSequence::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, float duration, bool outOfRange) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    float duration,
+    bool outOfRange
+) {
     if (actor == getPlayer()) {
         // Players don't use this.
         return;
@@ -451,23 +456,29 @@ void AiSequence::fill(const ESM::AIPackageList& list) {
                 idles.push_back(i);
             }
             package = std::make_unique<MWMechanics::AiWander>(
-                data.mDistance, data.mDuration, data.mTimeOfDay, idles, data.mShouldRepeat != 0);
+                data.mDistance, data.mDuration, data.mTimeOfDay, idles, data.mShouldRepeat != 0
+            );
         } else if (esmPackage.mType == ESM::AI_Escort) {
             ESM::AITarget data = esmPackage.mTarget;
-            package = std::make_unique<MWMechanics::AiEscort>(ESM::RefId::stringRefId(data.mId.toStringView()),
-                esmPackage.mCellName, data.mDuration, data.mX, data.mY, data.mZ, data.mShouldRepeat != 0);
+            package = std::make_unique<MWMechanics::AiEscort>(
+                ESM::RefId::stringRefId(data.mId.toStringView()), esmPackage.mCellName, data.mDuration, data.mX,
+                data.mY, data.mZ, data.mShouldRepeat != 0
+            );
         } else if (esmPackage.mType == ESM::AI_Travel) {
             ESM::AITravel data = esmPackage.mTravel;
             package = std::make_unique<MWMechanics::AiTravel>(data.mX, data.mY, data.mZ, data.mShouldRepeat != 0);
         } else if (esmPackage.mType == ESM::AI_Activate) {
             ESM::AIActivate data = esmPackage.mActivate;
             package = std::make_unique<MWMechanics::AiActivate>(
-                ESM::RefId::stringRefId(data.mName.toStringView()), data.mShouldRepeat != 0);
+                ESM::RefId::stringRefId(data.mName.toStringView()), data.mShouldRepeat != 0
+            );
         } else // if (esmPackage.mType == ESM::AI_Follow)
         {
             ESM::AITarget data = esmPackage.mTarget;
-            package = std::make_unique<MWMechanics::AiFollow>(ESM::RefId::stringRefId(data.mId.toStringView()),
-                esmPackage.mCellName, data.mDuration, data.mX, data.mY, data.mZ, data.mShouldRepeat != 0);
+            package = std::make_unique<MWMechanics::AiFollow>(
+                ESM::RefId::stringRefId(data.mId.toStringView()), esmPackage.mCellName, data.mDuration, data.mX,
+                data.mY, data.mZ, data.mShouldRepeat != 0
+            );
         }
 
         onPackageAdded(*package);
@@ -521,7 +532,8 @@ void AiSequence::readState(const ESM::AiSequence::AiSequence& sequence) {
             }
             case ESM::AiSequence::Ai_Activate: {
                 package = std::make_unique<AiActivate>(
-                    &static_cast<const ESM::AiSequence::AiActivate&>(*container.mPackage));
+                    &static_cast<const ESM::AiSequence::AiActivate&>(*container.mPackage)
+                );
                 break;
             }
             case ESM::AiSequence::Ai_Combat: {
@@ -545,7 +557,8 @@ void AiSequence::readState(const ESM::AiSequence::AiSequence& sequence) {
         }
         if (hasTarget && sequence.mActorIdConverter) {
             sequence.mActorIdConverter->convert(
-                package->mTargetActor, static_cast<std::int32_t>(package->mTargetActor.mIndex));
+                package->mTargetActor, static_cast<std::int32_t>(package->mTargetActor.mIndex)
+            );
         }
 
         onPackageAdded(*package);

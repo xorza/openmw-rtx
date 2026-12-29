@@ -14,8 +14,13 @@
 
 namespace MWPhysics
 {
-Projectile::Projectile(const MWWorld::Ptr& caster, const osg::Vec3f& position, float radius,
-    PhysicsTaskScheduler* scheduler, PhysicsSystem* physicssystem)
+Projectile::Projectile(
+    const MWWorld::Ptr& caster,
+    const osg::Vec3f& position,
+    float radius,
+    PhysicsTaskScheduler* scheduler,
+    PhysicsSystem* physicssystem
+)
     : PtrHolder(MWWorld::Ptr(), Misc::WorldPosition(position))
     , mHitWater(false)
     , mActive(true)
@@ -114,8 +119,9 @@ bool Projectile::isValidTarget(const btCollisionObject* target) const {
         return true;
     }
 
-    return std::any_of(mValidTargets.begin(), mValidTargets.end(),
-        [target](const btCollisionObject* actor) { return target == actor; });
+    return std::any_of(mValidTargets.begin(), mValidTargets.end(), [target](const btCollisionObject* actor) {
+        return target == actor;
+    });
 }
 
 } // namespace MWPhysics

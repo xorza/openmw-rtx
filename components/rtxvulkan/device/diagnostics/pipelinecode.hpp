@@ -26,8 +26,13 @@ struct PipelineCodeForm
 /// but a letter, a digit, `.`, `_` and `-` made `-`, so it is one path segment on every
 /// system; `@` and the copy's number from the second; and the executable's number where there
 /// is more than one.
-std::filesystem::path pipelineCodeFile(const std::filesystem::path& folder, std::string_view pipeline,
-    std::uint32_t copy, std::uint32_t executable, std::uint32_t executables);
+std::filesystem::path pipelineCodeFile(
+    const std::filesystem::path& folder,
+    std::string_view pipeline,
+    std::uint32_t copy,
+    std::uint32_t executable,
+    std::uint32_t executables
+);
 
 /// What a `pipelineCodeFile` holds: each form under a heading of its name and its description, in
 /// the order the driver gave them.
@@ -48,8 +53,13 @@ public:
     std::uint32_t claim(std::string_view pipeline);
 
     /// Writes `forms` to the `pipelineCodeFile` of the arguments, and says where it could not.
-    void write(std::string_view pipeline, std::uint32_t copy, std::uint32_t executable, std::uint32_t executables,
-        std::span<const PipelineCodeForm> forms) const;
+    void write(
+        std::string_view pipeline,
+        std::uint32_t copy,
+        std::uint32_t executable,
+        std::uint32_t executables,
+        std::span<const PipelineCodeForm> forms
+    ) const;
 
 private:
     std::filesystem::path mFolder;

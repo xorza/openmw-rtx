@@ -59,8 +59,13 @@ public:
     /// \param mask used for the reported getSelectionMask() / setSelectionMask()
     /// \attention After the last button has been added, setSelection must be called at
     /// least once to finalise the layout.
-    void addButton(std::uint32_t buttonId, std::uint32_t mask, const QString& name, const QString& tooltip = "",
-        bool disabled = false);
+    void addButton(
+        std::uint32_t buttonId,
+        std::uint32_t mask,
+        const QString& name,
+        const QString& tooltip = "",
+        bool disabled = false
+    );
 
     std::uint32_t getSelectionMask() const;
 

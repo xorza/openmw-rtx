@@ -53,8 +53,13 @@ public:
     /// @param events one bit an `Event`: what each answers in this run.
     /// Starts `way` from every local at nought, nothing written, nothing named, and the
     /// reference standing.
-    RunContext(const VisibilityScript& script, const VisibilityReads& reads, std::vector<VisibilityInput>& inputs,
-        VisibilityWay& way, std::uint32_t events)
+    RunContext(
+        const VisibilityScript& script,
+        const VisibilityReads& reads,
+        std::vector<VisibilityInput>& inputs,
+        VisibilityWay& way,
+        std::uint32_t events
+    )
         : mEvents(events)
         , mWrittenOutside(script.mWrittenOutside)
         , mReads(reads)
@@ -96,8 +101,9 @@ public:
 
     std::int32_t readJournal(const ESM::RefId& quest) {
         const std::int32_t index = mReads.getJournalIndex(quest);
-        note(VisibilityInput{
-            .mSource = VisibilitySource::Journal, .mId = quest, .mValue = static_cast<double>(index) });
+        note(
+            VisibilityInput{ .mSource = VisibilitySource::Journal, .mId = quest, .mValue = static_cast<double>(index) }
+        );
         return index;
     }
 
@@ -180,16 +186,18 @@ private:
     /// Keeps `read` among the inputs, once, though every way `VisibilityRun::run` tries reads
     /// it again.
     void note(const VisibilityInput& read) const {
-        if (std::none_of(
-                mInputs.begin(), mInputs.end(), [&](const VisibilityInput& input) { return input.reads(read); })) {
+        if (std::none_of(mInputs.begin(), mInputs.end(), [&](const VisibilityInput& input) {
+                return input.reads(read);
+            })) {
             mInputs.push_back(read);
         }
     }
 
     double readGlobal(std::string_view name) const {
         const VisibilityInput global{ .mSource = VisibilitySource::Global, .mId = ESM::RefId::stringRefId(name) };
-        const auto written = std::find_if(
-            mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) { return was.reads(global); });
+        const auto written = std::find_if(mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) {
+            return was.reads(global);
+        });
         if (written != mWay.mWritten.end()) {
             return written->mValue;
         }
@@ -203,8 +211,9 @@ private:
         const VisibilityInput global{
             .mSource = VisibilitySource::Global, .mId = ESM::RefId::stringRefId(name), .mValue = value
         };
-        const auto written = std::find_if(
-            mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) { return was.reads(global); });
+        const auto written = std::find_if(mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) {
+            return was.reads(global);
+        });
         if (written != mWay.mWritten.end()) {
             written->mValue = value;
         } else {
@@ -326,8 +335,12 @@ VisibilityRun::VisibilityRun() {
     mInterpreter.installSegment5<OpNothing<1>>(Compiler::Sound::opcodeStopSound);
 }
 
-Terrain::GateState VisibilityRun::run(const VisibilityScript& script, const VisibilityReads& reads,
-    std::vector<VisibilityInput>& inputs, std::vector<VisibilityNamed>& named) {
+Terrain::GateState VisibilityRun::run(
+    const VisibilityScript& script,
+    const VisibilityReads& reads,
+    std::vector<VisibilityInput>& inputs,
+    std::vector<VisibilityNamed>& named
+) {
     named.clear();
     // Every way the events the script asked about could answer, and one answer from all of them or none:
     // a script that asks whether it was activated only to show a message stands the same either way, one
@@ -394,16 +407,18 @@ void VisibilityRun::agree(std::vector<VisibilityNamed>& named, const bool before
     }
 
     for (VisibilityNamed& was : named) {
-        const auto now = std::find_if(
-            left.begin(), left.end(), [&](const VisibilityNamed& way) { return way.mName == was.mName; });
+        const auto now = std::find_if(left.begin(), left.end(), [&](const VisibilityNamed& way) {
+            return way.mName == was.mName;
+        });
         if (now == left.end() || now->mState != was.mState) {
             was.mState = Terrain::GateState::Undecided;
         }
     }
 
     for (const VisibilityNamed& way : left) {
-        if (std::none_of(
-                named.begin(), named.end(), [&](const VisibilityNamed& was) { return was.mName == way.mName; })) {
+        if (std::none_of(named.begin(), named.end(), [&](const VisibilityNamed& was) {
+                return was.mName == way.mName;
+            })) {
             named.push_back(VisibilityNamed{ .mName = way.mName, .mState = Terrain::GateState::Undecided });
         }
     }

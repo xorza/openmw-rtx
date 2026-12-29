@@ -19,7 +19,9 @@ namespace
 {
 struct MutableEffectsList
 {
-    std::variant<MWLua::MutableRecord<ESM::Enchantment>, MWLua::MutableRecord<ESM::Potion>,
+    std::variant<
+        MWLua::MutableRecord<ESM::Enchantment>,
+        MWLua::MutableRecord<ESM::Potion>,
         MWLua::MutableRecord<ESM::Spell>>
         mRecord;
 
@@ -91,7 +93,8 @@ namespace
 template <class T>
 void addEffectsProperty(sol::state_view& lua, sol::usertype<T>& type) {
     if constexpr (Types::RecordType<T>::isMutable) {
-        type["effects"] = sol::property([](const T& rec) { return MutableEffectsList{ rec }; },
+        type["effects"] = sol::property(
+            [](const T& rec) { return MutableEffectsList{ rec }; },
             [](T& rec, const sol::object& value) {
                 auto& record = rec.find();
                 if (value == sol::nil) {
@@ -101,7 +104,8 @@ void addEffectsProperty(sol::state_view& lua, sol::usertype<T>& type) {
                 } else {
                     record.mEffects = tableToEffectList(value);
                 }
-            });
+            }
+        );
     } else {
         type["effects"] = sol::readonly_property([lua = lua.lua_state()](const T& rec) -> sol::table {
             sol::table res(lua, sol::create);
@@ -129,7 +133,8 @@ void addPotionType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "weight", &ESM::Potion::mData, &ESM::Potion::ALDTstruct::mWeight);
     Types::addProperty(record, "value", &ESM::Potion::mData, &ESM::Potion::ALDTstruct::mValue);
     Types::addFlagProperty(
-        record, "isAutocalc", ESM::Potion::Autocalc, &ESM::Potion::mData, &ESM::Potion::ALDTstruct::mFlags);
+        record, "isAutocalc", ESM::Potion::Autocalc, &ESM::Potion::mData, &ESM::Potion::ALDTstruct::mFlags
+    );
     addEffectsProperty(lua, record);
 }
 
@@ -183,7 +188,8 @@ void addEffectParamsBindings(sol::state_view& lua, std::string_view name) {
     Types::addProperty(effectParamsT, "id", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mEffectID);
     Types::addProperty(effectParamsT, "affectedSkill", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mSkill);
     Types::addProperty(
-        effectParamsT, "affectedAttribute", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mAttribute);
+        effectParamsT, "affectedAttribute", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mAttribute
+    );
     Types::addProperty(effectParamsT, "range", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mRange);
     Types::addProperty(effectParamsT, "area", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mArea);
     Types::addProperty(effectParamsT, "magnitudeMin", &ESM::IndexedENAMstruct::mData, &ESM::ENAMstruct::mMagnMin);
@@ -239,16 +245,20 @@ void addSpellType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "type", &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mType);
     Types::addProperty(record, "cost", &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mCost);
     Types::addFlagProperty(
-        record, "alwaysSucceedFlag", ESM::Spell::F_Always, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags);
+        record, "alwaysSucceedFlag", ESM::Spell::F_Always, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags
+    );
     Types::addFlagProperty(
-        record, "starterSpellFlag", ESM::Spell::F_PCStart, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags);
+        record, "starterSpellFlag", ESM::Spell::F_PCStart, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags
+    );
     if constexpr (!Types::RecordType<T>::isMutable) {
         // Deprecated for consistency with other record types
         Types::addFlagProperty(
-            record, "autocalcFlag", ESM::Spell::F_Autocalc, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags);
+            record, "autocalcFlag", ESM::Spell::F_Autocalc, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags
+        );
     }
     Types::addFlagProperty(
-        record, "isAutocalc", ESM::Spell::F_Autocalc, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags);
+        record, "isAutocalc", ESM::Spell::F_Autocalc, &ESM::Spell::mData, &ESM::Spell::SPDTstruct::mFlags
+    );
     addEffectsProperty(lua, record);
 }
 
@@ -265,11 +275,15 @@ void addEnchantmentType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "charge", &ESM::Enchantment::mData, &ESM::Enchantment::ENDTstruct::mCharge);
     if constexpr (!Types::RecordType<T>::isMutable) {
         // Deprecated for consistency with other record types
-        Types::addFlagProperty(record, "autocalcFlag", ESM::Enchantment::Autocalc, &ESM::Enchantment::mData,
-            &ESM::Enchantment::ENDTstruct::mFlags);
+        Types::addFlagProperty(
+            record, "autocalcFlag", ESM::Enchantment::Autocalc, &ESM::Enchantment::mData,
+            &ESM::Enchantment::ENDTstruct::mFlags
+        );
     }
-    Types::addFlagProperty(record, "isAutocalc", ESM::Enchantment::Autocalc, &ESM::Enchantment::mData,
-        &ESM::Enchantment::ENDTstruct::mFlags);
+    Types::addFlagProperty(
+        record, "isAutocalc", ESM::Enchantment::Autocalc, &ESM::Enchantment::mData,
+        &ESM::Enchantment::ENDTstruct::mFlags
+    );
     addEffectsProperty(lua, record);
 }
 
@@ -309,8 +323,10 @@ void addMagicEffectType(sol::state_view& lua, std::string_view name) {
 
     Types::addIconProperty(record);
     Types::addProperty(record, "particle", &ESM::MagicEffect::mParticle);
-    Types::addFlagProperty(record, "continuousVfx", ESM::MagicEffect::ContinuousVfx, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
+    Types::addFlagProperty(
+        record, "continuousVfx", ESM::MagicEffect::ContinuousVfx, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
     Types::addProperty(record, "areaSound", &ESM::MagicEffect::mAreaSound);
     Types::addProperty(record, "boltSound", &ESM::MagicEffect::mBoltSound);
     Types::addProperty(record, "castSound", &ESM::MagicEffect::mCastSound);
@@ -324,8 +340,10 @@ void addMagicEffectType(sol::state_view& lua, std::string_view name) {
     Types::addProperty(record, "baseCost", &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mBaseCost);
     const auto getColor = [](const T& rec) -> Misc::Color {
         const ESM::MagicEffect& effect = Types::RecordType<T>::asRecord(rec);
-        return Misc::Color(static_cast<float>(effect.mData.mRed) / 255.f,
-            static_cast<float>(effect.mData.mGreen) / 255.f, static_cast<float>(effect.mData.mBlue) / 255.f, 1.f);
+        return Misc::Color(
+            static_cast<float>(effect.mData.mRed) / 255.f, static_cast<float>(effect.mData.mGreen) / 255.f,
+            static_cast<float>(effect.mData.mBlue) / 255.f, 1.f
+        );
     };
     if constexpr (Types::RecordType<T>::isMutable) {
         record["color"] = sol::property(std::move(getColor), [](T& rec, const Misc::Color& color) {
@@ -335,39 +353,66 @@ void addMagicEffectType(sol::state_view& lua, std::string_view name) {
     } else {
         record["color"] = sol::readonly_property(std::move(getColor));
     }
-    Types::addReverseFlagProperty(record, "hasDuration", ESM::MagicEffect::NoDuration, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addReverseFlagProperty(record, "hasMagnitude", ESM::MagicEffect::NoMagnitude, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
+    Types::addReverseFlagProperty(
+        record, "hasDuration", ESM::MagicEffect::NoDuration, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addReverseFlagProperty(
+        record, "hasMagnitude", ESM::MagicEffect::NoMagnitude, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
     // TODO: Not self-explanatory. Needs either a better name or documentation. The description in
     // loadmgef.hpp is uninformative.
-    Types::addFlagProperty(record, "isAppliedOnce", ESM::MagicEffect::AppliedOnce, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
     Types::addFlagProperty(
-        record, "harmful", ESM::MagicEffect::Harmful, &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "casterLinked", ESM::MagicEffect::CasterLinked, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "nonRecastable", ESM::MagicEffect::NonRecastable, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
+        record, "isAppliedOnce", ESM::MagicEffect::AppliedOnce, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "harmful", ESM::MagicEffect::Harmful, &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "casterLinked", ESM::MagicEffect::CasterLinked, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "nonRecastable", ESM::MagicEffect::NonRecastable, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
 
-    Types::addFlagProperty(record, "hasAttribute", ESM::MagicEffect::TargetAttribute, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "hasSkill", ESM::MagicEffect::TargetSkill, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
     Types::addFlagProperty(
-        record, "onSelf", ESM::MagicEffect::CastSelf, &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "onTouch", ESM::MagicEffect::CastTouch, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "onTarget", ESM::MagicEffect::CastTarget, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "unreflectable", ESM::MagicEffect::Unreflectable, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "allowsSpellmaking", ESM::MagicEffect::AllowSpellmaking, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "allowsEnchanting", ESM::MagicEffect::AllowEnchanting, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
-    Types::addFlagProperty(record, "negativeLight", ESM::MagicEffect::NegativeLight, &ESM::MagicEffect::mData,
-        &ESM::MagicEffect::MEDTstruct::mFlags);
+        record, "hasAttribute", ESM::MagicEffect::TargetAttribute, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "hasSkill", ESM::MagicEffect::TargetSkill, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "onSelf", ESM::MagicEffect::CastSelf, &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "onTouch", ESM::MagicEffect::CastTouch, &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "onTarget", ESM::MagicEffect::CastTarget, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "unreflectable", ESM::MagicEffect::Unreflectable, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "allowsSpellmaking", ESM::MagicEffect::AllowSpellmaking, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "allowsEnchanting", ESM::MagicEffect::AllowEnchanting, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
+    Types::addFlagProperty(
+        record, "negativeLight", ESM::MagicEffect::NegativeLight, &ESM::MagicEffect::mData,
+        &ESM::MagicEffect::MEDTstruct::mFlags
+    );
     Types::addProperty(record, "speed", &ESM::MagicEffect::mData, &ESM::MagicEffect::MEDTstruct::mSpeed);
     Types::addProperty(record, "description", &ESM::MagicEffect::mDescription);
 }

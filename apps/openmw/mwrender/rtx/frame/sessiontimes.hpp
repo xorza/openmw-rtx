@@ -22,7 +22,11 @@ public:
     /// work with this frame's update, which is where a hitch is read, a cell's placement showing in the frame that
     /// placed it.
     FrameLedger::Arrival arrive(
-        FrameLedger::Clock::time_point now, const AsideSpan& aside, FrameLedger::Clock::duration held, bool paused);
+        FrameLedger::Clock::time_point now,
+        const AsideSpan& aside,
+        FrameLedger::Clock::duration held,
+        bool paused
+    );
 
     /// `FrameLedger::addInterfacePresent`.
     void addInterfacePresent(FrameLedger::Clock::duration took) { mLedger.addInterfacePresent(took); }

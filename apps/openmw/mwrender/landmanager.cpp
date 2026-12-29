@@ -14,7 +14,9 @@ namespace MWRender
 
 LandManager::LandManager(std::int32_t loadFlags)
     : GenericResourceManager<ESM::ExteriorCellLocation, std::shared_ptr<const ESMTerrain::LandObject>>(
-          nullptr, Settings::cells().mCacheExpiryDelay)
+          nullptr,
+          Settings::cells().mCacheExpiryDelay
+      )
     , mLoadFlags(loadFlags) {}
 
 std::shared_ptr<const ESMTerrain::LandObject> LandManager::getLand(ESM::ExteriorCellLocation cellIndex) {

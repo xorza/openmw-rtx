@@ -111,7 +111,10 @@ ESM::RefId BaseRefIdAdapter<RecordT>::getId(const RecordBase& record) const {
 
 template <typename RecordT>
 QVariant BaseRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, mType);
 
     if (column == mBase.mId) {
@@ -139,7 +142,11 @@ QVariant BaseRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void BaseRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, mType);
 
     if (column == mBase.mModified) {
@@ -210,7 +217,10 @@ ModelRefIdAdapter<RecordT>::ModelRefIdAdapter(UniversalId::Type type, const Mode
 
 template <typename RecordT>
 QVariant ModelRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     if (column == mModel.mModel) {
@@ -226,7 +236,11 @@ QVariant ModelRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void ModelRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
@@ -285,7 +299,10 @@ NameRefIdAdapter<RecordT>::NameRefIdAdapter(UniversalId::Type type, const NameCo
 
 template <typename RecordT>
 QVariant NameRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     if (column == mName.mName) {
@@ -301,7 +318,11 @@ QVariant NameRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void NameRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
@@ -359,7 +380,10 @@ InventoryRefIdAdapter<RecordT>::InventoryRefIdAdapter(UniversalId::Type type, co
 
 template <typename RecordT>
 QVariant InventoryRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     if (column == mInventory.mIcon) {
@@ -379,7 +403,11 @@ QVariant InventoryRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void InventoryRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
@@ -465,27 +493,56 @@ public:
     ~IngredEffectRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 struct EnchantableColumns : public InventoryColumns
@@ -527,7 +584,10 @@ EnchantableRefIdAdapter<RecordT>::EnchantableRefIdAdapter(UniversalId::Type type
 
 template <typename RecordT>
 QVariant EnchantableRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     if (column == mEnchantable.mEnchantment) {
@@ -543,7 +603,11 @@ QVariant EnchantableRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void EnchantableRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
@@ -598,7 +662,10 @@ ToolRefIdAdapter<RecordT>::ToolRefIdAdapter(UniversalId::Type type, const ToolCo
 
 template <typename RecordT>
 QVariant ToolRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     if (column == mTools.mQuality) {
@@ -614,7 +681,11 @@ QVariant ToolRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void ToolRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
@@ -691,7 +762,10 @@ ActorRefIdAdapter<RecordT>::ActorRefIdAdapter(UniversalId::Type type, const Acto
 
 template <typename RecordT>
 QVariant ActorRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     if (column == mActors.mHello) {
@@ -737,7 +811,11 @@ QVariant ActorRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void ActorRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
@@ -788,8 +866,13 @@ class ArmorRefIdAdapter : public EnchantableRefIdAdapter<ESM::Armor>
     const RefIdColumn* mPartRef;
 
 public:
-    ArmorRefIdAdapter(const EnchantableColumns& columns, const RefIdColumn* type, const RefIdColumn* health,
-        const RefIdColumn* armor, const RefIdColumn* partRef);
+    ArmorRefIdAdapter(
+        const EnchantableColumns& columns,
+        const RefIdColumn* type,
+        const RefIdColumn* health,
+        const RefIdColumn* armor,
+        const RefIdColumn* partRef
+    );
 
     QVariant getData(const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
 
@@ -804,8 +887,12 @@ class BookRefIdAdapter : public EnchantableRefIdAdapter<ESM::Book>
     const RefIdColumn* mText;
 
 public:
-    BookRefIdAdapter(const EnchantableColumns& columns, const RefIdColumn* bookType, const RefIdColumn* skill,
-        const RefIdColumn* text);
+    BookRefIdAdapter(
+        const EnchantableColumns& columns,
+        const RefIdColumn* bookType,
+        const RefIdColumn* skill,
+        const RefIdColumn* text
+    );
 
     QVariant getData(const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
 
@@ -835,8 +922,13 @@ class ContainerRefIdAdapter : public NameRefIdAdapter<ESM::Container>
     const RefIdColumn* mContent;
 
 public:
-    ContainerRefIdAdapter(const NameColumns& columns, const RefIdColumn* weight, const RefIdColumn* organic,
-        const RefIdColumn* respawn, const RefIdColumn* content);
+    ContainerRefIdAdapter(
+        const NameColumns& columns,
+        const RefIdColumn* weight,
+        const RefIdColumn* organic,
+        const RefIdColumn* respawn,
+        const RefIdColumn* content
+    );
 
     QVariant getData(const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
 
@@ -1046,27 +1138,56 @@ public:
     NpcAttributesRefIdAdapter() = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 class NpcSkillsRefIdAdapter : public NestedRefIdAdapterBase
@@ -1075,27 +1196,56 @@ public:
     NpcSkillsRefIdAdapter() = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 class NpcMiscRefIdAdapter : public NestedRefIdAdapterBase
@@ -1107,27 +1257,56 @@ public:
     ~NpcMiscRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 class CreatureAttributesRefIdAdapter : public NestedRefIdAdapterBase
@@ -1136,27 +1315,56 @@ public:
     CreatureAttributesRefIdAdapter() = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 class CreatureAttackRefIdAdapter : public NestedRefIdAdapterBase
@@ -1165,27 +1373,56 @@ public:
     CreatureAttackRefIdAdapter() = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 class CreatureMiscRefIdAdapter : public NestedRefIdAdapterBase
@@ -1197,27 +1434,56 @@ public:
     ~CreatureMiscRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override;
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override;
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override;
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override;
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override;
 
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override;
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override;
 };
 
 template <typename ESXRecordT>
@@ -1240,37 +1506,63 @@ public:
     ~EffectsRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         EffectsListAdapter<ESXRecordT>::addRow(record, position);
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         EffectsListAdapter<ESXRecordT>::removeRow(record, rowToRemove);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         EffectsListAdapter<ESXRecordT>::setTable(record, nestedTable);
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         return EffectsListAdapter<ESXRecordT>::table(record);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         return EffectsListAdapter<ESXRecordT>::getData(record, subRowIndex, subColIndex);
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         EffectsListAdapter<ESXRecordT>::setData(record, value, subRowIndex, subColIndex);
     }
@@ -1281,7 +1573,10 @@ public:
     }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         return EffectsListAdapter<ESXRecordT>::getRowsCount(record);
     }
@@ -1303,7 +1598,11 @@ public:
     ~NestedInventoryRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT container = record.get();
 
@@ -1321,7 +1620,11 @@ public:
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT container = record.get();
 
@@ -1336,8 +1639,12 @@ public:
         record.setModified(container);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT container = record.get();
 
@@ -1347,15 +1654,23 @@ public:
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         // deleted by dtor of NestedTableStoring
         return new NestedTableWrapper<std::vector<typename ESM::ContItem>>(record.get().mInventory.mList);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         const std::vector<ESM::ContItem>& list = record.get().mInventory.mList;
@@ -1376,8 +1691,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT container = record.get();
         std::vector<ESM::ContItem>& list = container.mInventory.mList;
@@ -1405,7 +1726,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 2; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         return static_cast<std::int32_t>(record.get().mInventory.mList.size());
@@ -1428,7 +1752,11 @@ public:
     ~NestedSpellRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT caster = record.get();
 
@@ -1446,7 +1774,11 @@ public:
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT caster = record.get();
 
@@ -1461,8 +1793,12 @@ public:
         record.setModified(caster);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT caster = record.get();
 
@@ -1472,15 +1808,23 @@ public:
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         // deleted by dtor of NestedTableStoring
         return new NestedTableWrapper<std::vector<typename ESM::RefId>>(record.get().mSpells.mList);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         const std::vector<ESM::RefId>& list = record.get().mSpells.mList;
@@ -1498,8 +1842,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT caster = record.get();
         std::vector<ESM::RefId>& list = caster.mSpells.mList;
@@ -1520,7 +1870,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 1; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         return static_cast<std::int32_t>(record.get().mSpells.mList.size());
@@ -1543,7 +1896,11 @@ public:
     ~NestedTravelRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT traveller = record.get();
 
@@ -1569,7 +1926,11 @@ public:
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT traveller = record.get();
 
@@ -1584,8 +1945,12 @@ public:
         record.setModified(traveller);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT traveller = record.get();
 
@@ -1595,15 +1960,23 @@ public:
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         // deleted by dtor of NestedTableStoring
         return new NestedTableWrapper<std::vector<typename ESM::Transport::Dest>>(record.get().mTransport.mList);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         const std::vector<ESM::Transport::Dest>& list = record.get().mTransport.mList;
@@ -1634,8 +2007,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT traveller = record.get();
         std::vector<ESM::Transport::Dest>& list = traveller.mTransport.mList;
@@ -1676,7 +2055,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 7; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         return static_cast<std::int32_t>(record.get().mTransport.mList.size());
@@ -1701,7 +2083,11 @@ public:
     // FIXME: should check if the AI package type is already in the list and use a default
     //        that wasn't used already (in extreme case do not add anything at all?
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT actor = record.get();
 
@@ -1728,7 +2114,11 @@ public:
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT actor = record.get();
 
@@ -1743,8 +2133,12 @@ public:
         record.setModified(actor);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT actor = record.get();
 
@@ -1754,15 +2148,23 @@ public:
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         // deleted by dtor of NestedTableStoring
         return new NestedTableWrapper<std::vector<typename ESM::AIPackage>>(record.get().mAiPackage.mList);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         const std::vector<ESM::AIPackage>& list = record.get().mAiPackage.mList;
@@ -1882,8 +2284,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT actor = record.get();
         std::vector<ESM::AIPackage>& list = actor.mAiPackage.mList;
@@ -1975,7 +2383,8 @@ public:
                 if (content.mType == ESM::AI_Activate) {
                     const QByteArray name = value.toString().toUtf8();
                     content.mActivate.mName.assign(
-                        std::string_view(name.constData(), static_cast<std::size_t>(name.size())));
+                        std::string_view(name.constData(), static_cast<std::size_t>(name.size()))
+                    );
                 } else {
                     return; // return without saving
                 }
@@ -2038,7 +2447,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 19; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         return static_cast<std::int32_t>(record.get().mAiPackage.mList.size());
@@ -2061,7 +2473,11 @@ public:
     ~BodyPartRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT apparel = record.get();
 
@@ -2082,7 +2498,11 @@ public:
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT apparel = record.get();
 
@@ -2097,8 +2517,12 @@ public:
         record.setModified(apparel);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT apparel = record.get();
 
@@ -2108,15 +2532,23 @@ public:
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         // deleted by dtor of NestedTableStoring
         return new NestedTableWrapper<std::vector<typename ESM::PartReference>>(record.get().mParts.mParts);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         const std::vector<ESM::PartReference>& list = record.get().mParts.mParts;
@@ -2144,8 +2576,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT apparel = record.get();
         std::vector<ESM::PartReference>& list = apparel.mParts.mParts;
@@ -2176,7 +2614,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 3; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         return static_cast<std::int32_t>(record.get().mParts.mParts.size());
@@ -2221,7 +2662,10 @@ LevelledListRefIdAdapter<RecordT>::LevelledListRefIdAdapter(UniversalId::Type ty
 
 template <typename RecordT>
 QVariant LevelledListRefIdAdapter<RecordT>::getData(
-    const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
+    const RefIdColumn* column,
+    const RefIdData& data,
+    std::int32_t index
+) const {
     if (column == mLevList.mLevList || column == mLevList.mNestedListLevList) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
     }
@@ -2231,7 +2675,11 @@ QVariant LevelledListRefIdAdapter<RecordT>::getData(
 
 template <typename RecordT>
 void LevelledListRefIdAdapter<RecordT>::setData(
-    const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
+    const RefIdColumn* column,
+    RefIdData& data,
+    std::int32_t index,
+    const QVariant& value
+) const {
     BaseRefIdAdapter<RecordT>::setData(column, data, index, value);
     return;
 }
@@ -2253,27 +2701,47 @@ public:
     ~NestedListLevListRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         throw std::logic_error("cannot add a row to a fixed table");
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         throw std::logic_error("cannot remove a row to a fixed table");
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         throw std::logic_error("table operation not supported");
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         throw std::logic_error("table operation not supported");
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         if (mType == UniversalId::Type_CreatureLevelledList) {
@@ -2301,8 +2769,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT leveled = record.get();
 
@@ -2359,7 +2833,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 3; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         return 1; // fixed at size 1
     }
 };
@@ -2381,7 +2858,11 @@ public:
     ~NestedLevListRefIdAdapter() override = default;
 
     void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT leveled = record.get();
 
@@ -2401,7 +2882,11 @@ public:
     }
 
     void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const override {
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT leveled = record.get();
 
@@ -2416,8 +2901,12 @@ public:
         record.setModified(leveled);
     }
 
-    void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const override {
+    void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
         ESXRecordT leveled = record.get();
 
@@ -2427,15 +2916,23 @@ public:
     }
 
     NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         // deleted by dtor of NestedTableStoring
         return new NestedTableWrapper<std::vector<typename ESM::LevelledListBase::LevelItem>>(record.get().mList);
     }
 
-    QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         const std::vector<ESM::LevelledListBase::LevelItem>& list = record.get().mList;
@@ -2456,8 +2953,14 @@ public:
         }
     }
 
-    void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const override {
+    void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const override {
         Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(row, mType);
         ESXRecordT leveled = record.get();
         std::vector<ESM::LevelledListBase::LevelItem>& list = leveled.mList;
@@ -2484,7 +2987,10 @@ public:
     std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const override { return 2; }
 
     std::int32_t getNestedRowsCount(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const override {
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const override {
         const Record<ESXRecordT>& record = data.getRecord<ESXRecordT>(index, mType);
 
         return static_cast<std::int32_t>(record.get().mList.size());

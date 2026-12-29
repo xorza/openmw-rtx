@@ -77,7 +77,11 @@ public:
     /// largest whose stamp `freedAt` is at least `sStagingIdleSubmits` behind, and of equal ones the lowest block.
     template <class SizeOf, class FreedAt>
     static std::optional<std::size_t> sheddable(
-        std::span<const std::size_t> spare, SizeOf&& sizeOf, FreedAt&& freedAt, const std::uint64_t finished) {
+        std::span<const std::size_t> spare,
+        SizeOf&& sizeOf,
+        FreedAt&& freedAt,
+        const std::uint64_t finished
+    ) {
         std::optional<std::size_t> best;
         for (std::size_t at = 0; at < spare.size(); ++at) {
             if (finished < freedAt(spare[at]) + sStagingIdleSubmits) {
@@ -101,7 +105,10 @@ public:
     /// @param sizeOf a block's size, by its index.
     template <class SizeOf>
     static std::optional<std::size_t> bestFit(
-        std::span<const std::size_t> spare, SizeOf&& sizeOf, const VkDeviceSize bytes) {
+        std::span<const std::size_t> spare,
+        SizeOf&& sizeOf,
+        const VkDeviceSize bytes
+    ) {
         std::optional<std::size_t> best;
         VkDeviceSize bestSize = 0;
         for (std::size_t at = 0; at < spare.size(); ++at) {

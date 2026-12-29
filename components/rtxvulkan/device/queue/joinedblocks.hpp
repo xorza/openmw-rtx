@@ -30,8 +30,15 @@ public:
     /// @param slots how many copies of its own blocks, and so how many tables, a scene keeps.
     /// @param ownFirst the block a slot's own blocks start at, past any block the shared ones
     ///        can reach.
-    JoinedBlocks(DeviceMakers makers, std::uint32_t slots, std::uint32_t blockSize, std::uint32_t stride,
-        std::uint32_t ownFirst, VkBufferUsageFlags usage, std::string_view name);
+    JoinedBlocks(
+        DeviceMakers makers,
+        std::uint32_t slots,
+        std::uint32_t blockSize,
+        std::uint32_t stride,
+        std::uint32_t ownFirst,
+        VkBufferUsageFlags usage,
+        std::string_view name
+    );
 
     /// Makes room for `shared` elements in the shared blocks and `own` in every slot's, and
     /// writes a slot's table again where either side made a block.

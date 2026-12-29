@@ -37,13 +37,21 @@ private:
     virtual void addCommands(QAbstractItemModel* model, const QModelIndex& index, std::int32_t type) const;
 
 public:
-    EnumDelegate(const std::vector<std::pair<std::int32_t, QString>>& values, CSMWorld::CommandDispatcher* dispatcher,
-        CSMDoc::Document& document, QObject* parent);
+    EnumDelegate(
+        const std::vector<std::pair<std::int32_t, QString>>& values,
+        CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document,
+        QObject* parent
+    );
 
     QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
-    QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index,
-        CSMWorld::ColumnBase::Display display = CSMWorld::ColumnBase::Display_None) const override;
+    QWidget* createEditor(
+        QWidget* parent,
+        const QStyleOptionViewItem& option,
+        const QModelIndex& index,
+        CSMWorld::ColumnBase::Display display = CSMWorld::ColumnBase::Display_None
+    ) const override;
 
     void setEditorData(QWidget* editor, const QModelIndex& index, bool tryDisplay = false) const override;
 
@@ -65,11 +73,16 @@ public:
     /// \param allowNone Use value of -1 for "none selected" (empty string)
 
     explicit EnumDelegateFactory(
-        const std::vector<std::pair<std::int32_t, std::string>>& names, bool allowNone = false);
+        const std::vector<std::pair<std::int32_t, std::string>>& names,
+        bool allowNone = false
+    );
     /// \param allowNone Use value of -1 for "none selected" (empty string)
 
     CommandDelegate* makeDelegate(
-        CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const override;
+        CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document,
+        QObject* parent
+    ) const override;
     ///< The ownership of the returned CommandDelegate is transferred to the caller.
 
     void add(std::int32_t value, const QString& name);

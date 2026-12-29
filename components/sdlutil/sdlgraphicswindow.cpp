@@ -46,7 +46,11 @@ bool GraphicsWindowSDL::setWindowDecorationImplementation(bool flag) {
 }
 
 bool GraphicsWindowSDL::setWindowRectangleImplementation(
-    std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) {
+    std::int32_t x,
+    std::int32_t y,
+    std::int32_t width,
+    std::int32_t height
+) {
     if (!mWindow) {
         return false;
     }
@@ -196,7 +200,8 @@ void GraphicsWindowSDL::swapBuffersImplementation() {
 
 void GraphicsWindowSDL::setSyncToVBlank(bool on) {
     throw std::runtime_error(
-        "setSyncToVBlank with bool argument is not supported. Use the VSyncMode argument instead.");
+        "setSyncToVBlank with bool argument is not supported. Use the VSyncMode argument instead."
+    );
 }
 
 void GraphicsWindowSDL::setSyncToVBlank(VSyncMode mode) {

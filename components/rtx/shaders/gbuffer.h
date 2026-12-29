@@ -368,7 +368,9 @@ RTX_CONSTEXPR bool channelInFields(uint channel) {
 
 #ifdef RTX_HOST
 static_assert(
-    !channelInFields(CHANNEL_UPSCALE_MASKS), "the upscaler samples the masks with a filter, which a field cannot take");
+    !channelInFields(CHANNEL_UPSCALE_MASKS),
+    "the upscaler samples the masks with a filter, which a field cannot take"
+);
 static_assert(channelInFields(CHANNEL_LIFT), "the composite reads the lift where it reads the light it adds to");
 #endif
 
@@ -420,7 +422,8 @@ RTX_SHADER float packSurfaceNormal(vec3 normal) {
 RTX_SHADER vec3 unpackSurfaceNormal(float packed) {
     const uint code = uint(max(packed, 0.0f));
     const vec3 unit = octahedralFromCode(
-        code & SURFACE_NORMAL_AXIS_MASK, code >> SURFACE_NORMAL_AXIS_BITS, SURFACE_NORMAL_STEPS, SURFACE_NORMAL_STEP);
+        code & SURFACE_NORMAL_AXIS_MASK, code >> SURFACE_NORMAL_AXIS_BITS, SURFACE_NORMAL_STEPS, SURFACE_NORMAL_STEP
+    );
     return packed >= 0.0f ? unit : vec3(0.0f, 0.0f, 0.0f);
 }
 

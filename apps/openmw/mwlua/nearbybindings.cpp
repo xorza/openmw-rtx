@@ -100,8 +100,9 @@ sol::table initNearbyPackage(const Context& context) {
         }
     });
 
-    api["COLLISION_TYPE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWPhysics::CollisionType>(lua,
+    api["COLLISION_TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWPhysics::CollisionType>(
+            lua,
             {
                 { "World", MWPhysics::CollisionType_World },
                 { "Door", MWPhysics::CollisionType_Door },
@@ -113,7 +114,9 @@ sol::table initNearbyPackage(const Context& context) {
                 { "AnyPhysical", MWPhysics::CollisionType_AnyPhysical },
                 { "Camera", MWPhysics::CollisionType_CameraOnly },
                 { "VisualOnly", MWPhysics::CollisionType_VisualOnly },
-            }));
+            }
+        )
+    );
 
     api["castRay"] = [](const glm::vec3& fromIn, const glm::vec3& toIn, sol::optional<sol::table> options) {
         const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
@@ -154,41 +157,47 @@ sol::table initNearbyPackage(const Context& context) {
         //       and use this callback from the main thread at the beginning of the next frame processing.
         rayCasting->asyncCastRay(callback, from, to, ignore, std::vector<MWWorld::Ptr>(), collisionType);
     };*/
-    api["castRenderingRay"] = [manager = context.mLuaManager](const glm::vec3& fromIn, const glm::vec3& toIn,
-                                  const sol::optional<sol::table>& options) {
+    api["castRenderingRay"]
+        = [manager = context.mLuaManager](
+              const glm::vec3& fromIn, const glm::vec3& toIn, const sol::optional<sol::table>& options
+          ) {
+              const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
+              const osg::Vec3f to = Misc::Convert::toOsg(toIn);
+              if (!manager->isProcessingInputEvents()) {
+                  throw std::logic_error(
+                      "castRenderingRay can be used only in player scripts during processing of input events; "
+                      "use asyncCastRenderingRay instead."
+                  );
+              }
+
+              std::vector<MWWorld::Ptr> ignore;
+              if (options.has_value()) {
+                  ignore = parseIgnoreList(*options);
+              }
+
+              MWPhysics::RayCastingResult res;
+              MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, false, ignore);
+              return res;
+          };
+    api["asyncCastRenderingRay"] = [context](
+                                       const sol::table& callback, const glm::vec3& fromIn, const glm::vec3& toIn,
+                                       const sol::optional<sol::table>& options
+                                   ) {
         const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
         const osg::Vec3f to = Misc::Convert::toOsg(toIn);
-        if (!manager->isProcessingInputEvents()) {
-            throw std::logic_error(
-                "castRenderingRay can be used only in player scripts during processing of input events; "
-                "use asyncCastRenderingRay instead.");
-        }
-
         std::vector<MWWorld::Ptr> ignore;
         if (options.has_value()) {
             ignore = parseIgnoreList(*options);
         }
 
-        MWPhysics::RayCastingResult res;
-        MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, false, ignore);
-        return res;
-    };
-    api["asyncCastRenderingRay"] = [context](const sol::table& callback, const glm::vec3& fromIn, const glm::vec3& toIn,
-                                       const sol::optional<sol::table>& options) {
-        const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
-        const osg::Vec3f to = Misc::Convert::toOsg(toIn);
-        std::vector<MWWorld::Ptr> ignore;
-        if (options.has_value()) {
-            ignore = parseIgnoreList(*options);
-        }
-
-        context.mLuaManager->addAction(
-            [context, ignore = std::move(ignore), callback = LuaUtil::Callback::fromLua(callback), from, to] {
-                MWPhysics::RayCastingResult res;
-                MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, false, ignore);
-                context.mLuaManager->queueCallback(
-                    callback, sol::main_object(context.mLua->unsafeState(), sol::in_place, res));
-            });
+        context.mLuaManager->addAction([context, ignore = std::move(ignore),
+                                           callback = LuaUtil::Callback::fromLua(callback), from, to] {
+            MWPhysics::RayCastingResult res;
+            MWBase::Environment::get().getWorld()->castRenderingRay(res, from, to, false, false, false, ignore);
+            context.mLuaManager->queueCallback(
+                callback, sol::main_object(context.mLua->unsafeState(), sol::in_place, res)
+            );
+        });
     };
 
     api["getObjectByFormId"] = [](std::string_view formIdStr) -> LObject {
@@ -206,25 +215,32 @@ sol::table initNearbyPackage(const Context& context) {
     api["items"] = LObjectList{ objectLists->getItemsInScene() };
     api["players"] = LObjectList{ objectLists->getPlayers() };
 
-    api["NAVIGATOR_FLAGS"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, DetourNavigator::Flag>(lua,
+    api["NAVIGATOR_FLAGS"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::Flag>(
+            lua,
             {
                 { "Walk", DetourNavigator::Flag_walk },
                 { "Swim", DetourNavigator::Flag_swim },
                 { "OpenDoor", DetourNavigator::Flag_openDoor },
                 { "UsePathgrid", DetourNavigator::Flag_usePathgrid },
-            }));
+            }
+        )
+    );
 
     api["COLLISION_SHAPE_TYPE"] = LuaUtil::makeStrictReadOnly(
-        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::CollisionShapeType>(lua,
+        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::CollisionShapeType>(
+            lua,
             {
                 { "Aabb", DetourNavigator::CollisionShapeType::Aabb },
                 { "RotatingBox", DetourNavigator::CollisionShapeType::RotatingBox },
                 { "Cylinder", DetourNavigator::CollisionShapeType::Cylinder },
-            }));
+            }
+        )
+    );
 
-    api["FIND_PATH_STATUS"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, DetourNavigator::Status>(lua,
+    api["FIND_PATH_STATUS"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::Status>(
+            lua,
             {
                 { "Success", DetourNavigator::Status::Success },
                 { "PartialPath", DetourNavigator::Status::PartialPath },
@@ -236,7 +252,9 @@ sol::table initNearbyPackage(const Context& context) {
                 { "FindPathOverPolygonsFailed", DetourNavigator::Status::FindPathOverPolygonsFailed },
                 { "InitNavMeshQueryFailed", DetourNavigator::Status::InitNavMeshQueryFailed },
                 { "FindStraightPathFailed", DetourNavigator::Status::FindStraightPathFailed },
-            }));
+            }
+        )
+    );
 
     static const DetourNavigator::AgentBounds defaultAgentBounds{
         Settings::game().mActorCollisionShapeType,
@@ -300,7 +318,8 @@ sol::table initNearbyPackage(const Context& context) {
 
               const DetourNavigator::Status status = DetourNavigator::findPath(
                   *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, source, destination,
-                  includeFlags, areaCosts, destinationTolerance, checkpoints, std::back_inserter(path));
+                  includeFlags, areaCosts, destinationTolerance, checkpoints, std::back_inserter(path)
+              );
 
               sol::table result(lua, sol::create);
               for (std::size_t i = 0; i < path.size(); ++i) {
@@ -333,8 +352,11 @@ sol::table initNearbyPackage(const Context& context) {
                   = [] { return Misc::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
 
               return toGlm(
-                  DetourNavigator::findRandomPointAroundCircle(*MWBase::Environment::get().getWorld()->getNavigator(),
-                      agentBounds, position, maxRadius, includeFlags, getRandom));
+                  DetourNavigator::findRandomPointAroundCircle(
+                      *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, position, maxRadius,
+                      includeFlags, getRandom
+                  )
+              );
           };
 
     api["castNavigationRay"]
@@ -358,8 +380,11 @@ sol::table initNearbyPackage(const Context& context) {
                   }
               }
 
-              return toGlm(DetourNavigator::raycast(
-                  *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, from, to, includeFlags));
+              return toGlm(
+                  DetourNavigator::raycast(
+                      *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, from, to, includeFlags
+                  )
+              );
           };
 
     api["findNearestNavMeshPosition"] = [](const glm::vec3& positionIn, const sol::optional<sol::table>& options) {
@@ -387,14 +412,19 @@ sol::table initNearbyPackage(const Context& context) {
 
         if (!searchAreaHalfExtents.has_value()) {
             const bool isEsm4 = MWBase::Environment::get().getWorldScene()->getCurrentCell()->getCell()->isEsm4();
-            const auto halfExtents
-                = static_cast<float>(isEsm4 ? (1 + 2 * Constants::ESM4CellGridRadius) * Constants::ESM4CellSizeInUnits
-                                            : (1 + 2 * Constants::CellGridRadius) * Constants::CellSizeInUnits);
+            const auto halfExtents = static_cast<float>(
+                isEsm4 ? (1 + 2 * Constants::ESM4CellGridRadius) * Constants::ESM4CellSizeInUnits
+                       : (1 + 2 * Constants::CellGridRadius) * Constants::CellSizeInUnits
+            );
             searchAreaHalfExtents = osg::Vec3f(halfExtents, halfExtents, halfExtents);
         }
 
-        return toGlm(DetourNavigator::findNearestNavMeshPosition(*MWBase::Environment::get().getWorld()->getNavigator(),
-            agentBounds, position, *searchAreaHalfExtents, includeFlags));
+        return toGlm(
+            DetourNavigator::findNearestNavMeshPosition(
+                *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, position, *searchAreaHalfExtents,
+                includeFlags
+            )
+        );
     };
 
     return LuaUtil::makeReadOnly(api);

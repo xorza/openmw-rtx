@@ -128,8 +128,10 @@ struct HandleNavMeshToolMessage
     HandleNavMeshToolMessage operator()(NavMeshTool::GeneratedTiles&& message) const {
         std::int32_t progress = mCellsCount + static_cast<std::int32_t>(message.mCount);
         if (mExpectedMaxProgress < mMaxProgress) {
-            progress += static_cast<std::int32_t>(std::round(static_cast<float>((mMaxProgress - mExpectedMaxProgress))
-                * (static_cast<float>(progress) / static_cast<float>(mExpectedMaxProgress))));
+            progress += static_cast<std::int32_t>(std::round(
+                static_cast<float>((mMaxProgress - mExpectedMaxProgress))
+                * (static_cast<float>(progress) / static_cast<float>(mExpectedMaxProgress))
+            ));
         }
         return HandleNavMeshToolMessage{ mCellsCount, mExpectedMaxProgress, mMaxProgress,
             std::max(mProgress, progress) };
@@ -138,8 +140,12 @@ struct HandleNavMeshToolMessage
 } // namespace
 } // namespace Launcher
 
-Launcher::DataFilesPage::DataFilesPage(const Files::ConfigurationManager& cfg, Config::GameSettings& gameSettings,
-    Config::LauncherSettings& launcherSettings, MainDialog* parent)
+Launcher::DataFilesPage::DataFilesPage(
+    const Files::ConfigurationManager& cfg,
+    Config::GameSettings& gameSettings,
+    Config::LauncherSettings& launcherSettings,
+    MainDialog* parent
+)
     : QWidget(parent)
     , mDirectoryPickerDialog(new QDialog(this))
     , mMainDialog(parent)
@@ -173,15 +179,19 @@ Launcher::DataFilesPage::DataFilesPage(const Files::ConfigurationManager& cfg, C
     connect(mCloneProfileDialog->lineEdit(), &LineEdit::textChanged, this, &DataFilesPage::updateCloneProfileOkButton);
     connect(ui.directoryAddSubdirsButton, &QPushButton::released, this, [this]() { this->addSubdirectories(true); });
     connect(ui.directoryInsertButton, &QPushButton::released, this, [this]() { this->addSubdirectories(false); });
-    connect(ui.directoryUpButton, &QPushButton::released, this,
-        [this]() { this->moveSources(ui.directoryListWidget, -1); });
-    connect(ui.directoryDownButton, &QPushButton::released, this,
-        [this]() { this->moveSources(ui.directoryListWidget, 1); });
+    connect(ui.directoryUpButton, &QPushButton::released, this, [this]() {
+        this->moveSources(ui.directoryListWidget, -1);
+    });
+    connect(ui.directoryDownButton, &QPushButton::released, this, [this]() {
+        this->moveSources(ui.directoryListWidget, 1);
+    });
     connect(ui.directoryRemoveButton, &QPushButton::released, this, &DataFilesPage::removeDirectory);
-    connect(
-        ui.archiveUpButton, &QPushButton::released, this, [this]() { this->moveSources(ui.archiveListWidget, -1); });
-    connect(
-        ui.archiveDownButton, &QPushButton::released, this, [this]() { this->moveSources(ui.archiveListWidget, 1); });
+    connect(ui.archiveUpButton, &QPushButton::released, this, [this]() {
+        this->moveSources(ui.archiveListWidget, -1);
+    });
+    connect(ui.archiveDownButton, &QPushButton::released, this, [this]() {
+        this->moveSources(ui.archiveListWidget, 1);
+    });
     connect(ui.directoryListWidget->model(), &QAbstractItemModel::rowsMoved, this, &DataFilesPage::sortDirectories);
     connect(ui.archiveListWidget->model(), &QAbstractItemModel::rowsMoved, this, &DataFilesPage::sortArchives);
 
@@ -190,8 +200,10 @@ Launcher::DataFilesPage::DataFilesPage(const Files::ConfigurationManager& cfg, C
 
     // Connect signal and slot after the settings have been loaded. We only care about the user changing
     // the addons and don't want to get signals of the system doing it during startup.
-    connect(mSelector, &ContentSelectorView::ContentSelector::signalAddonDataChanged, this,
-        &DataFilesPage::slotAddonDataChanged);
+    connect(
+        mSelector, &ContentSelectorView::ContentSelector::signalAddonDataChanged, this,
+        &DataFilesPage::slotAddonDataChanged
+    );
 
     mReloadCellsTimer = new QTimer(this);
     mReloadCellsTimer->setSingleShot(true);
@@ -231,25 +243,35 @@ void Launcher::DataFilesPage::buildView() {
     refreshButton->setDefaultAction(ui.refreshDataFilesAction);
 
     // establish connections
-    connect(ui.profilesComboBox, qOverload<std::int32_t>(&::ProfilesComboBox::currentIndexChanged), this,
-        &DataFilesPage::slotProfileChanged);
+    connect(
+        ui.profilesComboBox, qOverload<std::int32_t>(&::ProfilesComboBox::currentIndexChanged), this,
+        &DataFilesPage::slotProfileChanged
+    );
 
     connect(ui.profilesComboBox, &::ProfilesComboBox::profileRenamed, this, &DataFilesPage::slotProfileRenamed);
 
-    connect(ui.profilesComboBox, qOverload<const QString&, const QString&>(&::ProfilesComboBox::signalProfileChanged),
-        this, &DataFilesPage::slotProfileChangedByUser);
+    connect(
+        ui.profilesComboBox, qOverload<const QString&, const QString&>(&::ProfilesComboBox::signalProfileChanged), this,
+        &DataFilesPage::slotProfileChangedByUser
+    );
 
     connect(ui.refreshDataFilesAction, &QAction::triggered, this, &DataFilesPage::slotRefreshButtonClicked);
 
     connect(ui.updateNavMeshButton, &QPushButton::clicked, this, &DataFilesPage::startNavMeshTool);
     connect(ui.cancelNavMeshButton, &QPushButton::clicked, this, &DataFilesPage::killNavMeshTool);
 
-    connect(mNavMeshToolInvoker->getProcess(), &QProcess::readyReadStandardOutput, this,
-        &DataFilesPage::readNavMeshToolStdout);
-    connect(mNavMeshToolInvoker->getProcess(), &QProcess::readyReadStandardError, this,
-        &DataFilesPage::readNavMeshToolStderr);
-    connect(mNavMeshToolInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
-        &DataFilesPage::navMeshToolFinished);
+    connect(
+        mNavMeshToolInvoker->getProcess(), &QProcess::readyReadStandardOutput, this,
+        &DataFilesPage::readNavMeshToolStdout
+    );
+    connect(
+        mNavMeshToolInvoker->getProcess(), &QProcess::readyReadStandardError, this,
+        &DataFilesPage::readNavMeshToolStderr
+    );
+    connect(
+        mNavMeshToolInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
+        &DataFilesPage::navMeshToolFinished
+    );
 
     buildArchiveContextMenu();
     buildDataFilesContextMenu();
@@ -277,36 +299,47 @@ void Launcher::DataFilesPage::slotOpenSelectedItemsPaths() {
 }
 
 void Launcher::DataFilesPage::buildArchiveContextMenu() {
-    connect(ui.archiveListWidget, &QListWidget::customContextMenuRequested, this,
-        &DataFilesPage::slotShowArchiveContextMenu);
+    connect(
+        ui.archiveListWidget, &QListWidget::customContextMenuRequested, this, &DataFilesPage::slotShowArchiveContextMenu
+    );
 
     mArchiveContextMenu = new QMenu(ui.archiveListWidget);
-    mArchiveContextMenu->addAction(tr("&Check Selected"), this,
-        [this]() { setCheckStateForMultiSelectedItems(ui.archiveListWidget, Qt::Checked); });
-    mArchiveContextMenu->addAction(tr("&Uncheck Selected"), this,
-        [this]() { setCheckStateForMultiSelectedItems(ui.archiveListWidget, Qt::Unchecked); });
+    mArchiveContextMenu->addAction(tr("&Check Selected"), this, [this]() {
+        setCheckStateForMultiSelectedItems(ui.archiveListWidget, Qt::Checked);
+    });
+    mArchiveContextMenu->addAction(tr("&Uncheck Selected"), this, [this]() {
+        setCheckStateForMultiSelectedItems(ui.archiveListWidget, Qt::Unchecked);
+    });
 }
 
 void Launcher::DataFilesPage::buildDataFilesContextMenu() {
-    connect(ui.directoryListWidget, &QListWidget::customContextMenuRequested, this,
-        &DataFilesPage::slotShowDataFilesContextMenu);
+    connect(
+        ui.directoryListWidget, &QListWidget::customContextMenuRequested, this,
+        &DataFilesPage::slotShowDataFilesContextMenu
+    );
 
     mDataFilesContextMenu = new QMenu(ui.directoryListWidget);
     mDataFilesContextMenu->addAction(
-        tr("&Copy Path(s) to Clipboard"), this, &Launcher::DataFilesPage::slotCopySelectedItemsPaths);
+        tr("&Copy Path(s) to Clipboard"), this, &Launcher::DataFilesPage::slotCopySelectedItemsPaths
+    );
     mDataFilesContextMenu->addAction(
-        tr("&Open Path in File Explorer"), this, &Launcher::DataFilesPage::slotOpenSelectedItemsPaths);
+        tr("&Open Path in File Explorer"), this, &Launcher::DataFilesPage::slotOpenSelectedItemsPaths
+    );
 }
 
 void Launcher::DataFilesPage::buildDirectoryPickerContextMenu() {
-    connect(mDirectoryPicker.dirListWidget, &QListWidget::customContextMenuRequested, this,
-        &DataFilesPage::slotShowDirectoryPickerContextMenu);
+    connect(
+        mDirectoryPicker.dirListWidget, &QListWidget::customContextMenuRequested, this,
+        &DataFilesPage::slotShowDirectoryPickerContextMenu
+    );
 
     mDirectoryPickerMenu = new QMenu(mDirectoryPicker.dirListWidget);
-    mDirectoryPickerMenu->addAction(tr("&Check Selected"), this,
-        [this]() { setCheckStateForMultiSelectedItems(mDirectoryPicker.dirListWidget, Qt::Checked); });
-    mDirectoryPickerMenu->addAction(tr("&Uncheck Selected"), this,
-        [this]() { setCheckStateForMultiSelectedItems(mDirectoryPicker.dirListWidget, Qt::Unchecked); });
+    mDirectoryPickerMenu->addAction(tr("&Check Selected"), this, [this]() {
+        setCheckStateForMultiSelectedItems(mDirectoryPicker.dirListWidget, Qt::Checked);
+    });
+    mDirectoryPickerMenu->addAction(tr("&Uncheck Selected"), this, [this]() {
+        setCheckStateForMultiSelectedItems(mDirectoryPicker.dirListWidget, Qt::Unchecked);
+    });
 }
 
 bool Launcher::DataFilesPage::loadSettings() {
@@ -331,7 +364,8 @@ bool Launcher::DataFilesPage::loadSettings() {
     }
 
     const QString language = Config::languageForEncoding(
-        languages, mLauncherSettings.getLanguage(), mGameSettings.value("encoding", { "win1252" }).value);
+        languages, mLauncherSettings.getLanguage(), mGameSettings.value("encoding", { "win1252" }).value
+    );
     if (const std::int32_t at = languageBox->findData(language); at != -1) {
         languageBox->setCurrentIndex(at);
     }
@@ -347,9 +381,13 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
     QList<Config::SettingValue> directories = mGameSettings.getDataDirs();
     QStringList contentModelDirectories = mLauncherSettings.getDataDirectoryList(contentModelName);
     if (!contentModelDirectories.isEmpty()) {
-        directories.erase(std::remove_if(directories.begin(), directories.end(),
-                              [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }),
-            directories.end());
+        directories.erase(
+            std::remove_if(
+                directories.begin(), directories.end(),
+                [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }
+            ),
+            directories.end()
+        );
         for (const auto& dir : contentModelDirectories) {
             directories.push_back(mGameSettings.processPathSettingValue({ dir }));
         }
@@ -441,9 +479,13 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
     QList<Config::SettingValue> selectedArchives = mGameSettings.getArchiveList();
     QStringList contentModelSelectedArchives = mLauncherSettings.getArchiveList(contentModelName);
     if (!contentModelSelectedArchives.isEmpty()) {
-        selectedArchives.erase(std::remove_if(selectedArchives.begin(), selectedArchives.end(),
-                                   [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }),
-            selectedArchives.end());
+        selectedArchives.erase(
+            std::remove_if(
+                selectedArchives.begin(), selectedArchives.end(),
+                [&](const Config::SettingValue& dir) { return mGameSettings.isUserSetting(dir); }
+            ),
+            selectedArchives.end()
+        );
         for (const auto& dir : contentModelSelectedArchives) {
             selectedArchives.push_back({ dir });
         }
@@ -469,9 +511,11 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
         if (!mGameSettings.isUserSetting(archive)) {
             auto flags = ui.archiveListWidget->item(row)->flags();
             ui.archiveListWidget->item(row)->setFlags(
-                flags & ~(Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled | Qt::ItemIsEnabled));
+                flags & ~(Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled | Qt::ItemIsEnabled)
+            );
             ui.archiveListWidget->item(row)->setToolTip(
-                tr("This archive is enabled in an openmw.cfg other than the user one"));
+                tr("This archive is enabled in an openmw.cfg other than the user one")
+            );
         }
         row++;
     }
@@ -483,8 +527,9 @@ void Launcher::DataFilesPage::populateFileViews(const QString& contentModelName)
         }
     }
     mSelector->setNonUserContent(nonUserContent);
-    mSelector->setProfileContent(mLauncherSettings.getContentListFiles(contentModelName),
-        mLauncherSettings.getUserFilesInOrder(contentModelName));
+    mSelector->setProfileContent(
+        mLauncherSettings.getContentListFiles(contentModelName), mLauncherSettings.getUserFilesInOrder(contentModelName)
+    );
 }
 
 void Launcher::DataFilesPage::saveSettings(const QString& profile) {
@@ -710,7 +755,8 @@ void Launcher::DataFilesPage::on_cloneProfileAction_triggered() {
         }
     }
     mLauncherSettings.setContentList(
-        profile, dirNames, archiveNames, selectedFilePaths(), mSelector->userFilesInOrder());
+        profile, dirNames, archiveNames, selectedFilePaths(), mSelector->userFilesInOrder()
+    );
     addProfile(profile, true);
 }
 
@@ -763,7 +809,8 @@ void Launcher::DataFilesPage::addSubdirectories(bool append) {
     }
 
     QString rootPath = QFileDialog::getExistingDirectory(
-        this, tr("Select Directory"), {}, QFileDialog::ShowDirsOnly | QFileDialog::Option::ReadOnly);
+        this, tr("Select Directory"), {}, QFileDialog::ShowDirsOnly | QFileDialog::Option::ReadOnly
+    );
 
     if (rootPath.isEmpty()) {
         return;
@@ -1105,7 +1152,8 @@ void Launcher::DataFilesPage::readNavMeshToolStdout() {
 void Launcher::DataFilesPage::navMeshToolFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
     updateNavMeshProgress(0);
     ui.navMeshLogPlainTextEdit->appendPlainText(
-        QString::fromUtf8(mNavMeshToolInvoker->getProcess()->readAllStandardOutput()));
+        QString::fromUtf8(mNavMeshToolInvoker->getProcess()->readAllStandardOutput())
+    );
     if (exitCode == 0 && exitStatus == QProcess::ExitStatus::NormalExit) {
         ui.navMeshProgressBar->setValue(ui.navMeshProgressBar->maximum());
         ui.navMeshProgressBar->resetFormat();

@@ -61,13 +61,17 @@ std::int32_t sLightId = 0;
 
 void configureStateSetSunOverride(const Light* light, osg::StateSet* stateset, std::int32_t mode) {
     stateset->addUniform(
-        new osg::Uniform("sun.position", light->getPosition()), static_cast<osg::StateAttribute::OverrideValue>(mode));
+        new osg::Uniform("sun.position", light->getPosition()), static_cast<osg::StateAttribute::OverrideValue>(mode)
+    );
     stateset->addUniform(
-        new osg::Uniform("sun.diffuse", light->getDiffuse()), static_cast<osg::StateAttribute::OverrideValue>(mode));
+        new osg::Uniform("sun.diffuse", light->getDiffuse()), static_cast<osg::StateAttribute::OverrideValue>(mode)
+    );
     stateset->addUniform(
-        new osg::Uniform("sun.ambient", light->getAmbient()), static_cast<osg::StateAttribute::OverrideValue>(mode));
+        new osg::Uniform("sun.ambient", light->getAmbient()), static_cast<osg::StateAttribute::OverrideValue>(mode)
+    );
     stateset->addUniform(
-        new osg::Uniform("sun.specular", light->getSpecular()), static_cast<osg::StateAttribute::OverrideValue>(mode));
+        new osg::Uniform("sun.specular", light->getSpecular()), static_cast<osg::StateAttribute::OverrideValue>(mode)
+    );
 }
 
 void configureSunAmbientOverride(const osg::Vec4f& ambient, osg::StateSet* stateset) {
@@ -110,7 +114,8 @@ public:
         }
 
         mLightManager->addLight(
-            static_cast<LightSource*>(node), osg::computeLocalToWorld(nv->getNodePath()), nv->getTraversalNumber());
+            static_cast<LightSource*>(node), osg::computeLocalToWorld(nv->getNodePath()), nv->getTraversalNumber()
+        );
 
         traverse(node, nv);
     }
@@ -175,21 +180,28 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
             clusterNode->getOrCreateStateSet()->addUniform(new osg::Uniform("inverseProjectionMatrix", osg::Matrixf{}));
             clusterNode->getOrCreateStateSet()->setAttribute(
                 shaderManager.getProgram(
-                    nullptr, shaderManager.getShader("core/lighting/cluster.comp", {}, osg::Shader::COMPUTE)),
-                osg::StateAttribute::ON);
+                    nullptr, shaderManager.getShader("core/lighting/cluster.comp", {}, osg::Shader::COMPUTE)
+                ),
+                osg::StateAttribute::ON
+            );
             clusterNode->setDrawCallback(new MemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT));
 
             cullNode = new osg::DispatchCompute;
             cullNode->setCullingActive(false);
             cullNode->getOrCreateStateSet()->setAttribute(
-                shaderManager.getProgram(nullptr,
-                    shaderManager.getShader("core/lighting/cull.comp",
+                shaderManager.getProgram(
+                    nullptr,
+                    shaderManager.getShader(
+                        "core/lighting/cull.comp",
                         {
                             { "workGroupSize", std::to_string(mWorkGroupSize) },
                             { "maxLightsPerCluster", std::to_string(mMaxLightsPerCluster) },
                         },
-                        osg::Shader::COMPUTE)),
-                osg::StateAttribute::ON);
+                        osg::Shader::COMPUTE
+                    )
+                ),
+                osg::StateAttribute::ON
+            );
 
             cullNode->setComputeGroups(mNumClusters, 1, 1);
             cullNode->setDrawCallback(new MemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT));
@@ -228,14 +240,18 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
 
         if (node->getClusteredLighting()) {
             stateset->addUniform(new osg::Uniform("clusterFar", clusterFar));
-            stateset->addUniform(new osg::Uniform("gridSize",
+            stateset->addUniform(new osg::Uniform(
+                "gridSize",
                 osg::Vec3f(
-                    static_cast<float>(mGridSizeX), static_cast<float>(mGridSizeY), static_cast<float>(mGridSizeZ))));
+                    static_cast<float>(mGridSizeX), static_cast<float>(mGridSizeY), static_cast<float>(mGridSizeZ)
+                )
+            ));
 
             const std::int32_t maxLightIndices = mMaxLightsPerCluster * mNumClusters;
 
             osg::ref_ptr<osg::UByteArray> clusterData = new osg::UByteArray(
-                static_cast<std::uint32_t>(sizeof(Cluster) * static_cast<std::size_t>(mNumClusters)));
+                static_cast<std::uint32_t>(sizeof(Cluster) * static_cast<std::size_t>(mNumClusters))
+            );
             clusterData->setBufferObject(new osg::ShaderStorageBufferObject);
             cache.mClusterSSBB
                 = new osg::ShaderStorageBufferBinding(1, clusterData, 0, clusterData->getTotalDataSize());
@@ -245,7 +261,8 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
                 cache.mGPULights[i]->setBufferObject(new osg::ShaderStorageBufferObject);
 
                 cache.mPointLightSSBB[i] = new osg::ShaderStorageBufferBinding(
-                    2, cache.mGPULights[i], 0, cache.mGPULights[i]->getTotalDataSize());
+                    2, cache.mGPULights[i], 0, cache.mGPULights[i]->getTotalDataSize()
+                );
 
                 osg::ref_ptr<osg::UIntArray> gridData
                     = new osg::UIntArray(static_cast<std::uint32_t>(mNumClusters * 2));
@@ -284,8 +301,12 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
             if (rebuildCluster) {
                 stateset->getUniform("clusterFar")->set(clusterFar);
                 stateset->getUniform("gridSize")
-                    ->set(osg::Vec3f(static_cast<float>(mGridSizeX), static_cast<float>(mGridSizeY),
-                        static_cast<float>(mGridSizeZ)));
+                    ->set(
+                        osg::Vec3f(
+                            static_cast<float>(mGridSizeX), static_cast<float>(mGridSizeY),
+                            static_cast<float>(mGridSizeZ)
+                        )
+                    );
             }
 
             stateset->setAttribute(cache.mPointLightSSBB[frameId]);
@@ -423,7 +444,10 @@ Shader::ShaderManager::DefineMap LightManager::getLightDefines() const {
 }
 
 void LightManager::processChangedSettings(
-    float lightRadiusMultiplier, float maximumLightDistance, float lightFadeStart) {
+    float lightRadiusMultiplier,
+    float maximumLightDistance,
+    float lightFadeStart
+) {
     updateSettings(lightRadiusMultiplier, maximumLightDistance, lightFadeStart);
 }
 
@@ -502,7 +526,10 @@ const std::shared_ptr<Light>& LightManager::getSunlight() const {
 }
 
 osg::ref_ptr<osg::StateSet> LightManager::getLightListStateSet(
-    const LightList& lightList, std::size_t frameNum, const osg::RefMatrix* viewMatrix) {
+    const LightList& lightList,
+    std::size_t frameNum,
+    const osg::RefMatrix* viewMatrix
+) {
     std::vector<std::int32_t> lightIds;
     lightIds.reserve(lightList.size());
     for (const LightSourceViewBound* light : lightList) {
@@ -524,8 +551,10 @@ osg::ref_ptr<osg::StateSet> LightManager::getLightListStateSet(
         configureAmbient(lightMat, light->getAmbient());
         configureDiffuse(lightMat, light->getDiffuse());
         configureSpecular(lightMat, light->getSpecular());
-        configureAttenuation(lightMat, light->getConstantAttenuation(), light->getLinearAttenuation(),
-            light->getQuadraticAttenuation(), lightList[i]->mLightSource->getRadius() * mPointLightRadiusMultiplier);
+        configureAttenuation(
+            lightMat, light->getConstantAttenuation(), light->getLinearAttenuation(), light->getQuadraticAttenuation(),
+            lightList[i]->mLightSource->getRadius() * mPointLightRadiusMultiplier
+        );
 
         data->setElement(static_cast<std::uint32_t>(i), lightMat);
     }
@@ -538,7 +567,10 @@ osg::ref_ptr<osg::StateSet> LightManager::getLightListStateSet(
 }
 
 const std::vector<LightManager::LightSourceViewBound>& LightManager::getLightsInViewSpace(
-    osgUtil::CullVisitor* cv, const osg::RefMatrix* viewMatrix, std::size_t frameNum) {
+    osgUtil::CullVisitor* cv,
+    const osg::RefMatrix* viewMatrix,
+    std::size_t frameNum
+) {
     osg::Camera* camera = cv->getCurrentCamera();
 
     osg::observer_ptr<osg::Camera> camPtr(camera);
@@ -720,14 +752,16 @@ bool LightListCallback::pushLightState(osg::Node* node, osgUtil::CullVisitor* cv
 
         if (mLightList.size() > maxLights) {
             // Sort by proximity to object: prefer closer lights with larger radius
-            std::sort(mLightList.begin(), mLightList.end(),
+            std::sort(
+                mLightList.begin(), mLightList.end(),
                 [&](const SceneUtil::LightManager::LightSourceViewBound* left,
                     const SceneUtil::LightManager::LightSourceViewBound* right) {
                     const float leftDist = (nodeBound.center() - left->mViewBound.center()).length2();
                     const float rightDist = (nodeBound.center() - right->mViewBound.center()).length2();
                     // A tricky way to compare normalized distance. This avoids division by near zero
                     return left->mViewBound.radius() * rightDist > right->mViewBound.radius() * leftDist;
-                });
+                }
+            );
 
             mLightList.resize(maxLights);
         }

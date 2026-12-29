@@ -47,9 +47,11 @@ struct MaxStrict<glm::vec3> final : Sanitizer<glm::vec3>
     glm::vec3 mMax;
 
     explicit MaxStrict(const glm::vec3& max)
-        : mMax(std::nextafter(max.x, std::numeric_limits<float>::max()),
+        : mMax(
+              std::nextafter(max.x, std::numeric_limits<float>::max()),
               std::nextafter(max.y, std::numeric_limits<float>::max()),
-              std::nextafter(max.z, std::numeric_limits<float>::max())) {}
+              std::nextafter(max.z, std::numeric_limits<float>::max())
+          ) {}
 
     glm::vec3 apply(const glm::vec3& value) const override {
         return glm::vec3(std::max(value.x, mMax.x), std::max(value.y, mMax.y), std::max(value.z, mMax.z));

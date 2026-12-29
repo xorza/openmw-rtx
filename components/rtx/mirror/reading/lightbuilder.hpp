@@ -45,14 +45,21 @@ SceneUtil::LightController::LightType animationOf(const SceneUtil::LightCommon& 
 /// reference number's low word for a light no node carries, where the graph's is the node's own, so a lamp's phase
 /// changes once, on the frame its cell loads.
 Result<std::optional<Light>, std::string_view> makeLight(
-    const SceneUtil::LightCommon& record, const osg::Vec3f& position, double simulationTime, std::int32_t id);
+    const SceneUtil::LightCommon& record,
+    const osg::Vec3f& position,
+    double simulationTime,
+    std::int32_t id
+);
 
 /// The same light from a colour and a radius: one conversion, so a record read off the content
 /// files and a `SceneUtil::LightSource` read off the graph cannot disagree about how bright a
 /// candle is. Nothing where `radius` is a number no bigger than nought, and an error where a
 /// channel of `colour` is negative or a number the lamp is made of is not finite.
 Result<std::optional<Light>, std::string_view> makeLight(
-    const osg::Vec3f& colour, float radius, const osg::Vec3f& position);
+    const osg::Vec3f& colour,
+    float radius,
+    const osg::Vec3f& position
+);
 
 /// Holds the source `lamp`'s shadows open to no wider than `radius`, and leaves its light as it is.
 void capShadow(Light& lamp, float radius);
@@ -84,7 +91,10 @@ bool isSpellLight(const SceneUtil::LightSource& source);
 /// there, and decoded it would be two and a half lamps. Its shadows open to a source no wider than
 /// the body, however strong the spell. None where `makeLight` makes none.
 Result<std::optional<Light>, std::string_view> makeSpellLight(
-    const osg::Vec3f& colour, float radius, const osg::Vec3f& position);
+    const osg::Vec3f& colour,
+    float radius,
+    const osg::Vec3f& position
+);
 
 /// What a light in the game's scene graph radiates this frame, in the renderer's units: the
 /// diffuse and the ambient summed, because the content uses both, and decoded, from the

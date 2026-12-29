@@ -26,8 +26,12 @@
 namespace
 {
 // Takes in a corrected world pos to match the visuals.
-ESMTerrain::UniqueTextureId getTextureAt(const std::span<const std::uint16_t> landData, const std::int32_t plugin,
-    const osg::Vec3f& correctedWorldPos, const float cellSize) {
+ESMTerrain::UniqueTextureId getTextureAt(
+    const std::span<const std::uint16_t> landData,
+    const std::int32_t plugin,
+    const osg::Vec3f& correctedWorldPos,
+    const float cellSize
+) {
     auto cellX = static_cast<std::int32_t>(std::floor(correctedWorldPos.x() / cellSize));
     auto cellY = static_cast<std::int32_t>(std::floor(correctedWorldPos.y() / cellSize));
 
@@ -137,7 +141,8 @@ sol::table initCoreLandBindings(const Context& context) {
         const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
         if (textureId.second >= 0 && static_cast<std::size_t>(textureId.second) < contentList.size()) {
             values.push_back(
-                sol::make_object<std::string>(lua, contentList[static_cast<std::size_t>(textureId.second)]));
+                sol::make_object<std::string>(lua, contentList[static_cast<std::size_t>(textureId.second)])
+            );
         }
 
         return values;

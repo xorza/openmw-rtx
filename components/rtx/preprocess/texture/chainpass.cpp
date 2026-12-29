@@ -55,8 +55,12 @@ struct ChainPlan
     /// Whether its largest side is within `sLargestBc7ChainSide`.
     bool isSmall() const { return std::max(mWidth, mHeight) <= sLargestBc7ChainSide; }
 
-    static ChainPlan of(const std::uint32_t width, const std::uint32_t height, const std::uint32_t fileLevels,
-        const TextureEncoding encoding) {
+    static ChainPlan of(
+        const std::uint32_t width,
+        const std::uint32_t height,
+        const std::uint32_t fileLevels,
+        const TextureEncoding encoding
+    ) {
         const bool chainless = fileLevels == 1;
         return ChainPlan{ .mWidth = width,
             .mHeight = height,
@@ -68,8 +72,10 @@ struct ChainPlan
 
     /// The plan of a file as its header states it, at one level at least.
     static ChainPlan of(const osg::Image& image, const TextureEncoding encoding) {
-        return of(static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()),
-            std::max(levelCountOf(image), 1u), encoding);
+        return of(
+            static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()),
+            std::max(levelCountOf(image), 1u), encoding
+        );
     }
 };
 } // namespace
@@ -83,7 +89,8 @@ void ChainPass::run(const Input& input, Output& output) {
         const TextureData& file = *mFile;
         const MipLevel& finest = file.mLevels.front();
         const ChainPlan plan = ChainPlan::of(
-            finest.mWidth, finest.mHeight, static_cast<std::uint32_t>(file.mLevels.size()), file.mEncoding);
+            finest.mWidth, finest.mHeight, static_cast<std::uint32_t>(file.mLevels.size()), file.mEncoding
+        );
         const bool built = plan.mBuilt;
 
         // A colour's own chain stands, and is encoded as it stands where it is loose; every other
@@ -127,8 +134,13 @@ void ChainPass::run(const Input& input, Output& output) {
     release();
 }
 
-ChainForm ChainPass::formOf(const TextureFormat format, const TextureEncoding encoding, const bool chainless,
-    const bool small, const bool cut) {
+ChainForm ChainPass::formOf(
+    const TextureFormat format,
+    const TextureEncoding encoding,
+    const bool chainless,
+    const bool small,
+    const bool cut
+) {
     const bool built = builds(encoding, chainless);
     if (encoding == TextureEncoding::Normal || !layoutOf(format).isBlocked()) {
         return ChainForm::Bc7;
@@ -189,7 +201,10 @@ std::optional<MadeLayout> ChainPass::madeLayout(const Input& input, const ChainF
 }
 
 void segmentEndsOfLayout(
-    const std::optional<MadeLayout>& layout, const MadeChain& chain, std::vector<std::uint64_t>& ends) {
+    const std::optional<MadeLayout>& layout,
+    const MadeChain& chain,
+    std::vector<std::uint64_t>& ends
+) {
     if (!layout.has_value() || chain.mBytes.size() != layout->bytes()) {
         return;
     }

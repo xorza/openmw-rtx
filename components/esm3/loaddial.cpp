@@ -71,7 +71,8 @@ void Dialogue::save(ESMWriter& esm, bool isDeleted) const {
     if (esm.getFormatVersion() <= MaxStringRefIdFormatVersion) {
         if (mId != mStringId) {
             throw std::runtime_error(
-                "Trying to save Dialogue record with name \"" + mStringId + "\" not maching id " + mId.toDebugString());
+                "Trying to save Dialogue record with name \"" + mStringId + "\" not maching id " + mId.toDebugString()
+            );
         }
         esm.writeHNCString("NAME", mStringId);
     } else if (esm.getFormatVersion() <= MaxNameIsRefIdOnlyFormatVersion) {

@@ -37,7 +37,8 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
         const std::vector<std::string_view> offeredNames(offered.begin(), offered.end());
         askedExtensions = filterOfferedExtensions(
             report.mAskedExtensions(instance.getHandle(), mPhysicalDevice.getHandle(), mPhysicalDevice.getDriver()),
-            offeredNames);
+            offeredNames
+        );
     }
 
     const std::span<const char* const> required = getRequiredDeviceExtensions();
@@ -63,16 +64,18 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
     // swapchain it has none of.
     for (const OptionalExtensions& option : getOptionalExtensions()) {
         mTaken[static_cast<std::size_t>(option.mOption)]
-            = std::all_of(option.mExtensions.begin(), option.mExtensions.end(),
-                [&](const char* const name) { return mPhysicalDevice.hasOptionalExtension(name); });
+            = std::all_of(option.mExtensions.begin(), option.mExtensions.end(), [&](const char* const name) {
+                  return mPhysicalDevice.hasOptionalExtension(name);
+              });
     }
     mTaken[static_cast<std::size_t>(DeviceOption::PerformanceQuery)] &= report.mCounters;
     mTaken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= report.mBreadcrumbs;
     const auto settle = [&] {
         settleOptions(getOptionalExtensions(), mTaken, [&](const char* const name) {
             return instance.hasExtension(name)
-                || std::any_of(extensions.begin(), extensions.end(),
-                    [&](const char* const held) { return std::string_view(held) == name; });
+                || std::any_of(extensions.begin(), extensions.end(), [&](const char* const held) {
+                       return std::string_view(held) == name;
+                   });
         });
     };
     settle();
@@ -176,11 +179,14 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
 
     if (instance.hasDebugUtils()) {
         mSetObjectName = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
-            vkGetDeviceProcAddr(mHandle.get(), "vkSetDebugUtilsObjectNameEXT"));
+            vkGetDeviceProcAddr(mHandle.get(), "vkSetDebugUtilsObjectNameEXT")
+        );
         mBeginLabel = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>(
-            vkGetDeviceProcAddr(mHandle.get(), "vkCmdBeginDebugUtilsLabelEXT"));
+            vkGetDeviceProcAddr(mHandle.get(), "vkCmdBeginDebugUtilsLabelEXT")
+        );
         mEndLabel = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(
-            vkGetDeviceProcAddr(mHandle.get(), "vkCmdEndDebugUtilsLabelEXT"));
+            vkGetDeviceProcAddr(mHandle.get(), "vkCmdEndDebugUtilsLabelEXT")
+        );
     }
 }
 
@@ -188,7 +194,8 @@ PFN_vkVoidFunction LogicalDevice::loadEntry(const char* const name) const {
     const PFN_vkVoidFunction entry = vkGetDeviceProcAddr(mHandle.get(), name);
     if (entry == nullptr) {
         throw Unsupported(
-            std::string("the driver advertises the extension providing ") + name + " but does not dispatch it");
+            std::string("the driver advertises the extension providing ") + name + " but does not dispatch it"
+        );
     }
     return entry;
 }

@@ -70,8 +70,12 @@ private:
 
 /// Values on the faulting thread's stack, from its stack pointer up, that point into a
 /// module: the return addresses among them, and some that only look like one.
-void scanStack(const crashpad::ProcessSnapshot& snapshot, std::uint64_t thread, const crashpad::CPUContext& context,
-    std::vector<std::string>& into) {
+void scanStack(
+    const crashpad::ProcessSnapshot& snapshot,
+    std::uint64_t thread,
+    const crashpad::CPUContext& context,
+    std::vector<std::string>& into
+) {
     constexpr std::size_t sCandidates = 16;
 
     for (const crashpad::ThreadSnapshot* one : snapshot.Threads()) {
@@ -152,7 +156,8 @@ SessionReports::Taken SessionReports::take() {
 }
 
 std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::ProduceStreamData(
-    crashpad::ProcessSnapshot* snapshot) {
+    crashpad::ProcessSnapshot* snapshot
+) {
     crashpad::UUID report{};
     snapshot->ReportID(&report);
     std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> summary = produce(*snapshot, ReportKind::Crash, 0);
@@ -161,12 +166,17 @@ std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::
 }
 
 std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::produceHang(
-    const crashpad::ProcessSnapshot& snapshot, const std::uint32_t stalledFor) {
+    const crashpad::ProcessSnapshot& snapshot,
+    const std::uint32_t stalledFor
+) {
     return produce(snapshot, ReportKind::Hang, stalledFor);
 }
 
 std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::produce(
-    const crashpad::ProcessSnapshot& snapshot, const ReportKind kind, const std::uint32_t stalledFor) {
+    const crashpad::ProcessSnapshot& snapshot,
+    const ReportKind kind,
+    const std::uint32_t stalledFor
+) {
     crashpad::UUID report{};
     snapshot.ReportID(&report);
 
@@ -201,7 +211,10 @@ std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::
 }
 
 std::string SummarySource::describe(
-    const crashpad::ProcessSnapshot& process, const std::string& dump, CrashFacts& facts) {
+    const crashpad::ProcessSnapshot& process,
+    const std::string& dump,
+    CrashFacts& facts
+) {
     const crashpad::ExceptionSnapshot* const exception = process.Exception();
     if (exception != nullptr) {
         facts.mException = Monitor::describeException(*exception, mParts.mArguments.mClient);

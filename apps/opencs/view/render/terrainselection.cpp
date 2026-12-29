@@ -30,7 +30,10 @@ struct Cell;
 }
 
 CSVRender::TerrainSelection::TerrainSelection(
-    osg::Group* parentNode, WorldspaceWidget* worldspaceWidget, TerrainSelectionType type)
+    osg::Group* parentNode,
+    WorldspaceWidget* worldspaceWidget,
+    TerrainSelectionType type
+)
     : mParentNode(parentNode)
     , mWorldspaceWidget(worldspaceWidget)
     , mSelectionType(type) {
@@ -63,12 +66,14 @@ void CSVRender::TerrainSelection::addSelect(const std::vector<std::pair<std::int
 }
 
 void CSVRender::TerrainSelection::removeSelect(
-    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions) {
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions
+) {
     handleSelection(localPositions, SelectionMethod::RemoveSelect);
 }
 
 void CSVRender::TerrainSelection::toggleSelect(
-    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions) {
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions
+) {
     handleSelection(localPositions, SelectionMethod::ToggleSelect);
 }
 
@@ -122,17 +127,33 @@ void CSVRender::TerrainSelection::drawShapeSelection(const osg::ref_ptr<osg::Vec
             osg::Vec3f pointXY(xWorldCoord, yWorldCoord, static_cast<float>(calculateLandHeight(x, y)));
 
             vertices->push_back(pointXY);
-            vertices->push_back(osg::Vec3f(xWorldCoord, CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(y - 1),
-                static_cast<float>(calculateLandHeight(x, y - 1))));
+            vertices->push_back(
+                osg::Vec3f(
+                    xWorldCoord, CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(y - 1),
+                    static_cast<float>(calculateLandHeight(x, y - 1))
+                )
+            );
             vertices->push_back(pointXY);
-            vertices->push_back(osg::Vec3f(CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(x - 1), yWorldCoord,
-                static_cast<float>(calculateLandHeight(x - 1, y))));
+            vertices->push_back(
+                osg::Vec3f(
+                    CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(x - 1), yWorldCoord,
+                    static_cast<float>(calculateLandHeight(x - 1, y))
+                )
+            );
             vertices->push_back(pointXY);
-            vertices->push_back(osg::Vec3f(xWorldCoord, CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(y + 1),
-                static_cast<float>(calculateLandHeight(x, y + 1))));
+            vertices->push_back(
+                osg::Vec3f(
+                    xWorldCoord, CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(y + 1),
+                    static_cast<float>(calculateLandHeight(x, y + 1))
+                )
+            );
             vertices->push_back(pointXY);
-            vertices->push_back(osg::Vec3f(CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(x + 1), yWorldCoord,
-                static_cast<float>(calculateLandHeight(x + 1, y))));
+            vertices->push_back(
+                osg::Vec3f(
+                    CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(x + 1), yWorldCoord,
+                    static_cast<float>(calculateLandHeight(x + 1, y))
+                )
+            );
         }
     }
 }
@@ -168,11 +189,17 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                         // NOLINTNEXTLINE(bugprone-integer-division)
                         + static_cast<float>(i * (ESM::Land::REAL_SIZE / (ESM::Land::LAND_SIZE - 1)));
                     vertices->push_back(
-                        osg::Vec3f(drawPreviousX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y + 1),
-                            static_cast<float>(calculateLandHeight(x1 + (i - 1), y2))));
+                        osg::Vec3f(
+                            drawPreviousX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y + 1),
+                            static_cast<float>(calculateLandHeight(x1 + (i - 1), y2))
+                        )
+                    );
                     vertices->push_back(
-                        osg::Vec3f(drawCurrentX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y + 1),
-                            static_cast<float>(calculateLandHeight(x1 + i, y2))));
+                        osg::Vec3f(
+                            drawCurrentX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y + 1),
+                            static_cast<float>(calculateLandHeight(x1 + i, y2))
+                        )
+                    );
                 }
             }
 
@@ -188,11 +215,17 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                         // NOLINTNEXTLINE(bugprone-integer-division)
                         + static_cast<float>(i * (ESM::Land::REAL_SIZE / (ESM::Land::LAND_SIZE - 1)));
                     vertices->push_back(
-                        osg::Vec3f(drawPreviousX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y),
-                            static_cast<float>(calculateLandHeight(x1 + (i - 1), y1))));
+                        osg::Vec3f(
+                            drawPreviousX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y),
+                            static_cast<float>(calculateLandHeight(x1 + (i - 1), y1))
+                        )
+                    );
                     vertices->push_back(
-                        osg::Vec3f(drawCurrentX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y),
-                            static_cast<float>(calculateLandHeight(x1 + i, y1))));
+                        osg::Vec3f(
+                            drawCurrentX, CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(y),
+                            static_cast<float>(calculateLandHeight(x1 + i, y1))
+                        )
+                    );
                 }
             }
 
@@ -207,10 +240,18 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                         // A whole-number division on purpose.
                         // NOLINTNEXTLINE(bugprone-integer-division)
                         + static_cast<float>(i * (ESM::Land::REAL_SIZE / (ESM::Land::LAND_SIZE - 1)));
-                    vertices->push_back(osg::Vec3f(CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x + 1),
-                        drawPreviousY, static_cast<float>(calculateLandHeight(x2, y1 + (i - 1)))));
-                    vertices->push_back(osg::Vec3f(CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x + 1),
-                        drawCurrentY, static_cast<float>(calculateLandHeight(x2, y1 + i))));
+                    vertices->push_back(
+                        osg::Vec3f(
+                            CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x + 1), drawPreviousY,
+                            static_cast<float>(calculateLandHeight(x2, y1 + (i - 1)))
+                        )
+                    );
+                    vertices->push_back(
+                        osg::Vec3f(
+                            CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x + 1), drawCurrentY,
+                            static_cast<float>(calculateLandHeight(x2, y1 + i))
+                        )
+                    );
                 }
             }
 
@@ -225,10 +266,18 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
                         // A whole-number division on purpose.
                         // NOLINTNEXTLINE(bugprone-integer-division)
                         + static_cast<float>(i * (ESM::Land::REAL_SIZE / (ESM::Land::LAND_SIZE - 1)));
-                    vertices->push_back(osg::Vec3f(CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x),
-                        drawPreviousY, static_cast<float>(calculateLandHeight(x1, y1 + (i - 1)))));
-                    vertices->push_back(osg::Vec3f(CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x),
-                        drawCurrentY, static_cast<float>(calculateLandHeight(x1, y1 + i))));
+                    vertices->push_back(
+                        osg::Vec3f(
+                            CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x), drawPreviousY,
+                            static_cast<float>(calculateLandHeight(x1, y1 + (i - 1)))
+                        )
+                    );
+                    vertices->push_back(
+                        osg::Vec3f(
+                            CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(x), drawCurrentY,
+                            static_cast<float>(calculateLandHeight(x1, y1 + i))
+                        )
+                    );
                 }
             }
         }
@@ -236,7 +285,9 @@ void CSVRender::TerrainSelection::drawTextureSelection(const osg::ref_ptr<osg::V
 }
 
 void CSVRender::TerrainSelection::handleSelection(
-    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions, SelectionMethod selectionMethod) {
+    const std::vector<std::pair<std::int32_t, std::int32_t>>& localPositions,
+    SelectionMethod selectionMethod
+) {
     for (auto const& localPos : localPositions) {
         const auto iter = std::find(mSelection.begin(), mSelection.end(), localPos);
 
@@ -303,7 +354,9 @@ bool CSVRender::TerrainSelection::isLandLoaded(const std::string& cellId) {
 }
 
 std::int32_t CSVRender::TerrainSelection::calculateLandHeight(
-    std::int32_t x, std::int32_t y) // global vertex coordinates
+    std::int32_t x,
+    std::int32_t y
+) // global vertex coordinates
 {
     auto cellX = static_cast<std::int32_t>(std::floor(static_cast<float>(x) / (ESM::Land::LAND_SIZE - 1)));
     auto cellY = static_cast<std::int32_t>(std::floor(static_cast<float>(y) / (ESM::Land::LAND_SIZE - 1)));

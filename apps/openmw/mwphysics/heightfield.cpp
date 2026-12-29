@@ -12,8 +12,17 @@
 
 namespace MWPhysics
 {
-HeightField::HeightField(const float* heights, std::int32_t x, std::int32_t y, std::int32_t size, std::int32_t verts,
-    float minH, float maxH, std::shared_ptr<const ESMTerrain::LandObject> holdObject, PhysicsTaskScheduler* scheduler)
+HeightField::HeightField(
+    const float* heights,
+    std::int32_t x,
+    std::int32_t y,
+    std::int32_t size,
+    std::int32_t verts,
+    float minH,
+    float maxH,
+    std::shared_ptr<const ESMTerrain::LandObject> holdObject,
+    PhysicsTaskScheduler* scheduler
+)
     : mHoldObject(std::move(holdObject))
     , mTaskScheduler(scheduler) {
     mShape = std::make_unique<btHeightfieldTerrainShape>(verts, verts, heights, minH, maxH, 2, false);
@@ -30,13 +39,15 @@ HeightField::HeightField(const float* heights, std::int32_t x, std::int32_t y, s
     mShape->buildAccelerator();
 
     const btTransform transform(
-        btQuaternion::getIdentity(), BulletHelpers::getHeightfieldShift(x, y, size, minH, maxH));
+        btQuaternion::getIdentity(), BulletHelpers::getHeightfieldShift(x, y, size, minH, maxH)
+    );
 
     mCollisionObject = std::make_unique<btCollisionObject>();
     mCollisionObject->setCollisionShape(mShape.get());
     mCollisionObject->setWorldTransform(transform);
     mTaskScheduler->addCollisionObject(
-        mCollisionObject.get(), CollisionType_HeightMap, CollisionType_Actor | CollisionType_Projectile);
+        mCollisionObject.get(), CollisionType_HeightMap, CollisionType_Actor | CollisionType_Projectile
+    );
 }
 
 HeightField::~HeightField() {

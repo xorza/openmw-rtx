@@ -54,8 +54,12 @@ class DataFilesPage : public QWidget
     QMenu* mDirectoryPickerMenu{};
 
 public:
-    explicit DataFilesPage(const Files::ConfigurationManager& cfg, Config::GameSettings& gameSettings,
-        Config::LauncherSettings& launcherSettings, MainDialog* parent = nullptr);
+    explicit DataFilesPage(
+        const Files::ConfigurationManager& cfg,
+        Config::GameSettings& gameSettings,
+        Config::LauncherSettings& launcherSettings,
+        MainDialog* parent = nullptr
+    );
     ~DataFilesPage() override;
 
     QAbstractItemModel* profilesModel() const;

@@ -87,16 +87,23 @@ Launcher::GraphicsPage::GraphicsPage(DlssLibrary::Folders dlss, QWidget* parent)
 
     addMenuItems<Rtx::Upscale>(rayTracingUpscaleComboBox, sUpscaleLabels);
     buildUpscalerItems();
-    connect(rayTracingUpscalerComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this,
-        &GraphicsPage::slotUpscalerChanged);
-    rayTracingDistantLandSpinBox->setRange(static_cast<std::int32_t>(Settings::RTXCategory::sMinDistantLandCellsInMenu),
-        static_cast<std::int32_t>(Settings::RTXCategory::sMaxDistantLandCells));
+    connect(
+        rayTracingUpscalerComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this,
+        &GraphicsPage::slotUpscalerChanged
+    );
+    rayTracingDistantLandSpinBox->setRange(
+        static_cast<std::int32_t>(Settings::RTXCategory::sMinDistantLandCellsInMenu),
+        static_cast<std::int32_t>(Settings::RTXCategory::sMaxDistantLandCells)
+    );
 
-    connect(windowModeComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this,
-        &GraphicsPage::slotFullScreenChanged);
+    connect(
+        windowModeComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this,
+        &GraphicsPage::slotFullScreenChanged
+    );
     connect(standardRadioButton, &QRadioButton::toggled, this, &GraphicsPage::slotStandardToggled);
     connect(
-        screenComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &GraphicsPage::screenChanged);
+        screenComboBox, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &GraphicsPage::screenChanged
+    );
     connect(framerateLimitCheckBox, &QCheckBox::toggled, this, &GraphicsPage::slotFramerateLimitToggled);
     connect(downloadDlssButton, &QPushButton::clicked, this, &GraphicsPage::downloadDlss);
     // A note on the setting above it, in the muted ink a secondary line takes, one line with its action beside it.
@@ -176,9 +183,11 @@ void Launcher::GraphicsPage::refreshDlssState() {
     setDlssItemEnabled(mDlssInstalled);
     downloadDlssButton->setVisible(!mDlssInstalled);
     dlssStatusLabel->setVisible(true);
-    dlssStatusLabel->setText(mDlssInstalled ? tr("DLSS is installed.")
-                                            : tr("DLSS is not installed. <a href=\"%1\">NVIDIA's licence</a> applies.")
-                                                  .arg(textOf(DlssLibrary::sLicenseUrl)));
+    dlssStatusLabel->setText(
+        mDlssInstalled ? tr("DLSS is installed.")
+                       : tr("DLSS is not installed. <a href=\"%1\">NVIDIA's licence</a> applies.")
+                             .arg(textOf(DlssLibrary::sLicenseUrl))
+    );
 }
 
 void Launcher::GraphicsPage::setDlssItemEnabled(const bool enabled) {
@@ -209,8 +218,10 @@ void Launcher::GraphicsPage::downloadDlss() {
     std::error_code errorCode;
     std::filesystem::create_directories(directory, errorCode);
     if (errorCode) {
-        QMessageBox::critical(this, tr("Download DLSS"),
-            tr("Could not create the DLSS folder: %1").arg(QString::fromStdString(errorCode.message())));
+        QMessageBox::critical(
+            this, tr("Download DLSS"),
+            tr("Could not create the DLSS folder: %1").arg(QString::fromStdString(errorCode.message()))
+        );
         return;
     }
 
@@ -218,7 +229,8 @@ void Launcher::GraphicsPage::downloadDlss() {
     auto download = std::make_unique<DlssDownload>(feature, Files::pathToQString(directory / feature.mFileName));
     if (!download->mFile.open(QIODevice::WriteOnly)) {
         QMessageBox::critical(
-            this, tr("Download DLSS"), tr("Could not save DLSS: %1").arg(download->mFile.errorString()));
+            this, tr("Download DLSS"), tr("Could not save DLSS: %1").arg(download->mFile.errorString())
+        );
         return;
     }
 
@@ -234,8 +246,11 @@ void Launcher::GraphicsPage::downloadDlss() {
     QProgressDialog* const progress = download->mProgress;
     const std::uint64_t pinned = feature.mBytes;
     connect(download->mReply, &QNetworkReply::downloadProgress, progress, [progress, pinned](const qint64 received) {
-        progress->setValue(static_cast<std::int32_t>(
-            std::min<std::uint64_t>(static_cast<std::uint64_t>(received), pinned) * 100 / pinned));
+        progress->setValue(
+            static_cast<std::int32_t>(
+                std::min<std::uint64_t>(static_cast<std::uint64_t>(received), pinned) * 100 / pinned
+            )
+        );
     });
     // Qt ends a transfer it timed out through the same `abort` and the same error a caller's does, so the page says
     // which end was the player's.
@@ -315,7 +330,8 @@ void Launcher::GraphicsPage::finishDlssDownload() {
     const auto found = std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss);
     if (found != mUpscalers.end()) {
         rayTracingUpscalerComboBox->setCurrentIndex(
-            static_cast<std::int32_t>(std::distance(mUpscalers.begin(), found)));
+            static_cast<std::int32_t>(std::distance(mUpscalers.begin(), found))
+        );
     }
 }
 
@@ -374,13 +390,15 @@ bool Launcher::GraphicsPage::loadSettings() {
 
     // The list offers every mode the setting can hold
     rayTracingUpscaleComboBox->setCurrentIndex(
-        static_cast<std::int32_t>(Rtx::menuIndex(Rtx::sUpscaleMenu, Settings::rtx().mUpscale.get()).value()));
+        static_cast<std::int32_t>(Rtx::menuIndex(Rtx::sUpscaleMenu, Settings::rtx().mUpscale.get()).value())
+    );
 
     // A kind the box does not list shows nothing chosen, and saving leaves the setting alone.
     const auto upscaler
         = std::ranges::find(mUpscalers, Rtx::launcherUpscaler(Settings::rtx().mUpscaler.get(), mDlssInstalled));
     rayTracingUpscalerComboBox->setCurrentIndex(
-        upscaler != mUpscalers.end() ? static_cast<std::int32_t>(std::distance(mUpscalers.begin(), upscaler)) : -1);
+        upscaler != mUpscalers.end() ? static_cast<std::int32_t>(std::distance(mUpscalers.begin(), upscaler)) : -1
+    );
     // Said here as well, since a box already at the saved entry signals no change.
     slotUpscalerChanged(rayTracingUpscalerComboBox->currentIndex());
 
@@ -441,7 +459,8 @@ void Launcher::GraphicsPage::saveSettings() {
         // A disabled entry can still be the model's current row after the library was removed;
         // writing `dlss` there would leave a configuration the game must refuse to start.
         Settings::rtx().mUpscaler.set(
-            Rtx::launcherUpscaler(mUpscalers[static_cast<std::size_t>(chosenUpscaler)], mDlssInstalled));
+            Rtx::launcherUpscaler(mUpscalers[static_cast<std::size_t>(chosenUpscaler)], mDlssInstalled)
+        );
     }
     if (rayTracingDistantLandSpinBox->value() != mLoadedDistantLandCells) {
         Settings::rtx().mDistantLandCells.set(static_cast<float>(rayTracingDistantLandSpinBox->value()));
@@ -451,8 +470,10 @@ void Launcher::GraphicsPage::saveSettings() {
     const Misc::ResolutionPick pick = customRadioButton->isChecked() ? Misc::ResolutionPick::Custom
         : resolutionComboBox->currentIndex() > 0                     ? Misc::ResolutionPick::Listed
                                                                      : Misc::ResolutionPick::Native;
-    const osg::Vec2i picked = Misc::resolutionPicked(pick, resolutionComboBox->currentText().simplified().toStdString(),
-        osg::Vec2i(customWidthSpinBox->value(), customHeightSpinBox->value()));
+    const osg::Vec2i picked = Misc::resolutionPicked(
+        pick, resolutionComboBox->currentText().simplified().toStdString(),
+        osg::Vec2i(customWidthSpinBox->value(), customHeightSpinBox->value())
+    );
 
     Settings::video().mResolutionX.set(picked.x());
     Settings::video().mResolutionY.set(picked.y());
@@ -525,6 +546,8 @@ void Launcher::GraphicsPage::slotFramerateLimitToggled(bool checked) {
 
 void Launcher::GraphicsPage::slotUpscalerChanged(std::int32_t index) {
     // Its value stays as it is, for when an upscaler is chosen again.
-    rayTracingUpscaleComboBox->setEnabled(index < 0 || std::cmp_greater_equal(index, mUpscalers.size())
-        || mUpscalers[static_cast<std::size_t>(index)] != Rtx::UpscalerChoice::Off);
+    rayTracingUpscaleComboBox->setEnabled(
+        index < 0 || std::cmp_greater_equal(index, mUpscalers.size())
+        || mUpscalers[static_cast<std::size_t>(index)] != Rtx::UpscalerChoice::Off
+    );
 }

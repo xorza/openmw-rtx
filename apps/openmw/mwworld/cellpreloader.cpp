@@ -41,7 +41,10 @@ bool contains(std::span<const PositionCellGrid> positions, const PositionCellGri
 }
 
 bool contains(
-    std::span<const PositionCellGrid> container, std::span<const PositionCellGrid> contained, float tolerance) {
+    std::span<const PositionCellGrid> container,
+    std::span<const PositionCellGrid> contained,
+    float tolerance
+) {
     const auto predicate = [&](const PositionCellGrid& v) { return contains(container, v, tolerance); };
     return std::ranges::all_of(contained, predicate);
 }
@@ -62,10 +65,16 @@ class PreloadItem : public SceneUtil::WorkItem
 {
 public:
     /// Constructor to be called from the main thread.
-    explicit PreloadItem(MWWorld::CellStore* cell, Resource::SceneManager* sceneManager,
-        Resource::BulletShapeManager* bulletShapeManager, Resource::KeyframeManager* keyframeManager,
-        Terrain::World* terrain, MWRender::LandManager* landManager, MWRender::Renderer* renderer,
-        bool preloadInstances)
+    explicit PreloadItem(
+        MWWorld::CellStore* cell,
+        Resource::SceneManager* sceneManager,
+        Resource::BulletShapeManager* bulletShapeManager,
+        Resource::KeyframeManager* keyframeManager,
+        Terrain::World* terrain,
+        MWRender::LandManager* landManager,
+        MWRender::Renderer* renderer,
+        bool preloadInstances
+    )
         : mIsExterior(cell->getCell()->isExterior())
         , mCellLocation(cell->getCell()->getExteriorCellLocation())
         , mCellId(cell->getCell()->getId())
@@ -167,8 +176,11 @@ private:
 class TerrainPreloadItem : public SceneUtil::WorkItem
 {
 public:
-    explicit TerrainPreloadItem(const std::vector<std::shared_ptr<Terrain::View>>& views, Terrain::World* world,
-        std::span<const PositionCellGrid> preloadPositions)
+    explicit TerrainPreloadItem(
+        const std::vector<std::shared_ptr<Terrain::View>>& views,
+        Terrain::World* world,
+        std::span<const PositionCellGrid> preloadPositions
+    )
         : mAbort(false)
         , mTerrainViews(views)
         , mWorld(world)
@@ -177,8 +189,10 @@ public:
     void doWork() override {
         for (std::uint32_t i = 0; i < mTerrainViews.size() && i < mPreloadPositions.size() && !mAbort; ++i) {
             mTerrainViews[i]->reset();
-            mWorld->preload(mTerrainViews[i].get(), mPreloadPositions[i].mPosition, mPreloadPositions[i].mCellBounds,
-                mAbort, mLoadingReporter);
+            mWorld->preload(
+                mTerrainViews[i].get(), mPreloadPositions[i].mPosition, mPreloadPositions[i].mCellBounds, mAbort,
+                mLoadingReporter
+            );
         }
         mLoadingReporter.complete();
     }
@@ -213,8 +227,13 @@ private:
 };
 } // namespace
 
-CellPreloader::CellPreloader(Resource::ResourceSystem* resourceSystem, Resource::BulletShapeManager* bulletShapeManager,
-    Terrain::World* terrain, MWRender::LandManager* landManager, MWRender::Renderer* renderer)
+CellPreloader::CellPreloader(
+    Resource::ResourceSystem* resourceSystem,
+    Resource::BulletShapeManager* bulletShapeManager,
+    Terrain::World* terrain,
+    MWRender::LandManager* landManager,
+    MWRender::Renderer* renderer
+)
     : mResourceSystem(resourceSystem)
     , mBulletShapeManager(bulletShapeManager)
     , mTerrain(terrain)
@@ -280,8 +299,10 @@ void CellPreloader::preload(CellStore& cell, double timestamp) {
         }
     }
 
-    auto item = std::make_shared<PreloadItem>(&cell, mResourceSystem->getSceneManager(), mBulletShapeManager,
-        mResourceSystem->getKeyframeManager(), mTerrain, mLandManager, mRenderer, mPreloadInstances);
+    auto item = std::make_shared<PreloadItem>(
+        &cell, mResourceSystem->getSceneManager(), mBulletShapeManager, mResourceSystem->getKeyframeManager(), mTerrain,
+        mLandManager, mRenderer, mPreloadInstances
+    );
     mWorkQueue->addWorkItem(item);
 
     mPreloadCells.emplace(&cell, PreloadEntry(timestamp, item));
@@ -377,8 +398,10 @@ void CellPreloader::setTerrainPreloadPositions(std::span<const PositionCellGrid>
         return;
     }
     if (mTerrainPreloadItem && !mTerrainPreloadItem->isDone()) {
-        const bool sameGrids = std::ranges::equal(mTerrainPreloadPositions, positions,
-            [](const PositionCellGrid& l, const PositionCellGrid& r) { return l.mCellBounds == r.mCellBounds; });
+        const bool sameGrids = std::ranges::equal(
+            mTerrainPreloadPositions, positions,
+            [](const PositionCellGrid& l, const PositionCellGrid& r) { return l.mCellBounds == r.mCellBounds; }
+        );
         if (!sameGrids) {
             mTerrainPreloadItem->abort();
             // Do not record the aborted target as loaded in updateCache.

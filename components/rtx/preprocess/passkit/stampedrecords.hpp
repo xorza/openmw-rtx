@@ -111,8 +111,9 @@ public:
     /// Drops every record no run named in the `sRecordUnnamedDaysMost` days before `day`.
     void dropUnnamed(const std::uint32_t day) {
         for (auto at = mByKey.begin(); at != mByKey.end();) {
-            const std::size_t dropped = std::erase_if(at->second,
-                [&](const Record& record) { return day > record.mDay && day - record.mDay > sRecordUnnamedDaysMost; });
+            const std::size_t dropped = std::erase_if(at->second, [&](const Record& record) {
+                return day > record.mDay && day - record.mDay > sRecordUnnamedDaysMost;
+            });
             mCount -= dropped;
             mChanged = mChanged || dropped > 0;
             at = at->second.empty() ? mByKey.erase(at) : std::next(at);
@@ -154,7 +155,10 @@ public:
         requires std::predicate<TakeKey&, std::span<const std::byte>&, std::string&>
         && std::predicate<TakePayload&, std::span<const std::byte>&, Payload&>
     static std::optional<StampedRecords> decode(
-        std::span<const std::byte>& from, TakeKey takeKey, TakePayload takePayload) {
+        std::span<const std::byte>& from,
+        TakeKey takeKey,
+        TakePayload takePayload
+    ) {
         // A key's count of records and one record's stamp and day: the least a key takes, whatever its name's
         // and its payload's own bytes.
         constexpr std::size_t keyBytesLeast = sizeof(std::uint8_t) + sizeof(std::uint64_t) + sizeof(std::uint32_t);
@@ -225,12 +229,19 @@ void seal(Misc::ByteBuffer& into, const RecordFileKind& kind);
 
 /// The body of `file`, a whole file's bytes, where it is `kind`'s under `signature` and its digest holds.
 std::optional<std::span<const std::byte>> bodyOf(
-    std::span<const std::byte> file, const RecordFileKind& kind, std::uint64_t signature);
+    std::span<const std::byte> file,
+    const RecordFileKind& kind,
+    std::uint64_t signature
+);
 
 /// Reads the file at `path` into `bytes` and answers its body there (`bodyOf`), or nothing where it does not
 /// read or is no such file.
 std::optional<std::span<const std::byte>> read(
-    const std::filesystem::path& path, const RecordFileKind& kind, std::uint64_t signature, Misc::ByteBuffer& bytes);
+    const std::filesystem::path& path,
+    const RecordFileKind& kind,
+    std::uint64_t signature,
+    Misc::ByteBuffer& bytes
+);
 } // namespace RecordFile
 
 /// **A file of records is written as its session goes** (`docs/architecture.md`, "The source index and the manifest
@@ -248,8 +259,12 @@ public:
     /// @param name the file's name beside the store's entries.
     /// @param started when its session started, which the first write waits an interval from: the records a
     ///        start files in its first seconds are not worth a file of every record before them.
-    RecordWrites(ContentStore::Store& store, std::string_view name, std::chrono::steady_clock::time_point started,
-        std::chrono::steady_clock::duration every = sEvery);
+    RecordWrites(
+        ContentStore::Store& store,
+        std::string_view name,
+        std::chrono::steady_clock::time_point started,
+        std::chrono::steady_clock::duration every = sEvery
+    );
 
     /// Whether a write is due at `now`: answered true to one caller an interval, who then hands the file.
     bool claim(std::chrono::steady_clock::time_point now);

@@ -61,7 +61,11 @@ AiTravel::AiTravel(const ESM::AiSequence::AiTravel* travel)
 }
 
 bool AiTravel::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     MWBase::MechanicsManager* mechMgr = MWBase::Environment::get().getMechanicsManager();
     auto& stats = actor.getClass().getCreatureStats(actor);
 

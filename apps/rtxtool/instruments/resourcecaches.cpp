@@ -39,15 +39,17 @@ std::vector<NamedCacheStats> readResourceCaches(const Resource::ResourceSystem& 
             continue;
         }
         const std::string prefix = name.substr(0, name.size() - sLoaded.size());
-        caches.push_back(NamedCacheStats{ .mName = prefix,
-            .mStats = Resource::CacheStats{ .mSize = attribute(*stats, frame, prefix + " Count"),
-                .mGet = attribute(*stats, frame, prefix + " Get"),
-                .mHit = attribute(*stats, frame, prefix + " Hit"),
-                .mExpired = attribute(*stats, frame, prefix + " Expired"),
-                .mLoaded = attribute(*stats, frame, prefix + " Loaded"),
-                .mCoalesced = attribute(*stats, frame, prefix + " Coalesced"),
-                .mReloaded = attribute(*stats, frame, prefix + " Reloaded"),
-                .mBytes = attribute(*stats, frame, prefix + " Bytes") } });
+        caches.push_back(
+            NamedCacheStats{ .mName = prefix,
+                .mStats = Resource::CacheStats{ .mSize = attribute(*stats, frame, prefix + " Count"),
+                    .mGet = attribute(*stats, frame, prefix + " Get"),
+                    .mHit = attribute(*stats, frame, prefix + " Hit"),
+                    .mExpired = attribute(*stats, frame, prefix + " Expired"),
+                    .mLoaded = attribute(*stats, frame, prefix + " Loaded"),
+                    .mCoalesced = attribute(*stats, frame, prefix + " Coalesced"),
+                    .mReloaded = attribute(*stats, frame, prefix + " Reloaded"),
+                    .mBytes = attribute(*stats, frame, prefix + " Bytes") } }
+        );
     }
     return caches;
 }
@@ -64,19 +66,24 @@ CacheAsks CacheAsks::since(const CacheAsks& earlier) const {
         const auto before = std::ranges::find(earlier.mResources, cache.mName, &Cache::mName);
         const Cache none;
         const Cache& from = before == earlier.mResources.end() ? none : *before;
-        asked.mResources.push_back(Cache{ .mName = cache.mName,
-            .mAsks = cache.mAsks - from.mAsks,
-            .mHits = cache.mHits - from.mHits,
-            .mLoaded = cache.mLoaded - from.mLoaded,
-            .mReloaded = cache.mReloaded - from.mReloaded,
-            .mCoalesced = cache.mCoalesced - from.mCoalesced,
-            .mExpired = cache.mExpired - from.mExpired });
+        asked.mResources.push_back(
+            Cache{ .mName = cache.mName,
+                .mAsks = cache.mAsks - from.mAsks,
+                .mHits = cache.mHits - from.mHits,
+                .mLoaded = cache.mLoaded - from.mLoaded,
+                .mReloaded = cache.mReloaded - from.mReloaded,
+                .mCoalesced = cache.mCoalesced - from.mCoalesced,
+                .mExpired = cache.mExpired - from.mExpired }
+        );
     }
     return asked;
 }
 
-GameCaches gameCachesOf(const std::span<const NamedCacheStats> resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator, const CacheBudgetRead& budget) {
+GameCaches gameCachesOf(
+    const std::span<const NamedCacheStats> resources,
+    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator,
+    const CacheBudgetRead& budget
+) {
     const DetourNavigator::NavMeshTilesCacheStats& tiles = navigator.mCache;
     GameCaches caches{
         .mHeld = CachesHeld{ .mResources = {},
@@ -96,33 +103,42 @@ GameCaches gameCachesOf(const std::span<const NamedCacheStats> resources,
     caches.mAsked.mResources.reserve(resources.size());
     for (const NamedCacheStats& cache : resources) {
         caches.mHeld.mResources.push_back(
-            CachesHeld::Cache{ .mName = cache.mName, .mEntries = cache.mStats.mSize, .mBytes = cache.mStats.mBytes });
-        caches.mAsked.mResources.push_back(CacheAsks::Cache{ .mName = cache.mName,
-            .mAsks = cache.mStats.mGet,
-            .mHits = cache.mStats.mHit,
-            .mLoaded = cache.mStats.mLoaded,
-            .mReloaded = cache.mStats.mReloaded,
-            .mCoalesced = cache.mStats.mCoalesced,
-            .mExpired = cache.mStats.mExpired });
+            CachesHeld::Cache{ .mName = cache.mName, .mEntries = cache.mStats.mSize, .mBytes = cache.mStats.mBytes }
+        );
+        caches.mAsked.mResources.push_back(
+            CacheAsks::Cache{ .mName = cache.mName,
+                .mAsks = cache.mStats.mGet,
+                .mHits = cache.mStats.mHit,
+                .mLoaded = cache.mStats.mLoaded,
+                .mReloaded = cache.mStats.mReloaded,
+                .mCoalesced = cache.mStats.mCoalesced,
+                .mExpired = cache.mStats.mExpired }
+        );
     }
     return caches;
 }
 
 GameCaches readGameCaches(
-    Resource::ResourceSystem& resources, const DetourNavigator::AsyncNavMeshUpdaterStats& navigator) {
+    Resource::ResourceSystem& resources,
+    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator
+) {
     const Resource::CacheBudget& budget = resources.getCacheBudget();
-    return gameCachesOf(readResourceCaches(resources), navigator,
+    return gameCachesOf(
+        readResourceCaches(resources), navigator,
         CacheBudgetRead{
-            .mHeld = budget.getHeld(), .mBytes = budget.getBytes(), .mStarvedLooks = budget.getStarvedLooks() });
+            .mHeld = budget.getHeld(), .mBytes = budget.getBytes(), .mStarvedLooks = budget.getStarvedLooks() }
+    );
 }
 
 std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
     std::string out;
     for (const CacheAsks::Cache& cache : asked.mResources) {
         const auto holds = std::ranges::find(held.mResources, cache.mName, &CachesHeld::Cache::mName);
-        out += std::format("{} loaded {} ({} again) of {} asks, {} waited on a load in flight, holds {:.1f} MiB; ",
-            cache.mName, cache.mLoaded, cache.mReloaded, cache.mAsks, cache.mCoalesced,
-            Rtx::mebibytes(holds == held.mResources.end() ? 0 : holds->mBytes));
+        out += std::format(
+            "{} loaded {} ({} again) of {} asks, {} waited on a load in flight, holds {:.1f} MiB; ", cache.mName,
+            cache.mLoaded, cache.mReloaded, cache.mAsks, cache.mCoalesced,
+            Rtx::mebibytes(holds == held.mResources.end() ? 0 : holds->mBytes)
+        );
     }
     if (out.empty()) {
         out = "no cache loaded anything; ";
@@ -134,6 +150,7 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
             "finding all in use",
             asked.mNavigatorHits, asked.mNavigatorAsks, asked.mNavigatorStoreReads, asked.mNavigatorStoreWrites,
             Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorUsedTiles, held.mNavigatorKeptTiles,
-            Rtx::mebibytes(held.mBudgetHeld), Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks);
+            Rtx::mebibytes(held.mBudgetHeld), Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
+        );
 }
 } // namespace RtxTool

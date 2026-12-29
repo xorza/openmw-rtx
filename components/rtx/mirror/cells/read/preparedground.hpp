@@ -98,8 +98,10 @@ struct PreparedGround
 
     /// Makes room for the next cell, keeping what the buffers grew.
     void reuse() {
-        reuseKeeping(*this, &PreparedGround::mPositions, &PreparedGround::mNormals, &PreparedGround::mColours,
-            &PreparedGround::mLayers, &PreparedGround::mWeights);
+        reuseKeeping(
+            *this, &PreparedGround::mPositions, &PreparedGround::mNormals, &PreparedGround::mColours,
+            &PreparedGround::mLayers, &PreparedGround::mWeights
+        );
     }
 
     /// The ground as the scene takes it, its indices the run every cell of one shape shares; the key as made, or

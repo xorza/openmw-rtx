@@ -57,7 +57,8 @@ TEST(RtxTourTest, anEmptyMapPlansNoLeg) {
     EXPECT_TRUE(plan.mLegs.empty());
     EXPECT_TRUE(plan.mLegs.empty());
     EXPECT_EQ(
-        describePlan(plan, legsFrom(plan), 7.0f), "the content gives a tour nothing to fly: no land and no room\n");
+        describePlan(plan, legsFrom(plan), 7.0f), "the content gives a tour nothing to fly: no land and no room\n"
+    );
     EXPECT_TRUE(stopsFor(plan, legsFrom(plan)).empty());
 }
 
@@ -125,7 +126,8 @@ TEST(RtxTourTest, aRowsSeaIsACutPastTheRowsSpacing) {
 TEST(RtxTourTest, theSweepTurnsAtARowsEndAndCutsPastIt) {
     const TourPlan plan = planTour(
         landAt({ osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) }),
-        TourPacing{});
+        TourPacing{}
+    );
     const std::vector<const TourLeg*> legs = legsOf(plan, LegKind::Land);
     ASSERT_EQ(legs.size(), 3u);
     EXPECT_FALSE(legs[0]->mContinues);
@@ -152,8 +154,10 @@ TEST(RtxTourTest, theSweepTurnsAtARowsEndAndCutsPastIt) {
 /// **The eye stands a clearance over the highest ground beside it**: a key at an edge reads the two columns
 /// either side and one past each, in the row's band, so the 3000 of column 3 lifts the keys at edges 2 to 5.
 TEST(RtxTourTest, theHeightIsTheLandsOwn) {
-    WorldMap map = landAt({ osg::Vec2i(0, 0), osg::Vec2i(1, 0), osg::Vec2i(2, 0), osg::Vec2i(4, 0), osg::Vec2i(5, 0),
-        osg::Vec2i(6, 0), osg::Vec2i(7, 0) });
+    WorldMap map = landAt(
+        { osg::Vec2i(0, 0), osg::Vec2i(1, 0), osg::Vec2i(2, 0), osg::Vec2i(4, 0), osg::Vec2i(5, 0), osg::Vec2i(6, 0),
+            osg::Vec2i(7, 0) }
+    );
     map.mLand.push_back(LandCell{ .mCell = osg::Vec2i(3, 2), .mHighest = 3000.0f });
     const TourPlan plan = planTour(map, TourPacing{});
     const TourLeg& leg = plan.mLegs[0];
@@ -243,7 +247,8 @@ TEST(RtxTourTest, theRoomsAreAFilesLargestAFewASettlement) {
     // No place in a room a person named, which no share took: it is not visited.
     noPlaceIn = "Vivec, D";
     EXPECT_EQ(
-        roomsOf(planTour(map, pacing)), (std::vector<std::string>{ "Vivec, A", "Vivec, B", "Vivec, C", "Balmora" }));
+        roomsOf(planTour(map, pacing)), (std::vector<std::string>{ "Vivec, A", "Vivec, B", "Vivec, C", "Balmora" })
+    );
 }
 
 /// **A room turns once round where the eye stands**, a quarter each sixty frames of its four seconds.
@@ -344,9 +349,10 @@ TEST(RtxTourTest, thePlanSaysWhatItFliesAndWhatItCosts) {
     map.mRoomsNoDoorEnters = 13;
     const TourPlan plan = planTour(map, TourPacing{});
     const std::string text = describePlan(plan, legsFrom(plan), 6.0f);
-    EXPECT_NE(text.find("tour: 1 land cells across 1 x 1, rows every 3 cells at 12000 units a second, 2048 up"),
-        std::string::npos)
-        << text;
+    EXPECT_NE(
+        text.find("tour: 1 land cells across 1 x 1, rows every 3 cells at 12000 units a second, 2048 up"),
+        std::string::npos
+    ) << text;
     EXPECT_NE(text.find("3 legs: 1 cells flown, 1 rooms"), std::string::npos) << text;
     EXPECT_NE(text.find("room  959 references"), std::string::npos) << text;
     EXPECT_NE(text.find("rooms by file: Morrowind.esm 1 of 1;"), std::string::npos) << text;

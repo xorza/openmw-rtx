@@ -83,8 +83,9 @@ void SavedGame::save(ESMWriter& esm) const {
 std::vector<std::string_view> SavedGame::getMissingContentFiles(const std::vector<std::string>& allContentFiles) const {
     std::vector<std::string_view> missingFiles;
     for (const std::string& contentFile : mContentFiles) {
-        auto it = std::find_if(allContentFiles.begin(), allContentFiles.end(),
-            [&](const std::string& file) { return Misc::StringUtils::ciEqual(file, contentFile); });
+        auto it = std::find_if(allContentFiles.begin(), allContentFiles.end(), [&](const std::string& file) {
+            return Misc::StringUtils::ciEqual(file, contentFile);
+        });
         if (it == allContentFiles.end()) {
             missingFiles.emplace_back(contentFile);
         }

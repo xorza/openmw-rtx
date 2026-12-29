@@ -11,7 +11,11 @@
 namespace Rtx
 {
 ReadingHold takeSkySheet(
-    SceneDesc& scene, const VFS::Path::NormalizedView path, const osg::Image& image, const TextureWrap wrap) {
+    SceneDesc& scene,
+    const VFS::Path::NormalizedView path,
+    const osg::Image& image,
+    const TextureWrap wrap
+) {
     if (const Result<void, std::string> uploadable = checkUploadable(image); !uploadable.isOk()) {
         scene.refusals().refuse(Refused::SkyLayer, path.value(), uploadable.error());
         return ReadingHold{};

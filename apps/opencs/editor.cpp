@@ -78,7 +78,8 @@ CS::Editor::Editor(std::int32_t argc, char** argv)
 
     connect(&mDocumentManager, &CSMDoc::DocumentManager::documentAdded, this, &Editor::documentAdded);
     connect(
-        &mDocumentManager, &CSMDoc::DocumentManager::documentAboutToBeRemoved, this, &Editor::documentAboutToBeRemoved);
+        &mDocumentManager, &CSMDoc::DocumentManager::documentAboutToBeRemoved, this, &Editor::documentAboutToBeRemoved
+    );
     connect(&mDocumentManager, &CSMDoc::DocumentManager::lastDocumentDeleted, this, &Editor::lastDocumentDeleted);
 
     connect(mViewManager, &CSVDoc::ViewManager::newGameRequest, this, &Editor::createGame);
@@ -92,8 +93,9 @@ CS::Editor::Editor(std::int32_t argc, char** argv)
     connect(&mStartup, &CSVDoc::StartupDialogue::loadDocument, this, &Editor::loadDocument);
     connect(&mStartup, &CSVDoc::StartupDialogue::editConfig, this, &Editor::showSettings);
 
-    connect(&mFileDialog, &CSVDoc::FileDialog::signalOpenFiles, this,
-        [this](const std::filesystem::path& savePath) { this->openFiles(savePath); });
+    connect(&mFileDialog, &CSVDoc::FileDialog::signalOpenFiles, this, [this](const std::filesystem::path& savePath) {
+        this->openFiles(savePath);
+    });
     connect(&mFileDialog, &CSVDoc::FileDialog::signalCreateNewFile, this, &Editor::createNewFile);
     connect(&mFileDialog, &CSVDoc::FileDialog::rejected, this, &Editor::cancelFileDialog);
 
@@ -120,30 +122,41 @@ boost::program_options::variables_map CS::Editor::readConfiguration() {
     boost::program_options::options_description desc("Syntax: openmw-cs <options>\nAllowed options");
 
     auto addOption = desc.add_options();
-    addOption("data",
+    addOption(
+        "data",
         boost::program_options::value<Files::MaybeQuotedPathContainer>()
             ->default_value(Files::MaybeQuotedPathContainer(), "data")
             ->multitoken()
-            ->composing());
-    addOption("data-local",
+            ->composing()
+    );
+    addOption(
+        "data-local",
         boost::program_options::value<Files::MaybeQuotedPathContainer::value_type>()->default_value(
-            Files::MaybeQuotedPathContainer::value_type(), ""));
+            Files::MaybeQuotedPathContainer::value_type(), ""
+        )
+    );
     addOption("encoding", boost::program_options::value<std::string>()->default_value("win1252"));
-    addOption("fallback-archive",
+    addOption(
+        "fallback-archive",
         boost::program_options::value<std::vector<std::string>>()
             ->default_value(std::vector<std::string>(), "fallback-archive")
-            ->multitoken());
-    addOption("fallback",
+            ->multitoken()
+    );
+    addOption(
+        "fallback",
         boost::program_options::value<Fallback::FallbackMap>()
             ->default_value(Fallback::FallbackMap(), "")
             ->multitoken()
             ->composing(),
-        "fallback values");
-    addOption("content",
+        "fallback values"
+    );
+    addOption(
+        "content",
         boost::program_options::value<std::vector<std::string>>()
             ->default_value(std::vector<std::string>(), "")
             ->multitoken()
-            ->composing());
+            ->composing()
+    );
     Files::ConfigurationManager::addCommonOptions(desc);
 
     boost::program_options::notify(variables);
@@ -164,20 +177,20 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
     mDocumentManager.setEncoding(ToUTF8::calculateEncoding(mEncodingName));
     mFileDialog.setEncoding(QString::fromUtf8(mEncodingName.c_str()));
 
-    mDocumentManager.setResourceDir(mResources = variables["resources"]
-                                        .as<Files::MaybeQuotedPath>()
-                                        .u8string()); // This call to u8string is redundant, but required
-                                                      // to build on MSVC 14.26 due to implementation bugs.
+    mDocumentManager.setResourceDir(
+        mResources = variables["resources"].as<Files::MaybeQuotedPath>().u8string()
+    ); // This call to u8string is redundant, but required
+       // to build on MSVC 14.26 due to implementation bugs.
 
     Files::PathContainer dataDirs, dataLocal;
     if (!variables["data"].empty()) {
         dataDirs = asPathContainer(variables["data"].as<Files::MaybeQuotedPathContainer>());
     }
 
-    Files::PathContainer::value_type local(variables["data-local"]
-            .as<Files::MaybeQuotedPathContainer::value_type>()
-            .u8string()); // This call to u8string is redundant, but required to
-                          // build on MSVC 14.26 due to implementation bugs.
+    Files::PathContainer::value_type local(
+        variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>().u8string()
+    ); // This call to u8string is redundant, but required to
+       // build on MSVC 14.26 due to implementation bugs.
     if (!local.empty()) {
         std::filesystem::create_directories(local);
         dataLocal.push_back(std::move(local));
@@ -194,7 +207,8 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
         messageBox.setStandardButtons(QMessageBox::Ok);
         messageBox.setText(
             tr("<br><b>OpenCS is unable to access the local data directory. This may indicate a faulty configuration "
-               "or a broken install.</b>"));
+               "or a broken install.</b>")
+        );
         messageBox.exec();
 
         QApplication::exit(1);
@@ -280,7 +294,9 @@ void CS::Editor::loadDocument() {
 }
 
 void CS::Editor::openFiles(
-    const std::filesystem::path& savePath, const std::vector<std::filesystem::path>& discoveredFiles) {
+    const std::filesystem::path& savePath,
+    const std::vector<std::filesystem::path>& discoveredFiles
+) {
     std::vector<std::filesystem::path> files;
 
     if (discoveredFiles.empty()) {

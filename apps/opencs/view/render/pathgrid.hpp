@@ -54,8 +54,12 @@ class Pathgrid
 public:
     typedef std::vector<std::uint16_t> NodeList;
 
-    Pathgrid(CSMWorld::Data& data, osg::Group* parent, const std::string& pathgridId,
-        const CSMWorld::CellCoordinates& coordinates);
+    Pathgrid(
+        CSMWorld::Data& data,
+        osg::Group* parent,
+        const std::string& pathgridId,
+        const CSMWorld::CellCoordinates& coordinates
+    );
 
     ~Pathgrid();
     Pathgrid(const Pathgrid&) = delete;
@@ -128,9 +132,17 @@ private:
 
     std::int32_t edgeExists(const CSMWorld::Pathgrid& source, std::uint16_t node1, std::uint16_t node2);
     void addEdge(
-        CSMWorld::CommandMacro& commands, const CSMWorld::Pathgrid& source, std::uint16_t node1, std::uint16_t node2);
+        CSMWorld::CommandMacro& commands,
+        const CSMWorld::Pathgrid& source,
+        std::uint16_t node1,
+        std::uint16_t node2
+    );
     void removeEdge(
-        CSMWorld::CommandMacro& commands, const CSMWorld::Pathgrid& source, std::uint16_t node1, std::uint16_t node2);
+        CSMWorld::CommandMacro& commands,
+        const CSMWorld::Pathgrid& source,
+        std::uint16_t node1,
+        std::uint16_t node2
+    );
 
     std::int32_t clampToCell(std::int32_t v);
 };

@@ -8,8 +8,10 @@
 namespace SceneUtil
 {
 PaintedTexture::PaintedTexture(osg::Image* image) {
-    assert(image != nullptr && image->getPixelFormat() == GL_RGBA && image->getDataType() == GL_UNSIGNED_BYTE
-        && image->isDataContiguous() && "a painted picture is tightly packed RGBA8");
+    assert(
+        image != nullptr && image->getPixelFormat() == GL_RGBA && image->getDataType() == GL_UNSIGNED_BYTE
+        && image->isDataContiguous() && "a painted picture is tightly packed RGBA8"
+    );
 
     setImage(image);
     setUnRefImageDataAfterApply(false);
@@ -25,8 +27,10 @@ void PaintedTexture::paint(const ImageRegion& region) {
         return;
     }
 
-    assert(region.mX >= 0 && region.mY >= 0 && region.mX + region.mWidth <= getImage()->s()
-        && region.mY + region.mHeight <= getImage()->t() && "painted outside the picture");
+    assert(
+        region.mX >= 0 && region.mY >= 0 && region.mX + region.mWidth <= getImage()->s()
+        && region.mY + region.mHeight <= getImage()->t() && "painted outside the picture"
+    );
 
     // The bytes are written before the count moves, so a reader that saw the count sees the
     // paint.

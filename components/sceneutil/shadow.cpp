@@ -27,7 +27,9 @@ const ShadowManager& ShadowManager::instance() {
 }
 
 void ShadowManager::setupShadowSettings(
-    const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager) {
+    const Settings::ShadowsCategory& settings,
+    Shader::ShaderManager& shaderManager
+) {
     mEnableShadows = settings.mEnableShadows;
 
     if (mEnableShadows) {
@@ -41,8 +43,11 @@ void ShadowManager::setupShadowSettings(
     const std::int32_t numberOfShadowMapsPerLight = settings.mNumberOfShadowMaps;
 
     mShadowSettings->setNumShadowMapsPerLight(static_cast<std::uint32_t>(numberOfShadowMapsPerLight));
-    mShadowSettings->setBaseShadowTextureUnit(static_cast<std::uint32_t>(
-        shaderManager.reserveGlobalTextureUnits(Shader::ShaderManager::Slot::ShadowMaps, numberOfShadowMapsPerLight)));
+    mShadowSettings->setBaseShadowTextureUnit(
+        static_cast<std::uint32_t>(
+            shaderManager.reserveGlobalTextureUnits(Shader::ShaderManager::Slot::ShadowMaps, numberOfShadowMapsPerLight)
+        )
+    );
 
     const float maximumShadowMapDistance = settings.mMaximumShadowMapDistance;
     if (maximumShadowMapDistance > 0) {
@@ -111,19 +116,28 @@ void ShadowManager::disableShadowsForStateSet(osg::StateSet& stateset) const {
     fakeShadowMapTexture->setShadowCompareFunc(osg::Texture::ShadowCompareFunc::ALWAYS);
     for (std::uint32_t i = mShadowSettings->getBaseShadowTextureUnit();
         i < mShadowSettings->getBaseShadowTextureUnit() + mShadowSettings->getNumShadowMapsPerLight(); ++i) {
-        stateset.setTextureAttribute(i, fakeShadowMapTexture,
-            osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED);
+        stateset.setTextureAttribute(
+            i, fakeShadowMapTexture,
+            osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED
+        );
         stateset.addUniform(new osg::Uniform(
             ("shadowTexture" + std::to_string(i - mShadowSettings->getBaseShadowTextureUnit())).c_str(),
-            static_cast<std::int32_t>(i)));
+            static_cast<std::int32_t>(i)
+        ));
     }
     stateset.addUniform(new osg::Uniform("maximumShadowMapDistance", 0.00001f));
     stateset.addUniform(new osg::Uniform("shadowFadeStart", 0.0f));
 }
 
-ShadowManager::ShadowManager(const osg::ref_ptr<osg::Group>& sceneRoot, const osg::ref_ptr<osg::Group>& rootNode,
-    std::uint32_t outdoorShadowCastingMask, std::uint32_t indoorShadowCastingMask, std::uint32_t worldMask,
-    const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager)
+ShadowManager::ShadowManager(
+    const osg::ref_ptr<osg::Group>& sceneRoot,
+    const osg::ref_ptr<osg::Group>& rootNode,
+    std::uint32_t outdoorShadowCastingMask,
+    std::uint32_t indoorShadowCastingMask,
+    std::uint32_t worldMask,
+    const Settings::ShadowsCategory& settings,
+    Shader::ShaderManager& shaderManager
+)
     : mShadowedScene(new osgShadow::ShadowedScene)
     , mShadowTechnique(new MWShadowTechnique)
     , mOutdoorShadowCastingMask(outdoorShadowCastingMask)
@@ -172,7 +186,8 @@ Shader::ShaderManager::DefineMap ShadowManager::getShadowDefines(const Settings:
     }
     // remove extra comma
     definesWithShadows["shadow_texture_unit_list"] = definesWithShadows["shadow_texture_unit_list"].substr(
-        0, definesWithShadows["shadow_texture_unit_list"].length() - 1);
+        0, definesWithShadows["shadow_texture_unit_list"].length() - 1
+    );
 
     definesWithShadows["useShadowDebugOverlay"] = settings.mEnableDebugOverlay ? "1" : "0";
 

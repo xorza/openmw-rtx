@@ -29,15 +29,23 @@ bool changeExtensionToDds(std::string& path);
 
 // Corrects the resource path by checking top-level directories and alternate extensions. A record's
 // resource path can point at a subfolder or a different extension than what actually exists in VFS.
-VFS::Path::Normalized correctResourcePath(std::span<const VFS::Path::NormalizedView> topLevelDirectories,
-    VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::span<const VFS::Path::ExtensionView> exts = {});
+VFS::Path::Normalized correctResourcePath(
+    std::span<const VFS::Path::NormalizedView> topLevelDirectories,
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs,
+    std::span<const VFS::Path::ExtensionView> exts = {}
+);
 
 VFS::Path::Normalized correctTexturePath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
 VFS::Path::Normalized correctIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
 VFS::Path::Normalized correctBigIconPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
 VFS::Path::Normalized correctBookartPath(VFS::Path::NormalizedView resPath, const VFS::Manager& vfs);
 VFS::Path::Normalized correctBookartPath(
-    VFS::Path::NormalizedView resPath, std::int32_t width, std::int32_t height, const VFS::Manager& vfs);
+    VFS::Path::NormalizedView resPath,
+    std::int32_t width,
+    std::int32_t height,
+    const VFS::Manager& vfs
+);
 /// Use "xfoo.nif" instead of "foo.nif" if "xfoo.kf" is available
 /// Note that if "xfoo.nif" is actually unavailable, we can't fall back to "foo.nif". :(
 VFS::Path::Normalized correctActorModelPath(VFS::Path::NormalizedView resPath, const VFS::Manager* vfs);
@@ -63,6 +71,10 @@ VFS::Path::Normalized correctSoundPath(VFS::Path::NormalizedView resPath, const 
 bool isHiddenMarker(const ESM::RefId& id);
 
 VFS::Path::Normalized getLODMeshName(
-    ESM::GameFormat gameFormat, VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::uint8_t lod = 0);
+    ESM::GameFormat gameFormat,
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs,
+    std::uint8_t lod = 0
+);
 } // namespace ResourceHelpers
 } // namespace Misc

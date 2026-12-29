@@ -54,20 +54,29 @@ struct EmptyScene
 /// 43 776; two triangles loose 2 · 64 + 256 = 384 bytes, refitted 2 · 96 + 256 = 448, each rounded to 512.
 TEST(RtxNullDeviceTest, pricesByFormula) {
     const NullDevice device(0);
-    EXPECT_EQ(device.priceImage(
-                  ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }),
-        (ContentPrice{ .mBytes = 349'696, .mAlignment = 256 }));
-    EXPECT_EQ(device.priceImage(
-                  ImageShape{ .mFormat = TextureFormat::Bc1RgbaUnorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }),
-        (ContentPrice{ .mBytes = 43'776, .mAlignment = 256 }));
-    EXPECT_EQ(device.priceImage(
-                  ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 32768, .mHeight = 1, .mLevels = 1 }),
-        std::nullopt);
+    EXPECT_EQ(
+        device.priceImage(
+            ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+        ),
+        (ContentPrice{ .mBytes = 349'696, .mAlignment = 256 })
+    );
+    EXPECT_EQ(
+        device.priceImage(
+            ImageShape{ .mFormat = TextureFormat::Bc1RgbaUnorm, .mWidth = 256, .mHeight = 256, .mLevels = 9 }
+        ),
+        (ContentPrice{ .mBytes = 43'776, .mAlignment = 256 })
+    );
+    EXPECT_EQ(
+        device.priceImage(
+            ImageShape{ .mFormat = TextureFormat::Rgba8Unorm, .mWidth = 32768, .mHeight = 1, .mLevels = 1 }
+        ),
+        std::nullopt
+    );
     EXPECT_EQ(device.priceStructure(StructureShape{ .mTriangles = 2, .mVertices = 4 }).mBytes, 512u);
     EXPECT_EQ(device.priceStructure(StructureShape{ .mTriangles = 2, .mVertices = 4, .mRefits = true }).mBytes, 512u);
     EXPECT_EQ(
-        device.priceStructure(StructureShape{ .mTriangles = 100, .mVertices = 4, .mRefits = true }).mBytes, 9'984u)
-        << "100 · 96 + 256 = 9 856, rounded up to 39 · 256";
+        device.priceStructure(StructureShape{ .mTriangles = 100, .mVertices = 4, .mRefits = true }).mBytes, 9'984u
+    ) << "100 · 96 + 256 = 9 856, rounded up to 39 · 256";
 }
 
 /// **Its events come a frame late**: what the first hand-over rode finishes at the second frame's opening, not
@@ -133,14 +142,16 @@ TEST(RtxNullDeviceTest, refusesAnOperationIntoNoBlockAndABlockGivenBackFull) {
             NullDevice device(0);
             std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
         },
-        "an operation into a block the device was never asked");
+        "an operation into a block the device was never asked"
+    );
     Testing::expectAssertDies(
         [&] {
             NullDevice device(0);
             device.acquireBlock(sPlace.mBlock, ArenaIndex{ 0 }, 1024);
             std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
         },
-        "an operation into a block that has not arrived");
+        "an operation into a block that has not arrived"
+    );
     Testing::expectAssertDies(
         [&] {
             NullDevice device(0);
@@ -148,7 +159,8 @@ TEST(RtxNullDeviceTest, refusesAnOperationIntoNoBlockAndABlockGivenBackFull) {
             std::ignore = device.handOver(SceneSlot::world(), empty.mScene, stand);
             device.releaseBlock(sPlace.mBlock);
         },
-        "a block given back with something in it");
+        "a block given back with something in it"
+    );
 }
 
 /// **What a card would corrupt in silence the null device refuses**: a slot stood twice, and one stood again
@@ -163,7 +175,8 @@ TEST(RtxNullDeviceTest, refusesASlotStoodTwiceOrBeforeItsEpoch) {
             standBlock(device);
             std::ignore = device.handOver(SceneSlot::world(), empty.mScene, std::vector<ResidencyOp>{ stand, stand });
         },
-        "a slot stood twice");
+        "a slot stood twice"
+    );
 
     NullDevice device(0);
     DeviceEvents events;
@@ -174,7 +187,8 @@ TEST(RtxNullDeviceTest, refusesASlotStoodTwiceOrBeforeItsEpoch) {
     std::ignore = device.openFrame(events);
     Testing::expectAssertDies(
         [&] { std::ignore = device.handOver(SceneSlot::world(), empty.mScene, std::vector<ResidencyOp>{ stand }); },
-        "a slot stood before the epoch it was given back at finished");
+        "a slot stood before the epoch it was given back at finished"
+    );
     std::ignore = device.handOver(SceneSlot::world(), empty.mScene, {});
     std::ignore = device.openFrame(events);
     ASSERT_EQ(events.mFinished, DeviceEpoch{ .mValue = 2 });

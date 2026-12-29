@@ -62,8 +62,9 @@ StateSetAnimator::ChainShape StateSetAnimator::ChainShape::of(const osg::Node& n
 bool StateSetAnimator::carriesUpdater(const osg::Node& node) {
     for (const osg::Callback* chain : { node.getUpdateCallback(), node.getCullCallback() }) {
         for (const osg::Callback* callback = chain; callback != nullptr; callback = callback->getNestedCallback()) {
-            if (mUpdaterClasses.of(typeid(*callback),
-                    [&] { return dynamic_cast<const SceneUtil::StateSetUpdater*>(callback) != nullptr; })) {
+            if (mUpdaterClasses.of(typeid(*callback), [&] {
+                    return dynamic_cast<const SceneUtil::StateSetUpdater*>(callback) != nullptr;
+                })) {
                 return true;
             }
         }
@@ -72,7 +73,10 @@ bool StateSetAnimator::carriesUpdater(const osg::Node& node) {
 }
 
 StateSetAnimator::Animation StateSetAnimator::animate(
-    osg::Node& node, const std::size_t placement, osg::NodeVisitor* visitor) {
+    osg::Node& node,
+    const std::size_t placement,
+    osg::NodeVisitor* visitor
+) {
     // Asked of every node in the graph every frame. **An entry only where a chain holds a controller of state
     // sets**: upstream hangs a light list callback on every object root (`Animation`), so a test for any callback
     // at all made an entry for every reference. A chain is read by the classes of its callbacks, each class asked
@@ -94,10 +98,12 @@ StateSetAnimator::Animation StateSetAnimator::animate(
         const std::size_t count = findUpdaters(node, found);
 
         if (count != held.mUpdaterCount
-            || !std::equal(found.data(), found.data() + count, held.mUpdaters.begin(),
+            || !std::equal(
+                found.data(), found.data() + count, held.mUpdaters.begin(),
                 [](const SceneUtil::StateSetUpdater* probed, const osg::ref_ptr<SceneUtil::StateSetUpdater>& kept) {
                     return probed == kept.get();
-                })) {
+                }
+            )) {
             for (std::size_t at = 0; at < held.mUpdaters.size(); ++at) {
                 held.mUpdaters[at] = at < count ? found[at] : nullptr;
             }

@@ -78,8 +78,12 @@ QString PathgridTag::getToolTip(bool /*hideBasics*/, const WorldspaceHitResult& 
     return text;
 }
 
-Pathgrid::Pathgrid(CSMWorld::Data& data, osg::Group* parent, const std::string& pathgridId,
-    const CSMWorld::CellCoordinates& coordinates)
+Pathgrid::Pathgrid(
+    CSMWorld::Data& data,
+    osg::Group* parent,
+    const std::string& pathgridId,
+    const CSMWorld::CellCoordinates& coordinates
+)
     : mData(data)
     , mPathgridCollection(mData.getPathgrids())
     , mId(ESM::RefId::stringRefId(pathgridId))
@@ -96,8 +100,11 @@ Pathgrid::Pathgrid(CSMWorld::Data& data, osg::Group* parent, const std::string& 
     const float coordScalar = ESM::Land::REAL_SIZE;
 
     mBaseNode = new osg::PositionAttitudeTransform();
-    mBaseNode->setPosition(osg::Vec3f(
-        static_cast<float>(mCoords.getX()) * coordScalar, static_cast<float>(mCoords.getY()) * coordScalar, 0.f));
+    mBaseNode->setPosition(
+        osg::Vec3f(
+            static_cast<float>(mCoords.getX()) * coordScalar, static_cast<float>(mCoords.getY()) * coordScalar, 0.f
+        )
+    );
     mBaseNode->setUserData(mTag);
     mBaseNode->setUpdateCallback(new PathgridNodeCallback());
     mBaseNode->setNodeMask(Mask_Pathgrid);
@@ -201,10 +208,14 @@ void Pathgrid::setDragEndpoint(std::uint16_t node) {
         const CSMWorld::Pathgrid::Point& pointA = source->mPoints[mDragOrigin];
         const CSMWorld::Pathgrid::Point& pointB = source->mPoints[node];
 
-        osg::Vec3f start = osg::Vec3f(static_cast<float>(pointA.mX), static_cast<float>(pointA.mY),
-            static_cast<float>(pointA.mZ) + SceneUtil::DiamondHalfHeight);
-        osg::Vec3f end = osg::Vec3f(static_cast<float>(pointB.mX), static_cast<float>(pointB.mY),
-            static_cast<float>(pointB.mZ) + SceneUtil::DiamondHalfHeight);
+        osg::Vec3f start = osg::Vec3f(
+            static_cast<float>(pointA.mX), static_cast<float>(pointA.mY),
+            static_cast<float>(pointA.mZ) + SceneUtil::DiamondHalfHeight
+        );
+        osg::Vec3f end = osg::Vec3f(
+            static_cast<float>(pointB.mX), static_cast<float>(pointB.mY),
+            static_cast<float>(pointB.mZ) + SceneUtil::DiamondHalfHeight
+        );
 
         createDragGeometry(start, end, true);
     }
@@ -215,8 +226,10 @@ void Pathgrid::setDragEndpoint(const osg::Vec3d& pos) {
     if (source) {
         const CSMWorld::Pathgrid::Point& point = source->mPoints[mDragOrigin];
 
-        osg::Vec3f start = osg::Vec3f(static_cast<float>(point.mX), static_cast<float>(point.mY),
-            static_cast<float>(point.mZ) + SceneUtil::DiamondHalfHeight);
+        osg::Vec3f start = osg::Vec3f(
+            static_cast<float>(point.mX), static_cast<float>(point.mY),
+            static_cast<float>(point.mZ) + SceneUtil::DiamondHalfHeight
+        );
         osg::Vec3f end = pos - mBaseNode->getPosition();
         createDragGeometry(start, end, false);
     }
@@ -275,13 +288,15 @@ void Pathgrid::applyPoint(CSMWorld::CommandMacro& commands, const osg::Vec3d& wo
             std::int32_t parentColumn = mPathgridCollection.findColumnIndex(CSMWorld::Columns::ColumnId_PathgridPoints);
             for (std::size_t row = source->mPoints.size(); row > 0; --row) {
                 commands.push(new CSMWorld::DeleteNestedCommand(
-                    *model, idString, static_cast<std::int32_t>(row - 1), parentColumn));
+                    *model, idString, static_cast<std::int32_t>(row - 1), parentColumn
+                ));
             }
 
             parentColumn = mPathgridCollection.findColumnIndex(CSMWorld::Columns::ColumnId_PathgridEdges);
             for (std::size_t row = source->mEdges.size(); row > 0; --row) {
                 commands.push(new CSMWorld::DeleteNestedCommand(
-                    *model, idString, static_cast<std::int32_t>(row - 1), parentColumn));
+                    *model, idString, static_cast<std::int32_t>(row - 1), parentColumn
+                ));
             }
         }
     }
@@ -317,13 +332,16 @@ void Pathgrid::applyPosition(CSMWorld::CommandMacro& commands) {
             auto row = static_cast<std::int32_t>(selected);
 
             commands.push(new CSMWorld::ModifyCommand(
-                *model, model->index(row, posXColumn, parent), clampToCell(point.mX + offsetX)));
+                *model, model->index(row, posXColumn, parent), clampToCell(point.mX + offsetX)
+            ));
 
             commands.push(new CSMWorld::ModifyCommand(
-                *model, model->index(row, posYColumn, parent), clampToCell(point.mY + offsetY)));
+                *model, model->index(row, posYColumn, parent), clampToCell(point.mY + offsetY)
+            ));
 
             commands.push(new CSMWorld::ModifyCommand(
-                *model, model->index(row, posZColumn, parent), clampToCell(point.mZ + offsetZ)));
+                *model, model->index(row, posZColumn, parent), clampToCell(point.mZ + offsetZ)
+            ));
         }
     }
 }
@@ -357,7 +375,8 @@ void Pathgrid::applyRemoveNodes(CSMWorld::CommandMacro& commands) {
 
         for (std::uint16_t pointIndex : mSelected) {
             commands.push(new CSMWorld::DeleteNestedCommand(
-                *model, mId.getRefIdString(), static_cast<std::int32_t>(pointIndex), parentColumn));
+                *model, mId.getRefIdString(), static_cast<std::int32_t>(pointIndex), parentColumn
+            ));
         }
 
         // Fix/remove edges
@@ -399,13 +418,15 @@ void Pathgrid::applyRemoveNodes(CSMWorld::CommandMacro& commands) {
             if (adjustment0 != 0) {
                 auto adjustedEdge = static_cast<std::int32_t>(source->mEdges[edge].mV0 - adjustment0);
                 commands.push(new CSMWorld::ModifyCommand(
-                    *model, model->index(static_cast<std::int32_t>(edge), edge0Column, parent), adjustedEdge));
+                    *model, model->index(static_cast<std::int32_t>(edge), edge0Column, parent), adjustedEdge
+                ));
             }
 
             if (adjustment1 != 0) {
                 auto adjustedEdge = static_cast<std::int32_t>(source->mEdges[edge].mV1 - adjustment1);
                 commands.push(new CSMWorld::ModifyCommand(
-                    *model, model->index(static_cast<std::int32_t>(edge), edge1Column, parent), adjustedEdge));
+                    *model, model->index(static_cast<std::int32_t>(edge), edge1Column, parent), adjustedEdge
+                ));
             }
         }
 
@@ -577,7 +598,11 @@ std::int32_t Pathgrid::edgeExists(const CSMWorld::Pathgrid& source, std::uint16_
 }
 
 void Pathgrid::addEdge(
-    CSMWorld::CommandMacro& commands, const CSMWorld::Pathgrid& source, std::uint16_t node1, std::uint16_t node2) {
+    CSMWorld::CommandMacro& commands,
+    const CSMWorld::Pathgrid& source,
+    std::uint16_t node1,
+    std::uint16_t node2
+) {
     CSMWorld::IdTree* model = &mData.getTableModel<CSMWorld::IdTree>(CSMWorld::UniversalId::Type_Pathgrids);
 
     std::int32_t recordIndex = mPathgridCollection.getIndex(mId);

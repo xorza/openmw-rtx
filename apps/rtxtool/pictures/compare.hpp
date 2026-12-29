@@ -126,7 +126,11 @@ struct TileNoise
 /// times the frame's noise over the band, and a tile held against them is never the band. Nothing where the
 /// four are not one size.
 std::optional<TileNoise> worstTile(
-    const PngImage& frame, const PngImage& frameMean, const PngImage& bar, const PngImage& barLimit);
+    const PngImage& frame,
+    const PngImage& frameMean,
+    const PngImage& bar,
+    const PngImage& barLimit
+);
 
 /// How far a picture stands from another after both are blurred by a Gaussian of `sigma`
 /// pixels, as the mean over the pixels of the worst colour channel, out of 255 — or nothing
@@ -163,6 +167,10 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
 /// A frame's picture is judged by its hashes where they can judge it: where an upscaler reconstructed
 /// the frame, or nothing composed it past the trace, the hashes hold the same bytes. Where the wavelet
 /// composed it they cannot tell the card's last bit from a change, and the picture is what is held.
-ExitStatus compareRuns(const PictureShelf& drawn, const std::filesystem::path& wrote,
-    const std::filesystem::path& against, std::span<const WrittenPicture> pictures);
+ExitStatus compareRuns(
+    const PictureShelf& drawn,
+    const std::filesystem::path& wrote,
+    const std::filesystem::path& against,
+    std::span<const WrittenPicture> pictures
+);
 } // namespace RtxTool

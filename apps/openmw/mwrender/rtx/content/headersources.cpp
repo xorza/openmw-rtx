@@ -42,8 +42,9 @@ Resource::HeaderLookup HeaderSources::find(const VFS::Path::NormalizedView path)
 osg::ref_ptr<const osg::Referenced> HeaderSources::derive(const Read& read) {
     osg::ref_ptr<const Rtx::HeaderDerived> derived = mDerivation.derive(read.mTexels);
     if (mKept != nullptr && read.mStamp.has_value()) {
-        mKept->file(read.mPath.value(), *read.mStamp,
-            Rtx::SourceRecord{ .mShape = read.mShape, .mFacts = derived->getFacts() });
+        mKept->file(
+            read.mPath.value(), *read.mStamp, Rtx::SourceRecord{ .mShape = read.mShape, .mFacts = derived->getFacts() }
+        );
     }
     return derived;
 }

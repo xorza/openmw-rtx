@@ -75,8 +75,11 @@ public:
         /// Marks an additional dependency
         void addOtherDependency(const ESM::RefId& id);
         /// Clears parts and dependencies
-        void reset_data(const ESM::RefId& raceId, const WeightsHeights& raceStats = { { 1.f, 1.f }, { 1.f, 1.f } },
-            bool isBeast = false);
+        void reset_data(
+            const ESM::RefId& raceId,
+            const WeightsHeights& raceStats = { { 1.f, 1.f }, { 1.f, 1.f } },
+            bool isBeast = false
+        );
 
     private:
         bool handles(ESM::PartReferenceType type) const;
@@ -116,8 +119,13 @@ public:
         /// Marks an additional dependency for the actor
         void addOtherDependency(const ESM::RefId& id);
         /// Clears race, parts, and dependencies
-        void reset_data(const ESM::RefId& actorId, const std::string& skeleton = "", bool isCreature = false,
-            bool female = true, const RaceDataPtr& raceData = nullptr);
+        void reset_data(
+            const ESM::RefId& actorId,
+            const std::string& skeleton = "",
+            bool isCreature = false,
+            bool female = true,
+            const RaceDataPtr& raceData = nullptr
+        );
 
     private:
         ESM::RefId mId;

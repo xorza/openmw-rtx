@@ -19,7 +19,8 @@ namespace
 {
 MyGUI::ComboBox& makeComboBox(const std::vector<std::string>& items) {
     auto* const box = MyGUI::Gui::getInstance().createWidget<MyGUI::ComboBox>(
-        "TestComboBox", MyGUI::IntCoord(10, 10, 100, 26), MyGUI::Align::Default, "Windows");
+        "TestComboBox", MyGUI::IntCoord(10, 10, 100, 26), MyGUI::Align::Default, "Windows"
+    );
     for (const std::string& item : items) {
         box->addItem(item);
     }
@@ -53,7 +54,8 @@ TEST(ComboBoxItemsTest, theSelectedItemStaysSelectedAndTheWheelStepsOnFromIt) {
                 </Resource>
             </MyGUI>)");
     Rtx::Testing::GuiInstance gui(
-        { .mOverrides = { { VFS::Path::Normalized("mygui/test_combobox.skin.xml"), &skin } } });
+        { .mOverrides = { { VFS::Path::Normalized("mygui/test_combobox.skin.xml"), &skin } } }
+    );
     MyGUI::ResourceManager::getInstance().load("openmw_list.skin.xml");
     MyGUI::ResourceManager::getInstance().load("test_combobox.skin.xml");
     const std::vector<std::string> effects{ "Blind", "Burden", "Fortify Health", "Restore Fatigue" };

@@ -303,8 +303,8 @@ void CSVWorld::RegionMap::view() {
     }
 
     emit editRequest(
-        CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Scene, ESM::Cell::sDefaultWorldspaceId.getValue()),
-        hint.str());
+        CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Scene, ESM::Cell::sDefaultWorldspaceId.getValue()), hint.str()
+    );
 }
 
 void CSVWorld::RegionMap::viewInTable() {
@@ -341,12 +341,15 @@ std::vector<CSMWorld::UniversalId> CSVWorld::RegionMap::getDraggedRecords() cons
     std::vector<CSMWorld::UniversalId> ids;
     for (const QModelIndex& it : selected) {
         ids.emplace_back(
-            CSMWorld::UniversalId::Type_Cell, CSMWorld::getString(model()->data(it, CSMWorld::RegionMap::Role_CellId)));
+            CSMWorld::UniversalId::Type_Cell, CSMWorld::getString(model()->data(it, CSMWorld::RegionMap::Role_CellId))
+        );
     }
     selected = getSelectedCells(false, true);
     for (const QModelIndex& it : selected) {
-        ids.emplace_back(CSMWorld::UniversalId::Type_Cell_Missing,
-            CSMWorld::getString(model()->data(it, CSMWorld::RegionMap::Role_CellId)));
+        ids.emplace_back(
+            CSMWorld::UniversalId::Type_Cell_Missing,
+            CSMWorld::getString(model()->data(it, CSMWorld::RegionMap::Role_CellId))
+        );
     }
     return ids;
 }
@@ -385,10 +388,12 @@ void CSVWorld::RegionMap::dropEvent(QDropEvent* event) {
         std::string cellId = CSMWorld::getString(regionModel->data(index, CSMWorld::RegionMap::Role_CellId));
 
         QModelIndex index2(
-            cellsModel->getModelIndex(cellId, cellsModel->findColumnIndex(CSMWorld::Columns::ColumnId_Region)));
+            cellsModel->getModelIndex(cellId, cellsModel->findColumnIndex(CSMWorld::Columns::ColumnId_Region))
+        );
 
         mDocument.getUndoStack().push(
-            new CSMWorld::ModifyCommand(*cellsModel, index2, QString::fromUtf8(record.getId().c_str())));
+            new CSMWorld::ModifyCommand(*cellsModel, index2, QString::fromUtf8(record.getId().c_str()))
+        );
 
         mRegionId = record.getId();
     }

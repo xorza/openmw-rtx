@@ -47,8 +47,16 @@ VFS::Path::Normalized Technique::makeFileName(std::string_view name) {
     return result;
 }
 
-Technique::Technique(const VFS::Manager& vfs, Resource::ImageManager& imageManager, VFS::Path::NormalizedView fileName,
-    std::string name, std::int32_t width, std::int32_t height, bool ubo, bool supportsNormals)
+Technique::Technique(
+    const VFS::Manager& vfs,
+    Resource::ImageManager& imageManager,
+    VFS::Path::NormalizedView fileName,
+    std::string name,
+    std::int32_t width,
+    std::int32_t height,
+    bool ubo,
+    bool supportsNormals
+)
     : mName(std::move(name))
     , mFilePath(fileName)
     , mLastModificationTime(std::filesystem::file_time_type::clock::now())
@@ -92,8 +100,9 @@ std::string Technique::getBlockWithLineDirective() {
 }
 
 Technique::UniformMap::iterator Technique::findUniform(std::string_view name) {
-    return std::find_if(mDefinedUniforms.begin(), mDefinedUniforms.end(),
-        [name](const auto& uniform) { return uniform->mName == name; });
+    return std::find_if(mDefinedUniforms.begin(), mDefinedUniforms.end(), [name](const auto& uniform) {
+        return uniform->mName == name;
+    });
 }
 
 bool Technique::compile() {
@@ -129,9 +138,12 @@ bool Technique::compile() {
 
             if (it == mPassMap.end()) {
                 error(
-                    std::format("pass '{}' was found in the pass list, but there was no matching 'fragment', "
-                                "'vertex' or 'compute' block",
-                        name));
+                    std::format(
+                        "pass '{}' was found in the pass list, but there was no matching 'fragment', "
+                        "'vertex' or 'compute' block",
+                        name
+                    )
+                );
             }
 
             if (mLastAppliedType != Pass::Type::None && mLastAppliedType != it->second->mType) {
@@ -696,7 +708,8 @@ void Technique::parse(std::string&& buffer) {
                     error("invalid top level block");
                 }
             },
-            t);
+            t
+        );
     }
 }
 
@@ -855,7 +868,8 @@ osg::Texture::WrapMode Technique::parseWrapMode() {
     if (asLiteral() == "clamp") {
         error(
             "unsupported wrap mode 'clamp'; 'clamp_to_edge' was likely intended, look for an updated shader or "
-            "contact author");
+            "contact author"
+        );
     }
 
     error(std::format("unrecognized wrap mode '{}'", asLiteral()));

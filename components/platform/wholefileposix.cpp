@@ -102,8 +102,12 @@ Result<void, IoError> read(const std::filesystem::path& path, const Sink sink, c
     return {};
 }
 
-Result<void, IoError> create(const std::filesystem::path& path, const std::span<const std::span<const std::byte>> parts,
-    const bool synced, const std::filesystem::path& replacing) {
+Result<void, IoError> create(
+    const std::filesystem::path& path,
+    const std::span<const std::span<const std::byte>> parts,
+    const bool synced,
+    const std::filesystem::path& replacing
+) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX's open
     const std::int32_t descriptor = ::open(path.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0666);
     if (descriptor < 0) {

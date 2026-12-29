@@ -64,17 +64,22 @@ RipplePass::RipplePass(const Device& device)
     , mStepPipeline(device, { .mLayout = mStepLayout, .mModule = "ripplestep.comp.spv", .mName = "ripple step" })
     , mComposeLayout(computeLayout<NoConstants>(device, sComposeBindings))
     , mComposePipeline(
-          device, { .mLayout = mComposeLayout, .mModule = "ripplecompose.comp.spv", .mName = "ripple compose" })
+          device,
+          { .mLayout = mComposeLayout, .mModule = "ripplecompose.comp.spv", .mName = "ripple compose" }
+      )
     , mMips(device)
     , mSampler(makeBorderSampler(device.getGraveyard(), "ripples"))
     , mImpulses([&](const FrameSlot) {
-        return Buffer::hostWritten(device.getMakers(),
-            Shaders::RIPPLE_IMPULSES_MOST * sizeof(Shaders::GpuRippleImpulse), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
-            "ripple impulses");
+        return Buffer::hostWritten(
+            device.getMakers(), Shaders::RIPPLE_IMPULSES_MOST * sizeof(Shaders::GpuRippleImpulse),
+            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "ripple impulses"
+        );
     })
     , mMoving([&](const FrameSlot) {
-        return Buffer::readBack(device.getMakers(), sizeof(std::uint32_t),
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "ripple moving");
+        return Buffer::readBack(
+            device.getMakers(), sizeof(std::uint32_t),
+            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "ripple moving"
+        );
     })
     , mReportedAt([](const FrameSlot) { return std::optional<std::uint64_t>(); }) {
     constexpr VkImageUsageFlags fieldUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
@@ -242,9 +247,11 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     std::ranges::sort(mCandidates, {}, &Candidate::mOrder);
     mImpulseScratch.clear();
     for (const Candidate& candidate : mCandidates) {
-        mImpulseScratch.push_back(Shaders::GpuRippleImpulse{ .mAt = inTexels(candidate.mImpulse.mAt, mWindow),
-            .mRadius = candidate.mImpulse.mSize / Shaders::RIPPLE_TEXEL,
-            .mPress = candidate.mPress });
+        mImpulseScratch.push_back(
+            Shaders::GpuRippleImpulse{ .mAt = inTexels(candidate.mImpulse.mAt, mWindow),
+                .mRadius = candidate.mImpulse.mSize / Shaders::RIPPLE_TEXEL,
+                .mPress = candidate.mPress }
+        );
     }
     mCandidates.clear();
     mOrder = 0;

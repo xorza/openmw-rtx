@@ -115,8 +115,11 @@ osg::Vec3f vec3fLerp(float t, const osg::Vec3f& start, const osg::Vec3f& end) {
 }
 } // namespace
 
-AnimBlendController::AnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
-    const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules)
+AnimBlendController::AnimBlendController(
+    const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
+    const AnimBlendStateData& newState,
+    const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+)
     : mEasingFn(&Easings::sineOut) {
     setKeyframeTrack(keyframeTrack, newState, blendRules);
 }
@@ -124,16 +127,25 @@ AnimBlendController::AnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeC
 AnimBlendController::AnimBlendController()
     : mEasingFn(&Easings::sineOut) {}
 
-NifAnimBlendController::NifAnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
-    const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules)
+NifAnimBlendController::NifAnimBlendController(
+    const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
+    const AnimBlendStateData& newState,
+    const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+)
     : AnimBlendController(keyframeTrack, newState, blendRules) {}
 
-BoneAnimBlendController::BoneAnimBlendController(const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
-    const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules)
+BoneAnimBlendController::BoneAnimBlendController(
+    const osg::ref_ptr<SceneUtil::KeyframeController>& keyframeTrack,
+    const AnimBlendStateData& newState,
+    const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+)
     : AnimBlendController(keyframeTrack, newState, blendRules) {}
 
-void AnimBlendController::setKeyframeTrack(const osg::ref_ptr<SceneUtil::KeyframeController>& kft,
-    const AnimBlendStateData& newState, const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules) {
+void AnimBlendController::setKeyframeTrack(
+    const osg::ref_ptr<SceneUtil::KeyframeController>& kft,
+    const AnimBlendStateData& newState,
+    const std::shared_ptr<const SceneUtil::AnimBlendRules>& blendRules
+) {
     // If animation has changed then start blending
     if (newState.mGroupname != mAnimState.mGroupname || newState.mStartKey != mAnimState.mStartKey
         || kft != mKeyframeTrack) {
@@ -144,7 +156,8 @@ void AnimBlendController::setKeyframeTrack(const osg::ref_ptr<SceneUtil::Keyfram
         if (blendRules) {
             // Finds a matching blend rule either in this or previous ruleset
             auto blendRule = blendRules->findBlendingRule(
-                mAnimState.mGroupname, mAnimState.mStartKey, newState.mGroupname, newState.mStartKey);
+                mAnimState.mGroupname, mAnimState.mStartKey, newState.mGroupname, newState.mStartKey
+            );
 
             if (blendRule) {
                 if (const auto it = Easings::easingsMap.find(blendRule->mEasing); it != Easings::easingsMap.end()) {

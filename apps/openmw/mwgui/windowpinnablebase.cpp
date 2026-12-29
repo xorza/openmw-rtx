@@ -16,7 +16,11 @@ WindowPinnableBase::WindowPinnableBase(const std::string& parLayout)
 }
 
 void WindowPinnableBase::onPinButtonPressed(
-    MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* /*sender*/,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     if (id != MyGUI::MouseButton::Left) {
         return;
     }

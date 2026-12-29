@@ -35,8 +35,9 @@ sol::table initBirthSignRecordBindings(const Context& context) {
     signT["texture"] = sol::readonly_property([vfs](const ESM::BirthSign& rec) -> std::string {
         return Misc::ResourceHelpers::correctTexturePath(rec.mTexture.getNormalized(), *vfs);
     });
-    signT["spells"] = sol::readonly_property(
-        [lua](const ESM::BirthSign& rec) -> sol::table { return createReadOnlyRefIdTable(lua, rec.mPowers.mList); });
+    signT["spells"] = sol::readonly_property([lua](const ESM::BirthSign& rec) -> sol::table {
+        return createReadOnlyRefIdTable(lua, rec.mPowers.mList);
+    });
 
     return LuaUtil::makeReadOnly(birthSigns);
 }

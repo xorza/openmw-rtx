@@ -225,8 +225,10 @@ TEST(ResourceHeldBytesTest, eachControllerStatesEveryListItHolds) {
     ASSERT_EQ(along.mKeyList->mKeys.capacity(), 2u);
     path.mPathFlags = Nif::NiPathController::Flag_ConstVelocity;
     const osg::ref_ptr<NifOsg::PathController> walks = new NifOsg::PathController(&path);
-    EXPECT_EQ(held(*walks),
-        vectorList + 2 * 40 + floatList + 5 * 16 + sizeof(std::vector<float>) + (2 * 32 + 1) * sizeof(float));
+    EXPECT_EQ(
+        held(*walks),
+        vectorList + 2 * 40 + floatList + 5 * 16 + sizeof(std::vector<float>) + (2 * 32 + 1) * sizeof(float)
+    );
 
     // A keyframe controller driven along a path holds the path's lists.
     Nif::NiPathInterpolator pathing;
@@ -350,8 +352,10 @@ TEST(ResourceEntryBytesTest, aTemplateIsKeptByItsGeometryAndTheObjectsThatHoldIt
     bones.push_back(Rig::BoneInfo{ .mName = "Bip01", .mBoundSphere = {}, .mInvBindMatrix = {} });
     bones.push_back(Rig::BoneInfo{ .mName = "Bip01 L UpperArm Twist", .mBoundSphere = {}, .mInvBindMatrix = {} });
     skinned->setBoneInfo(std::move(bones));
-    skinned->setInfluences({ Rig::BoneWeights{ { 0, 1.f } }, Rig::BoneWeights{ { 0, 1.f } },
-        Rig::BoneWeights{ { 0, 0.5f }, { 1, 0.5f } }, Rig::BoneWeights{} });
+    skinned->setInfluences(
+        { Rig::BoneWeights{ { 0, 1.f } }, Rig::BoneWeights{ { 0, 1.f } }, Rig::BoneWeights{ { 0, 0.5f }, { 1, 0.5f } },
+            Rig::BoneWeights{} }
+    );
     const Rig::InfluenceData* const skin = skinned->getInfluenceData();
     ASSERT_NE(skin, nullptr);
     ASSERT_EQ(skin->mInfluences.size(), 2u);
@@ -556,10 +560,12 @@ TEST(ResourceEntryBytesTest, anOsgAnimationsKeyframesAreItsTemplatesAndItsClones
     };
     ASSERT_GE(channel->getTargetName().capacity(), 22u);
     const std::uint64_t keyframes = blockOf(keys) + 4 * sizeof(osgAnimation::Vec3Keyframe);
-    EXPECT_EQ(templateBytes(*root).mHeld,
+    EXPECT_EQ(
+        templateBytes(*root).mHeld,
         manager->getAnimationList().capacity() * sizeof(osg::ref_ptr<osgAnimation::Animation>) + unnamedAnimation + 31
             + 1 + animation->getChannels().capacity() * sizeof(osg::ref_ptr<osgAnimation::Channel>) + beside(*channel)
-            + keyframes);
+            + keyframes
+    );
     EXPECT_EQ(templateBytes(*root).mObjects, objectBytes(root.get()) + objectBytes(manager.get()));
 
     const osg::ref_ptr<osgAnimation::Channel> clone = channel->clone();
@@ -572,15 +578,19 @@ TEST(ResourceEntryBytesTest, anOsgAnimationsKeyframesAreItsTemplatesAndItsClones
     track->addChannel(clone);
     osg::ref_ptr<SceneUtil::OsgAnimationController> controller = new SceneUtil::OsgAnimationController;
     controller->addMergedAnimationTrack(track);
-    controller->setEmulatedAnimations({ SceneUtil::EmulatedAnimation{},
-        SceneUtil::EmulatedAnimation{ .mStartTime = 0.f, .mStopTime = 1.f, .mName = longName } });
+    controller->setEmulatedAnimations(
+        { SceneUtil::EmulatedAnimation{},
+            SceneUtil::EmulatedAnimation{ .mStartTime = 0.f, .mStopTime = 1.f, .mName = longName } }
+    );
     SceneUtil::KeyframeHolder holder;
     holder.mKeyframeControllers.emplace("bip01", controller);
     // A list made by one push or copied whole has room for what it holds.
-    EXPECT_EQ(keyframeBytes(holder),
+    EXPECT_EQ(
+        keyframeBytes(holder),
         treeNodeBytes<Controllers>() + objectBytes(controller.get()) + 2 * sizeof(SceneUtil::EmulatedAnimation) + 31 + 1
             + sizeof(osg::ref_ptr<Animation>) + unnamedTrack + 31 + 1
-            + track->getChannels().capacity() * sizeof(osg::ref_ptr<osgAnimation::Channel>) + beside(*clone));
+            + track->getChannels().capacity() * sizeof(osg::ref_ptr<osgAnimation::Channel>) + beside(*clone)
+    );
 }
 
 /// **A NIF file's records are counted by their blocks**, a record of each type its own, and a record the
@@ -635,9 +645,11 @@ TEST(ResourceEntryBytesTest, aKeyframeEntryIsKeptByItsControllersAndTheKeysTheyH
     const auto named = holder.mKeyframeControllers.emplace("Bip01 L UpperArm Twist", second).first;
     ASSERT_GE(named->first.capacity(), 22u);
     const std::uint64_t scales = sizeof(Nif::FloatKeyMap) + 5 * 16;
-    EXPECT_EQ(keyframeBytes(holder),
+    EXPECT_EQ(
+        keyframeBytes(holder),
         keys + scales + 3 * node + named->first.capacity() + 1 + objectBytes(first.get()) + objectBytes(again.get())
-            + objectBytes(second.get()));
+            + objectBytes(second.get())
+    );
 
     holder.mKeyframeControllers.emplace("Bip01 Head", second);
     const std::uint64_t controllers = keys + scales + 4 * node + named->first.capacity() + 1 + objectBytes(first.get())
@@ -651,9 +663,11 @@ TEST(ResourceEntryBytesTest, aKeyframeEntryIsKeptByItsControllersAndTheKeysTheyH
         << "a second key of one group";
     holder.mTextKeys.emplace(2.f, sLongText);
     ASSERT_GE(holder.mTextKeys.rbegin()->second.capacity(), 51u);
-    EXPECT_EQ(keyframeBytes(holder),
+    EXPECT_EQ(
+        keyframeBytes(holder),
         controllers + 3 * treeNodeBytes<TextKeys>() + 2 * treeNodeBytes<TextGroups>()
-            + holder.mTextKeys.rbegin()->second.capacity() + 1);
+            + holder.mTextKeys.rbegin()->second.capacity() + 1
+    );
 }
 
 /// **A shape is kept by its triangles and the tree over them**: two triangles of a mesh with a vector a
@@ -680,14 +694,18 @@ TEST(ResourceEntryBytesTest, aShapeIsKeptByItsTrianglesAndTheirTree) {
     compound->addChildShape(btTransform::getIdentity(), makeTriangles());
     btCompoundShape& parts = *compound;
     shape.mCollisionShape.reset(compound.release());
-    EXPECT_EQ(shapeBytes(shape),
+    EXPECT_EQ(
+        shapeBytes(shape),
         sizeof(BulletShape) + 2 * triangles + sizeof(btCompoundShape) + sizeof(btCompoundShapeChild) + sizeof(btDbvt)
-            + sizeof(btDbvtNode));
+            + sizeof(btDbvtNode)
+    );
 
     parts.addChildShape(btTransform::getIdentity(), new ScaledTriangleMeshShape(makeTriangles(), btVector3(2, 2, 2)));
-    EXPECT_EQ(shapeBytes(shape),
+    EXPECT_EQ(
+        shapeBytes(shape),
         sizeof(BulletShape) + 3 * triangles + sizeof(btScaledBvhTriangleMeshShape) + sizeof(btCompoundShape)
-            + 2 * sizeof(btCompoundShapeChild) + sizeof(btDbvt) + 3 * sizeof(btDbvtNode));
+            + 2 * sizeof(btCompoundShapeChild) + sizeof(btDbvt) + 3 * sizeof(btDbvtNode)
+    );
 }
 } // namespace
 } // namespace Resource

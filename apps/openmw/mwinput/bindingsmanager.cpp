@@ -61,12 +61,14 @@ void clearAllControllerBindings(ICS::InputControlSystem* inputBinder, ICS::Contr
     // right now we don't really need multiple bindings for the same action, so remove all others first
     if (inputBinder->getJoystickAxisBinding(control, sFakeDeviceId, ICS::Control::INCREASE) != SDL_SCANCODE_UNKNOWN) {
         inputBinder->removeJoystickAxisBinding(
-            sFakeDeviceId, inputBinder->getJoystickAxisBinding(control, sFakeDeviceId, ICS::Control::INCREASE));
+            sFakeDeviceId, inputBinder->getJoystickAxisBinding(control, sFakeDeviceId, ICS::Control::INCREASE)
+        );
     }
     if (inputBinder->getJoystickButtonBinding(control, sFakeDeviceId, ICS::Control::INCREASE)
         != ICS_MAX_DEVICE_BUTTONS) {
         inputBinder->removeJoystickButtonBinding(
-            sFakeDeviceId, inputBinder->getJoystickButtonBinding(control, sFakeDeviceId, ICS::Control::INCREASE));
+            sFakeDeviceId, inputBinder->getJoystickButtonBinding(control, sFakeDeviceId, ICS::Control::INCREASE)
+        );
     }
 }
 } // namespace
@@ -93,8 +95,12 @@ public:
         mBindingsManager->actionValueChanged(action, currentValue, previousValue);
     }
 
-    void keyBindingDetected(ICS::InputControlSystem* ics, ICS::Control* control, SDL_Scancode key,
-        ICS::Control::ControlChangingDirection direction) override {
+    void keyBindingDetected(
+        ICS::InputControlSystem* ics,
+        ICS::Control* control,
+        SDL_Scancode key,
+        ICS::Control::ControlChangingDirection direction
+    ) override {
         // Disallow binding escape key
         if (key == SDL_SCANCODE_ESCAPE) {
             // Stop binding if esc pressed
@@ -123,14 +129,22 @@ public:
         MWBase::Environment::get().getWindowManager()->notifyInputActionBound();
     }
 
-    void mouseAxisBindingDetected(ICS::InputControlSystem* /*ics*/, ICS::Control* /*control*/,
-        ICS::InputControlSystem::NamedAxis /*axis*/, ICS::Control::ControlChangingDirection /*direction*/) override {
+    void mouseAxisBindingDetected(
+        ICS::InputControlSystem* /*ics*/,
+        ICS::Control* /*control*/,
+        ICS::InputControlSystem::NamedAxis /*axis*/,
+        ICS::Control::ControlChangingDirection /*direction*/
+    ) override {
         // we don't want mouse movement bindings
         return;
     }
 
-    void mouseButtonBindingDetected(ICS::InputControlSystem* ics, ICS::Control* control, std::uint32_t button,
-        ICS::Control::ControlChangingDirection direction) override {
+    void mouseButtonBindingDetected(
+        ICS::InputControlSystem* ics,
+        ICS::Control* control,
+        std::uint32_t button,
+        ICS::Control::ControlChangingDirection direction
+    ) override {
         if (!mDetectingKeyboard) {
             return;
         }
@@ -140,8 +154,12 @@ public:
         MWBase::Environment::get().getWindowManager()->notifyInputActionBound();
     }
 
-    void mouseWheelBindingDetected(ICS::InputControlSystem* ics, ICS::Control* control,
-        ICS::InputControlSystem::MouseWheelClick click, ICS::Control::ControlChangingDirection direction) override {
+    void mouseWheelBindingDetected(
+        ICS::InputControlSystem* ics,
+        ICS::Control* control,
+        ICS::InputControlSystem::MouseWheelClick click,
+        ICS::Control::ControlChangingDirection direction
+    ) override {
         if (!mDetectingKeyboard) {
             return;
         }
@@ -151,8 +169,13 @@ public:
         MWBase::Environment::get().getWindowManager()->notifyInputActionBound();
     }
 
-    void joystickAxisBindingDetected(ICS::InputControlSystem* ics, std::int32_t deviceID, ICS::Control* control,
-        std::int32_t axis, ICS::Control::ControlChangingDirection direction) override {
+    void joystickAxisBindingDetected(
+        ICS::InputControlSystem* ics,
+        std::int32_t deviceID,
+        ICS::Control* control,
+        std::int32_t axis,
+        ICS::Control::ControlChangingDirection direction
+    ) override {
         // only allow binding to the trigers
         if (axis != SDL_GAMEPAD_AXIS_LEFT_TRIGGER && axis != SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
             return;
@@ -168,8 +191,13 @@ public:
         MWBase::Environment::get().getWindowManager()->notifyInputActionBound();
     }
 
-    void joystickButtonBindingDetected(ICS::InputControlSystem* ics, std::int32_t deviceID, ICS::Control* control,
-        std::uint32_t button, ICS::Control::ControlChangingDirection direction) override {
+    void joystickButtonBindingDetected(
+        ICS::InputControlSystem* ics,
+        std::int32_t deviceID,
+        ICS::Control* control,
+        std::uint32_t button,
+        ICS::Control::ControlChangingDirection direction
+    ) override {
         if (mDetectingKeyboard) {
             return;
         }
@@ -218,12 +246,14 @@ void BindingsManager::update(float dt) {
 
 bool BindingsManager::isLeftOrRightButton(std::int32_t action, bool joystick) const {
     auto mouseBinding = static_cast<std::int32_t>(
-        mInputBinder->getMouseButtonBinding(mInputBinder->getControl(action), ICS::Control::INCREASE));
+        mInputBinder->getMouseButtonBinding(mInputBinder->getControl(action), ICS::Control::INCREASE)
+    );
     if (mouseBinding != ICS_MAX_DEVICE_BUTTONS) {
         return true;
     }
-    auto buttonBinding = static_cast<std::int32_t>(mInputBinder->getJoystickButtonBinding(
-        mInputBinder->getControl(action), sFakeDeviceId, ICS::Control::INCREASE));
+    auto buttonBinding = static_cast<std::int32_t>(
+        mInputBinder->getJoystickButtonBinding(mInputBinder->getControl(action), sFakeDeviceId, ICS::Control::INCREASE)
+    );
     if (joystick && (buttonBinding == 0 || buttonBinding == 1)) {
         return true;
     }
@@ -332,7 +362,8 @@ void BindingsManager::loadKeyDefaults(bool force) {
                     || !mInputBinder->isMouseButtonBound(static_cast<std::uint32_t>(defaultMouseButtonBindings[i])))) {
                 control->setInitialValue(0.0f);
                 mInputBinder->addMouseButtonBinding(
-                    control, static_cast<std::uint32_t>(defaultMouseButtonBindings[i]), ICS::Control::INCREASE);
+                    control, static_cast<std::uint32_t>(defaultMouseButtonBindings[i]), ICS::Control::INCREASE
+                );
             } else if (defaultMouseWheelBindings.contains(i)
                 && (force || !mInputBinder->isMouseWheelBound(defaultMouseWheelBindings[i]))) {
                 control->setInitialValue(0.f);
@@ -406,18 +437,22 @@ void BindingsManager::loadControllerDefaults(bool force) {
             if (defaultButtonBindings.contains(i)
                 && (force
                     || !mInputBinder->isJoystickButtonBound(
-                        sFakeDeviceId, static_cast<std::uint32_t>(defaultButtonBindings[i])))) {
+                        sFakeDeviceId, static_cast<std::uint32_t>(defaultButtonBindings[i])
+                    ))) {
                 control->setInitialValue(0.0f);
-                mInputBinder->addJoystickButtonBinding(control, sFakeDeviceId,
-                    static_cast<std::uint32_t>(defaultButtonBindings[i]), ICS::Control::INCREASE);
+                mInputBinder->addJoystickButtonBinding(
+                    control, sFakeDeviceId, static_cast<std::uint32_t>(defaultButtonBindings[i]), ICS::Control::INCREASE
+                );
             } else if (defaultAxisBindings.contains(i)
                 && (force
                     || !mInputBinder->isJoystickAxisBound(
-                        sFakeDeviceId, static_cast<std::uint32_t>(defaultAxisBindings[i])))) {
+                        sFakeDeviceId, static_cast<std::uint32_t>(defaultAxisBindings[i])
+                    ))) {
                 control->setValue(0.5f);
                 control->setInitialValue(0.5f);
                 mInputBinder->addJoystickAxisBinding(
-                    control, sFakeDeviceId, defaultAxisBindings[i], ICS::Control::INCREASE);
+                    control, sFakeDeviceId, defaultAxisBindings[i], ICS::Control::INCREASE
+                );
             }
         }
     }
@@ -554,12 +589,14 @@ std::string BindingsManager::getActionControllerBindingName(std::int32_t action)
     if (mInputBinder->getJoystickAxisBinding(c, sFakeDeviceId, ICS::Control::INCREASE)
         != ICS::InputControlSystem::UNASSIGNED) {
         return SDLUtil::sdlControllerAxisToString(
-            mInputBinder->getJoystickAxisBinding(c, sFakeDeviceId, ICS::Control::INCREASE));
+            mInputBinder->getJoystickAxisBinding(c, sFakeDeviceId, ICS::Control::INCREASE)
+        );
     } else if (mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)
         != ICS_MAX_DEVICE_BUTTONS) {
-        return SDLUtil::sdlControllerButtonToString(getControllerOrNull(),
-            static_cast<std::int32_t>(
-                mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE)));
+        return SDLUtil::sdlControllerButtonToString(
+            getControllerOrNull(),
+            static_cast<std::int32_t>(mInputBinder->getJoystickButtonBinding(c, sFakeDeviceId, ICS::Control::INCREASE))
+        );
     } else {
         return "#{Interface:None}";
     }

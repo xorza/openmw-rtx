@@ -48,27 +48,46 @@ class Group;
 }
 
 CSVRender::TerrainVertexPaintMode::TerrainVertexPaintMode(
-    WorldspaceWidget* worldspaceWidget, osg::Group* parentNode, QWidget* parent)
-    : EditMode(worldspaceWidget, QIcon{ ":scenetoolbar/editing-terrain-vertex-paint" }, Mask_Terrain,
-          "Terrain vertex paint editing", parent)
+    WorldspaceWidget* worldspaceWidget,
+    osg::Group* parentNode,
+    QWidget* parent
+)
+    : EditMode(
+          worldspaceWidget,
+          QIcon{ ":scenetoolbar/editing-terrain-vertex-paint" },
+          Mask_Terrain,
+          "Terrain vertex paint editing",
+          parent
+      )
     , mParentNode(parentNode)
     , mVertexPaintEditToolColor(Qt::white) {}
 
 void CSVRender::TerrainVertexPaintMode::activate(CSVWidget::SceneToolbar* toolbar) {
     if (!mVertexPaintBrushScenetool) {
         mVertexPaintBrushScenetool = new CSVWidget::SceneToolVertexPaintBrush(
-            toolbar, "scenetoolvertexpaintbrush", getWorldspaceWidget().getDocument());
-        connect(mVertexPaintBrushScenetool->mVertexPaintBrushWindow, &CSVWidget::VertexPaintBrushWindow::passBrushSize,
-            this, &TerrainVertexPaintMode::setBrushSize);
-        connect(mVertexPaintBrushScenetool->mVertexPaintBrushWindow, &CSVWidget::VertexPaintBrushWindow::passBrushShape,
-            this, &TerrainVertexPaintMode::setBrushShape);
-        connect(mVertexPaintBrushScenetool->mVertexPaintBrushWindow->mSizeSliders->mBrushSizeSlider,
-            &QSlider::valueChanged, this, &TerrainVertexPaintMode::setBrushSize);
-        connect(mVertexPaintBrushScenetool->mVertexPaintBrushWindow->mToolSelector,
+            toolbar, "scenetoolvertexpaintbrush", getWorldspaceWidget().getDocument()
+        );
+        connect(
+            mVertexPaintBrushScenetool->mVertexPaintBrushWindow, &CSVWidget::VertexPaintBrushWindow::passBrushSize,
+            this, &TerrainVertexPaintMode::setBrushSize
+        );
+        connect(
+            mVertexPaintBrushScenetool->mVertexPaintBrushWindow, &CSVWidget::VertexPaintBrushWindow::passBrushShape,
+            this, &TerrainVertexPaintMode::setBrushShape
+        );
+        connect(
+            mVertexPaintBrushScenetool->mVertexPaintBrushWindow->mSizeSliders->mBrushSizeSlider, &QSlider::valueChanged,
+            this, &TerrainVertexPaintMode::setBrushSize
+        );
+        connect(
+            mVertexPaintBrushScenetool->mVertexPaintBrushWindow->mToolSelector,
             qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this,
-            &TerrainVertexPaintMode::setVertexPaintEditTool);
-        connect(mVertexPaintBrushScenetool->mVertexPaintBrushWindow->mColorButtonWidget,
-            &CSVWidget::ColorButtonWidget::colorChanged, this, &TerrainVertexPaintMode::setVertexPaintColor);
+            &TerrainVertexPaintMode::setVertexPaintEditTool
+        );
+        connect(
+            mVertexPaintBrushScenetool->mVertexPaintBrushWindow->mColorButtonWidget,
+            &CSVWidget::ColorButtonWidget::colorChanged, this, &TerrainVertexPaintMode::setVertexPaintColor
+        );
     }
 
     if (!mBrushDraw) {
@@ -152,7 +171,11 @@ bool CSVRender::TerrainVertexPaintMode::primarySelectStartDrag(const QPoint& pos
 }
 
 void CSVRender::TerrainVertexPaintMode::drag(
-    const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor) {
+    const QPoint& pos,
+    std::int32_t diffX,
+    std::int32_t diffY,
+    double speedFactor
+) {
     if (mDragMode == InteractionType_PrimarySelect || mDragMode == InteractionType_PrimaryEdit) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
         if (mIsEditing && hit.hit && hit.tag == nullptr) {
@@ -191,7 +214,9 @@ void CSVRender::TerrainVertexPaintMode::endVertexPaintEditing() {
 }
 
 void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
-    const std::pair<std::int32_t, std::int32_t>& vertexCoords, bool dragOperation) {
+    const std::pair<std::int32_t, std::int32_t>& vertexCoords,
+    bool dragOperation
+) {
     CSMDoc::Document& document = getWorldspaceWidget().getDocument();
     auto& landTable = document.getData().getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Land);
 
@@ -305,7 +330,10 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
 }
 
 void CSVRender::TerrainVertexPaintMode::alterColour(
-    CSMWorld::LandColoursColumn::DataType& landColorsNew, std::int32_t inCellX, std::int32_t inCellY) {
+    CSMWorld::LandColoursColumn::DataType& landColorsNew,
+    std::int32_t inCellX,
+    std::int32_t inCellY
+) {
     const std::int32_t red = mRestoreMode ? 255 : mVertexPaintEditToolColor.red();
     const std::int32_t green = mRestoreMode ? 255 : mVertexPaintEditToolColor.green();
     const std::int32_t blue = mRestoreMode ? 255 : mVertexPaintEditToolColor.blue();
@@ -316,13 +344,18 @@ void CSVRender::TerrainVertexPaintMode::alterColour(
     landColorsNew[(inCellY * ESM::Land::LAND_SIZE + inCellX) * 3 + 2] = static_cast<std::uint8_t>(blue);
 }
 
-void CSVRender::TerrainVertexPaintMode::pushEditToCommand(const CSMWorld::LandColoursColumn::DataType& newLandColours,
-    CSMDoc::Document& document, CSMWorld::IdTable& landTable, const std::string& cellId) {
+void CSVRender::TerrainVertexPaintMode::pushEditToCommand(
+    const CSMWorld::LandColoursColumn::DataType& newLandColours,
+    CSMDoc::Document& document,
+    CSMWorld::IdTable& landTable,
+    const std::string& cellId
+) {
     QVariant changedLand;
     changedLand.setValue(newLandColours);
 
     QModelIndex index(
-        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandColoursIndex)));
+        landTable.getModelIndex(cellId, landTable.findColumnIndex(CSMWorld::Columns::ColumnId_LandColoursIndex))
+    );
 
     QUndoStack& undoStack = document.getUndoStack();
     undoStack.push(new CSMWorld::ModifyCommand(landTable, index, changedLand));

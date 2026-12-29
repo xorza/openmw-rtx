@@ -58,7 +58,8 @@ Buffer uploadTwiddles(const Device& device) {
 
     Batch batch(device.getPool());
     Buffer uploaded = uploadBuffer(
-        batch, std::span<const osg::Vec2f>(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "wave twiddles");
+        batch, std::span<const osg::Vec2f>(twiddles), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, "wave twiddles"
+    );
     batch.flush();
     return uploaded;
 }
@@ -80,7 +81,9 @@ WavePass::WavePass(const Device& device)
     , mRowsPipeline(device, { .mLayout = mRowsLayout, .mModule = "waverows.comp.spv", .mName = "wave rows" })
     , mColumnsLayout(computeLayout<Shaders::WaveColumnsConstants>(device, sColumnsBindings))
     , mColumnsPipeline(
-          device, { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "wave columns" })
+          device,
+          { .mLayout = mColumnsLayout, .mModule = "wavecolumns.comp.spv", .mName = "wave columns" }
+      )
     , mMips(device)
     , mSampler(makeContentSampler(device.getGraveyard(), "wave"))
     , mTwiddles(uploadTwiddles(device)) {
@@ -91,8 +94,10 @@ WavePass::WavePass(const Device& device)
         Tile& tile = mTiles[index];
         const std::uint32_t grid = gridOf(index);
 
-        tile.mField = Buffer::deviceLocal(mDevice.getMakers(), fieldOf(sWaveTiles[index]) * 2 * sizeof(float),
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("field", index));
+        tile.mField = Buffer::deviceLocal(
+            mDevice.getMakers(), fieldOf(sWaveTiles[index]) * 2 * sizeof(float), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            tileName("field", index)
+        );
 
         const ImageDescription image{ .mWidth = grid,
             .mHeight = grid,
@@ -119,10 +124,14 @@ void WavePass::describe(const SeaState& sea) {
 
     Batch batch(mDevice.getPool());
     for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
-        mTiles[index].mAmplitudes = uploadBuffer(batch, std::span<const osg::Vec2f>(cascades[index].mAmplitudes),
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("amplitudes", index));
-        mTiles[index].mTurnRates = uploadBuffer(batch, std::span<const float>(cascades[index].mTurnRates),
-            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, tileName("turn rates", index));
+        mTiles[index].mAmplitudes = uploadBuffer(
+            batch, std::span<const osg::Vec2f>(cascades[index].mAmplitudes), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            tileName("amplitudes", index)
+        );
+        mTiles[index].mTurnRates = uploadBuffer(
+            batch, std::span<const float>(cascades[index].mTurnRates), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
+            tileName("turn rates", index)
+        );
     }
     batch.flush();
 
@@ -134,9 +143,11 @@ void WavePass::orderForReaders(VkCommandBuffer commands) const {
     // The synthesis is a dispatch and the trace that samples what it left is a launch. Written
     // as well as read, because the transform runs in place and a dependency naming only the
     // read leaves the two writes unordered.
-    handOver(commands, Use::sBufferComputeWrite,
+    handOver(
+        commands, Use::sBufferComputeWrite,
         BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
-            VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT });
+            VK_ACCESS_2_SHADER_STORAGE_READ_BIT | VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT }
+    );
 }
 
 void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* timer) {

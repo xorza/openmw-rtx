@@ -59,7 +59,10 @@ bool hasReplaceConfig(const bpo::variables_map& variables) {
 } // namespace
 
 void ConfigurationManager::readConfiguration(
-    bpo::variables_map& variables, const bpo::options_description& description, bool quiet) {
+    bpo::variables_map& variables,
+    const bpo::options_description& description,
+    bool quiet
+) {
     bool silent = mSilent;
     mSilent = quiet;
 
@@ -159,7 +162,9 @@ void ConfigurationManager::readConfiguration(
 }
 
 void ConfigurationManager::addExtraConfigDirs(
-    std::stack<std::filesystem::path>& dirs, const bpo::variables_map& variables) const {
+    std::stack<std::filesystem::path>& dirs,
+    const bpo::variables_map& variables
+) const {
     auto configIt = variables.find("config");
     if (configIt == variables.end()) {
         return;
@@ -172,28 +177,38 @@ void ConfigurationManager::addExtraConfigDirs(
 
 void ConfigurationManager::addCommonOptions(bpo::options_description& description) {
     auto addOption = description.add_options();
-    addOption("config",
+    addOption(
+        "config",
         bpo::value<Files::MaybeQuotedPathContainer>()
             ->default_value(Files::MaybeQuotedPathContainer(), "")
             ->multitoken()
             ->composing(),
-        "additional config directories");
-    addOption("replace",
+        "additional config directories"
+    );
+    addOption(
+        "replace",
         bpo::value<std::vector<std::string>>()
             ->default_value(std::vector<std::string>(), "")
             ->multitoken()
             ->composing(),
         "settings where the values from the current source should replace those from lower-priority sources "
-        "instead of being appended");
-    addOption("user-data", bpo::value<Files::MaybeQuotedPath>()->default_value(Files::MaybeQuotedPath(), ""),
-        "set user data directory (used for saves, screenshots, etc)");
-    addOption("resources",
+        "instead of being appended"
+    );
+    addOption(
+        "user-data", bpo::value<Files::MaybeQuotedPath>()->default_value(Files::MaybeQuotedPath(), ""),
+        "set user data directory (used for saves, screenshots, etc)"
+    );
+    addOption(
+        "resources",
         boost::program_options::value<Files::MaybeQuotedPath>()->default_value(Files::MaybeQuotedPath(), "resources"),
-        "set resources directory");
+        "set resources directory"
+    );
 }
 
 bpo::variables_map separateComposingVariables(
-    bpo::variables_map& variables, const bpo::options_description& description) {
+    bpo::variables_map& variables,
+    const bpo::options_description& description
+) {
     bpo::variables_map composingVariables;
     for (auto itr = variables.begin(); itr != variables.end();) {
         if (description.find(itr->first, false).semantic()->is_composing()) {
@@ -207,7 +222,10 @@ bpo::variables_map separateComposingVariables(
 }
 
 void mergeComposingVariables(
-    bpo::variables_map& first, bpo::variables_map& second, const bpo::options_description& description) {
+    bpo::variables_map& first,
+    bpo::variables_map& second,
+    const bpo::options_description& description
+) {
     // There are a few places this assumes all variables are present in second, but it's never crashed in the wild,
     // so it looks like that's guaranteed.
     std::set<std::string> replacedVariables;
@@ -245,7 +263,8 @@ void mergeComposingVariables(
                 auto& firstPathContainer = boost::any_cast<Files::MaybeQuotedPathContainer&>(firstValue);
                 const auto& secondPathContainer = boost::any_cast<const Files::MaybeQuotedPathContainer&>(secondValue);
                 firstPathContainer.insert(
-                    firstPathContainer.end(), secondPathContainer.begin(), secondPathContainer.end());
+                    firstPathContainer.end(), secondPathContainer.begin(), secondPathContainer.end()
+                );
             } else if (firstValue.type() == typeid(std::vector<std::string>)) {
                 auto& firstVector = boost::any_cast<std::vector<std::string>&>(firstValue);
                 const auto& secondVector = boost::any_cast<const std::vector<std::string>&>(secondValue);
@@ -259,8 +278,9 @@ void mergeComposingVariables(
                 tempMap.merge(firstMap.mMap);
                 firstMap.mMap.swap(tempMap);
             } else {
-                Log(Debug::Error)
-                    << "Unexpected composing variable type. Curse boost and their blasted arcane templates.";
+                Log(
+                    Debug::Error
+                ) << "Unexpected composing variable type. Curse boost and their blasted arcane templates.";
             }
         }
     }
@@ -280,8 +300,9 @@ void ConfigurationManager::processPath(std::filesystem::path& path, const std::f
     if (pos != std::u8string::npos && pos != 0) {
         std::u8string_view view(str);
         auto token = view.substr(0, pos + 1);
-        auto found = std::find_if(
-            sTokenMappings.begin(), sTokenMappings.end(), [&](const auto& item) { return item.first == token; });
+        auto found = std::find_if(sTokenMappings.begin(), sTokenMappings.end(), [&](const auto& item) {
+            return item.first == token;
+        });
         if (found != sTokenMappings.end()) {
             auto tempPath(((mFixedPath).*(found->second))());
             if (!tempPath.empty() && pos < view.length() - 1) {
@@ -307,7 +328,9 @@ void ConfigurationManager::processPaths(Files::PathContainer& dataDirs, const st
 }
 
 void ConfigurationManager::processPaths(
-    boost::program_options::variables_map& variables, const std::filesystem::path& basePath) const {
+    boost::program_options::variables_map& variables,
+    const std::filesystem::path& basePath
+) const {
     for (auto& [name, var] : variables) {
         if (var.defaulted()) {
             continue;
@@ -325,19 +348,25 @@ void ConfigurationManager::processPaths(
 }
 
 void ConfigurationManager::filterOutNonExistingPaths(Files::PathContainer& dataDirs) const {
-    dataDirs.erase(std::remove_if(dataDirs.begin(), dataDirs.end(),
-                       [this](const std::filesystem::path& p) {
-                           bool exists = std::filesystem::is_directory(p);
-                           if (!exists && !mSilent) {
-                               Log(Debug::Warning) << "No such dir: " << p;
-                           }
-                           return !exists;
-                       }),
-        dataDirs.end());
+    dataDirs.erase(
+        std::remove_if(
+            dataDirs.begin(), dataDirs.end(),
+            [this](const std::filesystem::path& p) {
+                bool exists = std::filesystem::is_directory(p);
+                if (!exists && !mSilent) {
+                    Log(Debug::Warning) << "No such dir: " << p;
+                }
+                return !exists;
+            }
+        ),
+        dataDirs.end()
+    );
 }
 
 std::optional<bpo::variables_map> ConfigurationManager::loadConfig(
-    const std::filesystem::path& path, const bpo::options_description& description) const {
+    const std::filesystem::path& path,
+    const bpo::options_description& description
+) const {
     std::filesystem::path cfgFile(path);
     cfgFile /= openmwCfgFile;
     if (std::filesystem::is_regular_file(cfgFile)) {
@@ -395,8 +424,12 @@ const std::filesystem::path& ConfigurationManager::getScreenshotPath() const {
     return mScreenshotPath;
 }
 
-void parseArgs(std::int32_t argc, const char* const argv[], bpo::variables_map& variables,
-    const bpo::options_description& description) {
+void parseArgs(
+    std::int32_t argc,
+    const char* const argv[],
+    bpo::variables_map& variables,
+    const bpo::options_description& description
+) {
     bpo::store(bpo::command_line_parser(argc, argv).options(description).allow_unregistered().run(), variables);
 }
 

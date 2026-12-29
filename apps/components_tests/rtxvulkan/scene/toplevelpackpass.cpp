@@ -58,7 +58,8 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
     ASSERT_EQ(frame.getTile(), osg::Vec2i(-118, 12));
     const auto tilesOff = [](std::uint32_t slot) {
         return osg::Vec2i(
-            slot == 255 ? 1 : static_cast<std::int32_t>(slot % 5) - 2, 3 - static_cast<std::int32_t>(slot % 7));
+            slot == 255 ? 1 : static_cast<std::int32_t>(slot % 5) - 2, 3 - static_cast<std::int32_t>(slot % 7)
+        );
     };
     const auto alongX = [](std::uint32_t slot) { return slot == 255 ? 4095.999755859375f : static_cast<float>(slot); };
 
@@ -87,12 +88,14 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
     const TopLevelPackPass pass(device);
     const auto packAbout = [&](const SceneOrigin& about) {
         getPool().submitAndWait([&](VkCommandBuffer commands) {
-            pass.record(commands,
+            pass.record(
+                commands,
                 TopLevelPackPass::Packing{ .mRows = rowBuffer.addressFor(),
                     .mPacked = packed.addressFor(),
                     .mStarts = startBuffer.addressFor(),
                     .mCount = count,
-                    .mAbout = about });
+                    .mAbout = about }
+            );
             handOver(commands, Use::sBufferComputeWrite, Use::sBufferHostRead);
         });
     };

@@ -371,7 +371,8 @@ void InitializeStereoOperation::operator()(osg::GraphicsContext* graphicsContext
 
     if (mCustomView.has_value()) {
         sm.setUpdateViewCallback(
-            std::make_shared<Stereo::Manager::CustomViewCallback>(mCustomView->mLeft, mCustomView->mRight));
+            std::make_shared<Stereo::Manager::CustomViewCallback>(mCustomView->mLeft, mCustomView->mRight)
+        );
     }
 
     if (mEyeResolution.has_value()) {

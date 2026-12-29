@@ -36,9 +36,11 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
     std::vector<std::uint8_t> texels(16 * 4);
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc1RgbaSrgb, bc1, 4, 4, texels));
     EXPECT_EQ(
-        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 255, 0, 0, 255 }));
-    EXPECT_EQ((std::array{ texels[16], texels[17], texels[18], texels[19] }),
-        (std::array<std::uint8_t, 4>{ 0, 0, 255, 255 }));
+        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 255, 0, 0, 255 })
+    );
+    EXPECT_EQ(
+        (std::array{ texels[16], texels[17], texels[18], texels[19] }), (std::array<std::uint8_t, 4>{ 0, 0, 255, 255 })
+    );
     EXPECT_EQ(texels[32], 170) << "two thirds of 255";
     EXPECT_EQ(texels[34], 85);
 
@@ -48,8 +50,8 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
         = bytesOf({ 0x0F, 0, 0, 0, 0, 0, 0, 0, 0x1F, 0x00, 0x00, 0xF8, 0xFF, 0xFF, 0xFF, 0xFF });
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc2Unorm, bc2, 4, 4, texels));
     EXPECT_EQ(
-        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 170, 0, 85, 255 }))
-        << "index 3 in four colours: two thirds of the second endpoint, red";
+        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 170, 0, 85, 255 })
+    ) << "index 3 in four colours: two thirds of the second endpoint, red";
     EXPECT_EQ(texels[7], 0);
 
     // The same swapped endpoints behind BC3's alpha, 255 and 0 with every index 2: six sevenths of 255,
@@ -60,19 +62,22 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
     for (std::size_t texel = 0; texel < 16; ++texel) {
         EXPECT_EQ(
             (std::array{ texels[texel * 4], texels[texel * 4 + 1], texels[texel * 4 + 2], texels[texel * 4 + 3] }),
-            (std::array<std::uint8_t, 4>{ 170, 0, 85, 219 }))
-            << "texel " << texel;
+            (std::array<std::uint8_t, 4>{ 170, 0, 85, 219 })
+        ) << "texel "
+          << texel;
     }
 
     const std::vector<std::byte> bc4 = bytesOf({ 200, 100, 0, 0, 0, 0, 0, 0 });
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc4Unorm, bc4, 4, 4, texels));
-    EXPECT_EQ((std::array{ texels[0], texels[1], texels[2], texels[3] }),
-        (std::array<std::uint8_t, 4>{ 200, 200, 200, 255 }));
+    EXPECT_EQ(
+        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 200, 200, 200, 255 })
+    );
 
     const std::vector<std::byte> bc5 = bytesOf({ 200, 100, 0, 0, 0, 0, 0, 0, 30, 10, 0, 0, 0, 0, 0, 0 });
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc5Unorm, bc5, 4, 4, texels));
     EXPECT_EQ(
-        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 200, 30, 0, 255 }));
+        (std::array{ texels[0], texels[1], texels[2], texels[3] }), (std::array<std::uint8_t, 4>{ 200, 30, 0, 255 })
+    );
 
     const std::array<std::byte, 16> mode6 = Testing::sharedBc7Block();
     std::array<std::uint8_t, 64> decoded{};
@@ -92,9 +97,11 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
     alphaIndices[1] = 1;
     decodeBc7(Testing::bc7Mode5(1, { 0, 64, 0 }, { 127, 64, 0 }, 10, 250, colourIndices, alphaIndices), decoded);
     EXPECT_EQ(
-        (std::array{ decoded[0], decoded[1], decoded[2], decoded[3] }), (std::array<std::uint8_t, 4>{ 10, 129, 0, 0 }));
-    EXPECT_EQ((std::array{ decoded[4], decoded[5], decoded[6], decoded[7] }),
-        (std::array<std::uint8_t, 4>{ 89, 129, 0, 171 }));
+        (std::array{ decoded[0], decoded[1], decoded[2], decoded[3] }), (std::array<std::uint8_t, 4>{ 10, 129, 0, 0 })
+    );
+    EXPECT_EQ(
+        (std::array{ decoded[4], decoded[5], decoded[6], decoded[7] }), (std::array<std::uint8_t, 4>{ 89, 129, 0, 171 })
+    );
 
     // A first byte of nought names no mode: the reserved mode, which decodes to nothing at all.
     std::array<std::byte, 16> reserved{};
@@ -174,9 +181,10 @@ TEST(RtxBlockDecodeTest, bc3AlphaIsEachFractionRoundedThroughBothReaders) {
     block[1] = std::byte{ 0 };
     BlockAlpha alpha{};
     decodeBc3Alpha(std::span(block).first<8>(), alpha);
-    EXPECT_EQ((std::array{ alpha[0], alpha[1], alpha[2], alpha[3], alpha[4], alpha[5], alpha[6], alpha[7] }),
-        (std::array<std::uint8_t, 8>{ 255, 0, 219, 182, 146, 109, 73, 36 }))
-        << "218.57, 182.14, 145.71, 109.29, 72.86 and 36.43";
+    EXPECT_EQ(
+        (std::array{ alpha[0], alpha[1], alpha[2], alpha[3], alpha[4], alpha[5], alpha[6], alpha[7] }),
+        (std::array<std::uint8_t, 8>{ 255, 0, 219, 182, 146, 109, 73, 36 })
+    ) << "218.57, 182.14, 145.71, 109.29, 72.86 and 36.43";
 
     // BC2's nibbles 0 to 15 in texel order, each times seventeen.
     const std::array<std::byte, 8> nibbles{ std::byte{ 0x10 }, std::byte{ 0x32 }, std::byte{ 0x54 }, std::byte{ 0x76 },

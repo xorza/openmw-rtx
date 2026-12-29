@@ -104,18 +104,26 @@ osg::Vec3f airTransmittance(float upward) {
     const float mass = 1.0f / (sine + 0.50572f * std::pow(elevation + 6.07995f, -1.6364f));
 
     return osg::Vec3f(
-        std::exp(-sAirDepth.x() * mass), std::exp(-sAirDepth.y() * mass), std::exp(-sAirDepth.z() * mass));
+        std::exp(-sAirDepth.x() * mass), std::exp(-sAirDepth.y() * mass), std::exp(-sAirDepth.z() * mass)
+    );
 }
 
-SkyBudget skyBudget(const osg::Vec3f& horizon, const osg::Vec3f& zenith, const float zenithShare,
-    const osg::Vec3f& sheets, const osg::Vec3f& ambient) {
+SkyBudget skyBudget(
+    const osg::Vec3f& horizon,
+    const osg::Vec3f& zenith,
+    const float zenithShare,
+    const osg::Vec3f& sheets,
+    const osg::Vec3f& ambient
+) {
     // What a uniform sky would have to be to deliver what this gradient does: its
     // cosine-weighted integral over the hemisphere is `pi` times the two colours weighed by
     // `Atmosphere::mZenithShare`. The sheets are already a mean over the hemisphere.
     const osg::Vec3f carried = horizon * (1.0f - zenithShare) + zenith * zenithShare + sheets;
 
-    const osg::Vec3f fill(std::max(ambient.x() - carried.x(), 0.0f), std::max(ambient.y() - carried.y(), 0.0f),
-        std::max(ambient.z() - carried.z(), 0.0f));
+    const osg::Vec3f fill(
+        std::max(ambient.x() - carried.x(), 0.0f), std::max(ambient.y() - carried.y(), 0.0f),
+        std::max(ambient.z() - carried.z(), 0.0f)
+    );
 
     return SkyBudget{ .mMean = carried + fill, .mFill = fill };
 }

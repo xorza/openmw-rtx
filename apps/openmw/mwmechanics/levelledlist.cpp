@@ -17,8 +17,12 @@
 namespace MWMechanics
 {
 
-ESM::RefId getLevelledItem(const ESM::LevelledListBase* levItem, bool creature, Misc::Rng::Generator& prng,
-    std::optional<std::int32_t> level) {
+ESM::RefId getLevelledItem(
+    const ESM::LevelledListBase* levItem,
+    bool creature,
+    Misc::Rng::Generator& prng,
+    std::optional<std::int32_t> level
+) {
     const std::vector<ESM::LevelledListBase::LevelItem>& items = levItem->mList;
 
     std::int32_t playerLevel = 0;

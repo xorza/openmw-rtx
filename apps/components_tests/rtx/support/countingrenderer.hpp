@@ -56,7 +56,10 @@ public:
     }
 
     Rtx::DeviceEpoch handOver(
-        Rtx::SceneSlot slot, const Rtx::SceneDesc& scene, std::span<const Rtx::ResidencyOp> ops) override {
+        Rtx::SceneSlot slot,
+        const Rtx::SceneDesc& scene,
+        std::span<const Rtx::ResidencyOp> ops
+    ) override {
         ++mPlaced;
         if (heldAt(slot).mRevision != scene.getStructureRevision()) {
             ++mExtended;
@@ -111,7 +114,11 @@ public:
         mGuiBatches.assign(batches.begin(), batches.end());
     }
     bool traceGuiTexture(
-        Rtx::GuiSlot, Rtx::SceneSlot scene, const Rtx::Viewpoint& view, const Rtx::GuiTraceOptions& options) override {
+        Rtx::GuiSlot,
+        Rtx::SceneSlot scene,
+        const Rtx::Viewpoint& view,
+        const Rtx::GuiTraceOptions& options
+    ) override {
         mTraced = TracedPicture{ .mScene = scene, .mView = view, .mOptions = options };
         return true;
     }
@@ -187,7 +194,8 @@ public:
             mDescribedSources.growTo(stand->mTexture, Rtx::TextureSource::StandIn);
             mDescribedSources[stand->mTexture] = texture.mSource;
             mDescribedSecondTexels.push_back(
-                texture.mLevels.size() > 1 ? firstTexelOf(texture.mFormat, texture.bytesOf(1)) : Texel{});
+                texture.mLevels.size() > 1 ? firstTexelOf(texture.mFormat, texture.bytesOf(1)) : Texel{}
+            );
         }
     }
 

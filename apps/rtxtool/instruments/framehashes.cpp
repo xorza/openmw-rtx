@@ -93,8 +93,9 @@ std::string nameColumnsDiffering(const std::array<std::uint32_t, Count>& counts,
 
     // Stable, so that columns that moved on as many frames read in the order the table
     // lays them out rather than in whichever order the sort left them.
-    std::stable_sort(moved.begin(), moved.end(),
-        [&](const std::size_t left, const std::size_t right) { return counts[left] > counts[right]; });
+    std::stable_sort(moved.begin(), moved.end(), [&](const std::size_t left, const std::size_t right) {
+        return counts[left] > counts[right];
+    });
 
     std::string named = " — ";
     for (std::size_t at = 0; at < moved.size(); ++at) {
@@ -121,16 +122,22 @@ std::string_view partName(const std::size_t part) {
 void describeUnjudged(const FrameHashes::ViewDifference& difference, std::vector<std::string>& clauses) {
     if (!difference.mReconstructedDiffering.empty()) {
         clauses.push_back(
-            std::format("the reconstructed picture differs on {} frames, which is the upscaler's and "
-                        "not a verdict",
-                difference.mReconstructedDiffering.size()));
+            std::format(
+                "the reconstructed picture differs on {} frames, which is the upscaler's and "
+                "not a verdict",
+                difference.mReconstructedDiffering.size()
+            )
+        );
     }
 
     if (!difference.mDenoisedDiffering.empty()) {
         clauses.push_back(
-            std::format("the composed frame differs on {} frames where nothing else did, which is the "
-                        "card's arithmetic under the wavelet and not a verdict",
-                difference.mDenoisedDiffering.size()));
+            std::format(
+                "the composed frame differs on {} frames where nothing else did, which is the "
+                "card's arithmetic under the wavelet and not a verdict",
+                difference.mDenoisedDiffering.size()
+            )
+        );
     }
 
     // **In the order the stages run and not by count**, since the first that moved is where
@@ -142,16 +149,23 @@ void describeUnjudged(const FrameHashes::ViewDifference& difference, std::vector
         }
     }
     if (!denoiser.empty()) {
-        clauses.push_back(std::format(
-            "the denoiser's images differ, in the order the frame writes them — {}, which is not a verdict", denoiser));
+        clauses.push_back(
+            std::format(
+                "the denoiser's images differ, in the order the frame writes them — {}, which is not a verdict",
+                denoiser
+            )
+        );
     }
 
     // Where the scene differs too, its clause names the parts.
     if (!difference.mLayoutDiffering.empty() && difference.mSceneDiffering.empty()) {
         clauses.push_back(
-            std::format("the scene is the same and stands in other slots on {} frames, as its "
-                        "content arrived in another order, which is not a verdict{}",
-                difference.mLayoutDiffering.size(), nameColumnsDiffering(difference.mPartsDiffering, partName)));
+            std::format(
+                "the scene is the same and stands in other slots on {} frames, as its "
+                "content arrived in another order, which is not a verdict{}",
+                difference.mLayoutDiffering.size(), nameColumnsDiffering(difference.mPartsDiffering, partName)
+            )
+        );
     }
 }
 
@@ -167,15 +181,20 @@ Misc::DigestWords digestHanded(const Rtx::FrameDigest& digest) {
 }
 } // namespace
 
-void FrameHashes::note(const std::string_view view, const std::uint32_t frame, const std::uint64_t submitted,
-    const ScenePartDigests& parts) {
+void FrameHashes::note(
+    const std::string_view view,
+    const std::uint32_t frame,
+    const std::uint64_t submitted,
+    const ScenePartDigests& parts
+) {
     mFrames.push_back(Frame{ .mView = std::string(view), .mFrame = frame, .mParts = parts, .mSubmitted = submitted });
 }
 
 std::optional<FrameHashes::Pictured> FrameHashes::picture(const Rtx::FrameResult& finished) {
     // From the back, because the frame that came back is one of the last few noted.
-    const auto row = std::find_if(mFrames.rbegin(), mFrames.rend(),
-        [&](const Frame& held) { return held.mSubmitted == finished.mFrame && !held.mPictured; });
+    const auto row = std::find_if(mFrames.rbegin(), mFrames.rend(), [&](const Frame& held) {
+        return held.mSubmitted == finished.mFrame && !held.mPictured;
+    });
     if (row == mFrames.rend()) {
         return std::nullopt;
     }
@@ -209,8 +228,9 @@ void FrameHashes::dropUnpictured() {
 }
 
 std::size_t FrameHashes::countUnpictured() const {
-    return static_cast<std::size_t>(
-        std::count_if(mFrames.begin(), mFrames.end(), [](const Frame& held) { return !held.mPictured; }));
+    return static_cast<std::size_t>(std::count_if(mFrames.begin(), mFrames.end(), [](const Frame& held) {
+        return !held.mPictured;
+    }));
 }
 
 Result<void, std::string> FrameHashes::write(const std::filesystem::path& file) const {
@@ -254,7 +274,8 @@ FrameHashes FrameHashes::read(const std::filesystem::path& file) {
     if (const Result<void, Platform::IoError> read = Platform::readWhole(file, text, Platform::sUnbounded);
         !read.isOk()) {
         throw Rtx::InputError(
-            "could not read " + Files::pathToUnicodeString(file) + ": " + read.error().mCode.message());
+            "could not read " + Files::pathToUnicodeString(file) + ": " + read.error().mCode.message()
+        );
     }
     return parse(std::move(text), Files::pathToUnicodeString(file));
 }
@@ -356,7 +377,8 @@ FrameHashes FrameHashes::parse(std::string text, const std::string_view source) 
 
         for (std::size_t part = 0; part < frame.mParts.size(); ++part) {
             if (!readHash(
-                    fields[sNamedColumns + sTracedColumns + Rtx::sDenoiserImageCount + part], frame.mParts[part])) {
+                    fields[sNamedColumns + sTracedColumns + Rtx::sDenoiserImageCount + part], frame.mParts[part]
+                )) {
                 throw fail(line);
             }
         }
@@ -376,14 +398,16 @@ FrameHashes FrameHashes::parse(std::string text, const std::string_view source) 
 }
 
 std::optional<bool> FrameHashes::probeMoved(const std::string_view view, const Rtx::FrameDigest& probe) const {
-    const auto first = std::find_if(
-        mFrames.begin(), mFrames.end(), [&](const Frame& frame) { return frame.mView == view && frame.mPictured; });
+    const auto first = std::find_if(mFrames.begin(), mFrames.end(), [&](const Frame& frame) {
+        return frame.mView == view && frame.mPictured;
+    });
     if (first == mFrames.end()) {
         return std::nullopt;
     }
 
-    return std::ranges::any_of(std::array{ Rtx::Channel::Surface, Rtx::Channel::Motion },
-        [&](Rtx::Channel still) { return probe.mImages[Rtx::indexOf(still)] != first->mTraced[Rtx::indexOf(still)]; });
+    return std::ranges::any_of(std::array{ Rtx::Channel::Surface, Rtx::Channel::Motion }, [&](Rtx::Channel still) {
+        return probe.mImages[Rtx::indexOf(still)] != first->mTraced[Rtx::indexOf(still)];
+    });
 }
 
 std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes& reference) const {
@@ -406,9 +430,11 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
             stretches.back().mTo = at + 1;
         }
 
-        assert((stretches.back().mTo - stretches.back().mFrom < 2
-                   || reference.mFrames[at - 1].mFrame < reference.mFrames[at].mFrame)
-            && "a reference's view out of frame order, which `note` never writes and `read` refuses");
+        assert(
+            (stretches.back().mTo - stretches.back().mFrom < 2
+                || reference.mFrames[at - 1].mFrame < reference.mFrames[at].mFrame)
+            && "a reference's view out of frame order, which `note` never writes and `read` refuses"
+        );
     }
 
     // One entry a view, however many stretches this run drew it in, and beside each how many of
@@ -420,8 +446,10 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
 
     for (const Frame& held : mFrames) {
         if (differences.empty() || differences[current].mView != held.mView) {
-            const auto known = std::find_if(differences.begin(), differences.end(),
-                [&](const ViewDifference& difference) { return difference.mView == held.mView; });
+            const auto known
+                = std::find_if(differences.begin(), differences.end(), [&](const ViewDifference& difference) {
+                      return difference.mView == held.mView;
+                  });
             current = static_cast<std::size_t>(known - differences.begin());
             if (known == differences.end()) {
                 differences.push_back(ViewDifference{ .mView = held.mView });
@@ -439,8 +467,9 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
             }
             const auto from = reference.mFrames.begin() + static_cast<std::ptrdiff_t>(stretch.mFrom);
             const auto to = reference.mFrames.begin() + static_cast<std::ptrdiff_t>(stretch.mTo);
-            const auto at = std::lower_bound(
-                from, to, held.mFrame, [](const Frame& was, const std::uint32_t frame) { return was.mFrame < frame; });
+            const auto at = std::lower_bound(from, to, held.mFrame, [](const Frame& was, const std::uint32_t frame) {
+                return was.mFrame < frame;
+            });
             if (at != to && at->mFrame == held.mFrame) {
                 found = at;
                 break;
@@ -533,8 +562,10 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
     // than a picture that did: a run of fewer frames matches every frame it drew.
     for (std::size_t at = 0; at < differences.size(); ++at) {
         ViewDifference& difference = differences[at];
-        const auto drawnThere = std::count_if(reference.mFrames.begin(), reference.mFrames.end(),
-            [&](const Frame& was) { return was.mView == difference.mView; });
+        const auto drawnThere
+            = std::count_if(reference.mFrames.begin(), reference.mFrames.end(), [&](const Frame& was) {
+                  return was.mView == difference.mView;
+              });
         const auto there = static_cast<std::uint32_t>(drawnThere);
         difference.mUnmatched += there > matched[at] ? there - matched[at] : 0;
     }
@@ -553,8 +584,10 @@ std::vector<FrameHashes::ViewDifference> FrameHashes::against(const FrameHashes&
         if (const auto known = std::find_if(last, differences.end(), named); known != differences.end()) {
             known->mUnmatched += static_cast<std::uint32_t>(was.mTo - was.mFrom);
         } else {
-            differences.push_back(ViewDifference{
-                .mView = std::string(was.mView), .mUnmatched = static_cast<std::uint32_t>(was.mTo - was.mFrom) });
+            differences.push_back(
+                ViewDifference{
+                    .mView = std::string(was.mView), .mUnmatched = static_cast<std::uint32_t>(was.mTo - was.mFrom) }
+            );
         }
     }
 
@@ -576,8 +609,9 @@ std::string describeDifference(const FrameHashes::ViewDifference& difference) {
             return std::format("{} frames, every one of them the same", difference.mFrames);
         }
 
-        clauses.insert(clauses.begin(),
-            std::format("{} frames, the trace and the scene the same on every one", difference.mFrames));
+        clauses.insert(
+            clauses.begin(), std::format("{} frames, the trace and the scene the same on every one", difference.mFrames)
+        );
         return joinClauses(clauses);
     }
 
@@ -585,14 +619,21 @@ std::string describeDifference(const FrameHashes::ViewDifference& difference) {
     // differs is the same finding twice; one that differs where the trace did not is the
     // display chain, or the upscaler past it.
     if (!difference.mTraceDiffering.empty()) {
-        clauses.push_back(std::format("the trace differs on {} of {} frames, at {}{}",
-            difference.mTraceDiffering.size(), difference.mFrames, nameFrames(difference.mTraceDiffering),
-            nameColumnsDiffering(difference.mTracedDiffering, tracedName)));
+        clauses.push_back(
+            std::format(
+                "the trace differs on {} of {} frames, at {}{}", difference.mTraceDiffering.size(), difference.mFrames,
+                nameFrames(difference.mTraceDiffering), nameColumnsDiffering(difference.mTracedDiffering, tracedName)
+            )
+        );
     }
 
     if (!difference.mDiffering.empty()) {
-        clauses.push_back(std::format("the picture differs on {} of {} frames, at {}", difference.mDiffering.size(),
-            difference.mFrames, nameFrames(difference.mDiffering)));
+        clauses.push_back(
+            std::format(
+                "the picture differs on {} of {} frames, at {}", difference.mDiffering.size(), difference.mFrames,
+                nameFrames(difference.mDiffering)
+            )
+        );
     }
 
     describeUnjudged(difference, clauses);
@@ -607,8 +648,10 @@ std::string describeDifference(const FrameHashes::ViewDifference& difference) {
             const auto both = std::count_if(
                 difference.mTraceDiffering.begin(), difference.mTraceDiffering.end(), [&](const std::uint32_t frame) {
                     return std::binary_search(
-                        difference.mSceneDiffering.begin(), difference.mSceneDiffering.end(), frame);
-                });
+                        difference.mSceneDiffering.begin(), difference.mSceneDiffering.end(), frame
+                    );
+                }
+            );
 
             scene += std::format(", {} of them among those the trace differs on", both);
         }
@@ -621,7 +664,8 @@ std::string describeDifference(const FrameHashes::ViewDifference& difference) {
 
     if (difference.mConfigurationDiffering > 0) {
         clauses.push_back(
-            std::format("the two runs reconstructed {} frames differently", difference.mConfigurationDiffering));
+            std::format("the two runs reconstructed {} frames differently", difference.mConfigurationDiffering)
+        );
     }
 
     if (difference.mUnmatched > 0) {

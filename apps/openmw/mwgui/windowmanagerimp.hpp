@@ -128,10 +128,18 @@ public:
     typedef std::pair<std::string, std::int32_t> Faction;
     typedef std::vector<Faction> FactionList;
 
-    WindowManager(MWRender::Renderer& renderer, Resource::ResourceSystem* resourceSystem,
-        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, const std::filesystem::path& logpath,
-        bool consoleOnlyScripts, Translation::Storage& translationDataStorage, ToUTF8::FromType encoding,
-        bool exportFonts, std::string versionDescription, Files::ConfigurationManager& cfgMgr);
+    WindowManager(
+        MWRender::Renderer& renderer,
+        Resource::ResourceSystem* resourceSystem,
+        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
+        const std::filesystem::path& logpath,
+        bool consoleOnlyScripts,
+        Translation::Storage& translationDataStorage,
+        ToUTF8::FromType encoding,
+        bool exportFonts,
+        std::string versionDescription,
+        Files::ConfigurationManager& cfgMgr
+    );
     ~WindowManager() override;
 
     /// Set the ESMStore to use for retrieving of GUI-related strings.
@@ -268,23 +276,30 @@ public:
     /// Gracefully attempts to exit the topmost GUI mode
     void exitCurrentGuiMode() override;
 
-    void messageBox(std::string_view message,
-        enum MWGui::ShowInDialogueMode showInDialogueMode = MWGui::ShowInDialogueMode_IfPossible) override;
-    void scheduleMessageBox(std::string message,
-        enum MWGui::ShowInDialogueMode showInDialogueMode = MWGui::ShowInDialogueMode_IfPossible) override;
+    void messageBox(
+        std::string_view message,
+        enum MWGui::ShowInDialogueMode showInDialogueMode = MWGui::ShowInDialogueMode_IfPossible
+    ) override;
+    void scheduleMessageBox(
+        std::string message,
+        enum MWGui::ShowInDialogueMode showInDialogueMode = MWGui::ShowInDialogueMode_IfPossible
+    ) override;
     void staticMessageBox(std::string_view message) override;
     void removeStaticMessageBox() override;
-    void interactiveMessageBox(std::string_view message, const std::vector<std::string>& buttons = {},
-        bool block = false, std::int32_t defaultFocus = -1) override;
+    void interactiveMessageBox(
+        std::string_view message,
+        const std::vector<std::string>& buttons = {},
+        bool block = false,
+        std::int32_t defaultFocus = -1
+    ) override;
     void scriptMessageBox(std::string_view message, const std::vector<std::string>& buttons) override;
 
     /// Whether `scriptMessageBox` shows its box: the engine's host's answer
     /// (`OMW::EngineHost::showsScriptMessageBoxes`).
     void setScriptMessageBoxesShown(bool shown) { mScriptMessageBoxesShown = shown; }
 
-    std::int32_t
-    readPressedButton() override; ///< returns the index of the pressed button or -1 if no button was pressed
-                                  ///< (->MessageBoxmanager->InteractiveMessageBox)
+    /// The pressed button's index, or -1 if none was (->MessageBoxmanager->InteractiveMessageBox).
+    std::int32_t readPressedButton() override;
 
     void update(float duration);
 
@@ -326,8 +341,15 @@ public:
     void showSoulgemDialog(MWWorld::Ptr item) override;
 
     void changePointer(const std::string& name) override;
-    void createLuaCursor(const std::string& name, const std::string& path, std::int32_t width, std::int32_t height,
-        std::int32_t hotspotX, std::int32_t hotspotY, double rotation) override;
+    void createLuaCursor(
+        const std::string& name,
+        const std::string& path,
+        std::int32_t width,
+        std::int32_t height,
+        std::int32_t hotspotX,
+        std::int32_t hotspotY,
+        double rotation
+    ) override;
     void removeLuaCursor(const std::string& name) override;
     void setLuaCursorOverride(const std::string& name) override;
     std::string getCurrentCursorName() const override;
@@ -680,8 +702,14 @@ private:
     /// Makes the cursor `name` from the image at `path`, its size and hotspot in units `scale`
     /// window pixels across: `CursorFit::mInterface` for the interface's own, `CursorFit::mLua` for
     /// a script's. False where the image did not load.
-    bool createScaledCursor(std::string_view name, const VFS::Path::Normalized& path, double rotation,
-        MyGUI::IntPoint hotspot, MyGUI::IntSize size, float scale);
+    bool createScaledCursor(
+        std::string_view name,
+        const VFS::Path::Normalized& path,
+        double rotation,
+        MyGUI::IntPoint hotspot,
+        MyGUI::IntSize size,
+        float scale
+    );
     void setMenuTransparency(float value);
 
     void updatePinnedWindows();

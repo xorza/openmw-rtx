@@ -22,13 +22,19 @@ class WorkQueue;
 class WorkItem;
 
 std::filesystem::path writeScreenshotToFile(
-    const std::filesystem::path& screenshotPath, const std::string& screenshotFormat, const osg::Image& image);
+    const std::filesystem::path& screenshotPath,
+    const std::string& screenshotFormat,
+    const osg::Image& image
+);
 
 class WriteScreenshotToFileOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation
 {
 public:
     WriteScreenshotToFileOperation(
-        std::filesystem::path screenshotPath, std::string screenshotFormat, std::function<void(std::string)> callback);
+        std::filesystem::path screenshotPath,
+        std::string screenshotFormat,
+        std::function<void(std::string)> callback
+    );
 
     void operator()(const osg::Image& image, std::uint32_t contextId) override;
 
@@ -41,8 +47,10 @@ private:
 class AsyncScreenCaptureOperation : public osgViewer::ScreenCaptureHandler::CaptureOperation
 {
 public:
-    AsyncScreenCaptureOperation(std::shared_ptr<SceneUtil::WorkQueue> queue,
-        osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> impl);
+    AsyncScreenCaptureOperation(
+        std::shared_ptr<SceneUtil::WorkQueue> queue,
+        osg::ref_ptr<osgViewer::ScreenCaptureHandler::CaptureOperation> impl
+    );
 
     ~AsyncScreenCaptureOperation() override;
     AsyncScreenCaptureOperation(const AsyncScreenCaptureOperation&) = delete;

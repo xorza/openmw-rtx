@@ -33,11 +33,16 @@ constexpr std::uint32_t sView = ~(Mask_UpdateVisitor | Mask_SimpleWater);
 /// A geometry of `positions`, painted `colours` per vertex where there are as many, or the
 /// first over the whole where there is one, drawn as `mode`.
 osg::ref_ptr<osg::Geometry> drawn(
-    const std::vector<osg::Vec3f>& positions, const std::vector<osg::Vec4f>& colours, const GLenum mode) {
+    const std::vector<osg::Vec3f>& positions,
+    const std::vector<osg::Vec4f>& colours,
+    const GLenum mode
+) {
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
     geometry->setVertexArray(new osg::Vec3Array(positions.begin(), positions.end()));
-    geometry->setColorArray(new osg::Vec4Array(colours.begin(), colours.end()),
-        colours.size() == positions.size() ? osg::Array::BIND_PER_VERTEX : osg::Array::BIND_OVERALL);
+    geometry->setColorArray(
+        new osg::Vec4Array(colours.begin(), colours.end()),
+        colours.size() == positions.size() ? osg::Array::BIND_PER_VERTEX : osg::Array::BIND_OVERALL
+    );
     geometry->addPrimitiveSet(new osg::DrawArrays(mode, 0, static_cast<std::int32_t>(positions.size())));
     return geometry;
 }
@@ -61,13 +66,16 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     moved->addChild(drawn(
         { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 10.0f, 0.0f), osg::Vec3f(0.0f, 20.0f, 0.0f) },
         { osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f), osg::Vec4f(0.0f, 1.0f, 0.0f, 0.0f), osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f) },
-        GL_LINE_STRIP));
+        GL_LINE_STRIP
+    ));
     root->addChild(moved);
 
     // A navmesh's quad, one colour over the whole, straight under the root.
-    osg::ref_ptr<osg::Geometry> quad = drawn({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f),
-                                                 osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) },
-        { osg::Vec4f(0.5f, 0.5f, 0.5f, 0.25f) }, GL_QUADS);
+    osg::ref_ptr<osg::Geometry> quad = drawn(
+        { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
+            osg::Vec3f(0.0f, 1.0f, 0.0f) },
+        { osg::Vec4f(0.5f, 0.5f, 0.5f, 0.25f) }, GL_QUADS
+    );
     quad->setNodeMask(Mask_Debug);
     quad->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
     root->addChild(quad);
@@ -81,12 +89,14 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     // A cell border under the terrain's group, beside the ground's own mesh.
     osg::ref_ptr<osg::Group> terrain = new osg::Group;
     terrain->setNodeMask(Mask_Terrain);
-    osg::ref_ptr<osg::Geometry> border = drawn({ osg::Vec3f(0.0f, 0.0f, 5.0f), osg::Vec3f(8.0f, 0.0f, 5.0f) },
-        { osg::Vec4f(1.0f, 1.0f, 0.0f, 1.0f) }, GL_LINES);
+    osg::ref_ptr<osg::Geometry> border = drawn(
+        { osg::Vec3f(0.0f, 0.0f, 5.0f), osg::Vec3f(8.0f, 0.0f, 5.0f) }, { osg::Vec4f(1.0f, 1.0f, 0.0f, 1.0f) }, GL_LINES
+    );
     border->setNodeMask(Mask_Debug);
     terrain->addChild(border);
     terrain->addChild(
-        drawn({ osg::Vec3f(), osg::Vec3f(), osg::Vec3f() }, { osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f) }, GL_TRIANGLES));
+        drawn({ osg::Vec3f(), osg::Vec3f(), osg::Vec3f() }, { osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f) }, GL_TRIANGLES)
+    );
 
     osg::ref_ptr<osg::Group> bordered = new osg::Group;
     bordered->addChild(terrain);
@@ -149,8 +159,9 @@ TEST(RtxDebugWalkTest, aVertexIsLaidAboutTheFramesOrigin) {
 
     osg::ref_ptr<osg::MatrixTransform> placed = new osg::MatrixTransform(osg::Matrix::translate(stands.fromOrigin()));
     placed->setNodeMask(Mask_Debug);
-    placed->addChild(drawn({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.5f, 0.0f, 0.0f) },
-        { osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) }, GL_LINES));
+    placed->addChild(drawn(
+        { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.5f, 0.0f, 0.0f) }, { osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f) }, GL_LINES
+    ));
     osg::ref_ptr<osg::Group> root = new osg::Group;
     root->addChild(placed);
 
@@ -169,18 +180,22 @@ TEST(RtxDebugWalkTest, aPolygonUnderLineModeIsItsEdges) {
     osg::ref_ptr<osg::Group> shapes = new osg::Group;
     shapes->setNodeMask(Mask_Debug);
     shapes->getOrCreateStateSet()->setAttributeAndModes(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE));
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE)
+    );
 
     const osg::Vec4f white(1.0f, 1.0f, 1.0f, 1.0f);
-    shapes->addChild(drawn({ osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) },
-        { white }, GL_TRIANGLES));
+    shapes->addChild(drawn(
+        { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) }, { white },
+        GL_TRIANGLES
+    ));
     const std::vector<osg::Vec3f> corners{ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(1.0f, 0.0f, 1.0f),
         osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) };
     shapes->addChild(drawn(corners, { white }, GL_QUADS));
 
     osg::ref_ptr<osg::Geometry> filled = drawn(corners, { white }, GL_QUADS);
     filled->getOrCreateStateSet()->setAttributeAndModes(
-        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL));
+        new osg::PolygonMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::FILL)
+    );
     shapes->addChild(filled);
 
     DebugWalk walk;

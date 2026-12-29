@@ -126,8 +126,10 @@ struct PreparedCell : Lent
     ContentStats mPreprocessed;
 
     void reuse() {
-        reuseKeeping(*this, &PreparedCell::mGround, &PreparedCell::mModels, &PreparedCell::mRefs,
-            &PreparedCell::mLights, &PreparedCell::mRefusals);
+        reuseKeeping(
+            *this, &PreparedCell::mGround, &PreparedCell::mModels, &PreparedCell::mRefs, &PreparedCell::mLights,
+            &PreparedCell::mRefusals
+        );
     }
 };
 } // namespace Rtx

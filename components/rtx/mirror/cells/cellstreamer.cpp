@@ -26,8 +26,10 @@ namespace Rtx
 {
 // **Every cell the ring stands is inside the trace's reach**: the most a reach takes, and the
 // one cell past it the ring stands as the band, at the widest cells any worldspace has.
-static_assert(sFarPlane > (LandReach::sMostCells + 1.0f) * Constants::CellSizeInUnits,
-    "the ring stands cells past where every ray ends");
+static_assert(
+    sFarPlane > (LandReach::sMostCells + 1.0f) * Constants::CellSizeInUnits,
+    "the ring stands cells past where every ray ends"
+);
 
 CellStreamer::CellStreamer(SceneAdopter& adopter)
     : mAdopter(adopter)
@@ -57,7 +59,8 @@ void CellStreamer::follow(const WorldAround& around) {
     mAhead.follow(
         MaterialsAhead::World{
             .mAbove = around.mWorld.mAbove, .mMask = around.mWorld.mMask, .mStore = around.mWorld.mStore },
-        mAdopter.getScene());
+        mAdopter.getScene()
+    );
 
     if (!mSupply.isReading(around.mWorld)) {
         // Said, with what moved: a reader made again drops every cell it held, which a field that changes when
@@ -98,8 +101,9 @@ std::uint32_t CellStreamer::getCellsToShow(const HoldTier through) const {
         return 0;
     }
     std::uint32_t lacking = 0;
-    mAsked->mGrid.forEachCellWithin(mAsked->mEye, mAround.mReach,
-        [&](const osg::Vec2i& cell) { lacking += !mPlacer.holds(cell) && tierOf(cell) <= through ? 1u : 0u; });
+    mAsked->mGrid.forEachCellWithin(mAsked->mEye, mAround.mReach, [&](const osg::Vec2i& cell) {
+        lacking += !mPlacer.holds(cell) && tierOf(cell) <= through ? 1u : 0u;
+    });
     return lacking;
 }
 
@@ -162,8 +166,9 @@ void CellStreamer::adoptModels(Prepared& prepared) {
 std::uint32_t CellStreamer::countHeldInBand() const {
     std::uint32_t held = 0;
     if (mBandCells > 0 && mAsked.has_value()) {
-        mAround.mWorld.mGrid.forEachCellWithin(
-            mAsked->mEye, mAsked->mBand, [&](const osg::Vec2i& cell) { held += mPlacer.holds(cell) ? 1 : 0; });
+        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mBand, [&](const osg::Vec2i& cell) {
+            held += mPlacer.holds(cell) ? 1 : 0;
+        });
     }
     return held;
 }
@@ -171,8 +176,9 @@ std::uint32_t CellStreamer::countHeldInBand() const {
 std::uint32_t CellStreamer::countGrassHeldInBand() const {
     std::uint32_t held = 0;
     if (mGrassBandCells > 0 && mAsked.has_value()) {
-        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mGrassBand,
-            [&](const osg::Vec2i& cell) { held += mPlacer.holdsGrass(cell) ? 1 : 0; });
+        mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mGrassBand, [&](const osg::Vec2i& cell) {
+            held += mPlacer.holdsGrass(cell) ? 1 : 0;
+        });
     }
     return held;
 }
@@ -242,10 +248,14 @@ void CellStreamer::retarget(const CellTarget& target) {
 
     // What the table let go of standing, by the same rule; what the band holds is what a load waits on.
     const CellGrid& grid = target.mGrid;
-    mPlacer.dropUnless([&](const HeldCell& cell) { return target.keeps(cell.mCell); },
-        [&](const HeldCell& cell) { letGo(cell.mModels); });
-    mPlacer.dropGrassUnless([&](const HeldGrass& held) { return target.keepsGrass(held.mCell); },
-        [&](const HeldGrass& held) { letGo(held.mModels); });
+    mPlacer.dropUnless(
+        [&](const HeldCell& cell) { return target.keeps(cell.mCell); },
+        [&](const HeldCell& cell) { letGo(cell.mModels); }
+    );
+    mPlacer.dropGrassUnless(
+        [&](const HeldGrass& held) { return target.keepsGrass(held.mCell); },
+        [&](const HeldGrass& held) { letGo(held.mModels); }
+    );
     mPlacer.retierGrounds([&](const osg::Vec2i& cell) { return tierOf(cell); });
 
     mBandCells = 0;
@@ -397,8 +407,10 @@ void CellStreamer::collect(const std::size_t frame, const std::optional<ViewBasi
 
     // Asserted after every walk, so a placement that outlived its cell, or a cell whose
     // placement went missing, is found on the frame it happened rather than seen at the horizon.
-    assert(mPlacer.standsAsHeld(mAround)
-        && "the ring stands something its cells do not hold, or holds what it does not stand");
+    assert(
+        mPlacer.standsAsHeld(mAround)
+        && "the ring stands something its cells do not hold, or holds what it does not stand"
+    );
     assert(mBandHeld == countHeldInBand() && "the band's held cells were miscounted");
     assert(mGrassBandHeld == countGrassHeldInBand() && "the grass band's held cells were miscounted");
     assert(!mSupply.hasReader() || mSupply.countStood(ReadKind::Cell) == getHeldCellCount());

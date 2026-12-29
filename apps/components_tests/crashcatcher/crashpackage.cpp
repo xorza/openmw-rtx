@@ -54,8 +54,14 @@ protected:
     std::filesystem::path mFolder;
 };
 
-std::tm localOf(std::int32_t year, std::int32_t month, std::int32_t day, std::int32_t hour, std::int32_t minute,
-    std::int32_t second) {
+std::tm localOf(
+    std::int32_t year,
+    std::int32_t month,
+    std::int32_t day,
+    std::int32_t hour,
+    std::int32_t minute,
+    std::int32_t second
+) {
     std::tm local{};
     local.tm_year = year - 1900;
     local.tm_mon = month - 1;
@@ -198,8 +204,10 @@ TEST_F(CrashPackageTest, aPackageNeverTakesAnotherOnesName) {
 /// on every system: the address is made of the path's text, which forward slashes spell alike
 /// everywhere, and a path that does not begin with one is given it.
 TEST(CrashPackageUrlTest, aFolderIsAFileUrl) {
-    EXPECT_EQ(Crash::folderUrl(Files::pathFromUnicodeString("/home/x/My Games/ü#1_a-b.c~")),
-        "file:///home/x/My%20Games/%C3%BC%231_a-b.c~");
+    EXPECT_EQ(
+        Crash::folderUrl(Files::pathFromUnicodeString("/home/x/My Games/ü#1_a-b.c~")),
+        "file:///home/x/My%20Games/%C3%BC%231_a-b.c~"
+    );
     EXPECT_EQ(Crash::folderUrl(Files::pathFromUnicodeString("C:/Users/x/My Games")), "file:///C:/Users/x/My%20Games");
 }
 
@@ -257,11 +265,13 @@ TEST(CrashPackageUrlTest, anIssueCarriesTheTitleAndTheSummary) {
     const std::optional<Issue> issue = issueOf(url, "https://github.com/o/r/issues");
     ASSERT_TRUE(issue.has_value()) << url;
     EXPECT_EQ(issue->mTitle, "Crash: SIGSEGV");
-    EXPECT_EQ(issue->mBody,
+    EXPECT_EQ(
+        issue->mBody,
         "<!-- Drag OpenMW-crash-x.zip from the folder that opened into this box. -->\n\n```\n"
         "Crash: SIGSEGV at 0x10 in thread 7\n"
         "Crash: note of thread 7, which crashed: loading the cell \"a & b = c #1 + ü\"\n"
-        "```\n");
+        "```\n"
+    );
 }
 
 /// **A summary too long for GitHub is cut at a line**: the address stays within the 6000 bytes GitHub
@@ -342,7 +352,8 @@ TEST_F(CrashPackageTest, aFolderKeepsTheNewestPackagesAndNothingElseGoes) {
     written.reserve(12);
     for (std::int32_t minute = 0; minute < 12; ++minute) {
         written.push_back(
-            Crash::writeSessionPackage(reports, "OpenMW", {}, dumps, localOf(2026, 9, 27, 14, minute, 0)).mZip);
+            Crash::writeSessionPackage(reports, "OpenMW", {}, dumps, localOf(2026, 9, 27, 14, minute, 0)).mZip
+        );
     }
     written.push_back(Crash::writeSessionPackage(reports, "OpenMW", {}, dumps, localOf(2026, 9, 27, 14, 11, 0)).mZip);
     ASSERT_EQ(written.back(), reports / "OpenMW-crash-2026-09-27-141100-2.zip");

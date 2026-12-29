@@ -147,7 +147,8 @@ std::unique_ptr<HeadCache> makeHeadCache(const VFS::Manager& vfs) {
 // Match the playback path's resolution.
 VFS::Path::Normalized resolveSoundPath(std::string_view sound, const VFS::Manager& vfs) {
     return Misc::ResourceHelpers::correctSoundPath(
-        Misc::ResourceHelpers::correctSoundPath(VFS::Path::toNormalized(sound)), vfs);
+        Misc::ResourceHelpers::correctSoundPath(VFS::Path::toNormalized(sound)), vfs
+    );
 }
 } // namespace
 
@@ -480,8 +481,10 @@ Stream* SoundManager::playTrack(const DecoderPtr& decoder, Type type) {
 
 void SoundManager::stopTrack(Stream* stream) {
     mOutput->finishStream(stream);
-    auto iter = std::lower_bound(mActiveTracks.begin(), mActiveTracks.end(), stream,
-        [](const StreamPtr& lhs, Stream* rhs) { return lhs.get() < rhs; });
+    auto iter
+        = std::lower_bound(mActiveTracks.begin(), mActiveTracks.end(), stream, [](const StreamPtr& lhs, Stream* rhs) {
+              return lhs.get() < rhs;
+          });
     if (iter != mActiveTracks.end() && iter->get() == stream) {
         mActiveTracks.erase(iter);
     }
@@ -533,7 +536,13 @@ Sound* SoundManager::playSound(SoundBuffer* sfx, float volume, float pitch, Type
 }
 
 Sound* SoundManager::playSound(
-    VFS::Path::NormalizedView fileName, float volume, float pitch, Type type, PlayMode mode, float offset) {
+    VFS::Path::NormalizedView fileName,
+    float volume,
+    float pitch,
+    Type type,
+    PlayMode mode,
+    float offset
+) {
     if (!mOutput->isInitialized()) {
         return nullptr;
     }
@@ -551,7 +560,13 @@ Sound* SoundManager::playSound(
 }
 
 Sound* SoundManager::playSound(
-    const ESM::RefId& soundId, float volume, float pitch, Type type, PlayMode mode, float offset) {
+    const ESM::RefId& soundId,
+    float volume,
+    float pitch,
+    Type type,
+    PlayMode mode,
+    float offset
+) {
     if (!mOutput->isInitialized()) {
         return nullptr;
     }
@@ -565,7 +580,14 @@ Sound* SoundManager::playSound(
 }
 
 Sound* SoundManager::playSound3D(
-    const MWWorld::ConstPtr& ptr, SoundBuffer* sfx, float volume, float pitch, Type type, PlayMode mode, float offset) {
+    const MWWorld::ConstPtr& ptr,
+    SoundBuffer* sfx,
+    float volume,
+    float pitch,
+    Type type,
+    PlayMode mode,
+    float offset
+) {
     if (!mOutput->isInitialized()) {
         return nullptr;
     }
@@ -617,8 +639,15 @@ Sound* SoundManager::playSound3D(
     return result;
 }
 
-Sound* SoundManager::playSound3D(const MWWorld::ConstPtr& ptr, const ESM::RefId& soundId, float volume, float pitch,
-    Type type, PlayMode mode, float offset) {
+Sound* SoundManager::playSound3D(
+    const MWWorld::ConstPtr& ptr,
+    const ESM::RefId& soundId,
+    float volume,
+    float pitch,
+    Type type,
+    PlayMode mode,
+    float offset
+) {
     if (remove3DSoundAtDistance(mode, ptr)) {
         return nullptr;
     }
@@ -632,8 +661,15 @@ Sound* SoundManager::playSound3D(const MWWorld::ConstPtr& ptr, const ESM::RefId&
     return playSound3D(ptr, sfx, volume, pitch, type, mode, offset);
 }
 
-Sound* SoundManager::playSound3D(const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView fileName, float volume,
-    float pitch, Type type, PlayMode mode, float offset) {
+Sound* SoundManager::playSound3D(
+    const MWWorld::ConstPtr& ptr,
+    VFS::Path::NormalizedView fileName,
+    float volume,
+    float pitch,
+    Type type,
+    PlayMode mode,
+    float offset
+) {
     if (remove3DSoundAtDistance(mode, ptr)) {
         return nullptr;
     }
@@ -651,8 +687,15 @@ Sound* SoundManager::playSound3D(const MWWorld::ConstPtr& ptr, VFS::Path::Normal
     return playSound3D(ptr, sfx, volume, pitch, type, mode, offset);
 }
 
-Sound* SoundManager::playSound3D(const glm::vec3& initialPos, const ESM::RefId& soundId, float volume, float pitch,
-    Type type, PlayMode mode, float offset) {
+Sound* SoundManager::playSound3D(
+    const glm::vec3& initialPos,
+    const ESM::RefId& soundId,
+    float volume,
+    float pitch,
+    Type type,
+    PlayMode mode,
+    float offset
+) {
     if (!mOutput->isInitialized()) {
         return nullptr;
     }
@@ -793,10 +836,12 @@ bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, VFS::Path::Norm
             return false;
         }
 
-        return std::find_if(snditer->second.mList.cbegin(), snditer->second.mList.cend(),
+        return std::find_if(
+                   snditer->second.mList.cbegin(), snditer->second.mList.cend(),
                    [this, sfx](const SoundBufferRefPair& snd) -> bool {
                        return snd.second == sfx && mOutput->isSoundPlaying(snd.first.get());
-                   })
+                   }
+               )
             != snditer->second.mList.cend();
     }
     return false;
@@ -839,10 +884,12 @@ bool SoundManager::getSoundPlaying(const MWWorld::ConstPtr& ptr, const ESM::RefI
             return false;
         }
 
-        return std::find_if(snditer->second.mList.cbegin(), snditer->second.mList.cend(),
+        return std::find_if(
+                   snditer->second.mList.cbegin(), snditer->second.mList.cend(),
                    [this, sfx](const SoundBufferRefPair& snd) -> bool {
                        return snd.second == sfx && mOutput->isSoundPlaying(snd.first.get());
-                   })
+                   }
+               )
             != snditer->second.mList.cend();
     }
     return false;
@@ -960,7 +1007,8 @@ void SoundManager::warmCellSounds() {
                         for (const auto& [time, key] : *keys) {
                             if (key.starts_with(soundPrefix)) {
                                 enqueueWarmSound(
-                                    ESM::RefId::stringRefId(std::string_view(key).substr(soundPrefix.size())));
+                                    ESM::RefId::stringRefId(std::string_view(key).substr(soundPrefix.size()))
+                                );
                             } else if (key.starts_with(soundGenPrefix)) {
                                 hasSoundGen = true;
                             }
@@ -1127,7 +1175,9 @@ void SoundManager::updateWaterSound() {
 }
 
 std::pair<SoundManager::WaterSoundAction, SoundBuffer*> SoundManager::getWaterSoundAction(
-    const WaterSoundUpdate& update, const MWWorld::Cell* cell) const {
+    const WaterSoundUpdate& update,
+    const MWWorld::Cell* cell
+) const {
     if (mNearWaterSound) {
         if (update.mVolume == 0.0f) {
             return { WaterSoundAction::FinishSound, nullptr };
@@ -1139,10 +1189,12 @@ std::pair<SoundManager::WaterSoundAction, SoundBuffer*> SoundManager::getWaterSo
         if (mLastCell != cell) {
             const auto snditer = mActiveSounds.find(nullptr);
             if (snditer != mActiveSounds.end()) {
-                const auto pairiter = std::find_if(snditer->second.mList.begin(), snditer->second.mList.end(),
+                const auto pairiter = std::find_if(
+                    snditer->second.mList.begin(), snditer->second.mList.end(),
                     [this](const SoundBufferRefPairList::value_type& item) -> bool {
                         return mNearWaterSound == item.first.get();
-                    });
+                    }
+                );
                 if (pairiter != snditer->second.mList.end() && pairiter->second != sfx) {
                     soundIdChanged = true;
                 }
@@ -1173,7 +1225,8 @@ void SoundManager::cull3DSound(SoundBase* sound) {
     if (squaredDist > squaredMaxDist) {
         // If getDistanceCull() is set, delete the sound after it has faded out
         sound->setFade(
-            sSfxFadeOutDuration, 0.0f, Play_FadeExponential | (sound->getDistanceCull() ? Play_StopAtFadeEnd : 0));
+            sSfxFadeOutDuration, 0.0f, Play_FadeExponential | (sound->getDistanceCull() ? Play_StopAtFadeEnd : 0)
+        );
     } else {
         // Fade sounds back in once they are in range
         sound->setFade(sSfxFadeInDuration, 1.0f, Play_FadeExponential);
@@ -1231,7 +1284,8 @@ void SoundManager::updateSounds(float duration) {
                 if (!ptr.isEmpty()) {
                     MWBase::World* world = MWBase::Environment::get().getWorld();
                     sound->moveTo(
-                        Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()), world->getPhysicsFrameRateDt());
+                        Misc::Convert::toGlm(ptr.getRefData().getPosition().asVec3()), world->getPhysicsFrameRateDt()
+                    );
                 }
 
                 cull3DSound(sound);
@@ -1245,8 +1299,9 @@ void SoundManager::updateSounds(float duration) {
                 if (sound == mNearWaterSound) {
                     mNearWaterSound = nullptr;
                 }
-                std::erase_if(
-                    mAmbientLoops, [&](const std::pair<ESM::FormId, Sound*>& loop) { return loop.second == sound; });
+                std::erase_if(mAmbientLoops, [&](const std::pair<ESM::FormId, Sound*>& loop) {
+                    return loop.second == sound;
+                });
                 mSoundBuffers.release(*sndidx->second);
                 sndidx = snditer->second.mList.erase(sndidx);
             } else {

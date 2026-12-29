@@ -77,7 +77,10 @@ TEST(SceneUtilOptimizerTest, drawablesMergeByWhatTheirStatesHold) {
 struct AsTheGamePermits final : SceneUtil::Optimizer::IsOperationPermissibleForObjectCallback
 {
     bool isOperationPermissibleForObjectImplementation(
-        const SceneUtil::Optimizer*, const osg::Node*, std::uint32_t) const override {
+        const SceneUtil::Optimizer*,
+        const osg::Node*,
+        std::uint32_t
+    ) const override {
         return true;
     }
 };

@@ -88,7 +88,12 @@ private slots:
     void documentStateChanged(std::int32_t state, CSMDoc::Document* document);
 
     void progress(
-        std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads, CSMDoc::Document* document);
+        std::int32_t current,
+        std::int32_t max,
+        std::int32_t type,
+        std::int32_t threads,
+        CSMDoc::Document* document
+    );
 
     void onExitWarningHandler(std::int32_t state, CSMDoc::Document* document);
 };

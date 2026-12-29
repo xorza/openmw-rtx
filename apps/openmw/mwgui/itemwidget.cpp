@@ -208,9 +208,12 @@ void ItemWidget::setItem(const MWWorld::Ptr& ptr, ItemState state) {
 
     const auto diameter = static_cast<std::int32_t>(44 * scale);
     if (state == Barter && !isMagic) {
-        setFrame(backgroundTex,
+        setFrame(
+            backgroundTex,
             MyGUI::IntCoord(
-                static_cast<std::int32_t>(2 * scale), static_cast<std::int32_t>(2 * scale), diameter, diameter));
+                static_cast<std::int32_t>(2 * scale), static_cast<std::int32_t>(2 * scale), diameter, diameter
+            )
+        );
     } else {
         setFrame(backgroundTex, MyGUI::IntCoord(0, 0, diameter, diameter));
     }

@@ -144,8 +144,10 @@ void TradeItemModel::transferItems() {
             throw std::runtime_error("The borrowed item disappeared");
         }
 
-        sourceModel->moveItem(sourceModel->getItem(static_cast<ModelIndex>(i)), itemStack.mCount, this,
-            !Settings::game().mPreventMerchantEquipping);
+        sourceModel->moveItem(
+            sourceModel->getItem(static_cast<ModelIndex>(i)), itemStack.mCount, this,
+            !Settings::game().mPreventMerchantEquipping
+        );
     }
     mBorrowedToUs.clear();
     mBorrowedFromUs.clear();

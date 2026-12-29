@@ -139,8 +139,10 @@ public:
 
     bool isWorldSpaceParticleSystem(osgParticle::ParticleSystem* partsys) {
         // HACK: ParticleSystem has no getReferenceFrame()
-        return (partsys->getUserDataContainer() && partsys->getUserDataContainer()->getNumDescriptions() > 0
-            && partsys->getUserDataContainer()->getDescriptions()[0] == "worldspace");
+        return (
+            partsys->getUserDataContainer() && partsys->getUserDataContainer()->getNumDescriptions() > 0
+            && partsys->getUserDataContainer()->getDescriptions()[0] == "worldspace"
+        );
     }
 
     void apply(osg::Drawable& drw) override {
@@ -167,14 +169,16 @@ public:
 
         if (stateSet) {
             if (auto* material = dynamic_cast<osg::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL))) {
-                stateSet->setAttribute(new SceneUtil::Material({
-                    .mDiffuse = material->getDiffuse(osg::Material::FRONT_AND_BACK),
-                    .mAmbient = material->getAmbient(osg::Material::FRONT_AND_BACK),
-                    .mSpecular = material->getSpecular(osg::Material::FRONT_AND_BACK),
-                    .mEmission = material->getEmission(osg::Material::FRONT_AND_BACK),
-                    .mShininess = material->getShininess(osg::Material::FRONT_AND_BACK),
-                    .mVertexColorMode = fromOSGColorMode(material->getColorMode()),
-                }));
+                stateSet->setAttribute(new SceneUtil::Material(
+                    {
+                        .mDiffuse = material->getDiffuse(osg::Material::FRONT_AND_BACK),
+                        .mAmbient = material->getAmbient(osg::Material::FRONT_AND_BACK),
+                        .mSpecular = material->getSpecular(osg::Material::FRONT_AND_BACK),
+                        .mEmission = material->getEmission(osg::Material::FRONT_AND_BACK),
+                        .mShininess = material->getShininess(osg::Material::FRONT_AND_BACK),
+                        .mVertexColorMode = fromOSGColorMode(material->getColorMode()),
+                    }
+                ));
             }
         };
 
@@ -224,7 +228,10 @@ class SetFilterSettingsControllerVisitor : public SceneUtil::ControllerVisitor
 {
 public:
     SetFilterSettingsControllerVisitor(
-        osg::Texture::FilterMode minFilter, osg::Texture::FilterMode magFilter, float maxAnisotropy)
+        osg::Texture::FilterMode minFilter,
+        osg::Texture::FilterMode magFilter,
+        float maxAnisotropy
+    )
         : mMinFilter(minFilter)
         , mMagFilter(magFilter)
         , mMaxAnisotropy(maxAnisotropy) {}
@@ -250,7 +257,10 @@ class SetFilterSettingsVisitor : public osg::NodeVisitor
 {
 public:
     SetFilterSettingsVisitor(
-        osg::Texture::FilterMode minFilter, osg::Texture::FilterMode magFilter, float maxAnisotropy)
+        osg::Texture::FilterMode minFilter,
+        osg::Texture::FilterMode magFilter,
+        float maxAnisotropy
+    )
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
         , mMinFilter(minFilter)
         , mMagFilter(magFilter)
@@ -362,8 +372,9 @@ public:
                 if (descriptionParts.size() > (3) && descriptionParts.at(3) == node.getStateSet()->getName()) {
                     if (descriptionParts.at(0) == "alphatest") {
                         osg::AlphaFunc::ComparisonFunction mode = getTestMode(descriptionParts.at(1));
-                        osg::ref_ptr<osg::AlphaFunc> alphaFunc(new osg::AlphaFunc(
-                            mode, Misc::StringUtils::toNumeric<float>(descriptionParts.at(2), 0.0f)));
+                        osg::ref_ptr<osg::AlphaFunc> alphaFunc(
+                            new osg::AlphaFunc(mode, Misc::StringUtils::toNumeric<float>(descriptionParts.at(2), 0.0f))
+                        );
                         node.getStateSet()->setAttributeAndModes(alphaFunc, osg::StateAttribute::ON);
                     }
                 }
@@ -374,7 +385,8 @@ public:
                     for (osg::Node* foundRigNode : osgaRigFinder.mFoundNodes) {
                         if (auto* rigGeometryHolder = dynamic_cast<SceneUtil::RigGeometryHolder*>(foundRigNode)) {
                             mRigGeometryHolders.emplace_back(
-                                osg::ref_ptr<SceneUtil::RigGeometryHolder>(rigGeometryHolder));
+                                osg::ref_ptr<SceneUtil::RigGeometryHolder>(rigGeometryHolder)
+                            );
                         } else {
                             Log(Debug::Error) << "Converted RigGeometryHolder is of a wrong type.";
                         }
@@ -476,9 +488,14 @@ private:
 };
 } // namespace
 
-SceneManager::SceneManager(const VFS::Manager* vfs, Resource::ImageManager* imageManager,
-    Resource::NifFileManager* nifFileManager, Resource::BgsmFileManager* bgsmFileManager,
-    Resource::SptFileManager* sptFileManager, CacheBudget& budget)
+SceneManager::SceneManager(
+    const VFS::Manager* vfs,
+    Resource::ImageManager* imageManager,
+    Resource::NifFileManager* nifFileManager,
+    Resource::BgsmFileManager* bgsmFileManager,
+    Resource::SptFileManager* sptFileManager,
+    CacheBudget& budget
+)
     : BudgetedNodeResourceManager<std::string>(vfs, budget)
     , mShaderManager(new Shader::ShaderManager)
     , mSharedStateManager(new SharedStateManager)
@@ -495,7 +512,10 @@ SceneManager::SceneManager(const VFS::Manager* vfs, Resource::ImageManager* imag
 }
 
 void SceneManager::recreateShaders(
-    const osg::ref_ptr<osg::Node>& node, const std::string& shaderPrefix, const osg::Program* programTemplate) {
+    const osg::ref_ptr<osg::Node>& node,
+    const std::string& shaderPrefix,
+    const osg::Program* programTemplate
+) {
     if (mPrograms == ModelPrograms::Omitted) {
         return;
     }
@@ -590,7 +610,8 @@ public:
         try {
             return osgDB::ReaderWriter::ReadResult(
                 mImageManager->getModelImage(VFS::Path::toNormalized(Files::pathToUnicodeString(filePath))),
-                osgDB::ReaderWriter::ReadResult::FILE_LOADED);
+                osgDB::ReaderWriter::ReadResult::FILE_LOADED
+            );
         } catch (std::exception& e) {
             return osgDB::ReaderWriter::ReadResult(e.what());
         }
@@ -601,13 +622,17 @@ private:
 };
 
 osg::ref_ptr<osg::Node> loadNonNif(
-    VFS::Path::NormalizedView normalizedFilename, std::istream& model, Resource::ImageManager* imageManager) {
+    VFS::Path::NormalizedView normalizedFilename,
+    std::istream& model,
+    Resource::ImageManager* imageManager
+) {
     const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
     const bool isColladaFile = ext == "dae";
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(std::string(ext));
     if (!reader) {
         throw std::runtime_error(
-            std::format("Error loading {}: no readerwriter for '{}' found", normalizedFilename.value(), ext));
+            std::format("Error loading {}: no readerwriter for '{}' found", normalizedFilename.value(), ext)
+        );
     }
 
     osg::ref_ptr<osgDB::Options> options(new osgDB::Options);
@@ -636,8 +661,12 @@ osg::ref_ptr<osg::Node> loadNonNif(
 
     osgDB::ReaderWriter::ReadResult result = reader->readNode(*source, options);
     if (!result.success()) {
-        throw std::runtime_error(std::format("Error loading {}: {} code {}", normalizedFilename.value(),
-            result.message(), static_cast<std::int32_t>(result.status())));
+        throw std::runtime_error(
+            std::format(
+                "Error loading {}: {} code {}", normalizedFilename.value(), result.message(),
+                static_cast<std::int32_t>(result.status())
+            )
+        );
     }
 
     // Recognize and hide collision node
@@ -676,7 +705,8 @@ osg::ref_ptr<osg::Node> loadNonNif(
             // makes four bytes a pixel for a block format with no chain: 4 MiB read from a 1024 by
             // 1024 DXT5's one.
             osg::ref_ptr<SceneUtil::RigGeometryHolder> newRig = new SceneUtil::RigGeometryHolder(
-                *foundRigGeometry, osg::CopyOp::DEEP_COPY_ALL & ~osg::CopyOp::DEEP_COPY_STATESETS);
+                *foundRigGeometry, osg::CopyOp::DEEP_COPY_ALL & ~osg::CopyOp::DEEP_COPY_STATESETS
+            );
 
             if (foundRigGeometry->getStateSet()) {
                 newRig->setStateSet(foundRigGeometry->getStateSet());
@@ -701,9 +731,11 @@ osg::ref_ptr<osg::Node> loadNonNif(
                     osg::ref_ptr<osg::MatrixTransform> backToOriginTrans = new osg::MatrixTransform();
 
                     newRiggeometryHolder->getOrCreateUserDataContainer()->addUserObject(
-                        newRiggeometryHolder->getGeometry(0));
+                        newRiggeometryHolder->getGeometry(0)
+                    );
                     backToOriginTrans->getOrCreateUserDataContainer()->addUserObject(
-                        newRiggeometryHolder->getGeometry(0));
+                        newRiggeometryHolder->getGeometry(0)
+                    );
 
                     newRiggeometryHolder->setBodyPart(true);
 
@@ -789,9 +821,15 @@ std::vector<std::string> makeSortedReservedNames() {
     return result;
 }
 
-osg::ref_ptr<osg::Node> load(VFS::Path::NormalizedView normalizedFilename, const VFS::Manager* vfs,
-    Resource::ImageManager* imageManager, Resource::NifFileManager* nifFileManager,
-    Resource::BgsmFileManager* materialMgr, Resource::SptFileManager* sptFileManager, std::uint32_t& nifVersion) {
+osg::ref_ptr<osg::Node> load(
+    VFS::Path::NormalizedView normalizedFilename,
+    const VFS::Manager* vfs,
+    Resource::ImageManager* imageManager,
+    Resource::NifFileManager* nifFileManager,
+    Resource::BgsmFileManager* materialMgr,
+    Resource::SptFileManager* sptFileManager,
+    std::uint32_t& nifVersion
+) {
     const std::string_view ext = Misc::getFileExtension(normalizedFilename.value());
     if (ext == "nif") {
         const Nif::NIFFilePtr file = nifFileManager->get(normalizedFilename);
@@ -819,7 +857,10 @@ public:
     }
 
     bool isOperationPermissibleForObjectImplementation(
-        const SceneUtil::Optimizer* optimizer, const osg::Drawable* node, std::uint32_t option) const override {
+        const SceneUtil::Optimizer* optimizer,
+        const osg::Drawable* node,
+        std::uint32_t option
+    ) const override {
         if (option & SceneUtil::Optimizer::FLATTEN_STATIC_TRANSFORMS) {
             if (node->asGeometry() && node->className() == std::string("Geometry")) {
                 return true;
@@ -833,7 +874,10 @@ public:
     }
 
     bool isOperationPermissibleForObjectImplementation(
-        const SceneUtil::Optimizer* optimizer, const osg::Node* node, std::uint32_t option) const override {
+        const SceneUtil::Optimizer* optimizer,
+        const osg::Node* node,
+        std::uint32_t option
+    ) const override {
         if (node->getNumDescriptions() > 0) {
             return false;
         }
@@ -849,7 +893,10 @@ public:
 };
 
 bool canOptimize(
-    std::string_view filename, std::uint32_t nifVersion, const SceneManager::BlacklistModelSet& blacklist) {
+    std::string_view filename,
+    std::uint32_t nifVersion,
+    const SceneManager::BlacklistModelSet& blacklist
+) {
     if (blacklist.contains(filename)) {
         return false;
     }
@@ -946,7 +993,10 @@ osg::ref_ptr<osg::Node> SceneManager::loadErrorMarker() {
 }
 
 void SceneManager::loadSelectionMarker(
-    const osg::ref_ptr<osg::Group>& parentNode, const char* markerData, std::size_t markerSize) const {
+    const osg::ref_ptr<osg::Group>& parentNode,
+    const char* markerData,
+    std::size_t markerSize
+) const {
     Files::IMemStream file(markerData, markerSize);
     constexpr VFS::Path::NormalizedView selectionMarker("selectionmarker.osgt");
     parentNode->addChild(loadNonNif(selectionMarker, file, mImageManager));
@@ -1030,7 +1080,8 @@ osg::ref_ptr<osg::Node> SceneManager::cloneNode(const osg::Node* base) {
             Log(Debug::Warning) << "SceneManager::cloneNode: attempting to clone osg::Geometry. For safety reasons "
                                    "this will be expensive. Consider avoiding this call.";
             copyop.setCopyFlags(
-                copyop.getCopyFlags() | osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES);
+                copyop.getCopyFlags() | osg::CopyOp::DEEP_COPY_ARRAYS | osg::CopyOp::DEEP_COPY_PRIMITIVES
+            );
         }
     }
     osg::ref_ptr<osg::Node> cloned = static_cast<osg::Node*>(base->clone(copyop));
@@ -1092,7 +1143,11 @@ void SceneManager::setParticleSystemMask(std::uint32_t mask) {
 }
 
 void SceneManager::setFilterSettings(
-    const std::string& magfilter, const std::string& minfilter, const std::string& mipmap, float maxAnisotropy) {
+    const std::string& magfilter,
+    const std::string& minfilter,
+    const std::string& mipmap,
+    float maxAnisotropy
+) {
     osg::Texture::FilterMode min = osg::Texture::LINEAR;
     osg::Texture::FilterMode mag = osg::Texture::LINEAR;
 
@@ -1195,7 +1250,8 @@ void SceneManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) con
     if (mIncrementalCompileOperation) {
         std::scoped_lock lock(*mIncrementalCompileOperation->getToCompiledMutex());
         stats->setAttribute(
-            frameNumber, "Compiling", static_cast<double>(mIncrementalCompileOperation->getToCompile().size()));
+            frameNumber, "Compiling", static_cast<double>(mIncrementalCompileOperation->getToCompile().size())
+        );
     }
 
     {
@@ -1209,7 +1265,8 @@ void SceneManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) con
 
 osg::ref_ptr<Shader::ShaderVisitor> SceneManager::createShaderVisitor(const std::string& shaderPrefix) {
     osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(
-        new Shader::ShaderVisitor(*mShaderManager.get(), *mImageManager, shaderPrefix));
+        new Shader::ShaderVisitor(*mShaderManager.get(), *mImageManager, shaderPrefix)
+    );
     shaderVisitor->setAutoMaps(mAutoMaps);
     shaderVisitor->setConvertAlphaTestToAlphaToCoverage(mConvertAlphaTestToAlphaToCoverage);
     shaderVisitor->setAdjustCoverageForAlphaTest(mAdjustCoverageForAlphaTest);

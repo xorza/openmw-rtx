@@ -18,9 +18,11 @@ TEST(RtxUploadsTest, adjacentRowsAreOneRun) {
     constexpr std::array<std::uint32_t, 6> rows{ 1, 2, 3, 7, 9, 10 };
     std::vector<CopyRun> runs;
     appendRowRuns(rows, 16, runs);
-    EXPECT_EQ(runs,
+    EXPECT_EQ(
+        runs,
         (std::vector<CopyRun>{ CopyRun{ .mFrom = 16, .mTo = 16, .mSize = 48 },
-            CopyRun{ .mFrom = 112, .mTo = 112, .mSize = 16 }, CopyRun{ .mFrom = 144, .mTo = 144, .mSize = 32 } }));
+            CopyRun{ .mFrom = 112, .mTo = 112, .mSize = 16 }, CopyRun{ .mFrom = 144, .mTo = 144, .mSize = 32 } })
+    );
 
     // Appended to what is there, joining the last run where the next row carries it on.
     appendRowRuns(std::array<std::uint32_t, 2>{ 11, 13 }, 16, runs);
@@ -45,11 +47,12 @@ TEST(RtxUploadsTest, aRunJoinsTheLastOnlyWhereBothEndsCarryOn) {
     appendRun(runs, CopyRun{ .mFrom = 16, .mTo = 208, .mSize = 4 });
     appendRun(runs, CopyRun{ .mFrom = 20, .mTo = 212, .mSize = 0 });
 
-    EXPECT_EQ(runs,
+    EXPECT_EQ(
+        runs,
         (std::vector<CopyRun>{ CopyRun{ .mFrom = 0, .mTo = 100, .mSize = 8 },
             CopyRun{ .mFrom = 8, .mTo = 200, .mSize = 8 }, CopyRun{ .mFrom = 40, .mTo = 208, .mSize = 4 },
-            CopyRun{ .mFrom = 16, .mTo = 208, .mSize = 4 } }))
-        << "the source carried on but the destination did not, then the reverse, then nothing";
+            CopyRun{ .mFrom = 16, .mTo = 208, .mSize = 4 } })
+    ) << "the source carried on but the destination did not, then the reverse, then nothing";
 
     appendRun(runs, CopyRun{ .mFrom = 20, .mTo = 212, .mSize = 4 });
     EXPECT_EQ(runs.back(), (CopyRun{ .mFrom = 16, .mTo = 208, .mSize = 8 })) << "both ends carried on";

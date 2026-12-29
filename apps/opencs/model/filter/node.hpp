@@ -27,8 +27,11 @@ public:
     Node& operator=(const Node&) = delete;
     virtual ~Node() = default;
 
-    virtual bool test(const CSMWorld::IdTableBase& table, std::int32_t row,
-        const std::map<std::int32_t, std::int32_t>& columns) const = 0;
+    virtual bool test(
+        const CSMWorld::IdTableBase& table,
+        std::int32_t row,
+        const std::map<std::int32_t, std::int32_t>& columns
+    ) const = 0;
     ///< \return Can the specified table row pass through to filter?
     /// \param columns column ID to column index mapping
 

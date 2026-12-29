@@ -26,9 +26,17 @@ class Storage;
 class TerrainGrid : public Terrain::World
 {
 public:
-    explicit TerrainGrid(osg::Group* parent, osg::Group* compileRoot, Resource::ResourceSystem* resourceSystem,
-        Storage* storage, std::uint32_t nodeMask, ESM::RefId worldspace, double expiryDelay,
-        std::uint32_t preCompileMask = ~0u, std::uint32_t borderMask = 0);
+    explicit TerrainGrid(
+        osg::Group* parent,
+        osg::Group* compileRoot,
+        Resource::ResourceSystem* resourceSystem,
+        Storage* storage,
+        std::uint32_t nodeMask,
+        ESM::RefId worldspace,
+        double expiryDelay,
+        std::uint32_t preCompileMask = ~0u,
+        std::uint32_t borderMask = 0
+    );
     TerrainGrid(osg::Group* parent, Storage* storage, ESM::RefId worldspace, std::uint32_t nodeMask = ~0u);
     ~TerrainGrid() override;
 

@@ -34,8 +34,13 @@ VkExtent2D drawableSize(SDL_Window* window) {
 }
 } // namespace
 
-Presenter::Presenter(const Device& device, std::unique_ptr<Surface> surface, SDL_Window* window,
-    const VerticalSync verticalSync, const bool hdr)
+Presenter::Presenter(
+    const Device& device,
+    std::unique_ptr<Surface> surface,
+    SDL_Window* window,
+    const VerticalSync verticalSync,
+    const bool hdr
+)
     : mDevice(device)
     , mWindow(window)
     , mDisplay(readHdrDisplay(window))
@@ -155,8 +160,10 @@ bool Presenter::wantsResize(const VkExtent2D extent) {
 }
 
 void Presenter::rebuild(const VkExtent2D extent) {
-    const Crash::NoteScope noted("rebuilding the swapchain at {}x{}{}", extent.width, extent.height,
-        mFit == Fit::Lost ? " on a surface made again" : "");
+    const Crash::NoteScope noted(
+        "rebuilding the swapchain at {}x{}{}", extent.width, extent.height,
+        mFit == Fit::Lost ? " on a surface made again" : ""
+    );
     if (extent.width != mAsked.width || extent.height != mAsked.height) {
         mSuboptimal = Suboptimal::None;
     }
@@ -203,7 +210,8 @@ void Presenter::remakeSurface(const VkExtent2D extent) {
     mSwapchain.release();
     mSurface->remake();
     const std::optional<bool> presents = mSurface->supports(
-        mDevice.getLogical().getPhysicalDevice().getHandle(), mDevice.getLogical().getQueueFamily());
+        mDevice.getLogical().getPhysicalDevice().getHandle(), mDevice.getLogical().getQueueFamily()
+    );
     if (!presents.value_or(true)) {
         deviceFailed("the device's queue does not present to the window's surface made again");
     }
@@ -290,9 +298,11 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
 
     const VkExtent2D extent = mSwapchain.getExtent();
     const osg::Vec2i frameSize(
-        static_cast<std::int32_t>(frame.getWidth()), static_cast<std::int32_t>(frame.getHeight()));
+        static_cast<std::int32_t>(frame.getWidth()), static_cast<std::int32_t>(frame.getHeight())
+    );
     const Misc::Presentation presentation = Misc::present(
-        frameSize, osg::Vec2i(static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height)));
+        frameSize, osg::Vec2i(static_cast<std::int32_t>(extent.width), static_cast<std::int32_t>(extent.height))
+    );
     const osg::Vec2i& origin = presentation.mShownOrigin;
     const osg::Vec2i& shown = presentation.mShownSize;
 
@@ -307,7 +317,8 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
     // transition is in the same batch, where it is not already where the blit reads it.
     Barriers taken(commands);
     taken.add(imageBarrier(
-        presented, 0, 1, ImageUse{ VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, 0 }, firstWrite));
+        presented, 0, 1, ImageUse{ VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, 0 }, firstWrite
+    ));
     if (frameAt != getFrameUse()) {
         frame.addTransition(taken, frameAt, getFrameUse());
     }
@@ -338,8 +349,10 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
     // Nearest where the frame is shown pixel for pixel, which copies it exactly; linear where it
     // is scaled, which a nearest scale turns into uneven rows and columns.
     const VkFilter filter = shown == frameSize ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
-    vkCmdBlitImage(commands, frame.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, presented,
-        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, filter);
+    vkCmdBlitImage(
+        commands, frame.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, presented,
+        VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region, filter
+    );
 
     Barriers handed(commands);
     handed.add(imageBarrier(presented, 0, 1, Use::sBlitWrite, Use::sPresent));
@@ -367,7 +380,8 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
         .deviceIndex = 0,
     };
     const std::uint64_t blitted = std::move(recording).submit(
-        std::span<const VkSemaphoreSubmitInfo>(&wait, 1), std::span<const VkSemaphoreSubmitInfo>(&signal, 1));
+        std::span<const VkSemaphoreSubmitInfo>(&wait, 1), std::span<const VkSemaphoreSubmitInfo>(&signal, 1)
+    );
 
     acquisition.mBlit = blitted;
     image.mBlitOn = blitted;

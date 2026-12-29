@@ -34,7 +34,8 @@ TEST(L10nShippedMessagesTest, theInterfaceScaleIsSaidInPercent) {
         for (const auto& [scale, figure] : { std::pair(0.5f, "(50%)"), std::pair(0.55f, "(55%)"),
                  std::pair(1.0f, "(100%)"), std::pair(1.1f, "(110%)"), std::pair(2.0f, "(200%)") }) {
             const std::string label = bundles.formatMessage(
-                "InterfaceScaleValue", std::map<std::string, icu::Formattable>{ { "value", scale } });
+                "InterfaceScaleValue", std::map<std::string, icu::Formattable>{ { "value", scale } }
+            );
             EXPECT_TRUE(label.ends_with(figure)) << language << ": " << label;
         }
     }

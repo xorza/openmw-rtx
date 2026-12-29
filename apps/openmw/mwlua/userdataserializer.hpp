@@ -17,5 +17,7 @@ namespace MWLua
 // contentFileMapping is used only for deserialization. Needed to fix references if the order
 // of content files was changed.
 std::unique_ptr<LuaUtil::UserdataSerializer> createUserdataSerializer(
-    bool local, std::map<std::int32_t, std::int32_t>* contentFileMapping = nullptr);
+    bool local,
+    std::map<std::int32_t, std::int32_t>* contentFileMapping = nullptr
+);
 } // namespace MWLua

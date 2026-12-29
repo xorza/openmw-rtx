@@ -64,7 +64,10 @@ TEST_P(ShaderParseDefinesTest, support_defines_terminated_by) {
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    SupportedTerminals, ShaderParseDefinesTest, Values(' ', '\n', '\r', '(', ')', '[', ']', '.', ';', ','));
+    SupportedTerminals,
+    ShaderParseDefinesTest,
+    Values(' ', '\n', '\r', '(', ')', '[', ']', '.', ';', ',')
+);
 } // namespace SupportedTerminals
 
 TEST_F(ShaderParseDefinesTest, should_not_support_define_ending_with_source) {

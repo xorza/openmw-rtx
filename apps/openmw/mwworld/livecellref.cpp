@@ -93,7 +93,8 @@ void LiveCellRefBase::saveImp(ESM::ObjectState& state) const {
 
     mData.write(state, mClass->getScript(ptr));
     MWBase::Environment::get().getLuaManager()->saveLocalScripts(
-        Ptr(const_cast<LiveCellRefBase*>(this)), state.mLuaScripts);
+        Ptr(const_cast<LiveCellRefBase*>(this)), state.mLuaScripts
+    );
 
     mClass->writeAdditionalState(ptr, state);
 }

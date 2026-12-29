@@ -77,7 +77,9 @@ void TonePass::record(VkCommandBuffer commands, const Tone& what, GpuTimer* time
     // independent of: a pushed set and a bound one only have to be in place by the dispatch.
     bindSets(commands, mPipeline, SharedSetBinds{ .mTextures = textures });
 
-    dispatch(commands, mPipeline, writes, constants,
-        Groups::covering(constants.mCamera.mWidth, constants.mCamera.mHeight, Shaders::TONE_WORKGROUP));
+    dispatch(
+        commands, mPipeline, writes, constants,
+        Groups::covering(constants.mCamera.mWidth, constants.mCamera.mHeight, Shaders::TONE_WORKGROUP)
+    );
 }
 } // namespace Rtx

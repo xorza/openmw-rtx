@@ -25,8 +25,13 @@
 
 namespace MWInput
 {
-ControllerManager::ControllerManager(BindingsManager* bindingsManager, MouseManager* mouseManager, SDL_Window* window,
-    const std::filesystem::path& userControllerBindingsFile, const std::filesystem::path& controllerBindingsFile)
+ControllerManager::ControllerManager(
+    BindingsManager* bindingsManager,
+    MouseManager* mouseManager,
+    SDL_Window* window,
+    const std::filesystem::path& userControllerBindingsFile,
+    const std::filesystem::path& controllerBindingsFile
+)
     : mBindingsManager(bindingsManager)
     , mMouseManager(mouseManager)
     , mWindow(window)
@@ -129,7 +134,8 @@ void ControllerManager::buttonPressed(std::int32_t deviceID, const SDL_GamepadBu
     }
 
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::ControllerPressed, arg.button });
+        { MWBase::LuaManager::InputEvent::ControllerPressed, arg.button }
+    );
 
     mJoystickLastUsed = true;
     if (MWBase::Environment::get().getWindowManager()->isGuiMode()) {
@@ -174,7 +180,8 @@ void ControllerManager::buttonReleased(std::int32_t deviceID, const SDL_GamepadB
 
     if (Settings::input().mEnableController) {
         MWBase::Environment::get().getLuaManager()->inputEvent(
-            { MWBase::LuaManager::InputEvent::ControllerReleased, arg.button });
+            { MWBase::LuaManager::InputEvent::ControllerReleased, arg.button }
+        );
     }
 
     if (!Settings::input().mEnableController || MWBase::Environment::get().getInputManager()->controlsDisabled()) {
@@ -395,12 +402,14 @@ bool ControllerManager::gamepadToGuiControl(const SDL_GamepadAxisEvent& arg) {
 
     switch (arg.axis) {
         case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER:
-            handleTriggerPress(
-                arg.value, mRightTriggerGuiPressed, [&] { winMgr->injectKeyPress(MyGUI::KeyCode::Minus, 0, false); });
+            handleTriggerPress(arg.value, mRightTriggerGuiPressed, [&] {
+                winMgr->injectKeyPress(MyGUI::KeyCode::Minus, 0, false);
+            });
             break;
         case SDL_GAMEPAD_AXIS_LEFT_TRIGGER:
-            handleTriggerPress(
-                arg.value, mLeftTriggerGuiPressed, [&] { winMgr->injectKeyPress(MyGUI::KeyCode::Equals, 0, false); });
+            handleTriggerPress(arg.value, mLeftTriggerGuiPressed, [&] {
+                winMgr->injectKeyPress(MyGUI::KeyCode::Equals, 0, false);
+            });
             break;
         case SDL_GAMEPAD_AXIS_LEFTX:
         case SDL_GAMEPAD_AXIS_LEFTY:

@@ -18,7 +18,11 @@ class CreatureAnimation : public ActorAnimation
 {
 public:
     CreatureAnimation(
-        const MWWorld::Ptr& ptr, const std::string& model, Resource::ResourceSystem* resourceSystem, bool animated);
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        Resource::ResourceSystem* resourceSystem,
+        bool animated
+    );
     ~CreatureAnimation() override {}
 };
 
@@ -29,7 +33,11 @@ class CreatureWeaponAnimation : public ActorAnimation, public WeaponAnimation, p
 {
 public:
     CreatureWeaponAnimation(
-        const MWWorld::Ptr& ptr, const std::string& model, Resource::ResourceSystem* resourceSystem, bool animated);
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        Resource::ResourceSystem* resourceSystem,
+        bool animated
+    );
     ~CreatureWeaponAnimation() override {}
 
     void equipmentChanged() override { updateParts(); }

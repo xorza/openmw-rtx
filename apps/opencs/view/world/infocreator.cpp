@@ -69,8 +69,12 @@ void CSVWorld::InfoCreator::configureCreateCommand(CSMWorld::CreateCommand& comm
     }
 }
 
-CSVWorld::InfoCreator::InfoCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
-    CSMWorld::IdCompletionManager& completionManager)
+CSVWorld::InfoCreator::InfoCreator(
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    const CSMWorld::UniversalId& id,
+    CSMWorld::IdCompletionManager& completionManager
+)
     : GenericCreator(worldData, undoStack, id) {
     // Determine if we're dealing with topics or journals.
     CSMWorld::ColumnBase::Display displayType = CSMWorld::ColumnBase::Display_Topic;
@@ -100,7 +104,8 @@ void CSVWorld::InfoCreator::cloneMode(const std::string& originId, const CSMWorl
 
     std::int32_t topicColumn = infoTable.findColumnIndex(
         getCollectionId().getType() == CSMWorld::UniversalId::Type_TopicInfos ? CSMWorld::Columns::ColumnId_Topic
-                                                                              : CSMWorld::Columns::ColumnId_Journal);
+                                                                              : CSMWorld::Columns::ColumnId_Journal
+    );
 
     mTopic->setText(infoTable.data(infoTable.getModelIndex(originId, topicColumn)).toString());
 
@@ -146,6 +151,8 @@ void CSVWorld::InfoCreator::topicChanged() {
 }
 
 CSVWorld::Creator* CSVWorld::InfoCreatorFactory::makeCreator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id) const {
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id
+) const {
     return new InfoCreator(document.getData(), document.getUndoStack(), id, document.getIdCompletionManager());
 }

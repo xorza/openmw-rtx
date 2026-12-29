@@ -36,9 +36,11 @@ TEST(RtxPipelineCodeTest, theFormsStandUnderTheirHeadingsInTheDriversOrder) {
         { .mName = "Assembly", .mDescription = "Final Assembly", .mText = "s_endpgm" },
     } };
 
-    EXPECT_EQ(pipelineCodeText(forms),
+    EXPECT_EQ(
+        pipelineCodeText(forms),
         "## ACO IR — The ACO IR after some optimizations\n\nv_mov\n"
-        "\n## Assembly — Final Assembly\n\ns_endpgm\n");
+        "\n## Assembly — Final Assembly\n\ns_endpgm\n"
+    );
     EXPECT_EQ(pipelineCodeText({}), "");
 }
 

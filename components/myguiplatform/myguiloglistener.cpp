@@ -26,8 +26,14 @@ void CustomLogListener::flush() {
     }
 }
 
-void CustomLogListener::log(std::string_view section, MyGUI::LogLevel level, const tm* time, std::string_view message,
-    std::string_view file, std::int32_t line) {
+void CustomLogListener::log(
+    std::string_view section,
+    MyGUI::LogLevel level,
+    const tm* time,
+    std::string_view message,
+    std::string_view file,
+    std::int32_t line
+) {
     if (mStream.is_open()) {
         std::string_view separator = "  |  ";
         mStream << std::setw(2) << std::setfill('0') << time->tm_hour << ":" << std::setw(2) << std::setfill('0')

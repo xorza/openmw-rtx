@@ -16,9 +16,11 @@
 static bool operator==(const dtMeshHeader& lhs, const dtMeshHeader& rhs) noexcept {
     const auto makeTuple = [](const dtMeshHeader& v) {
         using DetourNavigator::ArrayRef;
-        return std::tuple(v.x, v.y, v.layer, v.userId, v.polyCount, v.vertCount, v.maxLinkCount, v.detailMeshCount,
-            v.detailVertCount, v.detailTriCount, v.bvNodeCount, v.offMeshConCount, v.offMeshBase, v.walkableHeight,
-            v.walkableRadius, v.walkableClimb, v.detailVertCount, ArrayRef(v.bmin), ArrayRef(v.bmax), v.bvQuantFactor);
+        return std::tuple(
+            v.x, v.y, v.layer, v.userId, v.polyCount, v.vertCount, v.maxLinkCount, v.detailMeshCount, v.detailVertCount,
+            v.detailTriCount, v.bvNodeCount, v.offMeshConCount, v.offMeshBase, v.walkableHeight, v.walkableRadius,
+            v.walkableClimb, v.detailVertCount, ArrayRef(v.bmin), ArrayRef(v.bmax), v.bvQuantFactor
+        );
     };
     return makeTuple(lhs) == makeTuple(rhs);
 }
@@ -81,11 +83,13 @@ NavMeshTileConstView asNavMeshTileConstView(const std::uint8_t* data) {
     const std::int32_t detailVertsSize
         = dtAlign4(static_cast<std::int32_t>(sizeof(float) * 3 * static_cast<std::size_t>(header->detailVertCount)));
     const std::int32_t detailTrisSize = dtAlign4(
-        static_cast<std::int32_t>(sizeof(std::uint8_t) * 4 * static_cast<std::size_t>(header->detailTriCount)));
+        static_cast<std::int32_t>(sizeof(std::uint8_t) * 4 * static_cast<std::size_t>(header->detailTriCount))
+    );
     const std::int32_t bvtreeSize
         = dtAlign4(static_cast<std::int32_t>(sizeof(dtBVNode) * static_cast<std::size_t>(header->bvNodeCount)));
     const std::int32_t offMeshLinksSize = dtAlign4(
-        static_cast<std::int32_t>(sizeof(dtOffMeshConnection) * static_cast<std::size_t>(header->offMeshConCount)));
+        static_cast<std::int32_t>(sizeof(dtOffMeshConnection) * static_cast<std::size_t>(header->offMeshConCount))
+    );
 
     const std::uint8_t* ptr = data + headerSize;
 
@@ -125,10 +129,12 @@ bool operator==(const NavMeshTileConstView& lhs, const NavMeshTileConstView& rhs
     using DetourNavigator::Ref;
     using DetourNavigator::Span;
     const auto makeTuple = [](const DetourNavigator::NavMeshTileConstView& v) {
-        return std::tuple(Ref(*v.mHeader), Span(v.mPolys, v.mHeader->polyCount), Span(v.mVerts, v.mHeader->vertCount),
+        return std::tuple(
+            Ref(*v.mHeader), Span(v.mPolys, v.mHeader->polyCount), Span(v.mVerts, v.mHeader->vertCount),
             Span(v.mDetailMeshes, v.mHeader->detailMeshCount), Span(v.mDetailVerts, v.mHeader->detailVertCount),
             Span(v.mDetailTris, v.mHeader->detailTriCount), Span(v.mBvTree, v.mHeader->bvNodeCount),
-            Span(v.mOffMeshCons, v.mHeader->offMeshConCount));
+            Span(v.mOffMeshCons, v.mHeader->offMeshConCount)
+        );
     };
     return makeTuple(lhs) == makeTuple(rhs);
 }

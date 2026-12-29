@@ -44,8 +44,12 @@ private:
     CSMWorld::IdTable& getStartScriptsTable() const;
 
 public:
-    explicit StartScriptCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
-        CSMWorld::IdCompletionManager& completionManager);
+    explicit StartScriptCreator(
+        CSMWorld::Data& worldData,
+        QUndoStack& undoStack,
+        const CSMWorld::UniversalId& id,
+        CSMWorld::IdCompletionManager& completionManager
+    );
 
     /// \brief Set script ID input widget to ID of record to be cloned.
     /// \param originId Script ID to be cloned.

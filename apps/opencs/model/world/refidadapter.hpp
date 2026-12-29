@@ -51,11 +51,22 @@ public:
 
     virtual ~NestedRefIdAdapterBase() = default;
 
-    virtual void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const = 0;
+    virtual void setNestedData(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t row,
+        const QVariant& value,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const = 0;
 
-    virtual QVariant getNestedData(const RefIdColumn* column, const RefIdData& data, std::int32_t index,
-        std::int32_t subRowIndex, std::int32_t subColIndex) const = 0;
+    virtual QVariant getNestedData(
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index,
+        std::int32_t subRowIndex,
+        std::int32_t subColIndex
+    ) const = 0;
 
     virtual std::int32_t getNestedColumnsCount(const RefIdColumn* column, const RefIdData& data) const = 0;
 
@@ -63,15 +74,30 @@ public:
         = 0;
 
     virtual void removeNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t rowToRemove) const = 0;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t rowToRemove
+    ) const = 0;
 
     virtual void addNestedRow(
-        const RefIdColumn* column, RefIdData& data, std::int32_t index, std::int32_t position) const = 0;
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        std::int32_t position
+    ) const = 0;
 
-    virtual void setNestedTable(const RefIdColumn* column, RefIdData& data, std::int32_t index,
-        const NestedTableWrapperBase& nestedTable) const = 0;
+    virtual void setNestedTable(
+        const RefIdColumn* column,
+        RefIdData& data,
+        std::int32_t index,
+        const NestedTableWrapperBase& nestedTable
+    ) const = 0;
 
     virtual NestedTableWrapperBase* nestedTable(
-        const RefIdColumn* column, const RefIdData& data, std::int32_t index) const = 0;
+        const RefIdColumn* column,
+        const RefIdData& data,
+        std::int32_t index
+    ) const = 0;
 };
 } // namespace CSMWorld

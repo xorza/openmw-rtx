@@ -9,8 +9,13 @@
 
 namespace Rtx
 {
-std::filesystem::path pipelineCodeFile(const std::filesystem::path& folder, const std::string_view pipeline,
-    const std::uint32_t copy, const std::uint32_t executable, const std::uint32_t executables) {
+std::filesystem::path pipelineCodeFile(
+    const std::filesystem::path& folder,
+    const std::string_view pipeline,
+    const std::uint32_t copy,
+    const std::uint32_t executable,
+    const std::uint32_t executables
+) {
     std::string name(pipeline);
     for (char& c : name) {
         const bool kept = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.'
@@ -59,9 +64,13 @@ std::uint32_t PipelineCodeFolder::claim(const std::string_view pipeline) {
     return found->second++;
 }
 
-void PipelineCodeFolder::write(const std::string_view pipeline, const std::uint32_t copy,
-    const std::uint32_t executable, const std::uint32_t executables,
-    const std::span<const PipelineCodeForm> forms) const {
+void PipelineCodeFolder::write(
+    const std::string_view pipeline,
+    const std::uint32_t copy,
+    const std::uint32_t executable,
+    const std::uint32_t executables,
+    const std::span<const PipelineCodeForm> forms
+) const {
     const std::filesystem::path path = pipelineCodeFile(mFolder, pipeline, copy, executable, executables);
     if (const Result<void, Platform::IoError> written
         = Platform::writeWhole(path, pipelineCodeText(forms), Platform::Durability::Whole);

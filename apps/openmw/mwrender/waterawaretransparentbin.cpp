@@ -119,7 +119,8 @@ void WaterAwareTransparentBin::drawImplementation(osg::RenderInfo& renderInfo, o
     osg::Plane farSidePlane(0.0, 0.0, -direction, direction * clipHeight);
 
     drawLeavesWithClippedStraddlers(
-        farSideLeaves, mStraddlingLeaves, renderInfo, previous, farSidePlane, inverseView, false);
+        farSideLeaves, mStraddlingLeaves, renderInfo, previous, farSidePlane, inverseView, false
+    );
 
     if (!farSideLeaves.empty() || !mStraddlingLeaves.empty()) {
         mOpaqueColorResolve->resolve(this, renderInfo);
@@ -131,13 +132,19 @@ void WaterAwareTransparentBin::drawImplementation(osg::RenderInfo& renderInfo, o
     }
 
     drawLeavesWithClippedStraddlers(
-        nearSideLeaves, mStraddlingLeaves, renderInfo, previous, nearSidePlane, inverseView, true);
+        nearSideLeaves, mStraddlingLeaves, renderInfo, previous, nearSidePlane, inverseView, true
+    );
 }
 
-void WaterAwareTransparentBin::drawLeavesWithClippedStraddlers(const osgUtil::RenderBin::RenderLeafList& leaves,
-    const osgUtil::RenderBin::RenderLeafList& straddlingLeaves, osg::RenderInfo& renderInfo,
-    osgUtil::RenderLeaf*& previous, const osg::Plane& worldPlane, const osg::Matrixd& inverseView,
-    bool decrementStraddlingDynamicObjects) {
+void WaterAwareTransparentBin::drawLeavesWithClippedStraddlers(
+    const osgUtil::RenderBin::RenderLeafList& leaves,
+    const osgUtil::RenderBin::RenderLeafList& straddlingLeaves,
+    osg::RenderInfo& renderInfo,
+    osgUtil::RenderLeaf*& previous,
+    const osg::Plane& worldPlane,
+    const osg::Matrixd& inverseView,
+    bool decrementStraddlingDynamicObjects
+) {
     if (leaves.empty() && straddlingLeaves.empty()) {
         return;
     }
@@ -146,8 +153,10 @@ void WaterAwareTransparentBin::drawLeavesWithClippedStraddlers(const osgUtil::Re
 
     osg::Plane viewPlane = worldPlane;
     viewPlane.transformProvidingInverse(inverseView);
-    mClipStateSet->setAttributeAndModes(new osg::ClipPlane(1, viewPlane),
-        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED);
+    mClipStateSet->setAttributeAndModes(
+        new osg::ClipPlane(1, viewPlane),
+        osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED
+    );
 
     if (previous) {
         osgUtil::StateGraph::moveToRootStateGraph(state, previous->_parent->_parent);

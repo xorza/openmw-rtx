@@ -18,7 +18,10 @@ std::string CSVWorld::BodyPartCreator::getId() const {
 }
 
 CSVWorld::BodyPartCreator::BodyPartCreator(
-    CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    const CSMWorld::UniversalId& id
+)
     : GenericCreator(worldData, undoStack, id) {
     mFirstPerson = new QCheckBox("First Person", this);
     insertBeforeButtons(mFirstPerson, false);

@@ -50,7 +50,10 @@ ESM::RecNameInts getType(const EsmLoader::EsmData& esmData, const ESM::RefId& re
 }
 
 std::vector<CellRef> loadCellRefs(
-    const ESM::Cell& cell, const EsmLoader::EsmData& esmData, ESM::ReadersCache& readers) {
+    const ESM::Cell& cell,
+    const EsmLoader::EsmData& esmData,
+    ESM::ReadersCache& readers
+) {
     std::vector<EsmLoader::Record<CellRef>> cellRefs;
 
     for (std::size_t i = 0; i < cell.mContextList.size(); i++) {
@@ -78,8 +81,14 @@ std::vector<CellRef> loadCellRefs(
 }
 
 template <class F>
-void forEachObject(const ESM::Cell& cell, const EsmLoader::EsmData& esmData, const VFS::Manager& vfs,
-    Resource::BulletShapeManager& bulletShapeManager, ESM::ReadersCache& readers, F&& f) {
+void forEachObject(
+    const ESM::Cell& cell,
+    const EsmLoader::EsmData& esmData,
+    const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager,
+    ESM::ReadersCache& readers,
+    F&& f
+) {
     std::vector<CellRef> cellRefs = loadCellRefs(cell, esmData, readers);
 
     Log(Debug::Debug) << "Prepared " << cellRefs.size() << " unique cell refs";
@@ -123,9 +132,13 @@ void forEachObject(const ESM::Cell& cell, const EsmLoader::EsmData& esmData, con
 }
 } // namespace
 
-void forEachBulletObject(ESM::ReadersCache& readers, const VFS::Manager& vfs,
-    Resource::BulletShapeManager& bulletShapeManager, const EsmLoader::EsmData& esmData,
-    std::function<void(const ESM::Cell& cell, const BulletObject& object)> callback) {
+void forEachBulletObject(
+    ESM::ReadersCache& readers,
+    const VFS::Manager& vfs,
+    Resource::BulletShapeManager& bulletShapeManager,
+    const EsmLoader::EsmData& esmData,
+    std::function<void(const ESM::Cell& cell, const BulletObject& object)> callback
+) {
     Log(Debug::Info) << "Processing " << esmData.mCells.size() << " cells...";
 
     for (std::size_t i = 0; i < esmData.mCells.size(); ++i) {

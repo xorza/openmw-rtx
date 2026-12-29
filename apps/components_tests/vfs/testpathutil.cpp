@@ -116,9 +116,11 @@ TYPED_TEST_P(VFSPathExtensionViewOperatorsTest, supportsLess) {
 
 REGISTER_TYPED_TEST_SUITE_P(VFSPathExtensionViewOperatorsTest, supportsEqual, supportsLess);
 
-using VFSPathExtensionViewOperatorsTypePairs
-    = Types<TypePair<ExtensionView, ExtensionView>, TypePair<ExtensionView, const char*>,
-        TypePair<ExtensionView, std::string>, TypePair<ExtensionView, std::string_view>>;
+using VFSPathExtensionViewOperatorsTypePairs = Types<
+    TypePair<ExtensionView, ExtensionView>,
+    TypePair<ExtensionView, const char*>,
+    TypePair<ExtensionView, std::string>,
+    TypePair<ExtensionView, std::string_view>>;
 
 INSTANTIATE_TYPED_TEST_SUITE_P(Typed, VFSPathExtensionViewOperatorsTest, VFSPathExtensionViewOperatorsTypePairs);
 
@@ -287,10 +289,17 @@ TYPED_TEST_P(VFSPathNormalizedOperatorsTest, supportsLess) {
 
 REGISTER_TYPED_TEST_SUITE_P(VFSPathNormalizedOperatorsTest, supportsEqual, supportsLess);
 
-using VFSPathNormalizedOperatorsTypePairs = Types<TypePair<Normalized, Normalized>, TypePair<Normalized, const char*>,
-    TypePair<Normalized, std::string>, TypePair<Normalized, std::string_view>, TypePair<Normalized, NormalizedView>,
-    TypePair<NormalizedView, Normalized>, TypePair<NormalizedView, const char*>, TypePair<NormalizedView, std::string>,
-    TypePair<NormalizedView, std::string_view>, TypePair<NormalizedView, NormalizedView>>;
+using VFSPathNormalizedOperatorsTypePairs = Types<
+    TypePair<Normalized, Normalized>,
+    TypePair<Normalized, const char*>,
+    TypePair<Normalized, std::string>,
+    TypePair<Normalized, std::string_view>,
+    TypePair<Normalized, NormalizedView>,
+    TypePair<NormalizedView, Normalized>,
+    TypePair<NormalizedView, const char*>,
+    TypePair<NormalizedView, std::string>,
+    TypePair<NormalizedView, std::string_view>,
+    TypePair<NormalizedView, NormalizedView>>;
 
 INSTANTIATE_TYPED_TEST_SUITE_P(Typed, VFSPathNormalizedOperatorsTest, VFSPathNormalizedOperatorsTypePairs);
 

@@ -45,7 +45,8 @@ TEST(RtxBenchSuiteTest, aSuiteFileIsSectionsOfViewNames) {
         "reach = 30\n"
         "\n"
         "[one]\n"
-        "views = arkngthand\n");
+        "views = arkngthand\n"
+    );
     ASSERT_EQ(suites.size(), 2u);
 
     const BenchSuite* quick = findSuite(suites, "quick");
@@ -71,23 +72,30 @@ TEST(RtxBenchSuiteTest, aSuiteFileIsSectionsOfViewNames) {
 /// to waste them are a suite that silently runs nothing and a typo that silently drops a
 /// place out of the list.
 TEST(RtxBenchSuiteTest, aMalformedSuiteSaysSoRatherThanRunningNothing) {
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { suitesOf("[empty]\nnote = nothing here\n"); }),
-        "benches.cfg:1: suite \"empty\" names no views")
-        << "a suite naming no views";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { suitesOf("[typo]\nveiws = balmora\n"); }),
-        "benches.cfg:2: a suite has no field called \"veiws\"")
-        << "a field nobody defined";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { suitesOf("[empty]\nnote = nothing here\n"); }),
+        "benches.cfg:1: suite \"empty\" names no views"
+    ) << "a suite naming no views";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { suitesOf("[typo]\nveiws = balmora\n"); }),
+        "benches.cfg:2: a suite has no field called \"veiws\""
+    ) << "a field nobody defined";
     // A reach past the 30 cells `Rtx::LandReach::sMostCells` takes, and one under nought.
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { suitesOf("[far]\nviews = vivec\nreach = 30.5\n"); }),
-        "benches.cfg:3: reach \"30.5\" is past the 30 cells a reach takes");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { suitesOf("[near]\nviews = vivec\nreach = -1\n"); }),
-        "benches.cfg:3: reach \"-1\" is not a reach of nought or more cells");
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { suitesOf("[far]\nviews = vivec\nreach = 30.5\n"); }),
+        "benches.cfg:3: reach \"30.5\" is past the 30 cells a reach takes"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { suitesOf("[near]\nviews = vivec\nreach = -1\n"); }),
+        "benches.cfg:3: reach \"-1\" is not a reach of nought or more cells"
+    );
     // The rest is the system's own words for the file it could not open.
     const std::filesystem::path missing = TestingOpenMW::currentTestDirPath() / "no-such-suites.cfg";
-    EXPECT_TRUE(Rtx::Testing::refusalOf([&] {
-        loadSuites(missing);
-    }).starts_with("cannot read " + Files::pathToUnicodeString(missing) + ": "))
-        << "a file that is not there";
+    EXPECT_TRUE(
+        Rtx::Testing::refusalOf([&] {
+            loadSuites(missing);
+        }).starts_with("cannot read " + Files::pathToUnicodeString(missing) + ": ")
+    ) << "a file that is not there";
 }
 
 /// Every place the shipped suites name is a place the shipped views file has.
@@ -124,9 +132,10 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
             EXPECT_EQ(set.mCensus, census) << verbName(verb);
             EXPECT_EQ(set.mModules.data() == Rtx::shippedVulkanShaders().mModules.data(), !source && !census)
                 << shaders.getName();
-            EXPECT_EQ(shaders.getName(),
-                census ? (source ? "shaders-census-source" : "shaders-census")
-                       : (source ? "shaders-source" : "shaders"));
+            EXPECT_EQ(
+                shaders.getName(),
+                census ? (source ? "shaders-census-source" : "shaders-census") : (source ? "shaders-source" : "shaders")
+            );
             EXPECT_TRUE(std::filesystem::is_directory(harness / shaders.getName())) << shaders.getName();
         }
     }
@@ -160,10 +169,14 @@ TEST(RtxHarnessFolderTest, aRunReadsItsShadersFromTheFolderItNames) {
     EXPECT_FALSE(named.getSet().mModules.empty());
     EXPECT_FALSE(named.getSet().mCensus);
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { const HarnessShaders both(Verb::Bench, true, folder); }),
-        "--shaders names a set, and --shader-source the build's own with its source");
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { const HarnessShaders counted(Verb::Shot, false, folder); }),
-        "--shaders names a set that counts nothing, and this verb reads the census's modules");
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { const HarnessShaders both(Verb::Bench, true, folder); }),
+        "--shaders names a set, and --shader-source the build's own with its source"
+    );
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { const HarnessShaders counted(Verb::Shot, false, folder); }),
+        "--shaders names a set that counts nothing, and this verb reads the census's modules"
+    );
 }
 } // namespace
 
@@ -216,35 +229,43 @@ look = 8292, 300, 700
 TEST(RtxViewsTest, aHalfWrittenRouteIsRefused) {
     constexpr std::string_view sEnd = "\n[finish]\ncell = -1,-2\npos = 8292, 0, 0\nlook = 8292, 100, 0\n";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf(
-                  [&] { viewsOf(std::string("[start]\ncell = -3,-2\nto = finish\n") + std::string(sEnd)); }),
-        "views.cfg:3: view \"start\" flies to \"finish\" at no speed")
-        << "a destination with no speed";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] {
+            viewsOf(std::string("[start]\ncell = -3,-2\nto = finish\n") + std::string(sEnd));
+        }),
+        "views.cfg:3: view \"start\" flies to \"finish\" at no speed"
+    ) << "a destination with no speed";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf("[start]\ncell = -3,-2\nspeed = 1500\n"); }),
-        "views.cfg:3: view \"start\" names a speed but nowhere to go")
-        << "a speed with nowhere to go";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf("[start]\ncell = -3,-2\nspeed = 1500\n"); }),
+        "views.cfg:3: view \"start\" names a speed but nowhere to go"
+    ) << "a speed with nowhere to go";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf("[start]\ncell = -3,-2\nto = nowhere\nspeed = 1500\n"); }),
-        "views.cfg:3: view \"start\" flies to \"nowhere\", which is not a view")
-        << "a destination that is not a view";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf("[start]\ncell = -3,-2\nto = nowhere\nspeed = 1500\n"); }),
+        "views.cfg:3: view \"start\" flies to \"nowhere\", which is not a view"
+    ) << "a destination that is not a view";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf(
-                  [&] { viewsOf("[start]\ncell = -3,-2\nto = finish\nspeed = 1500\n\n[finish]\ncell = -1,-2\n"); }),
-        "views.cfg:3: view \"start\" flies to \"finish\", which names no pos and look of its own to arrive at")
-        << "a destination with no coordinates of its own to arrive at";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] {
+            viewsOf("[start]\ncell = -3,-2\nto = finish\nspeed = 1500\n\n[finish]\ncell = -1,-2\n");
+        }),
+        "views.cfg:3: view \"start\" flies to \"finish\", which names no pos and look of its own to arrive at"
+    ) << "a destination with no coordinates of its own to arrive at";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] {
-        viewsOf(std::string("[start]\ncell = -3,-2\nto = finish\nspeed = -1\n") + std::string(sEnd));
-    }),
-        "views.cfg:4: speed \"-1\" is not a positive number of units a second")
-        << "a speed that goes backwards";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] {
+            viewsOf(std::string("[start]\ncell = -3,-2\nto = finish\nspeed = -1\n") + std::string(sEnd));
+        }),
+        "views.cfg:4: speed \"-1\" is not a positive number of units a second"
+    ) << "a speed that goes backwards";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] {
-        viewsOf(std::string("[start]\ncell = -3,-2\nto = finish\nspeed = quickly\n") + std::string(sEnd));
-    }),
-        "views.cfg:4: speed \"quickly\" is not a number")
-        << "a speed that is not a number";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] {
+            viewsOf(std::string("[start]\ncell = -3,-2\nto = finish\nspeed = quickly\n") + std::string(sEnd));
+        }),
+        "views.cfg:4: speed \"quickly\" is not a number"
+    ) << "a speed that is not a number";
 }
 
 /// A place says what it is looked at under, and takes where it stands from another place.
@@ -350,24 +371,28 @@ arms = iron longsword
 TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     constexpr std::string_view sShip = "[ship]\ncell = -2,-9\npos = 1, 2, 3\nlook = 1, 9, 3\n";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = dawn\n"); }),
-        "views.cfg:7: hour \"dawn\" is not a number")
-        << "an hour that is not a number";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = dawn\n"); }),
+        "views.cfg:7: hour \"dawn\" is not a number"
+    ) << "an hour that is not a number";
 
     // **The whole of the field, so a number with a letter after it is a typo and not an
     // hour.** A view that stood at six because `6h` began with a six would report a figure
     // against a frame nobody asked for.
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = 6h\n"); }),
-        "views.cfg:7: hour \"6h\" is not a number")
-        << "an hour with a letter after it";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = 6h\n"); }),
+        "views.cfg:7: hour \"6h\" is not a number"
+    ) << "an hour with a letter after it";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = 24\n"); }),
-        "views.cfg:7: hour \"24\" is not from 0 up to but not including 24")
-        << "an hour off the end of the clock";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = 24\n"); }),
+        "views.cfg:7: hour \"24\" is not from 0 up to but not including 24"
+    ) << "an hour off the end of the clock";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = -1\n"); }),
-        "views.cfg:7: hour \"-1\" is not from 0 up to but not including 24")
-        << "an hour before the day began";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\nhour = -1\n"); }),
+        "views.cfg:7: hour \"-1\" is not from 0 up to but not including 24"
+    ) << "an hour before the day began";
 
     // Midnight and a moment before the next one are both hours of the day.
     EXPECT_NO_THROW(viewsOf(std::string(sShip) + "[dark]\nlike = ship\nhour = 0\n"));
@@ -378,8 +403,8 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     // It is kept as the content files spell it.
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = Drizzle\n"); }),
-        "views.cfg:7: weather \"Drizzle\" is none of the weathers the content files name")
-        << "a weather that is none of the ten";
+        "views.cfg:7: weather \"Drizzle\" is none of the weathers the content files name"
+    ) << "a weather that is none of the ten";
 
     const std::vector<RtxTool::View> lowered
         = viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = overcast\n");
@@ -389,19 +414,23 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
 
     EXPECT_NO_THROW(viewsOf(std::string(sShip) + "[grim]\nlike = ship\nweather = Thunderstorm\n"));
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[unlit]\nlike = ship\nlamps = off\n"); }),
-        "views.cfg:7: lamps \"off\" is not true or false")
-        << "lamps that are not true or false";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[armed]\nlike = ship\narms =\n"); }),
-        "views.cfg:7: arms \"\" names no weapon")
-        << "arms that name no weapon";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf("[armed]\ncell = -2,-9\narms = iron longsword\n"); }),
-        "views.cfg:1: view \"armed\" names arms but no pos")
-        << "arms with no eye to see them through";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[unlit]\nlike = ship\nlamps = off\n"); }),
+        "views.cfg:7: lamps \"off\" is not true or false"
+    ) << "lamps that are not true or false";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[armed]\nlike = ship\narms =\n"); }),
+        "views.cfg:7: arms \"\" names no weapon"
+    ) << "arms that name no weapon";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf("[armed]\ncell = -2,-9\narms = iron longsword\n"); }),
+        "views.cfg:1: view \"armed\" names arms but no pos"
+    ) << "arms with no eye to see them through";
 
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = nowhere\n"); }),
-        "views.cfg:6: view \"dawn\" is like \"nowhere\", which is not a view")
-        << "like a view that is not there";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = nowhere\n"); }),
+        "views.cfg:6: view \"dawn\" is like \"nowhere\", which is not a view"
+    ) << "like a view that is not there";
 
     // **A camera written badly is refused by the view's name, and an empty one is written
     // badly.** Read as no camera, it stood the view outside its cell looking at the middle.
@@ -416,17 +445,19 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     EXPECT_TRUE(refusal("[ship]\ncell = -2,-9\npos = 1,2\n")
             .ends_with(":3: pos \"1,2\" is not three numbers separated by commas"));
     EXPECT_TRUE(
-        refusal("[ship]\ncell = -2,-9\nlook =\n").ends_with(":3: look \"\" is not three numbers separated by commas"));
+        refusal("[ship]\ncell = -2,-9\nlook =\n").ends_with(":3: look \"\" is not three numbers separated by commas")
+    );
 
     EXPECT_EQ(
-        Rtx::Testing::refusalOf([&] { viewsOf("[dawn]\nlike = dawn\n"); }), "views.cfg:2: view \"dawn\" is like itself")
-        << "like itself";
+        Rtx::Testing::refusalOf([&] { viewsOf("[dawn]\nlike = dawn\n"); }), "views.cfg:2: view \"dawn\" is like itself"
+    ) << "like itself";
 
     // **"all" means every view, so no view may be called it**, and a list that names nothing
     // is refused rather than read as every view: `--views=,` ran the whole file.
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { viewsOf("[all]\ncell = -2,-9\n"); }),
-        "views.cfg:1: \"all\" names every view and may not name one")
-        << "a view called all";
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { viewsOf("[all]\ncell = -2,-9\n"); }),
+        "views.cfg:1: \"all\" names every view and may not name one"
+    ) << "a view called all";
     const std::vector<RtxTool::View> two = viewsOf(std::string(sShip) + "[dawn]\nlike = ship\n");
     EXPECT_EQ(RtxTool::chooseViews(two, {}).error(), "nothing to visit: no view was named")
         << "a list that names nothing";
@@ -444,7 +475,8 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     EXPECT_EQ(stopFor(every[0], RtxTool::PlaceSky{}).mWhenAbsent, RtxTool::WhenAbsent::Skips);
     EXPECT_EQ(stopFor(named[0], RtxTool::PlaceSky{}).mWhenAbsent, RtxTool::WhenAbsent::Fails);
     EXPECT_EQ(
-        RtxTool::chooseViews(two, { "ship", "dusk" }).error(), "no view is called \"dusk\"; --list-views prints them");
+        RtxTool::chooseViews(two, { "ship", "dusk" }).error(), "no view is called \"dusk\"; --list-views prints them"
+    );
     EXPECT_EQ(RtxTool::chooseViews(two, { "dawn", "ship", "dawn" }).error(), "the view \"dawn\" is named twice")
         << "a view named twice, whose hashes the run would then refuse to read";
 
@@ -458,14 +490,15 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
     EXPECT_TRUE(RtxTool::checkDay(0).isOk());
     EXPECT_EQ(RtxTool::readWeather("Rian").error(), "is none of the weathers the content files name");
     EXPECT_EQ(RtxTool::readWeather("Rain").value(), Rtx::Weather::Rain);
-    EXPECT_EQ(RtxTool::listWeathers(),
-        "Clear, Cloudy, Foggy, Overcast, Rain, Thunderstorm, Ashstorm, Blight, Snow, Blizzard");
+    EXPECT_EQ(
+        RtxTool::listWeathers(), "Clear, Cloudy, Foggy, Overcast, Rain, Thunderstorm, Ashstorm, Blight, Snow, Blizzard"
+    );
 
     EXPECT_EQ(
         Rtx::Testing::refusalOf([&] { viewsOf(std::string(sShip) + "[dawn]\nlike = ship\n[later]\nlike = dawn\n"); }),
         "views.cfg:8: view \"later\" is like \"dawn\", which is itself like another view; only a view that "
-        "states its own place may be lent")
-        << "a chain, which would make the order things are read in decide what a view is";
+        "states its own place may be lent"
+    ) << "a chain, which would make the order things are read in decide what a view is";
 }
 
 /// Which condition wins, which is the one rule every command that draws a view reads.

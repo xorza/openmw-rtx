@@ -53,8 +53,10 @@ static_assert(pushRangeOf<float>(VK_SHADER_STAGE_RAYGEN_BIT_KHR).stageFlags == V
 /// pipeline never compiles.
 TEST_F(RtxComputePipelineTest, aMissingShaderLeavesNothingBehindOnTheDevice) {
     const Instance& instance = *mHarness.mInstance;
-    auto device = std::make_unique<Device>(instance, PhysicalDevice::select(instance.getHandle(), {}),
-        shippedVulkanShaders(), PipelineCacheSpec{}, DeviceReport{});
+    auto device = std::make_unique<Device>(
+        instance, PhysicalDevice::select(instance.getHandle(), {}), shippedVulkanShaders(), PipelineCacheSpec{},
+        DeviceReport{}
+    );
 
     ValidationLog* log = instance.getValidationLog();
     ASSERT_NE(log, nullptr) << "the layers are what this test reads its answer from";
@@ -66,7 +68,8 @@ TEST_F(RtxComputePipelineTest, aMissingShaderLeavesNothingBehindOnTheDevice) {
         const PipelineLayout layout = computeLayout<float>(*device, bindings);
         EXPECT_THROW(
             ComputePipeline<float>(*device, { .mLayout = layout, .mModule = "no-such.comp.spv", .mName = "scratch" }),
-            InputError);
+            InputError
+        );
     }
 
     // What the failed build raised, taken away, so what is left to read is the teardown's.
@@ -121,7 +124,8 @@ TEST_F(RtxComputePipelineTest, descriptorWritesTakeTheTableTheyAreMadeAgainst) {
             partial.image(0, image);
             static_cast<void>(partial.get());
         },
-        "a binding the table declares was left unwritten");
+        "a binding the table declares was left unwritten"
+    );
     Testing::expectAssertDies(
         [&] {
             DescriptorWrites halfArray(layout, set);
@@ -129,7 +133,8 @@ TEST_F(RtxComputePipelineTest, descriptorWritesTakeTheTableTheyAreMadeAgainst) {
             halfArray.buffer(1, block);
             halfArray.image(2, image);
         },
-        "a binding written with another count than the table's");
+        "a binding written with another count than the table's"
+    );
 }
 } // namespace
 } // namespace Rtx

@@ -45,7 +45,10 @@ public:
     std::vector<osg::Node*> mFoundNodes;
 };
 
-typedef std::unordered_map<std::string, osg::ref_ptr<osg::MatrixTransform>, Misc::StringUtils::CiHash,
+typedef std::unordered_map<
+    std::string,
+    osg::ref_ptr<osg::MatrixTransform>,
+    Misc::StringUtils::CiHash,
     Misc::StringUtils::CiEqual>
     NodeMap;
 

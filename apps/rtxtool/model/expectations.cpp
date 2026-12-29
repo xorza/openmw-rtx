@@ -34,8 +34,10 @@ Expectations::Expectations(const BlockFile& file) {
         }
 
         // The entries are the blocks read so far, one each in order, so the one matched names its block.
-        if (const auto earlier = std::ranges::find_if(mEntries,
-                [&](const Expectation& entry) { return entry.mKind == *named && entry.mDetail == detail->mValue; });
+        if (const auto earlier = std::ranges::find_if(
+                mEntries,
+                [&](const Expectation& entry) { return entry.mKind == *named && entry.mDetail == detail->mValue; }
+            );
             earlier != mEntries.end()) {
             file.refuseRepeat(block, blocks[static_cast<std::size_t>(earlier - mEntries.begin())], "expectation");
         }
@@ -49,7 +51,8 @@ Expectations Expectations::load(const std::filesystem::path& path) {
 }
 
 bool Expectations::expects(const FindingKind kind, const std::string_view detail) const {
-    return std::ranges::any_of(
-        mEntries, [&](const Expectation& expected) { return expected.mKind == kind && expected.mDetail == detail; });
+    return std::ranges::any_of(mEntries, [&](const Expectation& expected) {
+        return expected.mKind == kind && expected.mDetail == detail;
+    });
 }
 } // namespace RtxTool

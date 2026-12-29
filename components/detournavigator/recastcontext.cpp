@@ -25,7 +25,11 @@ Debug::Level getLogLevel(rcLogCategory category) {
 }
 
 std::string formatPrefix(
-    ESM::RefId worldspace, const TilePosition& tilePosition, const AgentBounds& agentBounds, const Version& version) {
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition,
+    const AgentBounds& agentBounds,
+    const Version& version
+) {
     std::ostringstream stream;
     stream << "Worldspace: " << worldspace << "; tile position: " << tilePosition.x() << ", " << tilePosition.y()
            << "; agent bounds: " << agentBounds << "; version: " << version << "; ";
@@ -33,8 +37,13 @@ std::string formatPrefix(
 }
 } // namespace
 
-RecastContext::RecastContext(ESM::RefId worldspace, const TilePosition& tilePosition, const AgentBounds& agentBounds,
-    const Version& version, Debug::Level maxLogLevel)
+RecastContext::RecastContext(
+    ESM::RefId worldspace,
+    const TilePosition& tilePosition,
+    const AgentBounds& agentBounds,
+    const Version& version,
+    Debug::Level maxLogLevel
+)
     : mMaxLogLevel(maxLogLevel)
     , mPrefix(formatPrefix(worldspace, tilePosition, agentBounds, version)) {}
 

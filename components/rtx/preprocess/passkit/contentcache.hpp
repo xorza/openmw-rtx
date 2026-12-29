@@ -57,7 +57,11 @@ public:
 
     /// `ContentStore::Store::readSegments`.
     bool readSegments(
-        ContentStore::Opened& entry, std::uint32_t first, std::uint32_t count, std::span<std::byte> into) {
+        ContentStore::Opened& entry,
+        std::uint32_t first,
+        std::uint32_t count,
+        std::span<std::byte> into
+    ) {
         return mStore->readSegments(entry, first, count, into);
     }
 

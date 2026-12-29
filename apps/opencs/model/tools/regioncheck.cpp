@@ -53,8 +53,10 @@ void CSMTools::RegionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
 
     for (const ESM::Region::SoundRef& sound : region.mSoundList) {
         if (sound.mChance > 100) {
-            messages.add(id, "Chance of '" + sound.mSound.getRefIdString() + "' sound to play is over 100 percent", "",
-                CSMDoc::Message::Severity_Warning);
+            messages.add(
+                id, "Chance of '" + sound.mSound.getRefIdString() + "' sound to play is over 100 percent", "",
+                CSMDoc::Message::Severity_Warning
+            );
         }
     }
 

@@ -73,9 +73,12 @@ inline Plume makePlume(const osg::Matrix& place, bool additive, osg::Image* spri
     } else {
         paint(state, "textures/tx_fire_00.dds");
     }
-    state.setAttributeAndModes(new osg::BlendFunc(osg::BlendFunc::SRC_ALPHA,
-                                   additive ? osg::BlendFunc::ONE : osg::BlendFunc::ONE_MINUS_SRC_ALPHA),
-        osg::StateAttribute::ON);
+    state.setAttributeAndModes(
+        new osg::BlendFunc(
+            osg::BlendFunc::SRC_ALPHA, additive ? osg::BlendFunc::ONE : osg::BlendFunc::ONE_MINUS_SRC_ALPHA
+        ),
+        osg::StateAttribute::ON
+    );
     colours(state).setVertexColorMode(SceneUtil::VertexColorModes::AmbientAndDiffuse);
 
     plume.mParticles = new osgParticle::ParticleSystem;
@@ -91,7 +94,11 @@ inline Plume makePlume(const osg::Matrix& place, bool additive, osg::Image* spri
 /// the zero-length step is not a formality: without it every sprite this test reads back
 /// carries whatever the default template was constructed with.
 inline osgParticle::Particle* emit(
-    osgParticle::ParticleSystem& particles, const osg::Vec3f& at, float size, const osg::Vec4f& colour) {
+    osgParticle::ParticleSystem& particles,
+    const osg::Vec3f& at,
+    float size,
+    const osg::Vec4f& colour
+) {
     osgParticle::Particle seed;
     osgParticle::Particle* particle = particles.createParticle(&seed);
     particle->setLifeTime(10.0f);
@@ -133,7 +140,8 @@ protected:
     /// @param frame the game's own, which only a test about a semi-active skeleton needs.
     ExtractionStats walk(const osg::Node& node, std::size_t anchor = 0, std::size_t frame = 0) {
         return mExtractor.extract(
-            node, osg::Matrixd::identity(), anchor, WalkTold{ .mFrame = frame, .mEye = mEye, .mJumped = mJumped });
+            node, osg::Matrixd::identity(), anchor, WalkTold{ .mFrame = frame, .mEye = mEye, .mJumped = mJumped }
+        );
     }
 
     /// What every `walk` is told beside its frame, as a test sets them: no eye and no jump unless it does.
@@ -177,10 +185,13 @@ struct RiggedQuad
         mSkeleton->addChild(mBone);
 
         mRig->setName("shape");
-        mRig->setBoneInfo({ SceneUtil::RigGeometry::BoneInfo{
-            .mName = "bone", .mBoundSphere = {}, .mInvBindMatrix = osg::Matrixf::identity() } });
+        mRig->setBoneInfo(
+            { SceneUtil::RigGeometry::BoneInfo{
+                .mName = "bone", .mBoundSphere = {}, .mInvBindMatrix = osg::Matrixf::identity() } }
+        );
         mRig->setInfluences(
-            std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } }));
+            std::vector<SceneUtil::RigGeometry::BoneWeights>(4, SceneUtil::RigGeometry::BoneWeights{ { 0, 1.0f } })
+        );
         mRig->setSourceGeometry(mSource);
 
         // **A named shape one level below the skeleton, which is the shape NIF content
@@ -240,7 +251,10 @@ public:
 ///
 /// @param where the caller's line, so a failure reports there rather than here.
 inline void expectRed(
-    const osg::Vec3f& colour, float red, std::source_location where = std::source_location::current()) {
+    const osg::Vec3f& colour,
+    float red,
+    std::source_location where = std::source_location::current()
+) {
     const ::testing::ScopedTrace trace(where.file_name(), static_cast<std::int32_t>(where.line()), "expectRed");
 
     EXPECT_NEAR(colour.x(), red, 1e-6f);

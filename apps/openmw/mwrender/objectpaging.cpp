@@ -99,8 +99,15 @@ bool typeFilter(std::int32_t type, bool far, Terrain::RefKinds kinds = Terrain::
     }
 }
 
-VFS::Path::Normalized getDistantModel(std::int32_t type, ESM::RefId id, const ESM::GameFormat gameFormat,
-    const MWWorld::ESMStore& store, const VFS::Path::Normalized& model, std::uint8_t lod, const VFS::Manager& vfs) {
+VFS::Path::Normalized getDistantModel(
+    std::int32_t type,
+    ESM::RefId id,
+    const ESM::GameFormat gameFormat,
+    const MWWorld::ESMStore& store,
+    const VFS::Path::Normalized& model,
+    std::uint8_t lod,
+    const VFS::Manager& vfs
+) {
     // Use name patterns to guess the LOD mesh's name
     if (gameFormat < ESM::GameFormat::TES5) { // TODO: better TES4-FNV handling
         return Misc::ResourceHelpers::getLODMeshName(gameFormat, model, vfs, lod);
@@ -187,8 +194,15 @@ VFS::Path::Normalized getModel(std::int32_t type, ESM::RefId id, const MWWorld::
 }
 } // namespace
 
-osg::ref_ptr<osg::Node> ObjectPaging::getChunk(float size, const osg::Vec2f& center, std::uint8_t /*lod*/,
-    std::uint32_t lodFlags, bool activeGrid, const osg::Vec3f& viewPoint, bool compile) {
+osg::ref_ptr<osg::Node> ObjectPaging::getChunk(
+    float size,
+    const osg::Vec2f& center,
+    std::uint8_t /*lod*/,
+    std::uint32_t lodFlags,
+    bool activeGrid,
+    const osg::Vec3f& viewPoint,
+    bool compile
+) {
     if (activeGrid && !mActiveGrid) {
         return nullptr;
     }
@@ -211,11 +225,17 @@ class CanOptimizeCallback : public SceneUtil::Optimizer::IsOperationPermissibleF
 {
 public:
     bool isOperationPermissibleForObjectImplementation(
-        const SceneUtil::Optimizer* optimizer, const osg::Drawable* node, std::uint32_t option) const override {
+        const SceneUtil::Optimizer* optimizer,
+        const osg::Drawable* node,
+        std::uint32_t option
+    ) const override {
         return true;
     }
     bool isOperationPermissibleForObjectImplementation(
-        const SceneUtil::Optimizer* optimizer, const osg::Node* node, std::uint32_t option) const override {
+        const SceneUtil::Optimizer* optimizer,
+        const osg::Node* node,
+        std::uint32_t option
+    ) const override {
         return (node->getDataVariance() != osg::Object::DYNAMIC);
     }
 };
@@ -310,8 +330,9 @@ public:
         }
         if (const auto* sq = dynamic_cast<const osg::Sequence*>(node)) {
             auto* n = new osg::Group;
-            n->addChild(operator()(
-                sq->getChild(sq->getValue() != -1 ? static_cast<std::uint32_t>(sq->getValue()) : 0)));
+            n->addChild(
+                operator()(sq->getChild(sq->getValue() != -1 ? static_cast<std::uint32_t>(sq->getValue()) : 0))
+            );
             n->setDataVariance(osg::Object::STATIC);
             return n;
         }
@@ -542,16 +563,21 @@ const SceneUtil::BillboardGeometry* findBillboard(const osg::Node& node) {
 
 // One instanced draw for every copy of a billboard in the chunk, the objects shader turns each to face the
 // camera
-osg::ref_ptr<osg::Node> createBillboardInstances(const SceneUtil::BillboardGeometry& billboard,
-    const std::vector<const PagedCellRef*>& refs, const osg::Vec3f& worldCenter) {
+osg::ref_ptr<osg::Node> createBillboardInstances(
+    const SceneUtil::BillboardGeometry& billboard,
+    const std::vector<const PagedCellRef*>& refs,
+    const osg::Vec3f& worldCenter
+) {
     std::vector<SceneUtil::BillboardGeometry::Instance> instances;
     instances.reserve(refs.size());
     for (const PagedCellRef* ref : refs) {
-        instances.push_back({
-            .mOrigin = ref->mPosition - worldCenter,
-            .mWidth = ref->mScale.x(),
-            .mUp = makeAttitude(ref->mRotation) * osg::Vec3f(0, 0, ref->mScale.z()),
-        });
+        instances.push_back(
+            {
+                .mOrigin = ref->mPosition - worldCenter,
+                .mWidth = ref->mScale.x(),
+                .mUp = makeAttitude(ref->mRotation) * osg::Vec3f(0, 0, ref->mScale.z()),
+            }
+        );
     }
     return billboard.createInstances(instances);
 }
@@ -589,8 +615,14 @@ struct RefMap
 };
 
 template <class Sink>
-void visitESM3References(float size, const osg::Vec2i& startCell, const StaticRecords& records, Terrain::RefKinds kinds,
-    ESM::ReadersCache& readers, Sink& refs) {
+void visitESM3References(
+    float size,
+    const osg::Vec2i& startCell,
+    const StaticRecords& records,
+    Terrain::RefKinds kinds,
+    ESM::ReadersCache& readers,
+    Sink& refs
+) {
     for (std::int32_t cellX = startCell.x(); static_cast<float>(cellX) < static_cast<float>(startCell.x()) + size;
         ++cellX) {
         for (std::int32_t cellY = startCell.y(); static_cast<float>(cellY) < static_cast<float>(startCell.y()) + size;
@@ -609,7 +641,8 @@ void visitESM3References(float size, const osg::Vec2i& startCell, const StaticRe
                     bool deleted = false;
                     bool moved = false;
                     while (ESM::Cell::getNextRef(
-                        *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved)) {
+                        *reader, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyNotMoved
+                    )) {
                         if (moved) {
                             continue;
                         }
@@ -650,8 +683,12 @@ void visitESM3References(float size, const osg::Vec2i& startCell, const StaticRe
     }
 }
 
-std::map<ESM::RefNum, PagedCellRef> collectESM3References(float size, const osg::Vec2i& startCell,
-    const MWWorld::ESMStore& store, Terrain::RefKinds kinds = Terrain::RefKinds::Paged) {
+std::map<ESM::RefNum, PagedCellRef> collectESM3References(
+    float size,
+    const osg::Vec2i& startCell,
+    const MWWorld::ESMStore& store,
+    Terrain::RefKinds kinds = Terrain::RefKinds::Paged
+) {
     RefMap refs;
     ESM::ReadersCache readers;
     visitESM3References(size, startCell, StaticRecords(store), kinds, readers, refs);
@@ -660,7 +697,12 @@ std::map<ESM::RefNum, PagedCellRef> collectESM3References(float size, const osg:
 
 template <class Sink>
 void visitESM4References(
-    float size, const osg::Vec2i& startCell, ESM::RefId worldspace, Terrain::RefKinds kinds, Sink& refs) {
+    float size,
+    const osg::Vec2i& startCell,
+    ESM::RefId worldspace,
+    Terrain::RefKinds kinds,
+    Sink& refs
+) {
     const auto& store = MWBase::Environment::get().getWorld()->getStore();
     const ESM4::World* world = store.get<ESM4::World>().search(worldspace);
     for (std::int32_t cellX = startCell.x(); static_cast<float>(cellX) < static_cast<float>(startCell.x()) + size;
@@ -692,8 +734,10 @@ void visitESM4References(
                 }
                 PagedCellRef pagedRef = makePagedCellRef(*ref4);
                 if (type == ESM::REC_TREE4) {
-                    pagedRef.mScale = osg::componentMultiply(pagedRef.mScale,
-                        MWClass::ESM4Impl::getTreeModelScale(*store.get<ESM4::Tree>().find(ref4->mBaseObj)));
+                    pagedRef.mScale = osg::componentMultiply(
+                        pagedRef.mScale,
+                        MWClass::ESM4Impl::getTreeModelScale(*store.get<ESM4::Tree>().find(ref4->mBaseObj))
+                    );
                 }
                 pagedRef.mIsLargeRef = world != nullptr
                     && std::binary_search(world->mLargeReferences.begin(), world->mLargeReferences.end(), ref4->mId);
@@ -703,8 +747,12 @@ void visitESM4References(
     }
 }
 
-std::map<ESM::RefNum, PagedCellRef> collectESM4References(float size, const osg::Vec2i& startCell,
-    ESM::RefId worldspace, Terrain::RefKinds kinds = Terrain::RefKinds::Paged) {
+std::map<ESM::RefNum, PagedCellRef> collectESM4References(
+    float size,
+    const osg::Vec2i& startCell,
+    ESM::RefId worldspace,
+    Terrain::RefKinds kinds = Terrain::RefKinds::Paged
+) {
     RefMap refs;
     visitESM4References(size, startCell, worldspace, kinds, refs);
     return std::move(refs.mRefs);
@@ -720,10 +768,18 @@ public:
 };
 } // namespace
 
-osg::ref_ptr<osg::Node> ObjectPaging::createChunk(float size, const osg::Vec2f& center, bool activeGrid,
-    const osg::Vec3f& viewPoint, bool compile, std::uint8_t lod) {
-    const osg::Vec2i startCell(static_cast<std::int32_t>(std::floor(center.x() - size / 2.f)),
-        static_cast<std::int32_t>(std::floor(center.y() - size / 2.f)));
+osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
+    float size,
+    const osg::Vec2f& center,
+    bool activeGrid,
+    const osg::Vec3f& viewPoint,
+    bool compile,
+    std::uint8_t lod
+) {
+    const osg::Vec2i startCell(
+        static_cast<std::int32_t>(std::floor(center.x() - size / 2.f)),
+        static_cast<std::int32_t>(std::floor(center.y() - size / 2.f))
+    );
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     const MWWorld::ESMStore& store = world.getStore();
 
@@ -750,9 +806,11 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(float size, const osg::Vec2f& 
     const osg::Vec2f minBound = (center - osg::Vec2f(size / 2.f, size / 2.f));
     const osg::Vec2f maxBound = (center + osg::Vec2f(size / 2.f, size / 2.f));
     const osg::Vec2i floorMinBound(
-        static_cast<std::int32_t>(std::floor(minBound.x())), static_cast<std::int32_t>(std::floor(minBound.y())));
+        static_cast<std::int32_t>(std::floor(minBound.x())), static_cast<std::int32_t>(std::floor(minBound.y()))
+    );
     const osg::Vec2i ceilMaxBound(
-        static_cast<std::int32_t>(std::ceil(maxBound.x())), static_cast<std::int32_t>(std::ceil(maxBound.y())));
+        static_cast<std::int32_t>(std::ceil(maxBound.x())), static_cast<std::int32_t>(std::ceil(maxBound.y()))
+    );
     struct InstanceList
     {
         std::vector<const PagedCellRef*> mInstances;
@@ -856,8 +914,10 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(float size, const osg::Vec2f& 
                     model = found->second;
                 } else {
                     model = mLODNameCache
-                                .emplace_hint(found, std::move(key),
-                                    getDistantModel(type, ref.mRefId, gameFormat, store, model, lod, vfs))
+                                .emplace_hint(
+                                    found, std::move(key),
+                                    getDistantModel(type, ref.mRefId, gameFormat, store, model, lod, vfs)
+                                )
                                 ->second;
                 }
                 if (model.empty()) {
@@ -971,7 +1031,8 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(float size, const osg::Vec2f& 
             // - Arrays that we add or replace in the cloned geometry must be explicitely forbidden from reusing
             // BufferObjects of the original geometry. (ensured by needvbo() in optimizer.cpp)
             copyop.setCopyFlags(
-                merge ? osg::CopyOp::DEEP_COPY_NODES | osg::CopyOp::DEEP_COPY_DRAWABLES : osg::CopyOp::DEEP_COPY_NODES);
+                merge ? osg::CopyOp::DEEP_COPY_NODES | osg::CopyOp::DEEP_COPY_DRAWABLES : osg::CopyOp::DEEP_COPY_NODES
+            );
             copyop.mDistances = lodDistances / ref.getMaxScale();
             copyop.copy(cnode, trans);
 
@@ -1061,15 +1122,21 @@ std::uint32_t ObjectPaging::getNodeMask() {
 namespace
 {
 osg::Vec2f clampToCell(const osg::Vec3f& cellPos, const osg::Vec2i& cell) {
-    return osg::Vec2f(std::clamp(cellPos.x(), static_cast<float>(cell.x()), static_cast<float>(cell.x()) + 1.f),
-        std::clamp(cellPos.y(), static_cast<float>(cell.y()), static_cast<float>(cell.y()) + 1.f));
+    return osg::Vec2f(
+        std::clamp(cellPos.x(), static_cast<float>(cell.x()), static_cast<float>(cell.x()) + 1.f),
+        std::clamp(cellPos.y(), static_cast<float>(cell.y()), static_cast<float>(cell.y()) + 1.f)
+    );
 }
 
 class CollectIntersecting
 {
 public:
     explicit CollectIntersecting(
-        bool activeGridOnly, const osg::Vec3f& position, const osg::Vec2i& cell, ESM::RefId worldspace)
+        bool activeGridOnly,
+        const osg::Vec3f& position,
+        const osg::Vec2i& cell,
+        ESM::RefId worldspace
+    )
         : mActiveGridOnly(activeGridOnly)
         , mPosition(clampToCell(position / static_cast<float>(getCellSize(worldspace)), cell)) {}
 
@@ -1099,7 +1166,12 @@ private:
 } // namespace
 
 bool ObjectPaging::enableObject(
-    std::int32_t type, ESM::RefNum refnum, const osg::Vec3f& pos, const osg::Vec2i& cell, bool enabled) {
+    std::int32_t type,
+    ESM::RefNum refnum,
+    const osg::Vec3f& pos,
+    const osg::Vec2i& cell,
+    bool enabled
+) {
     if (!typeFilter(type, false)) {
         return false;
     }
@@ -1129,7 +1201,11 @@ bool ObjectPaging::enableObject(
 }
 
 bool ObjectPaging::blacklistObject(
-    std::int32_t type, ESM::RefNum refnum, const osg::Vec3f& pos, const osg::Vec2i& cell) {
+    std::int32_t type,
+    ESM::RefNum refnum,
+    const osg::Vec3f& pos,
+    const osg::Vec2i& cell
+) {
     if (!typeFilter(type, false)) {
         return false;
     }
@@ -1190,9 +1266,10 @@ struct GetRefnumsFunctor
             return;
         }
         const osg::Vec2f& center = std::get<0>(chunkId);
-        const bool activeGrid = (center.x() > static_cast<float>(mActiveGrid.x())
-            || center.y() > static_cast<float>(mActiveGrid.y()) || center.x() < static_cast<float>(mActiveGrid.z())
-            || center.y() < static_cast<float>(mActiveGrid.w()));
+        const bool activeGrid
+            = (center.x() > static_cast<float>(mActiveGrid.x()) || center.y() > static_cast<float>(mActiveGrid.y())
+                || center.x() < static_cast<float>(mActiveGrid.z())
+                || center.y() < static_cast<float>(mActiveGrid.w()));
         if (!activeGrid) {
             return;
         }
@@ -1223,8 +1300,14 @@ bool ObjectStorage::handsOver(const std::int32_t type) {
     return typeFilter(type, false, Terrain::RefKinds::Both);
 }
 
-void ObjectStorage::collect(float size, const osg::Vec2i& startCell, ESM::RefId worldspace, Terrain::RefKinds kinds,
-    Terrain::RefCollector& collector, std::vector<Terrain::PagedCellRef>& into) const {
+void ObjectStorage::collect(
+    float size,
+    const osg::Vec2i& startCell,
+    ESM::RefId worldspace,
+    Terrain::RefKinds kinds,
+    Terrain::RefCollector& collector,
+    std::vector<Terrain::PagedCellRef>& into
+) const {
     assert(dynamic_cast<RefBuffer*>(&collector) != nullptr && "a collector another storage made");
     auto& buffer = static_cast<RefBuffer&>(collector);
 

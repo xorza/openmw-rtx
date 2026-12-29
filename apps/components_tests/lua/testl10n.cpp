@@ -109,18 +109,20 @@ unnamed_string:
 
 struct LuaL10nTest : Test
 {
-    std::unique_ptr<VFS::Manager> mVFS = createTestVFS({
-        { test1EnPath, &test1En },
-        { test1EnUsPath, &test1EnUS },
-        { test1DePath, &test1De },
-        { test2EnPath, &test2En },
-        { test3EnPath, &test1En },
-        { test3DePath, &test1De },
-        { test4RuPath, &test4Ru },
-        { test4EnPath, &test4En },
-        { test5GmstPath, &test5 },
-        { test5EnPath, &test5 },
-    });
+    std::unique_ptr<VFS::Manager> mVFS = createTestVFS(
+        {
+            { test1EnPath, &test1En },
+            { test1EnUsPath, &test1EnUS },
+            { test1DePath, &test1De },
+            { test2EnPath, &test2En },
+            { test3EnPath, &test1En },
+            { test3DePath, &test1De },
+            { test4RuPath, &test4Ru },
+            { test4EnPath, &test4En },
+            { test5GmstPath, &test5 },
+            { test5EnPath, &test5 },
+        }
+    );
 
     LuaUtil::ScriptsConfiguration mCfg;
 };
@@ -138,9 +140,11 @@ TEST_F(LuaL10nTest, L10n) {
 
         internal::CaptureStdout();
         l.safe_script("t1 = l10n('Test1')");
-        EXPECT_THAT(internal::GetCapturedStdout(),
+        EXPECT_THAT(
+            internal::GetCapturedStdout(),
             "Language file \"l10n/Test1/de.yaml\" is enabled\n"
-            "Language file \"l10n/Test1/en.yaml\" is enabled\n");
+            "Language file \"l10n/Test1/en.yaml\" is enabled\n"
+        );
 
         internal::CaptureStdout();
         l.safe_script("t2 = l10n('Test2')");
@@ -158,11 +162,13 @@ TEST_F(LuaL10nTest, L10n) {
 
         internal::CaptureStdout();
         l10nManager.setPreferredLocales({ "en", "de" });
-        EXPECT_THAT(internal::GetCapturedStdout(),
+        EXPECT_THAT(
+            internal::GetCapturedStdout(),
             "Preferred locales: gmst en de\n"
             "Language file \"l10n/Test1/en.yaml\" is enabled\n"
             "Language file \"l10n/Test1/de.yaml\" is enabled\n"
-            "Language file \"l10n/Test2/en.yaml\" is enabled\n");
+            "Language file \"l10n/Test2/en.yaml\" is enabled\n"
+        );
 
         EXPECT_EQ(get<std::string>(l, "t1('good_morning')"), "Good morning.");
         EXPECT_EQ(get<std::string>(l, "t1('you_have_arrows', {count=1})"), "You have one arrow.");
@@ -178,8 +184,10 @@ TEST_F(LuaL10nTest, L10n) {
         EXPECT_EQ(get<std::string>(l, "t1('spellout', {num=1})"), "There is one thing.");
         EXPECT_EQ(get<std::string>(l, "t1('spellout', {num=100})"), "There are one hundred things.");
         EXPECT_EQ(get<std::string>(l, "t1('duration', {num=100})"), "It took 1:40");
-        EXPECT_EQ(get<std::string>(l, "t1('numbers', {int=123, double=123.456})"),
-            "123 and 123 are integers, but 123.456 is a double");
+        EXPECT_EQ(
+            get<std::string>(l, "t1('numbers', {int=123, double=123.456})"),
+            "123 and 123 are integers, but 123.456 is a double"
+        );
         EXPECT_EQ(get<std::string>(l, "t1('rounding', {value=123.456789})"), "123.46");
         // Check that failed messages display the key instead of an empty string
         EXPECT_EQ(get<std::string>(l, "t1('{mismatched_braces')"), "{mismatched_braces");
@@ -197,11 +205,13 @@ TEST_F(LuaL10nTest, L10n) {
         // Test that locales with variants and country codes fall back to more generic locales
         internal::CaptureStdout();
         l10nManager.setPreferredLocales({ "en-GB-oed", "de" });
-        EXPECT_THAT(internal::GetCapturedStdout(),
+        EXPECT_THAT(
+            internal::GetCapturedStdout(),
             "Preferred locales: gmst en_GB_OED de\n"
             "Language file \"l10n/Test1/en.yaml\" is enabled\n"
             "Language file \"l10n/Test1/de.yaml\" is enabled\n"
-            "Language file \"l10n/Test2/en.yaml\" is enabled\n");
+            "Language file \"l10n/Test2/en.yaml\" is enabled\n"
+        );
         EXPECT_EQ(get<std::string>(l, "t2('you_have_arrows', {count=3})"), "Arrows count: 3");
 
         // Test setting fallback language
@@ -212,14 +222,20 @@ TEST_F(LuaL10nTest, L10n) {
         // Test that formatting arguments use a correct encoding
         l.safe_script("t4 = l10n('Test4', 'ru')");
         l10nManager.setPreferredLocales({ "ru", "en" });
-        EXPECT_EQ(get<std::string>(l, "t4('skill_increase', {навык='Акробатика', value=100})"),
-            "Ваш навык Акробатика увеличился до 100");
-        EXPECT_EQ(get<std::string>(l, "t4('skill_increase', {навык=t4('acrobatics'), value=100})"),
-            "Ваш навык Акробатика увеличился до 100");
         EXPECT_EQ(
-            get<std::string>(l, "t4('stat_increase', {stat='Speed', value=100})"), "Your Speed has increased to 100");
-        EXPECT_EQ(get<std::string>(l, "t4('stat_increase', {stat=t4('speed'), value=100})"),
-            "Your Speed has increased to 100");
+            get<std::string>(l, "t4('skill_increase', {навык='Акробатика', value=100})"),
+            "Ваш навык Акробатика увеличился до 100"
+        );
+        EXPECT_EQ(
+            get<std::string>(l, "t4('skill_increase', {навык=t4('acrobatics'), value=100})"),
+            "Ваш навык Акробатика увеличился до 100"
+        );
+        EXPECT_EQ(
+            get<std::string>(l, "t4('stat_increase', {stat='Speed', value=100})"), "Your Speed has increased to 100"
+        );
+        EXPECT_EQ(
+            get<std::string>(l, "t4('stat_increase', {stat=t4('speed'), value=100})"), "Your Speed has increased to 100"
+        );
     });
 }
 
@@ -252,8 +268,10 @@ TEST_F(LuaL10nTest, L10nGMST) {
         EXPECT_EQ(get<std::string>(l, "t5('format_string')"), "You have %i %s");
         EXPECT_EQ(get<std::string>(l, "t5('format_string', { i = 1, s = 'a' })"), "You have %i %s");
         EXPECT_EQ(get<std::string>(l, "t5('interpreted_string')"), "You have {a} {b} {sSimpleString} You have {b} {a}");
-        EXPECT_EQ(get<std::string>(l, "t5('interpreted_string', { a = 1, b = 2, sSimpleString = 3 })"),
-            "You have 1 2 3 You have 2 1");
+        EXPECT_EQ(
+            get<std::string>(l, "t5('interpreted_string', { a = 1, b = 2, sSimpleString = 3 })"),
+            "You have 1 2 3 You have 2 1"
+        );
         EXPECT_EQ(get<std::string>(l, "t5('inject_string')"), "{a}");
         EXPECT_EQ(get<std::string>(l, "t5('inject_string', { a = 1 })"), "{a}");
         EXPECT_EQ(get<std::string>(l, "t5('plural_string', { count = 1 })"), "Hello it's the world");

@@ -153,7 +153,11 @@ public:
     Cell* getCell(const CSMWorld::CellCoordinates& coords) const override;
 
     void setCellAlteredHeight(
-        const CSMWorld::CellCoordinates& coords, std::int32_t inCellX, std::int32_t inCellY, float height);
+        const CSMWorld::CellCoordinates& coords,
+        std::int32_t inCellX,
+        std::int32_t inCellY,
+        float height
+    );
 
     float* getCellAlteredHeight(const CSMWorld::CellCoordinates& coords, std::int32_t inCellX, std::int32_t inCellY);
 

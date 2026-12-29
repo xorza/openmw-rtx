@@ -33,8 +33,11 @@ class BodyPartCheckStage : public CSMDoc::Stage
     bool mIgnoreBaseRecords;
 
 public:
-    BodyPartCheckStage(const CSMWorld::IdCollection<ESM::BodyPart>& bodyParts, const CSMWorld::Resources& meshes,
-        const CSMWorld::IdCollection<ESM::Race>& races);
+    BodyPartCheckStage(
+        const CSMWorld::IdCollection<ESM::BodyPart>& bodyParts,
+        const CSMWorld::Resources& meshes,
+        const CSMWorld::IdCollection<ESM::Race>& races
+    );
 
     std::int32_t setup() override;
     ///< \return number of steps

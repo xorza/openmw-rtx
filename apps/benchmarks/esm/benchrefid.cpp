@@ -27,8 +27,9 @@ template <class Random>
 std::vector<ESM::RefId> generateStringRefIds(std::size_t size, Random& random) {
     std::vector<ESM::RefId> result;
     result.reserve(refIdsCount);
-    std::generate_n(
-        std::back_inserter(result), refIdsCount, [&] { return ESM::StringRefId(generateText(size, random)); });
+    std::generate_n(std::back_inserter(result), refIdsCount, [&] {
+        return ESM::StringRefId(generateText(size, random));
+    });
     return result;
 }
 
@@ -52,8 +53,9 @@ std::vector<ESM::RefId> generateIndexRefIds(Random& random) {
     std::vector<ESM::RefId> result;
     result.reserve(refIdsCount);
     std::uniform_int_distribution<std::uint32_t> distribution(0, std::numeric_limits<std::uint32_t>::max());
-    std::generate_n(
-        std::back_inserter(result), refIdsCount, [&] { return ESM::IndexRefId(ESM::REC_ARMO, distribution(random)); });
+    std::generate_n(std::back_inserter(result), refIdsCount, [&] {
+        return ESM::IndexRefId(ESM::REC_ARMO, distribution(random));
+    });
     return result;
 }
 
@@ -81,8 +83,9 @@ std::vector<ESM::RefId> generateESM3ExteriorCellRefIds(Random& random) {
     std::vector<ESM::RefId> result;
     result.reserve(refIdsCount);
     std::uniform_int_distribution<std::int32_t> distribution(-100, 100);
-    std::generate_n(std::back_inserter(result), refIdsCount,
-        [&] { return ESM::ESM3ExteriorCellRefId(distribution(random), distribution(random)); });
+    std::generate_n(std::back_inserter(result), refIdsCount, [&] {
+        return ESM::ESM3ExteriorCellRefId(distribution(random), distribution(random));
+    });
     return result;
 }
 
@@ -110,7 +113,8 @@ void deserializeRefId(benchmark::State& state) {
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::minstd_rand random;
     std::vector<std::string> serializedRefIds = generateSerializedStringRefIds(
-        static_cast<std::size_t>(state.range(0)), random, [](ESM::RefId v) { return v.serialize(); });
+        static_cast<std::size_t>(state.range(0)), random, [](ESM::RefId v) { return v.serialize(); }
+    );
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserialize(serializedRefIds[i]));
@@ -139,7 +143,8 @@ void deserializeTextStringRefId(benchmark::State& state) {
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::minstd_rand random;
     std::vector<std::string> serializedRefIds = generateSerializedStringRefIds(
-        static_cast<std::size_t>(state.range(0)), random, [](ESM::RefId v) { return v.serializeText(); });
+        static_cast<std::size_t>(state.range(0)), random, [](ESM::RefId v) { return v.serializeText(); }
+    );
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserializeText(serializedRefIds[i]));

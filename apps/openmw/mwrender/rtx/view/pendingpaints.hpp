@@ -39,8 +39,9 @@ public:
         // back.
         tile->keepCopy();
 
-        const auto same = std::find_if(mPending.begin(), mPending.end(),
-            [&](const Pending& pending) { return pending.mDestination == destination; });
+        const auto same = std::find_if(mPending.begin(), mPending.end(), [&](const Pending& pending) {
+            return pending.mDestination == destination;
+        });
         if (same != mPending.end()) {
             same->mTile = std::move(tile);
         } else {

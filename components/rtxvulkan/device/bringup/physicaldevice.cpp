@@ -35,7 +35,8 @@ std::vector<std::string> getDeviceExtensions(VkPhysicalDevice device) {
     const std::vector<VkExtensionProperties> properties = enumerateVk<VkExtensionProperties>(
         "vkEnumerateDeviceExtensionProperties", [&](std::uint32_t* count, VkExtensionProperties* into) {
             return vkEnumerateDeviceExtensionProperties(device, nullptr, count, into);
-        });
+        }
+    );
 
     std::vector<std::string> names;
     names.reserve(properties.size());
@@ -78,8 +79,11 @@ std::string identityOf(const VkPhysicalDeviceProperties& base) {
 /// `identityOf` and its Vulkan version, then its driver and video memory where it was asked them:
 /// a device below the renderer's version, or one that answered with an error, was asked its
 /// plain properties alone.
-std::string detailsOf(const VkPhysicalDeviceProperties& base, const VkPhysicalDeviceVulkan12Properties* driver,
-    const VkPhysicalDeviceMemoryProperties* memory) {
+std::string detailsOf(
+    const VkPhysicalDeviceProperties& base,
+    const VkPhysicalDeviceVulkan12Properties* driver,
+    const VkPhysicalDeviceMemoryProperties* memory
+) {
     std::string details = std::format("{}, Vulkan {}", identityOf(base), versionString(base.apiVersion));
     if (driver != nullptr && driver->driverName[0] != '\0') {
         details += std::format(", {} {}", driver->driverName, driver->driverInfo);
@@ -159,7 +163,9 @@ std::string listMissingImages(std::span<const std::optional<VkImageFormatPropert
 /// family that does either does transfers whether or not it says so, which Vulkan leaves it
 /// free not to.
 std::optional<std::uint32_t> findQueueFamily(
-    std::span<const VkQueueFamilyProperties> queues, std::span<const VkBool32> presents) {
+    std::span<const VkQueueFamilyProperties> queues,
+    std::span<const VkBool32> presents
+) {
     constexpr VkQueueFlags wanted = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
     for (std::uint32_t at = 0; at < queues.size(); ++at) {
         if ((queues[at].queueFlags & wanted) == wanted && (presents.empty() || presents[at] == VK_TRUE)) {
@@ -215,7 +221,8 @@ Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& p
         "vkGetPhysicalDeviceQueueFamilyProperties", [&](std::uint32_t* count, VkQueueFamilyProperties* into) {
             vkGetPhysicalDeviceQueueFamilyProperties(handle, count, into);
             return VK_SUCCESS;
-        });
+        }
+    );
 
     std::vector<VkFormatProperties> formats;
     for (const RequiredFormat& required : getRequiredFormats()) {
@@ -227,8 +234,10 @@ Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& p
     std::vector<std::optional<VkImageFormatProperties>> images;
     for (const RequiredImage& required : getRequiredTextureImages()) {
         VkImageFormatProperties properties{};
-        const VkResult asked = vkGetPhysicalDeviceImageFormatProperties(handle, required.mFormat, VK_IMAGE_TYPE_2D,
-            VK_IMAGE_TILING_OPTIMAL, required.mUsage, required.mFlags, &properties);
+        const VkResult asked = vkGetPhysicalDeviceImageFormatProperties(
+            handle, required.mFormat, VK_IMAGE_TYPE_2D, VK_IMAGE_TILING_OPTIMAL, required.mUsage, required.mFlags,
+            &properties
+        );
         if (asked == VK_ERROR_FORMAT_NOT_SUPPORTED) {
             images.emplace_back();
         } else {
@@ -261,10 +270,15 @@ Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& p
 }
 } // namespace
 
-PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& properties, DeviceFeatures& supported,
-    std::span<const std::string> extensions, std::span<const VkQueueFamilyProperties> queues,
-    std::span<const VkFormatProperties> formats, std::span<const std::optional<VkImageFormatProperties>> images,
-    std::span<const VkBool32> presents) {
+PhysicalDevice::Profile PhysicalDevice::profileOf(
+    const DeviceProperties& properties,
+    DeviceFeatures& supported,
+    std::span<const std::string> extensions,
+    std::span<const VkQueueFamilyProperties> queues,
+    std::span<const VkFormatProperties> formats,
+    std::span<const std::optional<VkImageFormatProperties>> images,
+    std::span<const VkBool32> presents
+) {
     Profile profile;
     profile.mDriver = DriverProfile::of(properties.mProperties2.properties.vendorID, properties.mVulkan12.driverID);
 
@@ -373,8 +387,10 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
         return profile;
     }
     if (limits.maxComputeSharedMemorySize < sSharedMemoryFloor) {
-        profile.mObstacle = std::format("{} bytes of a compute workgroup's shared memory, under {}",
-            limits.maxComputeSharedMemorySize, sSharedMemoryFloor);
+        profile.mObstacle = std::format(
+            "{} bytes of a compute workgroup's shared memory, under {}", limits.maxComputeSharedMemorySize,
+            sSharedMemoryFloor
+        );
         return profile;
     }
 
@@ -386,19 +402,26 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
     constexpr std::uint32_t arrayImages = Shaders::TEXTURE_SLOTS * Shaders::TEXTURE_IMAGES_A_SLOT;
     constexpr std::uint32_t arraySamplers = Shaders::TEXTURE_SAMPLERS;
     if (std::min(
-            bound.maxDescriptorSetUpdateAfterBindSampledImages, bound.maxPerStageDescriptorUpdateAfterBindSampledImages)
+            bound.maxDescriptorSetUpdateAfterBindSampledImages, bound.maxPerStageDescriptorUpdateAfterBindSampledImages
+        )
         < arrayImages) {
-        profile.mObstacle = std::format("{} sampled images bound after use, under {}",
-            std::min(bound.maxDescriptorSetUpdateAfterBindSampledImages,
-                bound.maxPerStageDescriptorUpdateAfterBindSampledImages),
-            arrayImages);
+        profile.mObstacle = std::format(
+            "{} sampled images bound after use, under {}",
+            std::min(
+                bound.maxDescriptorSetUpdateAfterBindSampledImages,
+                bound.maxPerStageDescriptorUpdateAfterBindSampledImages
+            ),
+            arrayImages
+        );
         return profile;
     }
     if (std::min(bound.maxDescriptorSetUpdateAfterBindSamplers, bound.maxPerStageDescriptorUpdateAfterBindSamplers)
         < arraySamplers) {
-        profile.mObstacle = std::format("{} samplers bound after use, under {}",
+        profile.mObstacle = std::format(
+            "{} samplers bound after use, under {}",
             std::min(bound.maxDescriptorSetUpdateAfterBindSamplers, bound.maxPerStageDescriptorUpdateAfterBindSamplers),
-            arraySamplers);
+            arraySamplers
+        );
         return profile;
     }
 
@@ -421,8 +444,9 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
 bool PhysicalDevice::hasOptionalExtension(const char* name) const {
     const std::vector<const char*>& offered = mProfile.mOptionalExtensions;
 
-    return std::any_of(
-        offered.begin(), offered.end(), [name](const char* const listed) { return std::strcmp(listed, name) == 0; });
+    return std::any_of(offered.begin(), offered.end(), [name](const char* const listed) {
+        return std::strcmp(listed, name) == 0;
+    });
 }
 
 std::optional<std::size_t> chooseDevice(const std::span<const SurveyedDevice> devices) {
@@ -481,9 +505,9 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
     }
 
     const std::vector<VkPhysicalDevice> handles = enumerateVk<VkPhysicalDevice>(
-        "vkEnumeratePhysicalDevices", [&](std::uint32_t* count, VkPhysicalDevice* into) {
-            return vkEnumeratePhysicalDevices(instance, count, into);
-        });
+        "vkEnumeratePhysicalDevices",
+        [&](std::uint32_t* count, VkPhysicalDevice* into) { return vkEnumeratePhysicalDevices(instance, count, into); }
+    );
     if (handles.empty()) {
         throw Unsupported("no Vulkan device is installed");
     }
@@ -531,7 +555,8 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
     const DeviceProperties& properties = *best.mProperties;
     Crash::annotate("device", properties.mProperties2.properties.deviceName);
     Crash::annotate(
-        "driver", std::string(properties.mVulkan12.driverName) + " " + std::string(properties.mVulkan12.driverInfo));
+        "driver", std::string(properties.mVulkan12.driverName) + " " + std::string(properties.mVulkan12.driverInfo)
+    );
 
     return best;
 }
@@ -552,8 +577,10 @@ CardAddress PhysicalDevice::getAddress() const {
 }
 
 std::string PhysicalDevice::describeCard() const {
-    return std::format("{}, {} {}", mProperties->mProperties2.properties.deviceName, mProperties->mVulkan12.driverName,
-        mProperties->mVulkan12.driverInfo);
+    return std::format(
+        "{}, {} {}", mProperties->mProperties2.properties.deviceName, mProperties->mVulkan12.driverName,
+        mProperties->mVulkan12.driverInfo
+    );
 }
 
 std::string PhysicalDevice::describe() const {
@@ -564,7 +591,8 @@ std::string PhysicalDevice::describe() const {
     out << "device:            " << base.deviceName << " (" << identityOf(base);
     if (const std::optional<VkPhysicalDevicePCIBusInfoPropertiesEXT>& bus = mProperties->mPciBus) {
         out << std::format(
-            ", PCI {:04x}:{:02x}:{:02x}.{:x}", bus->pciDomain, bus->pciBus, bus->pciDevice, bus->pciFunction);
+            ", PCI {:04x}:{:02x}:{:02x}.{:x}", bus->pciDomain, bus->pciBus, bus->pciDevice, bus->pciFunction
+        );
     }
     out << ")\n"
         << "driver:            " << mProperties->mVulkan12.driverName << ' ' << mProperties->mVulkan12.driverInfo

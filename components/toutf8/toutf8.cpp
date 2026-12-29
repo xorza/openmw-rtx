@@ -98,7 +98,10 @@ StatelessUtf8Encoder::StatelessUtf8Encoder(FromType sourceEncoding)
     : mTranslationArray(getTranslationArray(sourceEncoding)) {}
 
 std::string_view StatelessUtf8Encoder::getUtf8(
-    std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const {
+    std::string_view input,
+    BufferAllocationPolicy bufferAllocationPolicy,
+    std::string& buffer
+) const {
     if (input.empty()) {
         return input;
     }
@@ -140,7 +143,10 @@ std::string_view StatelessUtf8Encoder::getUtf8(
 }
 
 std::string_view StatelessUtf8Encoder::getLegacyEnc(
-    std::string_view input, BufferAllocationPolicy bufferAllocationPolicy, std::string& buffer) const {
+    std::string_view input,
+    BufferAllocationPolicy bufferAllocationPolicy,
+    std::string& buffer
+) const {
     if (input.empty()) {
         return input;
     }
@@ -209,7 +215,8 @@ std::pair<std::size_t, bool> StatelessUtf8Encoder::getLength(std::string_view in
         // Find the translated length of this character in the
         // lookup table.
         len += static_cast<std::size_t>(
-            mTranslationArray[static_cast<std::size_t>(static_cast<std::uint8_t>(*it)) * 6]);
+            mTranslationArray[static_cast<std::size_t>(static_cast<std::uint8_t>(*it)) * 6]
+        );
         ++it;
     } while (it != input.end() && *it != 0);
 
@@ -278,7 +285,10 @@ std::pair<std::size_t, bool> StatelessUtf8Encoder::getLengthLegacyEnc(std::strin
 }
 
 void StatelessUtf8Encoder::copyFromArrayLegacyEnc(
-    std::string_view::iterator& chp, std::string_view::iterator end, char*& out) const {
+    std::string_view::iterator& chp,
+    std::string_view::iterator end,
+    char*& out
+) const {
     auto ch = static_cast<std::uint8_t>(*(chp++));
     // Optimize for ASCII values
     if (ch < 128) {
@@ -362,7 +372,8 @@ ToUTF8::FromType ToUTF8::calculateEncoding(std::string_view encodingName) {
         return ToUTF8::WINDOWS_1252;
     } else {
         throw std::runtime_error(
-            "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options.");
+            "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options."
+        );
     }
 }
 
@@ -375,6 +386,7 @@ std::string ToUTF8::encodingUsingMessage(std::string_view encodingName) {
         return "Using default (English) font encoding.";
     } else {
         throw std::runtime_error(
-            "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options.");
+            "Unknown encoding '" + std::string(encodingName) + "', see openmw --help for available options."
+        );
     }
 }

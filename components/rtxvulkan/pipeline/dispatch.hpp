@@ -44,7 +44,11 @@ struct Groups
 
     /// The groups of `across` by `down` lanes that cover `width` by `height`.
     static constexpr Groups covering(
-        std::uint32_t width, std::uint32_t height, std::uint32_t across, std::uint32_t down) {
+        std::uint32_t width,
+        std::uint32_t height,
+        std::uint32_t across,
+        std::uint32_t down
+    ) {
         return Groups{ .mX = groupsFor(width, across), .mY = groupsFor(height, down) };
     }
 
@@ -116,11 +120,13 @@ public:
     /// One binding that is an array of as many images as the table gives it.
     void images(std::uint32_t binding, std::span<const VkDescriptorImageInfo> infos) {
         const VkDescriptorSetLayoutBinding& entry = declared(binding, infos.size());
-        assert((entry.descriptorType == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
-                   || entry.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
-                   || entry.descriptorType == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
-                   || entry.descriptorType == VK_DESCRIPTOR_TYPE_SAMPLER)
-            && "an image written to a binding the table declares as something else");
+        assert(
+            (entry.descriptorType == VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE
+                || entry.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_IMAGE
+                || entry.descriptorType == VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER
+                || entry.descriptorType == VK_DESCRIPTOR_TYPE_SAMPLER)
+            && "an image written to a binding the table declares as something else"
+        );
         assert(mImageCount + infos.size() <= mImages.size() && "more image infos than there is room for");
 
         const VkDescriptorImageInfo* const at = mImages.data() + mImageCount;
@@ -133,9 +139,11 @@ public:
 
     void buffer(std::uint32_t binding, const VkDescriptorBufferInfo& info) {
         const VkDescriptorSetLayoutBinding& entry = declared(binding, 1);
-        assert((entry.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
-                   || entry.descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
-            && "a buffer written to a binding the table declares as something else");
+        assert(
+            (entry.descriptorType == VK_DESCRIPTOR_TYPE_STORAGE_BUFFER
+                || entry.descriptorType == VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER)
+            && "a buffer written to a binding the table declares as something else"
+        );
 
         mBuffers[mBufferCount] = info;
         append(entry, nullptr, nullptr, &mBuffers[mBufferCount++]);
@@ -145,8 +153,10 @@ public:
     /// has to outlive the push, as the structure it names does.
     void structure(std::uint32_t binding, const VkWriteDescriptorSetAccelerationStructureKHR& next) {
         const VkDescriptorSetLayoutBinding& entry = declared(binding, 1);
-        assert(entry.descriptorType == VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR
-            && "a structure written to a binding the table declares as something else");
+        assert(
+            entry.descriptorType == VK_DESCRIPTOR_TYPE_ACCELERATION_STRUCTURE_KHR
+            && "a structure written to a binding the table declares as something else"
+        );
         append(entry, &next, nullptr, nullptr);
     }
 
@@ -162,7 +172,9 @@ public:
 private:
     /// The table's entry for the next write, which has to be `binding`, and hold `count`.
     const VkDescriptorSetLayoutBinding& declared(
-        [[maybe_unused]] std::uint32_t binding, [[maybe_unused]] std::size_t count) const {
+        [[maybe_unused]] std::uint32_t binding,
+        [[maybe_unused]] std::size_t count
+    ) const {
         assert(mCount < mTable.get().size() && "more descriptor writes than the table has bindings");
         const VkDescriptorSetLayoutBinding& next = mTable.get()[mCount];
         assert(next.binding == binding && "descriptor writes out of the table's binding order");
@@ -170,8 +182,12 @@ private:
         return next;
     }
 
-    void append(const VkDescriptorSetLayoutBinding& entry, const void* next, const VkDescriptorImageInfo* image,
-        const VkDescriptorBufferInfo* block) {
+    void append(
+        const VkDescriptorSetLayoutBinding& entry,
+        const void* next,
+        const VkDescriptorImageInfo* image,
+        const VkDescriptorBufferInfo* block
+    ) {
         mWrites[mCount++] = VkWriteDescriptorSet{
             .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
             .pNext = next,
@@ -218,8 +234,13 @@ inline void pushCensus(VkCommandBuffer commands, const Pipeline& pipeline) {
 /// Binds, pushes and launches: the calls every compute pass in this backend ends with. A
 /// pipeline pushed nothing is handed `NoConstants{}` and pushes no block.
 template <class Constants>
-void dispatch(VkCommandBuffer commands, const ComputePipeline<Constants>& pipeline, const DescriptorWrites& writes,
-    const std::type_identity_t<Constants>& constants, const Groups groups) {
+void dispatch(
+    VkCommandBuffer commands,
+    const ComputePipeline<Constants>& pipeline,
+    const DescriptorWrites& writes,
+    const std::type_identity_t<Constants>& constants,
+    const Groups groups
+) {
     bind(commands, pipeline);
     pushDescriptors(commands, pipeline, writes);
     if constexpr (!std::is_same_v<Constants, NoConstants>) {
@@ -230,8 +251,12 @@ void dispatch(VkCommandBuffer commands, const ComputePipeline<Constants>& pipeli
 
 /// The same for a pipeline that binds nothing of its own (`pushCensus`).
 template <class Constants>
-void dispatch(VkCommandBuffer commands, const ComputePipeline<Constants>& pipeline,
-    const std::type_identity_t<Constants>& constants, const Groups groups) {
+void dispatch(
+    VkCommandBuffer commands,
+    const ComputePipeline<Constants>& pipeline,
+    const std::type_identity_t<Constants>& constants,
+    const Groups groups
+) {
     bind(commands, pipeline);
     pushCensus(commands, pipeline);
     pipeline.push(commands, constants);

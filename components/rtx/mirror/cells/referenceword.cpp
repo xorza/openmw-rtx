@@ -34,9 +34,13 @@ bool ReferenceWord::blacklist(const ESM::RefNum refnum) {
 }
 
 ReferenceWord::MovedEntry ReferenceWord::move(
-    const ESM::RefNum refnum, const osg::Matrixf& transform, const bool away) {
-    auto at = std::lower_bound(mMoved.begin(), mMoved.end(), refnum,
-        [](const Moved& known, ESM::RefNum asked) { return known.mRefNum < asked; });
+    const ESM::RefNum refnum,
+    const osg::Matrixf& transform,
+    const bool away
+) {
+    auto at = std::lower_bound(mMoved.begin(), mMoved.end(), refnum, [](const Moved& known, ESM::RefNum asked) {
+        return known.mRefNum < asked;
+    });
     const bool known = at != mMoved.end() && at->mRefNum == refnum;
     if (!known) {
         at = mMoved.insert(at, Moved{ .mRefNum = refnum, .mTransform = {}, .mAway = away, .mHome = std::nullopt });

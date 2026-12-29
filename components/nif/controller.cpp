@@ -518,7 +518,8 @@ void bhkBlendController::read(NIFStream* nif) {
     // Is this possible?
     if (numKeys != 0) {
         throw Nif::Exception(
-            "Unsupported keys in bhkBlendController " + std::to_string(mRecordIndex), nif->getFile().getFilename());
+            "Unsupported keys in bhkBlendController " + std::to_string(mRecordIndex), nif->getFile().getFilename()
+        );
     }
 }
 

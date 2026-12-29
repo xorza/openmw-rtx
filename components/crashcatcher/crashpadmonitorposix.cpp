@@ -40,8 +40,11 @@ std::optional<std::uint32_t> exitCode(const Platform::ProcessHold&) {
     return std::nullopt;
 }
 
-bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
-    const std::function<bool(const crashpad::ProcessSnapshot&)>& use) {
+bool readWhole(
+    const Platform::ProcessHold& game,
+    const SnapshotStamp& stamp,
+    const std::function<bool(const crashpad::ProcessSnapshot&)>& use
+) {
     // Every thread is attached, and so stopped, as the snapshot reads it, and let go with the
     // connection.
     crashpad::DirectPtraceConnection connection;
@@ -72,15 +75,25 @@ public:
         : mHandler(handler)
         , mParts(parts) {}
 
-    bool HandleException(pid_t client, uid_t user, const crashpad::ExceptionHandlerProtocol::ClientInformation& info,
-        crashpad::VMAddress stack, pid_t* thread, crashpad::UUID* report) override {
+    bool HandleException(
+        pid_t client,
+        uid_t user,
+        const crashpad::ExceptionHandlerProtocol::ClientInformation& info,
+        crashpad::VMAddress stack,
+        pid_t* thread,
+        crashpad::UUID* report
+    ) override {
         const std::scoped_lock lock(mParts.mReading);
         return said(mHandler.HandleException(client, user, info, stack, thread, report));
     }
 
-    bool HandleExceptionWithBroker(pid_t client, uid_t user,
-        const crashpad::ExceptionHandlerProtocol::ClientInformation& info, std::int32_t broker,
-        crashpad::UUID* report) override {
+    bool HandleExceptionWithBroker(
+        pid_t client,
+        uid_t user,
+        const crashpad::ExceptionHandlerProtocol::ClientInformation& info,
+        std::int32_t broker,
+        crashpad::UUID* report
+    ) override {
         const std::scoped_lock lock(mParts.mReading);
         return said(mHandler.HandleExceptionWithBroker(client, user, info, broker, report));
     }
@@ -150,8 +163,10 @@ std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts&
     prune.Start();
 
     const std::vector<base::FilePath> attachments;
-    crashpad::CrashReportExceptionHandler handler(reports.get(), nullptr, &annotations, &attachments, true, false,
-        &parts.mSources, false, nullptr, nullptr, nullptr);
+    crashpad::CrashReportExceptionHandler handler(
+        reports.get(), nullptr, &annotations, &attachments, true, false, &parts.mSources, false, nullptr, nullptr,
+        nullptr
+    );
     HeldHandler held(handler, parts);
 
     crashpad::ExceptionHandlerServer server;

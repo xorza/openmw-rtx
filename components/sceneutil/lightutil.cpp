@@ -99,7 +99,11 @@ bool isEmptyOfBody(osg::Node& node) {
 }
 
 osg::ref_ptr<LightSource> addLight(
-    osg::Group* node, const SceneUtil::LightCommon& esmLight, std::uint32_t lightMask, bool isExterior) {
+    osg::Group* node,
+    const SceneUtil::LightCommon& esmLight,
+    std::uint32_t lightMask,
+    bool isExterior
+) {
     SceneUtil::FindByNameVisitor visitor("AttachLight");
     node->accept(visitor);
 
@@ -117,7 +121,11 @@ osg::ref_ptr<LightSource> addLight(
 }
 
 osg::ref_ptr<LightSource> createLightSource(
-    const SceneUtil::LightCommon& esmLight, std::uint32_t lightMask, bool isExterior, const osg::Vec4f& ambient) {
+    const SceneUtil::LightCommon& esmLight,
+    std::uint32_t lightMask,
+    bool isExterior,
+    const osg::Vec4f& ambient
+) {
     osg::ref_ptr<SceneUtil::LightSource> lightSource(new SceneUtil::LightSource);
     SceneUtil::Light light;
     lightSource->setNodeMask(lightMask);

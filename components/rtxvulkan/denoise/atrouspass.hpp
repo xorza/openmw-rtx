@@ -64,20 +64,37 @@ public:
     /// @param buffer handed over, so the trace's writes are visible. Only the surface is read
     ///        from it.
     /// @param frame whose two eyes the edge tests rebuild the trace's rays through.
-    Filtered record(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images, const GBuffer& buffer,
-        const DenoiseFrame& frame, GpuTimer* timer) const;
+    Filtered record(
+        VkCommandBuffer commands,
+        const DenoiseHistory::AccumulateImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame,
+        GpuTimer* timer
+    ) const;
 
     /// `record`, whose last level composes the frame into `composing.mComposed`, from
     /// `CHANNEL_DIRECT` and the filters' answers, in place of its own answer: the caller has
     /// ordered the composed image for the write, and orders it for what reads it next.
-    void recordComposing(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
-        const GBuffer& buffer, const DenoiseFrame& frame, const Composing& composing, GpuTimer* timer) const;
+    void recordComposing(
+        VkCommandBuffer commands,
+        const DenoiseHistory::AccumulateImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame,
+        const Composing& composing,
+        GpuTimer* timer
+    ) const;
 
 private:
     /// The levels of `record` and of `recordComposing`, which hands `composing`; the answer where
     /// nothing composed.
-    std::optional<Filtered> recordLevels(VkCommandBuffer commands, const DenoiseHistory::AccumulateImages& images,
-        const GBuffer& buffer, const DenoiseFrame& frame, const Composing* composing, GpuTimer* timer) const;
+    std::optional<Filtered> recordLevels(
+        VkCommandBuffer commands,
+        const DenoiseHistory::AccumulateImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame,
+        const Composing* composing,
+        GpuTimer* timer
+    ) const;
 
     /// A level's layout, and a composing level's, which binds the composite's channels beside it.
     PipelineLayout mLayout;

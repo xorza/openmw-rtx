@@ -39,8 +39,12 @@ class InfoCreator : public GenericCreator
     void configureCreateCommand(CSMWorld::CreateCommand& command) const override;
 
 public:
-    explicit InfoCreator(CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id,
-        CSMWorld::IdCompletionManager& completionManager);
+    explicit InfoCreator(
+        CSMWorld::Data& worldData,
+        QUndoStack& undoStack,
+        const CSMWorld::UniversalId& id,
+        CSMWorld::IdCompletionManager& completionManager
+    );
 
     void cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) override;
 

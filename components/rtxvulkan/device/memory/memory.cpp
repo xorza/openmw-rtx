@@ -38,7 +38,10 @@ namespace
 /// for `use`. The priority is read only for an allocation of its own; one in a block has
 /// the block's, which `memoryPriorityOf` keeps equal to the use's.
 VmaAllocationCreateInfo askingFor(
-    const VkPhysicalDeviceMemoryProperties& memory, const VkMemoryPropertyFlags properties, const MemoryUse use) {
+    const VkPhysicalDeviceMemoryProperties& memory,
+    const VkMemoryPropertyFlags properties,
+    const MemoryUse use
+) {
     VmaAllocationCreateInfo create{};
     create.requiredFlags = properties;
     create.memoryTypeBits = memoryTypesFor(memory, properties);
@@ -51,8 +54,15 @@ VmaAllocationCreateInfo askingFor(
 }
 } // namespace
 
-DeviceMemory::DeviceMemory(MemoryAllocator* const owner, VmaAllocation_T* const allocation, const VkDeviceMemory handle,
-    const VkDeviceSize offset, void* const mapped, const VkDeviceSize size, const Standing& standing)
+DeviceMemory::DeviceMemory(
+    MemoryAllocator* const owner,
+    VmaAllocation_T* const allocation,
+    const VkDeviceMemory handle,
+    const VkDeviceSize offset,
+    void* const mapped,
+    const VkDeviceSize size,
+    const Standing& standing
+)
     : mOwner(owner)
     , mAllocation(allocation)
     , mHandle(handle)
@@ -137,7 +147,10 @@ MemoryAllocator::Library::~Library() {
 }
 
 MemoryAllocator::MemoryAllocator(
-    const LogicalDevice& device, const Timeline& timeline, const MemoryExtensions extensions)
+    const LogicalDevice& device,
+    const Timeline& timeline,
+    const MemoryExtensions extensions
+)
     : mDevice(device)
     , mTimeline(timeline)
     , mMemory(device.getPhysicalDevice().getProperties().mMemory)
@@ -205,27 +218,45 @@ std::string_view nameOf(const MemoryUse use) {
     Crash::fatal("a memory use with no name");
 }
 
-std::string describeRefusedTake(const VkResult result, const VkDeviceSize bytes, const MemoryUse use,
-    const std::string_view name, const MemoryReport& report) {
-    return std::format("vmaAllocateMemory answered {} for {} bytes of {} memory for \"{}\"; video memory:\n{}",
-        resultName(result), bytes, nameOf(use), name, describeMemory(report));
+std::string describeRefusedTake(
+    const VkResult result,
+    const VkDeviceSize bytes,
+    const MemoryUse use,
+    const std::string_view name,
+    const MemoryReport& report
+) {
+    return std::format(
+        "vmaAllocateMemory answered {} for {} bytes of {} memory for \"{}\"; video memory:\n{}", resultName(result),
+        bytes, nameOf(use), name, describeMemory(report)
+    );
 }
 
-void MemoryAllocator::checkTaken(const VkResult result, const VkMemoryPropertyFlags properties,
-    const VkDeviceSize bytes, const MemoryUse use, const std::string_view name) const {
+void MemoryAllocator::checkTaken(
+    const VkResult result,
+    const VkMemoryPropertyFlags properties,
+    const VkDeviceSize bytes,
+    const MemoryUse use,
+    const std::string_view name
+) const {
     // A memory type nobody offers is a wrong request on hardware that qualifies, and everything
     // else is the device's.
     if (result == VK_ERROR_FEATURE_NOT_PRESENT) {
         throw Unsupported(
-            "no memory type has properties " + std::to_string(properties) + " among those this device offers");
+            "no memory type has properties " + std::to_string(properties) + " among those this device offers"
+        );
     }
     if (result != VK_SUCCESS) {
         throw DeviceError(describeRefusedTake(result, bytes, use, name, reportHeaps()));
     }
 }
 
-DeviceMemory MemoryAllocator::take(const VkBuffer buffer, const VkMemoryPropertyFlags properties,
-    const VkDeviceSize alignment, const MemoryUse use, const std::string_view name) {
+DeviceMemory MemoryAllocator::take(
+    const VkBuffer buffer,
+    const VkMemoryPropertyFlags properties,
+    const VkDeviceSize alignment,
+    const MemoryUse use,
+    const std::string_view name
+) {
     assert(use != MemoryUse::Content && "content taken as though nothing could stand in for it");
     assert(alignment > 0 && "an alignment is a power of two");
     assert((alignment & (alignment - 1)) == 0 && "an alignment is a power of two");
@@ -242,11 +273,16 @@ DeviceMemory MemoryAllocator::take(const VkBuffer buffer, const VkMemoryProperty
     }
 
     return hold(
-        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use);
+        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use
+    );
 }
 
 DeviceMemory MemoryAllocator::take(
-    const VkImage image, const VkMemoryPropertyFlags properties, const MemoryUse use, const std::string_view name) {
+    const VkImage image,
+    const VkMemoryPropertyFlags properties,
+    const MemoryUse use,
+    const std::string_view name
+) {
     assert(use != MemoryUse::Content && "content taken as though nothing could stand in for it");
 
     const VmaAllocationCreateInfo create = askingFor(mMemory, properties, use);
@@ -260,21 +296,28 @@ DeviceMemory MemoryAllocator::take(
     }
 
     return hold(
-        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use);
+        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use
+    );
 }
 
 DeviceMemory MemoryAllocator::take(
-    const VkMemoryRequirements& requirements, const MemoryUse use, const std::string_view name) {
+    const VkMemoryRequirements& requirements,
+    const MemoryUse use,
+    const std::string_view name
+) {
     assert(use != MemoryUse::Content && "content taken as though nothing could stand in for it");
 
     const VmaAllocationCreateInfo create = askingFor(mMemory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, use);
     VmaAllocation allocation = nullptr;
     VmaAllocationInfo placed{};
-    checkTaken(vmaAllocateMemory(mLibrary.get(), &requirements, &create, &allocation, &placed),
-        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, requirements.size, use, name);
+    checkTaken(
+        vmaAllocateMemory(mLibrary.get(), &requirements, &create, &allocation, &placed),
+        VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, requirements.size, use, name
+    );
 
     return hold(
-        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use);
+        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType, use
+    );
 }
 
 std::optional<DeviceMemory> MemoryAllocator::takeBlock(const std::uint32_t type, const VkDeviceSize bytes) {
@@ -296,8 +339,10 @@ std::optional<DeviceMemory> MemoryAllocator::takeBlock(const std::uint32_t type,
         return std::nullopt;
     }
     checkTaken(result, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, bytes, MemoryUse::Content, "a content block");
-    return hold(allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType,
-        MemoryUse::Content);
+    return hold(
+        allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType,
+        MemoryUse::Content
+    );
 }
 
 void MemoryAllocator::giveBlock(DeviceMemory&& block) {
@@ -306,16 +351,24 @@ void MemoryAllocator::giveBlock(DeviceMemory&& block) {
     gone.releaseNow();
 }
 
-DeviceMemory MemoryAllocator::hold(VmaAllocation_T* const allocation, const VkDeviceMemory handle,
-    const VkDeviceSize offset, void* const mapped, const VkDeviceSize size, const std::uint32_t type,
-    const MemoryUse use) {
+DeviceMemory MemoryAllocator::hold(
+    VmaAllocation_T* const allocation,
+    const VkDeviceMemory handle,
+    const VkDeviceSize offset,
+    void* const mapped,
+    const VkDeviceSize size,
+    const std::uint32_t type,
+    const MemoryUse use
+) {
     const std::uint32_t heap = mMemory.memoryTypes[type].heapIndex;
     mHeld[heap][static_cast<std::size_t>(use)] += size;
 
     VmaAllocationInfo2 placed{};
     vmaGetAllocationInfo2(mLibrary.get(), allocation, &placed);
-    return DeviceMemory(this, allocation, handle, offset, mapped, size,
-        DeviceMemory::Standing{ .mHeap = heap, .mUse = use, .mOwnBlock = placed.dedicatedMemory == VK_TRUE });
+    return DeviceMemory(
+        this, allocation, handle, offset, mapped, size,
+        DeviceMemory::Standing{ .mHeap = heap, .mUse = use, .mOwnBlock = placed.dedicatedMemory == VK_TRUE }
+    );
 }
 
 VkDeviceSize MemoryAllocator::heldOn(const std::uint32_t heap) const {

@@ -63,7 +63,8 @@ TEST_F(RtxVisibilityTest, theFilterTakesTheNoiseOffAFlatSurfaceAndLeavesTheLight
     addQuad(scene, sheetAt(4000.0f, 0.0f));
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f(0.20f, 0.15f, 0.60f);
     camera.mSkyZenith = osg::Vec3f(0.80f, 0.65f, 0.15f);
     camera.mAmbientFromSky = 1.0f;
@@ -136,30 +137,37 @@ TEST_F(RtxVisibilityTest, aLampThatGoesOutLeavesThePictureOnTheFrameItGoes) {
 
     SceneDesc scene(identities);
     addQuad(scene, sheetAt(4000.0f, 0.0f));
-    scene.addLight(Light{
-        .mPosition = osg::Vec3f(0.0f, 0.0f, 60.0f),
-        .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
-        .mReach = 500.0f,
-    });
+    scene.addLight(
+        Light{
+            .mPosition = osg::Vec3f(0.0f, 0.0f, 60.0f),
+            .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
+            .mReach = 500.0f,
+        }
+    );
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 300.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun.mIrradiance = osg::Vec3f();
 
     const float dark = shoot(
-        unlit, {}, camera, size, { .mFrames = 32, .mAverage = false, .mFilter = true, .mLoss = HistoryLoss::Cut })
+        unlit, {}, camera, size, { .mFrames = 32, .mAverage = false, .mFilter = true, .mLoss = HistoryLoss::Cut }
+    )
                            .at(centre);
     const float lit = shoot(
-        scene, {}, camera, size, { .mFrames = 32, .mAverage = false, .mFilter = true, .mLoss = HistoryLoss::Cut })
+        scene, {}, camera, size, { .mFrames = 32, .mAverage = false, .mFilter = true, .mLoss = HistoryLoss::Cut }
+    )
                           .at(centre);
     ASSERT_GT(lit - dark, 0.01f) << "a lamp that lights nothing proves nothing";
 
     // The lamp goes: the per-frame lists are emptied and the floor placed again.
     scene.clearPlacement();
-    const float after = shoot(scene, {}, camera, size,
-        { .mFrames = 1, .mAverage = false, .mFirstFrame = 32, .mFilter = true, .mSetScene = false })
+    const float after = shoot(
+        scene, {}, camera, size,
+        { .mFrames = 1, .mAverage = false, .mFirstFrame = 32, .mFilter = true, .mSetScene = false }
+    )
                             .at(centre);
     EXPECT_EQ(after, dark) << "lit " << lit;
 }
@@ -175,12 +183,15 @@ TEST_F(RtxVisibilityTest, theFilterRebuildsAnArmThroughTheArmsOwnEye) {
 
     SceneDesc scene(identities);
     const std::array<osg::Vec3f, 4> arm = uprightQuadAt(400.0f, 100.0f);
-    scene.addInstance(MeshInstance{ .mMesh
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = arm, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-        .mClass = InstanceClass::FirstPerson });
+    scene.addInstance(
+        MeshInstance{ .mMesh
+            = Testing::addMesh(scene, MeshArrays{ .mPositions = arm, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
+            .mClass = InstanceClass::FirstPerson }
+    );
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 100.0f, 0.0f), 30.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 100.0f, 0.0f), 30.0f, size, size, 100000.0f
+    );
     camera.mEyes.mArms = cameraAtFieldOfView(camera.mEyes.mWorld, 90.0f).value();
     camera.mSkyHorizon = osg::Vec3f(0.20f, 0.15f, 0.60f);
     camera.mSkyZenith = osg::Vec3f(0.80f, 0.65f, 0.15f);
@@ -233,7 +244,8 @@ TEST_F(RtxVisibilityTest, theFilterAndItsHistoryConvergeOnAGrazingSurface) {
     // the ground runs from a few hundred units away to eight thousand, so the distance
     // between vertical neighbours changes by more than a pixel footprint nearly everywhere.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -8000.0f, 200.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -8000.0f, 200.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f(0.20f, 0.15f, 0.60f);
     camera.mSkyZenith = osg::Vec3f(0.80f, 0.65f, 0.15f);
     camera.mAmbientFromSky = 1.0f;
@@ -352,7 +364,8 @@ TEST_F(RtxVisibilityTest, theFilterWillNotMixAFloorIntoTheWallStandingOnIt) {
     // The floor fills the bottom of the frame and the wall the top, with the crease running
     // straight across the middle of it.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1200.0f, 900.0f), osg::Vec3f(0.0f, 0.0f, 250.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1200.0f, 900.0f), osg::Vec3f(0.0f, 0.0f, 250.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f(0.20f, 0.15f, 0.60f);
     camera.mSkyZenith = osg::Vec3f(0.80f, 0.65f, 0.15f);
     camera.mAmbientFromSky = 1.0f;
@@ -414,7 +427,8 @@ TEST_F(RtxVisibilityTest, theExposureMovesTowardWhatItMeasuresRatherThanSnapping
     constexpr std::uint32_t size = 32;
 
     Shaders::VisibilityConstants bright = Testing::makeCamera(
-        osg::Vec3f(0.0f, 0.0f, 200.0f), osg::Vec3f(0.0f, 1000.0f, 200.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, 0.0f, 200.0f), osg::Vec3f(0.0f, 1000.0f, 200.0f), 60.0f, size, size, 100000.0f
+    );
     bright.mSkyHorizon = osg::Vec3f(0.8f, 0.8f, 0.8f);
     bright.mSkyZenith = bright.mSkyHorizon;
     bright.mAmbientFromSky = 1.0f;
@@ -443,8 +457,10 @@ TEST_F(RtxVisibilityTest, theExposureMovesTowardWhatItMeasuresRatherThanSnapping
     // world's clock and `host` of the host's after the last frame.
     const auto shot = [&](const Shaders::VisibilityConstants& camera, const float world = 1.0f / 60.0f,
                           const HistoryLoss loss = HistoryLoss::None, const float host = 1.0f / 60.0f) {
-        mProbe.traceFrame(camera,
-            FrameOptions{ .mSinceLast = host, .mWorldSinceLast = world, .mLoss = loss, .mExposure = ExposureRule{} });
+        mProbe.traceFrame(
+            camera,
+            FrameOptions{ .mSinceLast = host, .mWorldSinceLast = world, .mLoss = loss, .mExposure = ExposureRule{} }
+        );
         mRenderer.readPixels(pixels);
         return meanByte();
     };
@@ -497,7 +513,8 @@ TEST_F(RtxVisibilityTest, theExposureMovesTowardWhatItMeasuresRatherThanSnapping
     // dim eye comes out brighter than it did under its own.
     const auto held = [&](const Shaders::VisibilityConstants& camera, const HistoryLoss loss = HistoryLoss::None) {
         mProbe.traceFrame(
-            camera, FrameOptions{ .mWorldSinceLast = 1.0f / 60.0f, .mLoss = loss, .mExposure = HeldExposure{} });
+            camera, FrameOptions{ .mWorldSinceLast = 1.0f / 60.0f, .mLoss = loss, .mExposure = HeldExposure{} }
+        );
         mRenderer.readPixels(pixels);
         return meanByte();
     };
@@ -553,7 +570,8 @@ TEST_F(RtxVisibilityTest, aResetSurvivesAFrameThatHasNoHistoryToReset) {
     addQuad(scene, sheetAt(40000.0f, 0.0f));
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -8000.0f, 200.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -8000.0f, 200.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f(0.20f, 0.15f, 0.60f);
     camera.mSkyZenith = osg::Vec3f(0.80f, 0.65f, 0.15f);
     camera.mAmbientFromSky = 1.0f;
@@ -564,11 +582,13 @@ TEST_F(RtxVisibilityTest, aResetSurvivesAFrameThatHasNoHistoryToReset) {
     const auto renderOne = [&](std::uint32_t frame, bool filter, HistoryLoss loss = HistoryLoss::None) {
         Shaders::VisibilityConstants sampled = camera;
         sampled.mFrame = frame;
-        mProbe.traceFrame(sampled,
+        mProbe.traceFrame(
+            sampled,
             FrameOptions{ .mAccumulate = 0,
                 .mLoss = loss,
                 .mReconstruction = ReconstructionRequest{ .mDenoise = filter },
-                .mExposure = FixedExposure{ 1.0f } });
+                .mExposure = FixedExposure{ 1.0f } }
+        );
     };
 
     const auto radiance = [&] {
@@ -710,19 +730,24 @@ protected:
             mStripes.mData.mSlot = TextureIndex(0);
             mTextures.push_back(mStripes.mData);
             const TextureIndex normalMap = mScene.textures().add(
-                VFS::Path::NormalizedView("stripes_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal);
+                VFS::Path::NormalizedView("stripes_n.dds"), TextureWrap::Repeat, TextureEncoding::Normal
+            );
             const MaterialIndex material = mScene.addMaterial(Material{ .mNormal = normalMap });
             const auto bumpy = [&](const std::array<osg::Vec3f, 4>& quad, const osg::Vec3f& normal) {
                 const std::array normals{ normal, normal, normal, normal };
                 const osg::Vec4f tangent(1.0f, 0.0f, 0.0f, 1.0f);
                 const std::array tangents{ tangent, tangent, tangent, tangent };
-                mScene.addInstance(MeshInstance{ .mMesh = Testing::addMesh(mScene,
-                                                     MeshArrays{ .mPositions = quad,
-                                                         .mNormals = normals,
-                                                         .mTexCoords = sQuadUv,
-                                                         .mTangents = tangents,
-                                                         .mIndices = sQuadIndices }),
-                    .mMaterial = material });
+                mScene.addInstance(
+                    MeshInstance{ .mMesh = Testing::addMesh(
+                                      mScene,
+                                      MeshArrays{ .mPositions = quad,
+                                          .mNormals = normals,
+                                          .mTexCoords = sQuadUv,
+                                          .mTangents = tangents,
+                                          .mIndices = sQuadIndices }
+                                  ),
+                        .mMaterial = material }
+                );
             };
             bumpy(sheetAt(4000.0f, -100.0f), osg::Vec3f(0.0f, 0.0f, 1.0f));
             bumpy(uprightQuadAt(4000.0f, 300.0f), osg::Vec3f(0.0f, -1.0f, 0.0f));
@@ -730,11 +755,13 @@ protected:
             addQuad(mScene, sheetAt(4000.0f, -100.0f));
             addQuad(mScene, uprightQuadAt(4000.0f, 300.0f));
         }
-        mScene.addLight(Light{
-            .mPosition = osg::Vec3f(0.0f, 280.0f, -40.0f),
-            .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
-            .mReach = 150.0f,
-        });
+        mScene.addLight(
+            Light{
+                .mPosition = osg::Vec3f(0.0f, 280.0f, -40.0f),
+                .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
+                .mReach = 150.0f,
+            }
+        );
         prepare(mScene, mTextures, sSize);
     }
 
@@ -742,8 +769,10 @@ protected:
     static Shaders::VisibilityConstants standing(float yaw, std::uint32_t frame) {
         const osg::Vec3f eye(0.0f, -200.0f, 50.0f);
         const osg::Vec3f ahead(0.0f, 500.0f, -150.0f);
-        const osg::Vec3f looking(ahead.x() * std::cos(yaw) - ahead.y() * std::sin(yaw),
-            ahead.x() * std::sin(yaw) + ahead.y() * std::cos(yaw), ahead.z());
+        const osg::Vec3f looking(
+            ahead.x() * std::cos(yaw) - ahead.y() * std::sin(yaw),
+            ahead.x() * std::sin(yaw) + ahead.y() * std::cos(yaw), ahead.z()
+        );
         Shaders::VisibilityConstants camera = Testing::makeCamera(eye, eye + looking, 60.0f, sSize, sSize, 10000.0f);
         camera.mSun.mIrradiance = osg::Vec3f();
         camera.mSkyHorizon = osg::Vec3f();
@@ -760,11 +789,13 @@ protected:
         const std::uint32_t draws = reading.mDraws;
         for (std::uint32_t draw = 0; draw < draws; ++draw) {
             for (std::uint32_t at = 0; at <= sStill + reading.mAfter; ++at) {
-                mProbe.traceFrame(standing(at >= sStill ? to : from, 1000 + 100 * draw + at),
+                mProbe.traceFrame(
+                    standing(at >= sStill ? to : from, 1000 + 100 * draw + at),
                     FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                         .mReconstruction = ReconstructionRequest{ .mDenoise = true,
                             .mFilters = { .mAntilag = reading.mAntilag, .mHistoryFix = fix, .mAntiFirefly = false } },
-                        .mExposure = FixedExposure{ 1.0f } });
+                        .mExposure = FixedExposure{ 1.0f } }
+                );
 
                 // **Two frames in flight**, for the reason `RtxBounceTrailTest` gives: the
                 // host's work on one frame stands beside the device's on the one before.
@@ -842,9 +873,10 @@ TEST_F(RtxHistoryFixTest, theHistoryFixTakesTheNoiseOffWhatTheEyeTurnsTo) {
     // A yaw toward -x turns the eye left, so the new columns are the picture's first.
     const double without = noiseOf(columnsOf(0.0f, sTurn, false));
     const double with = noiseOf(columnsOf(0.0f, sTurn, true));
-    ASSERT_GT(without, 1.5 * held)
-        << "the strip the eye turned to is no noisier than the same strip held still, so this proves nothing: "
-        << without << " against " << held;
+    ASSERT_GT(
+        without, 1.5 * held
+    ) << "the strip the eye turned to is no noisier than the same strip held still, so this proves nothing: "
+      << without << " against " << held;
     EXPECT_LT(with, 0.5 * without) << "the history fix left " << with << " of the strip's " << without
                                    << ", where the strip held still holds " << held;
 }
@@ -969,11 +1001,13 @@ TEST_F(RtxSettlingTest, theFloorAMovingBarUncoversStartsWithTheHistoryBesideIt) 
                 Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
                 scene.placements().advance();
                 camera.mFrame = 3000 + 100 * draw + at;
-                mProbe.traceFrame(camera,
+                mProbe.traceFrame(
+                    camera,
                     FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                         .mReconstruction = ReconstructionRequest{ .mDenoise = true,
                             .mFilters = { .mAntilag = false, .mDualMotion = dual, .mAntiFirefly = false } },
-                        .mExposure = FixedExposure{ 1.0f } });
+                        .mExposure = FixedExposure{ 1.0f } }
+                );
                 // A frame behind, as `shoot` collects them, and the last before its picture is read.
                 if (at > 0) {
                     EXPECT_TRUE(mRenderer.finishFrame().has_value());
@@ -1022,14 +1056,17 @@ TEST_F(RtxSettlingTest, theFloorAMovingBarUncoversStartsWithTheHistoryBesideIt) 
 SceneDesc lanternOverAFloor(SceneIdentities& identities) {
     SceneDesc scene(identities);
     addQuad(scene, sheetAt(4000.0f, 0.0f));
-    addQuad(scene, sheetAt(20.0f, 300.0f),
-        scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(50.0f, 50.0f, 50.0f), .mTwoSided = true }));
+    addQuad(
+        scene, sheetAt(20.0f, 300.0f),
+        scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(50.0f, 50.0f, 50.0f), .mTwoSided = true })
+    );
     return scene;
 }
 
 Shaders::VisibilityConstants overTheLantern(std::uint32_t size) {
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -200.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -200.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f(0.2f, 0.2f, 0.2f);
     camera.mSkyZenith = osg::Vec3f(0.2f, 0.2f, 0.2f);
     camera.mSun.mIrradiance = osg::Vec3f();
@@ -1045,17 +1082,26 @@ constexpr float sUnheldExposure = 1.0e-3f;
 /// The composite of `renderer` after `frames` filtered frames from a cut, each its own draw from
 /// `first` on, shown at `exposure`, with the firefly hold (`FilterSwitches::mAntiFirefly`) or without
 /// it.
-void drawFromACut(VulkanRenderer& renderer, Shaders::VisibilityConstants camera, bool ring, float exposure,
-    std::uint32_t frames, std::uint32_t first, std::vector<float>& read) {
+void drawFromACut(
+    VulkanRenderer& renderer,
+    Shaders::VisibilityConstants camera,
+    bool ring,
+    float exposure,
+    std::uint32_t frames,
+    std::uint32_t first,
+    std::vector<float>& read
+) {
     RendererProbe probe(renderer);
     std::uint32_t reported = 0;
     for (std::uint32_t at = 0; at < frames; ++at) {
         camera.mFrame = first + at;
-        probe.traceFrame(camera,
+        probe.traceFrame(
+            camera,
             FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                 .mReconstruction
                 = ReconstructionRequest{ .mDenoise = true, .mFilters = { .mAntilag = false, .mAntiFirefly = ring } },
-                .mExposure = FixedExposure{ exposure } });
+                .mExposure = FixedExposure{ exposure } }
+        );
 
         // **Two frames in flight**, for the reason `RtxBounceTrailTest` gives.
         reported += renderer.collectFrame().has_value() ? 1u : 0u;
@@ -1164,7 +1210,8 @@ TEST_F(RtxVisibilityTest, aFreshPixelIsFilteredTheSameUnderAnyLight) {
     Testing::standerOf(mRenderer).setScene(mRenderer, Rtx::SceneSlot::world(), scene, {});
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -200.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -200.0f, 150.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSun.mIrradiance = osg::Vec3f();
     camera.mAmbientFromSky = 1.0f;
 
@@ -1173,11 +1220,13 @@ TEST_F(RtxVisibilityTest, aFreshPixelIsFilteredTheSameUnderAnyLight) {
         camera.mSkyZenith = osg::Vec3f(0.4f, 0.4f, 0.4f) * scale;
         for (std::uint32_t at = 0; at < frames; ++at) {
             camera.mFrame = 2000 + at;
-            mProbe.traceFrame(camera,
+            mProbe.traceFrame(
+                camera,
                 FrameOptions{ .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None,
                     .mReconstruction = ReconstructionRequest{ .mDenoise = filter,
                         .mFilters = { .mAntilag = false, .mAntiFirefly = false } },
-                    .mExposure = FixedExposure{ 1.0f } });
+                    .mExposure = FixedExposure{ 1.0f } }
+            );
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
         }
         std::vector<float> read;
@@ -1208,7 +1257,8 @@ TEST_F(RtxVisibilityTest, aFreshPixelIsFilteredTheSameUnderAnyLight) {
             double sum = 0.0;
             for (std::size_t at = 1; at < dim.size(); at += 4) {
                 off += std::abs(
-                    static_cast<double>(bright[at]) / static_cast<double>(brighter) - static_cast<double>(dim[at]));
+                    static_cast<double>(bright[at]) / static_cast<double>(brighter) - static_cast<double>(dim[at])
+                );
                 sum += static_cast<double>(dim[at]);
             }
             EXPECT_LT(off / sum, 5e-4) << frames << " frames from a cut at " << level
@@ -1268,11 +1318,14 @@ TEST_F(RtxSettlingTest, theHistoryCarriesWhereTheCascadeHasNoNeighboursToBorrow)
     }
 
     SceneDesc scene(identities);
-    scene.addInstance(MeshInstance{ .mMesh
-        = Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mIndices = indices }) });
+    scene.addInstance(
+        MeshInstance{ .mMesh
+            = Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mIndices = indices }) }
+    );
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -2600.0f, 2600.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -2600.0f, 2600.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
 
     // A sky that changes a great deal between the two tilts, so that two neighbouring cells
     // really do have different answers and averaging them really is wrong.
@@ -1375,13 +1428,16 @@ TEST_F(RtxVisibilityTest, theWidestLevelsTapsStandOffTheirLattice) {
     SceneDesc scene(identities);
     addQuad(scene, sheetAt(4000.0f, -100.0f));
     addQuad(scene, uprightQuadAt(4000.0f, 300.0f));
-    scene.addLight(Light{
-        .mPosition = osg::Vec3f(0.0f, 280.0f, -40.0f),
-        .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
-        .mReach = 150.0f,
-    });
+    scene.addLight(
+        Light{
+            .mPosition = osg::Vec3f(0.0f, 280.0f, -40.0f),
+            .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
+            .mReach = 150.0f,
+        }
+    );
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -200.0f, 50.0f), osg::Vec3f(0.0f, 300.0f, -100.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -200.0f, 50.0f), osg::Vec3f(0.0f, 300.0f, -100.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSun.mIrradiance = osg::Vec3f();
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
@@ -1438,23 +1494,31 @@ TEST_F(RtxVisibilityTest, theCompositePutsBackWhatTheTraceDividedOut) {
         if (metal) {
             const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
             const TextureIndex map = scene.textures().add(
-                VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-            scene.addInstance(MeshInstance{
-                .mMesh = Testing::addMesh(scene,
-                    MeshArrays{
-                        .mPositions = sheetAt(40000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
-                .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+                VFS::Path::NormalizedView("white_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+            );
+            scene.addInstance(
+                MeshInstance{
+                    .mMesh = Testing::addMesh(
+                        scene,
+                        MeshArrays{
+                            .mPositions = sheetAt(40000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+                    ),
+                    .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+            );
         } else {
             addQuad(scene, sheetAt(40000.0f, 0.0f));
         }
 
-        addQuad(scene, sheetAt(40000.0f, 100.0f),
-            scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f), .mTwoSided = true }));
+        addQuad(
+            scene, sheetAt(40000.0f, 100.0f),
+            scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f), .mTwoSided = true })
+        );
         return scene;
     };
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -1.0f, 50.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -1.0f, 50.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f
+    );
     camera.mSkyHorizon = osg::Vec3f();
     camera.mSkyZenith = osg::Vec3f();
     camera.mSun.mIrradiance = osg::Vec3f();
@@ -1475,9 +1539,11 @@ TEST_F(RtxVisibilityTest, theCompositePutsBackWhatTheTraceDividedOut) {
         ASSERT_GT(composed.mean(0), 0.25f) << (metal ? "the metal" : "the grey floor") << " is lit";
         for (std::size_t value = 0; value < composed.mRadiance.size(); value += 4) {
             for (std::size_t channel = 0; channel < 3; ++channel) {
-                ASSERT_NEAR(filtered.mRadiance[value + channel], composed.mRadiance[value + channel],
-                    composed.mRadiance[value + channel] * 2e-3f)
-                    << (metal ? "the metal" : "the grey floor") << ", value " << value + channel;
+                ASSERT_NEAR(
+                    filtered.mRadiance[value + channel], composed.mRadiance[value + channel],
+                    composed.mRadiance[value + channel] * 2e-3f
+                ) << (metal ? "the metal" : "the grey floor")
+                  << ", value " << value + channel;
             }
         }
     }

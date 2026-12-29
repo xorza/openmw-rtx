@@ -31,7 +31,10 @@ Weapon::Weapon()
     : MWWorld::RegisteredClass<Weapon>(ESM::Weapon::sRecordId) {}
 
 void Weapon::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -223,7 +226,11 @@ ESM::RefId Weapon::getEnchantment(const MWWorld::ConstPtr& ptr) const {
 }
 
 const ESM::RefId& Weapon::applyEnchantment(
-    const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge, const std::string& newName) const {
+    const MWWorld::ConstPtr& ptr,
+    const ESM::RefId& enchId,
+    std::int32_t enchCharge,
+    const std::string& newName
+) const {
     const MWWorld::LiveCellRef<ESM::Weapon>* ref = ptr.get<ESM::Weapon>();
 
     ESM::Weapon newItem = *ref->mBase;
@@ -237,7 +244,9 @@ const ESM::RefId& Weapon::applyEnchantment(
 }
 
 std::pair<std::int32_t, std::string_view> Weapon::canBeEquipped(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& npc
+) const {
     const ESM::RefId type = ptr.get<ESM::Weapon>()->mBase->mData.mType;
 
     // Do not allow equip weapons from inventory during attack

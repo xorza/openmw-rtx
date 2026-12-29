@@ -94,8 +94,10 @@ TEST(RtxMeshReaderTest, aVertexTheSplitAddedCarriesItsSourcesAttributesAndItsOwn
     ContentPreprocessor content;
     MeshReader reader;
     MeshReading reading;
-    ASSERT_EQ(reader.read(content, readDrawable(*cube, NodeKinds{}.of(*cube), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*cube, NodeKinds{}.of(*cube), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
 
     const MeshArrays& arrays = reading.mArrays;
     ASSERT_EQ(arrays.mPositions.size(), 24u);
@@ -132,10 +134,13 @@ TEST(RtxMeshReaderTest, aDrawableIsSplitAcrossTheShapesItsModelStandsBesideIt) {
 
     const auto makeWall = [&] {
         osg::ref_ptr<osg::Geometry> wall = new osg::Geometry;
-        wall->setVertexArray(makePositions({ osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) }));
+        wall->setVertexArray(makePositions(
+            { osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 1.0f),
+                osg::Vec3f(0.0f, 1.0f, 1.0f) }
+        ));
         wall->setNormalArray(
-            makePositions({ averaged, averaged, wallNormal, wallNormal }), osg::Array::BIND_PER_VERTEX);
+            makePositions({ averaged, averaged, wallNormal, wallNormal }), osg::Array::BIND_PER_VERTEX
+        );
         wall->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3 }));
         return wall;
     };
@@ -152,8 +157,10 @@ TEST(RtxMeshReaderTest, aDrawableIsSplitAcrossTheShapesItsModelStandsBesideIt) {
         ContentPreprocessor content;
         MeshReader reader;
         MeshReading reading;
-        EXPECT_EQ(reader.read(content, readDrawable(*floor, NodeKinds{}.of(*floor), {}), model, reading).value(),
-            MeshRead::Triangles);
+        EXPECT_EQ(
+            reader.read(content, readDrawable(*floor, NodeKinds{}.of(*floor), {}), model, reading).value(),
+            MeshRead::Triangles
+        );
         return std::vector<osg::Vec3f>(reading.mArrays.mNormals.begin(), reading.mArrays.mNormals.end());
     };
 
@@ -186,8 +193,10 @@ TEST(RtxMeshReaderTest, aDrawableIsSplitAcrossTheShapesItsModelStandsBesideIt) {
     MeshReader reader;
     const auto normalsOf = [&](osg::Geometry& shape, const osg::Node& model) {
         MeshReading reading;
-        EXPECT_EQ(reader.read(content, readDrawable(shape, NodeKinds{}.of(shape), {}), &model, reading).value(),
-            MeshRead::Triangles);
+        EXPECT_EQ(
+            reader.read(content, readDrawable(shape, NodeKinds{}.of(shape), {}), &model, reading).value(),
+            MeshRead::Triangles
+        );
         return std::vector<osg::Vec3f>(reading.mArrays.mNormals.begin(), reading.mArrays.mNormals.end());
     };
     const osg::ref_ptr<osg::Group> growing = new osg::Group;
@@ -204,8 +213,10 @@ TEST(RtxMeshReaderTest, aDrawableIsSplitAcrossTheShapesItsModelStandsBesideIt) {
         ContentPreprocessor own;
         MeshReader alone;
         MeshReading reading;
-        EXPECT_EQ(alone.read(own, readDrawable(*wall, NodeKinds{}.of(*wall), {}), &model, reading).value(),
-            MeshRead::Triangles);
+        EXPECT_EQ(
+            alone.read(own, readDrawable(*wall, NodeKinds{}.of(*wall), {}), &model, reading).value(),
+            MeshRead::Triangles
+        );
         return std::vector<osg::Vec3f>(reading.mArrays.mNormals.begin(), reading.mArrays.mNormals.end());
     };
     EXPECT_EQ(normalsOf(*wall, *growing), wallIn(*growing)) << "the wall, read after the floor";
@@ -245,10 +256,13 @@ TEST(RtxMeshReaderTest, aModelsDerivationKeepsEachFoldAndAReadThatKeysAlikeTakes
     };
     const auto makeWall = [&] {
         osg::ref_ptr<osg::Geometry> wall = new osg::Geometry;
-        wall->setVertexArray(makePositions({ osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
-            osg::Vec3f(1.0f, 1.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 1.0f) }));
+        wall->setVertexArray(makePositions(
+            { osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 1.0f),
+                osg::Vec3f(0.0f, 1.0f, 1.0f) }
+        ));
         wall->setNormalArray(
-            makePositions({ averaged, averaged, wallNormal, wallNormal }), osg::Array::BIND_PER_VERTEX);
+            makePositions({ averaged, averaged, wallNormal, wallNormal }), osg::Array::BIND_PER_VERTEX
+        );
         wall->addPrimitiveSet(makeTriangles({ 0, 1, 2, 0, 2, 3 }));
         return wall;
     };
@@ -276,8 +290,10 @@ TEST(RtxMeshReaderTest, aModelsDerivationKeepsEachFoldAndAReadThatKeysAlikeTakes
         ContentPreprocessor content;
         MeshReader reader;
         MeshReading reading;
-        EXPECT_EQ(reader.read(content, readDrawable(*floor, NodeKinds{}.of(*floor), {}), &in, reading).value(),
-            MeshRead::Triangles);
+        EXPECT_EQ(
+            reader.read(content, readDrawable(*floor, NodeKinds{}.of(*floor), {}), &in, reading).value(),
+            MeshRead::Triangles
+        );
         asked = content.takeStats().at(ContentPassId::Shape).mAsked;
         return std::vector<osg::Vec3f>(reading.mArrays.mNormals.begin(), reading.mArrays.mNormals.end());
     };
@@ -333,8 +349,10 @@ TEST(RtxMeshReaderTest, aReadingIsWhatTheGeometryHoldsFoldedAndAnOverallNormalIs
     ContentPreprocessor content;
     MeshReader reader;
     MeshReading reading;
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
 
     EXPECT_EQ(reading.mArrays.mPositions.size(), 4u);
     EXPECT_EQ(reading.mArrays.mIndices.size(), 6u) << "two triangles, none of them the other's reverse";
@@ -349,12 +367,18 @@ TEST(RtxMeshReaderTest, aReadingIsWhatTheGeometryHoldsFoldedAndAnOverallNormalIs
 
     // **Element nought, whatever the array's length**, as OpenGL reads an overall array: an
     // overall array as long as the vertices is not read per vertex.
-    quad->setNormalArray(makePositions({ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 0.0f),
-                             osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) }),
-        osg::Array::BIND_OVERALL);
+    quad->setNormalArray(
+        makePositions(
+            { osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 1.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f),
+                osg::Vec3f(0.0f, 1.0f, 0.0f) }
+        ),
+        osg::Array::BIND_OVERALL
+    );
     MeshReading asLong;
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, asLong).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, asLong).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(asLong.mArrays.mNormals.size(), 4u);
     for (const osg::Vec3f& normal : asLong.mArrays.mNormals) {
         EXPECT_EQ(normal, osg::Vec3f(0.0f, 0.0f, 1.0f)) << "an overall array was read per vertex";
@@ -364,26 +388,36 @@ TEST(RtxMeshReaderTest, aReadingIsWhatTheGeometryHoldsFoldedAndAnOverallNormalIs
     // per-vertex array with none of them is read in place rather than copied.
     const float nan = std::numeric_limits<float>::quiet_NaN();
     const float inf = std::numeric_limits<float>::infinity();
-    osg::ref_ptr<osg::Vec3Array> perVertex = makePositions({ osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(nan, 0.0f, 1.0f),
-        osg::Vec3f(0.0f, -inf, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f) });
+    osg::ref_ptr<osg::Vec3Array> perVertex = makePositions(
+        { osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(nan, 0.0f, 1.0f), osg::Vec3f(0.0f, -inf, 0.0f),
+            osg::Vec3f(0.0f, 0.0f, 1.0f) }
+    );
     quad->setNormalArray(perVertex, osg::Array::BIND_PER_VERTEX);
     MeshReading unwritten;
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, unwritten).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, unwritten).value(),
+        MeshRead::Triangles
+    );
     EXPECT_EQ(unwritten.mArrays.mNormals.size(), 4u);
-    EXPECT_EQ(std::vector<osg::Vec3f>(unwritten.mArrays.mNormals.begin(), unwritten.mArrays.mNormals.end()),
+    EXPECT_EQ(
+        std::vector<osg::Vec3f>(unwritten.mArrays.mNormals.begin(), unwritten.mArrays.mNormals.end()),
         (std::vector<osg::Vec3f>{
-            osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, 1.0f) }));
+            osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(), osg::Vec3f(), osg::Vec3f(0.0f, 0.0f, 1.0f) })
+    );
 
     (*perVertex)[1] = osg::Vec3f(0.0f, 0.0f, 1.0f);
     (*perVertex)[2] = osg::Vec3f(0.0f, 0.0f, 1.0f);
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, unwritten).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, unwritten).value(),
+        MeshRead::Triangles
+    );
     EXPECT_EQ(unwritten.mArrays.mNormals.data(), perVertex->asVector().data()) << "a finite array was copied";
 
     quad->setNormalArray(makePositions({ osg::Vec3f(nan, nan, nan) }), osg::Array::BIND_OVERALL);
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, unwritten).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, unwritten).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(unwritten.mArrays.mNormals.size(), 4u);
     for (const osg::Vec3f& normal : unwritten.mArrays.mNormals) {
         EXPECT_EQ(normal, osg::Vec3f()) << "an overall normal that is not finite";
@@ -391,8 +425,10 @@ TEST(RtxMeshReaderTest, aReadingIsWhatTheGeometryHoldsFoldedAndAnOverallNormalIs
 
     // A drawable with no triangles mirrors nothing, and says so rather than reading zero.
     osg::ref_ptr<osg::Geometry> empty = new osg::Geometry;
-    EXPECT_EQ(reader.read(content, readDrawable(*empty, NodeKinds{}.of(*empty), {}), nullptr, reading).value(),
-        MeshRead::Empty);
+    EXPECT_EQ(
+        reader.read(content, readDrawable(*empty, NodeKinds{}.of(*empty), {}), nullptr, reading).value(),
+        MeshRead::Empty
+    );
 
     // One whose triangles name a vertex it does not have is refused by name: four vertices,
     // and the second triangle ends at index four.
@@ -434,8 +470,10 @@ TEST(RtxMeshReaderTest, coloursAreDecodedToLightFromEitherArrayTheLoaderBuilds) 
     }
     floats->setColorArray(asFloats, osg::Array::BIND_PER_VERTEX);
 
-    ASSERT_EQ(reader.read(content, readDrawable(*floats, NodeKinds{}.of(*floats), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*floats, NodeKinds{}.of(*floats), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(reading.mArrays.mColours.size(), 4u);
     for (const osg::Vec3f& colour : reading.mArrays.mColours) {
         EXPECT_FLOAT_EQ(colour.x(), sAt64);
@@ -451,8 +489,10 @@ TEST(RtxMeshReaderTest, coloursAreDecodedToLightFromEitherArrayTheLoaderBuilds) 
     }
     bytes->setColorArray(asBytes, osg::Array::BIND_PER_VERTEX);
 
-    ASSERT_EQ(reader.read(content, readDrawable(*bytes, NodeKinds{}.of(*bytes), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*bytes, NodeKinds{}.of(*bytes), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(reading.mArrays.mColours.size(), 4u);
     for (const osg::Vec3f& colour : reading.mArrays.mColours) {
         EXPECT_FLOAT_EQ(colour.x(), sAt64) << "the two arrays decode to one answer";
@@ -467,8 +507,10 @@ TEST(RtxMeshReaderTest, coloursAreDecodedToLightFromEitherArrayTheLoaderBuilds) 
     one->push_back(osg::Vec4f(1.0f, 128.0f / 255.0f, 0.0f, 1.0f));
     overall->setColorArray(one, osg::Array::BIND_OVERALL);
 
-    ASSERT_EQ(reader.read(content, readDrawable(*overall, NodeKinds{}.of(*overall), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*overall, NodeKinds{}.of(*overall), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(reading.mArrays.mColours.size(), 4u);
     for (const osg::Vec3f& colour : reading.mArrays.mColours) {
         EXPECT_FLOAT_EQ(colour.x(), 1.0f);
@@ -482,8 +524,10 @@ TEST(RtxMeshReaderTest, coloursAreDecodedToLightFromEitherArrayTheLoaderBuilds) 
     (*asFloats)[1] = osg::Vec4f(std::numeric_limits<float>::quiet_NaN(), 0.5f, 0.5f, 1.0f);
     (*asFloats)[2] = osg::Vec4f(64.0f / 255.0f, std::numeric_limits<float>::infinity(), 1.0f, 1.0f);
     (*asFloats)[3].w() = std::numeric_limits<float>::quiet_NaN();
-    ASSERT_EQ(reader.read(content, readDrawable(*floats, NodeKinds{}.of(*floats), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*floats, NodeKinds{}.of(*floats), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(reading.mArrays.mColours.size(), 4u);
     EXPECT_FLOAT_EQ(reading.mArrays.mColours[0].x(), sAt64);
     EXPECT_EQ(reading.mArrays.mColours[1], white);
@@ -491,8 +535,10 @@ TEST(RtxMeshReaderTest, coloursAreDecodedToLightFromEitherArrayTheLoaderBuilds) 
     EXPECT_FLOAT_EQ(reading.mArrays.mColours[3].y(), sAt128) << "a colour whose alpha alone is not finite";
 
     (*one)[0] = osg::Vec4f(0.0f, std::numeric_limits<float>::quiet_NaN(), 0.0f, 1.0f);
-    ASSERT_EQ(reader.read(content, readDrawable(*overall, NodeKinds{}.of(*overall), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*overall, NodeKinds{}.of(*overall), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     for (const osg::Vec3f& colour : reading.mArrays.mColours) {
         EXPECT_EQ(colour, white) << "an overall colour that is not finite";
     }
@@ -510,7 +556,8 @@ TEST(RtxMeshReaderTest, anArrayThatDoesNotMatchTheVerticesRefusesTheFaceAndSaysW
 
     osg::ref_ptr<osg::Geometry> shortNormals = makeQuad();
     shortNormals->setNormalArray(
-        makePositions({ osg::Vec3f(0, 0, 1), osg::Vec3f(0, 0, 1), osg::Vec3f(0, 0, 1) }), osg::Array::BIND_PER_VERTEX);
+        makePositions({ osg::Vec3f(0, 0, 1), osg::Vec3f(0, 0, 1), osg::Vec3f(0, 0, 1) }), osg::Array::BIND_PER_VERTEX
+    );
 
     osg::ref_ptr<osg::Geometry> doubleNormals = makeQuad();
     doubleNormals->setNormalArray(new osg::Vec3dArray(4), osg::Array::BIND_PER_VERTEX);
@@ -568,8 +615,10 @@ TEST(RtxMeshReaderTest, anArrayThatDoesNotMatchTheVerticesRefusesTheFaceAndSaysW
     whole->setTexCoordArray(1, pairs(4));
     whole->setColorArray(new osg::Vec4Array(4), osg::Array::BIND_PER_VERTEX);
     whole->setTexCoordArray(Shader::sTangentUnit, new osg::Vec4Array(4));
-    EXPECT_EQ(reader.read(content, readDrawable(*whole, NodeKinds{}.of(*whole), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    EXPECT_EQ(
+        reader.read(content, readDrawable(*whole, NodeKinds{}.of(*whole), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
 }
 
 /// The tangents `Shader::MapVisitor` builds are read as they are, and their unit is not
@@ -593,8 +642,10 @@ TEST(RtxMeshReaderTest, theTangentUnitIsReadAsTangentsAndNotAsASecondSet) {
     ContentPreprocessor content;
     MeshReader reader;
     MeshReading reading;
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     EXPECT_TRUE(reading.mArrays.mTangents.empty()) << "a quad no normal map is read through";
 
     osg::ref_ptr<osg::Vec4Array> tangents = new osg::Vec4Array;
@@ -604,8 +655,10 @@ TEST(RtxMeshReaderTest, theTangentUnitIsReadAsTangentsAndNotAsASecondSet) {
     tangents->push_back(osg::Vec4f());
     quad->setTexCoordArray(Shader::sTangentUnit, tangents, osg::Array::BIND_PER_VERTEX);
 
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     ASSERT_EQ(reading.mArrays.mTangents.size(), 4u);
     for (std::size_t vertex = 0; vertex < 4; ++vertex) {
         EXPECT_EQ(reading.mArrays.mTangents[vertex], (*tangents)[vertex]) << vertex;
@@ -617,14 +670,19 @@ TEST(RtxMeshReaderTest, theTangentUnitIsReadAsTangentsAndNotAsASecondSet) {
     const std::vector<osg::Vec4f> written = tangents->asVector();
     (*tangents)[1].x() = std::numeric_limits<float>::quiet_NaN();
     (*tangents)[2].w() = std::numeric_limits<float>::infinity();
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
-    EXPECT_EQ(std::vector<osg::Vec4f>(reading.mArrays.mTangents.begin(), reading.mArrays.mTangents.end()),
-        (std::vector<osg::Vec4f>{ written[0], osg::Vec4f(), osg::Vec4f(), written[3] }));
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
+    EXPECT_EQ(
+        std::vector<osg::Vec4f>(reading.mArrays.mTangents.begin(), reading.mArrays.mTangents.end()),
+        (std::vector<osg::Vec4f>{ written[0], osg::Vec4f(), osg::Vec4f(), written[3] })
+    );
 
-    EXPECT_EQ(std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
-        second->asVector())
-        << "one set past the first, as it stands";
+    EXPECT_EQ(
+        std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
+        second->asVector()
+    ) << "one set past the first, as it stands";
     // Two bits a unit: units two and three read the first set past the first.
     EXPECT_EQ(reading.mArrays.mUnitSets, (1u << 4) | (1u << 6));
 
@@ -634,12 +692,18 @@ TEST(RtxMeshReaderTest, theTangentUnitIsReadAsTangentsAndNotAsASecondSet) {
     (*second)[3] = osg::Vec2f(0.0f, std::numeric_limits<float>::infinity());
     quad->setTexCoordArray(1, new osg::Vec2Array(*first));
     quad->setTexCoordArray(3, new osg::Vec2Array(*second));
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
-    EXPECT_EQ(std::vector<osg::Vec2f>(reading.mArrays.mTexCoords.begin(), reading.mArrays.mTexCoords.end()),
-        (std::vector<osg::Vec2f>{ osg::Vec2f(), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(), osg::Vec2f() }));
-    EXPECT_EQ(std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
-        (std::vector<osg::Vec2f>{ osg::Vec2f(), osg::Vec2f(0.5f, 0.0f), osg::Vec2f(), osg::Vec2f() }));
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
+    EXPECT_EQ(
+        std::vector<osg::Vec2f>(reading.mArrays.mTexCoords.begin(), reading.mArrays.mTexCoords.end()),
+        (std::vector<osg::Vec2f>{ osg::Vec2f(), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(), osg::Vec2f() })
+    );
+    EXPECT_EQ(
+        std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()),
+        (std::vector<osg::Vec2f>{ osg::Vec2f(), osg::Vec2f(0.5f, 0.0f), osg::Vec2f(), osg::Vec2f() })
+    );
     EXPECT_EQ(reading.mArrays.mUnitSets, (1u << 4) | (1u << 6)) << "a copy holding a NaN was a set of its own";
 }
 
@@ -664,8 +728,10 @@ TEST(RtxMeshReaderTest, everySetAUnitBindsIsReadOnceAndAFifthIsRefused) {
     ContentPreprocessor content;
     MeshReader reader;
     MeshReading reading;
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
     std::vector<osg::Vec2f> laid;
     for (const float u : { 2.0f, 4.0f }) {
         for (std::size_t vertex = 0; vertex < 4; ++vertex) {
@@ -673,15 +739,17 @@ TEST(RtxMeshReaderTest, everySetAUnitBindsIsReadOnceAndAFifthIsRefused) {
         }
     }
     EXPECT_EQ(
-        std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()), laid);
+        std::vector<osg::Vec2f>(reading.mArrays.mExtraTexCoords.begin(), reading.mArrays.mExtraTexCoords.end()), laid
+    );
     EXPECT_EQ(reading.mArrays.mUnitSets, (1u << 4) | (1u << 6) | (2u << 8))
         << "units two and three on the first set past the first, unit four on the second";
     EXPECT_EQ(extraSetsOf(reading.mArrays.mExtraTexCoords.size(), reading.mArrays.mPositions.size()), 2u);
 
     quad->setTexCoordArray(5, setOf(5.0f));
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles)
-        << "three sets past the first, the most the device names";
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    ) << "three sets past the first, the most the device names";
     EXPECT_EQ(reading.mArrays.mUnitSets >> 10, 3u);
 
     quad->setTexCoordArray(6, setOf(6.0f));
@@ -699,8 +767,10 @@ TEST(RtxMeshReaderTest, anAdoptedReadingIsTheMeshResolveWouldHaveAddedAndResolve
     ContentPreprocessor content;
     MeshReader reader;
     MeshReading reading;
-    ASSERT_EQ(reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
-        MeshRead::Triangles);
+    ASSERT_EQ(
+        reader.read(content, readDrawable(*quad, NodeKinds{}.of(*quad), {}), nullptr, reading).value(),
+        MeshRead::Triangles
+    );
 
     PackedStreams packed;
     const PackedMesh packedReading = packed.of(packed.append(reading.mArrays, reading.mShape));
@@ -714,19 +784,24 @@ TEST(RtxMeshReaderTest, anAdoptedReadingIsTheMeshResolveWouldHaveAddedAndResolve
 
     const SceneDesc& left = adopted.mScene;
     const SceneDesc& right = resolved.mScene;
-    EXPECT_EQ(left.meshes().getRows()[MeshIndex(0)].mVertices.mCount,
-        right.meshes().getRows()[MeshIndex(0)].mVertices.mCount);
     EXPECT_EQ(
-        left.meshes().getRows()[MeshIndex(0)].mIndices.mCount, right.meshes().getRows()[MeshIndex(0)].mIndices.mCount);
+        left.meshes().getRows()[MeshIndex(0)].mVertices.mCount, right.meshes().getRows()[MeshIndex(0)].mVertices.mCount
+    );
+    EXPECT_EQ(
+        left.meshes().getRows()[MeshIndex(0)].mIndices.mCount, right.meshes().getRows()[MeshIndex(0)].mIndices.mCount
+    );
     EXPECT_EQ(left.deformers().kindOf(left.meshes().getRows()[MeshIndex(0)]), Deform::None);
     const std::span<const osg::Vec3f> leftPositions = left.meshes().getArrival(MeshIndex(0)).mPositions;
     const std::span<const osg::Vec3f> rightPositions = right.meshes().getArrival(MeshIndex(0)).mPositions;
     const std::span<const std::uint32_t> leftIndices = left.meshes().getArrival(MeshIndex(0)).mIndices;
     const std::span<const std::uint32_t> rightIndices = right.meshes().getArrival(MeshIndex(0)).mIndices;
-    EXPECT_EQ(std::vector(leftPositions.begin(), leftPositions.end()),
-        std::vector(rightPositions.begin(), rightPositions.end()));
     EXPECT_EQ(
-        std::vector(leftIndices.begin(), leftIndices.end()), std::vector(rightIndices.begin(), rightIndices.end()));
+        std::vector(leftPositions.begin(), leftPositions.end()),
+        std::vector(rightPositions.begin(), rightPositions.end())
+    );
+    EXPECT_EQ(
+        std::vector(leftIndices.begin(), leftIndices.end()), std::vector(rightIndices.begin(), rightIndices.end())
+    );
 
     // The walk meeting the drawable after the ring adopted it finds the ring's mesh.
     EXPECT_EQ(adopted.mResolver.resolve(*quad, readDrawable(*quad, NodeKinds{}.of(*quad), {}), {}), MeshIndex(0));

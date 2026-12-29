@@ -26,12 +26,17 @@
 namespace MWInput
 {
 MouseManager::MouseManager(
-    BindingsManager* bindingsManager, SDLUtil::InputWrapper* inputWrapper, const MWRender::Renderer& renderer)
+    BindingsManager* bindingsManager,
+    SDLUtil::InputWrapper* inputWrapper,
+    const MWRender::Renderer& renderer
+)
     : mBindingsManager(bindingsManager)
     , mInputWrapper(inputWrapper)
     , mRenderer(renderer)
-    , mGuiCursor(static_cast<float>(mRenderer.getPresentation().mFrame.x()) / 2.f,
-          static_cast<float>(mRenderer.getPresentation().mFrame.y()) / 2.f)
+    , mGuiCursor(
+          static_cast<float>(mRenderer.getPresentation().mFrame.x()) / 2.f,
+          static_cast<float>(mRenderer.getPresentation().mFrame.y()) / 2.f
+      )
     , mMouseWheel(0)
     , mMouseLookEnabled(false)
     , mGuiCursorEnabled(true)
@@ -50,8 +55,10 @@ MyGUI::IntPoint MouseManager::cursorPoint() const {
 
 void MouseManager::placeCursor(const osg::Vec2f position) {
     const MyGUI::IntSize& viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-    const osg::Vec2f held(std::clamp(position.x(), 0.f, static_cast<float>(viewSize.width - 1)),
-        std::clamp(position.y(), 0.f, static_cast<float>(viewSize.height - 1)));
+    const osg::Vec2f held(
+        std::clamp(position.x(), 0.f, static_cast<float>(viewSize.width - 1)),
+        std::clamp(position.y(), 0.f, static_cast<float>(viewSize.height - 1))
+    );
     mGuiCursor = held * MWBase::Environment::get().getWindowManager()->getScalingFactor();
 }
 
@@ -129,7 +136,8 @@ void MouseManager::mouseReleased(const SDL_MouseButtonEvent& arg, Uint8 id) {
         bool guiMode = mGuiCursorEnabled;
         const MyGUI::IntPoint cursor = cursorPoint();
         guiMode = MyGUI::InputManager::getInstance().injectMouseRelease(
-                      cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(id))
+                      cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(id)
+                  )
             && guiMode;
 
         if (mBindingsManager->isDetectingBindingState()) {
@@ -142,7 +150,8 @@ void MouseManager::mouseReleased(const SDL_MouseButtonEvent& arg, Uint8 id) {
     }
 
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::MouseButtonReleased, arg.button });
+        { MWBase::LuaManager::InputEvent::MouseButtonReleased, arg.button }
+    );
 }
 
 void MouseManager::mouseWheelMoved(const SDL_MouseWheelEvent& arg) {
@@ -152,8 +161,10 @@ void MouseManager::mouseWheelMoved(const SDL_MouseWheelEvent& arg) {
     }
 
     input->setJoystickLastUsed(false);
-    MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::MouseWheel,
-        MWBase::LuaManager::InputEvent::WheelChange{ arg.integer_x, arg.integer_y } });
+    MWBase::Environment::get().getLuaManager()->inputEvent(
+        { MWBase::LuaManager::InputEvent::MouseWheel,
+            MWBase::LuaManager::InputEvent::WheelChange{ arg.integer_x, arg.integer_y } }
+    );
 
     if (mGuiCursorEnabled) {
         if (MyGUI::Widget* widget = MyGUI::InputManager::getInstance().getMouseFocusWidget()) {
@@ -173,7 +184,8 @@ void MouseManager::mousePressed(const SDL_MouseButtonEvent& arg, Uint8 id) {
         guiMode = mGuiCursorEnabled;
         const MyGUI::IntPoint cursor = cursorPoint();
         guiMode = MyGUI::InputManager::getInstance().injectMousePress(
-                      cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(id))
+                      cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(id)
+                  )
             && guiMode;
         if (MyGUI::InputManager::getInstance().getMouseFocusWidget() != nullptr) {
             auto* b = MyGUI::InputManager::getInstance().getMouseFocusWidget()->castType<MyGUI::Button>(false);
@@ -193,7 +205,8 @@ void MouseManager::mousePressed(const SDL_MouseButtonEvent& arg, Uint8 id) {
         mBindingsManager->mousePressed(arg, id);
     }
     MWBase::Environment::get().getLuaManager()->inputEvent(
-        { MWBase::LuaManager::InputEvent::MouseButtonPressed, arg.button });
+        { MWBase::LuaManager::InputEvent::MouseButtonPressed, arg.button }
+    );
 }
 
 void MouseManager::updateCursorMode() {
@@ -255,13 +268,15 @@ void MouseManager::update(float dt) {
 bool MouseManager::injectMouseButtonPress(Uint8 button) {
     const MyGUI::IntPoint cursor = cursorPoint();
     return MyGUI::InputManager::getInstance().injectMousePress(
-        cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
+        cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button)
+    );
 }
 
 bool MouseManager::injectMouseButtonRelease(Uint8 button) {
     const MyGUI::IntPoint cursor = cursorPoint();
     return MyGUI::InputManager::getInstance().injectMouseRelease(
-        cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button));
+        cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(button)
+    );
 }
 
 void MouseManager::injectMouseMove(float xMove, float yMove, float mouseWheelMove) {
@@ -293,7 +308,8 @@ void MouseManager::warpMouse() {
 void MouseManager::warpMouseToWidget(MyGUI::Widget* widget) {
     const osg::Vec2f target(
         static_cast<float>(widget->getAbsoluteCoord().left) + static_cast<float>(widget->getWidth()) / 2.f,
-        static_cast<float>(widget->getAbsoluteCoord().top) + static_cast<float>(widget->getHeight()) / 4.f);
+        static_cast<float>(widget->getAbsoluteCoord().top) + static_cast<float>(widget->getHeight()) / 4.f
+    );
     const osg::Vec2f cursor = cursorInInterface();
     if (std::abs(cursor.x() - target.x()) > 1 || std::abs(cursor.y() - target.y()) > 1) {
         mGuiCursor = target * MWBase::Environment::get().getWindowManager()->getScalingFactor();

@@ -180,11 +180,15 @@ TEST_F(SettingsFileParserTest, file_with_multiple_keys) {
         CategorySettingValueMap map;
         mLoader.loadSettingsFile(path, map);
 
-        EXPECT_EQ(map,
-            CategorySettingValueMap({
-                { CategorySetting("Section", "key1"), "value1" },
-                { CategorySetting("Section", "key2"), "value2" },
-            }));
+        EXPECT_EQ(
+            map,
+            CategorySettingValueMap(
+                {
+                    { CategorySetting("Section", "key1"), "value1" },
+                    { CategorySetting("Section", "key2"), "value2" },
+                }
+            )
+        );
     });
 }
 
@@ -199,11 +203,15 @@ TEST_F(SettingsFileParserTest, file_with_multiple_sections) {
         CategorySettingValueMap map;
         mLoader.loadSettingsFile(path, map);
 
-        EXPECT_EQ(map,
-            CategorySettingValueMap({
-                { CategorySetting("Section1", "key1"), "value1" },
-                { CategorySetting("Section2", "key2"), "value2" },
-            }));
+        EXPECT_EQ(
+            map,
+            CategorySettingValueMap(
+                {
+                    { CategorySetting("Section1", "key1"), "value1" },
+                    { CategorySetting("Section2", "key2"), "value2" },
+                }
+            )
+        );
     });
 }
 
@@ -220,13 +228,17 @@ TEST_F(SettingsFileParserTest, file_with_multiple_sections_and_keys) {
         CategorySettingValueMap map;
         mLoader.loadSettingsFile(path, map);
 
-        EXPECT_EQ(map,
-            CategorySettingValueMap({
-                { CategorySetting("Section1", "key1"), "value1" },
-                { CategorySetting("Section1", "key2"), "value2" },
-                { CategorySetting("Section2", "key3"), "value3" },
-                { CategorySetting("Section2", "key4"), "value4" },
-            }));
+        EXPECT_EQ(
+            map,
+            CategorySettingValueMap(
+                {
+                    { CategorySetting("Section1", "key1"), "value1" },
+                    { CategorySetting("Section1", "key2"), "value2" },
+                    { CategorySetting("Section2", "key3"), "value3" },
+                    { CategorySetting("Section2", "key4"), "value4" },
+                }
+            )
+        );
     });
 }
 
@@ -241,11 +253,15 @@ TEST_F(SettingsFileParserTest, file_with_repeated_sections) {
         CategorySettingValueMap map;
         mLoader.loadSettingsFile(path, map);
 
-        EXPECT_EQ(map,
-            CategorySettingValueMap({
-                { CategorySetting("Section", "key1"), "value1" },
-                { CategorySetting("Section", "key2"), "value2" },
-            }));
+        EXPECT_EQ(
+            map,
+            CategorySettingValueMap(
+                {
+                    { CategorySetting("Section", "key1"), "value1" },
+                    { CategorySetting("Section", "key2"), "value2" },
+                }
+            )
+        );
     });
 }
 
@@ -272,11 +288,15 @@ TEST_F(SettingsFileParserTest, file_with_repeated_keys_in_differrent_sections) {
         CategorySettingValueMap map;
         mLoader.loadSettingsFile(path, map);
 
-        EXPECT_EQ(map,
-            CategorySettingValueMap({
-                { CategorySetting("Section1", "key"), "value" },
-                { CategorySetting("Section2", "key"), "value" },
-            }));
+        EXPECT_EQ(
+            map,
+            CategorySettingValueMap(
+                {
+                    { CategorySetting("Section1", "key"), "value" },
+                    { CategorySetting("Section2", "key"), "value" },
+                }
+            )
+        );
     });
 }
 

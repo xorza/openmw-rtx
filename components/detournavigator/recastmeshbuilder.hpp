@@ -51,8 +51,14 @@ public:
 
     void addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, float height);
 
-    void addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, const float* heights, std::size_t size,
-        float minHeight, float maxHeight);
+    void addHeightfield(
+        const osg::Vec2i& cellPosition,
+        std::int32_t cellSize,
+        const float* heights,
+        std::size_t size,
+        float minHeight,
+        float maxHeight
+    );
 
     /// Says an object added here is no longer where it was loaded (`RecastMesh::holdsMoved`).
     void holdMoved() noexcept { mHoldsMoved = true; }

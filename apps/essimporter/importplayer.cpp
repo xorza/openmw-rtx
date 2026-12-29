@@ -16,11 +16,13 @@ void PCDT::load(ESM::ESMReader& esm) {
         mMNAM = esm.getHString();
     }
 
-    esm.getHNT("PNAM", mPNAM.mPlayerFlags, mPNAM.mLevelProgress, mPNAM.mSkillProgress, mPNAM.mSkillIncreases,
+    esm.getHNT(
+        "PNAM", mPNAM.mPlayerFlags, mPNAM.mLevelProgress, mPNAM.mSkillProgress, mPNAM.mSkillIncreases,
         mPNAM.mTelekinesisRangeBonus, mPNAM.mVisionBonus, mPNAM.mDetectKeyMagnitude, mPNAM.mDetectEnchantmentMagnitude,
         mPNAM.mDetectAnimalMagnitude, mPNAM.mMarkLocation.mX, mPNAM.mMarkLocation.mY, mPNAM.mMarkLocation.mZ,
         mPNAM.mMarkLocation.mRotZ, mPNAM.mMarkLocation.mCellX, mPNAM.mMarkLocation.mCellY, mPNAM.mUnknown3,
-        mPNAM.mVerticalRotation.mData, mPNAM.mSpecIncreases, mPNAM.mUnknown4);
+        mPNAM.mVerticalRotation.mData, mPNAM.mSpecIncreases, mPNAM.mUnknown4
+    );
 
     if (esm.isNextSub("SNAM")) {
         esm.skipHSub();

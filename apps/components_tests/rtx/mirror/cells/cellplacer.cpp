@@ -59,15 +59,19 @@ PreparedCell lampsAt(const osg::Vec2i& cell) {
     const osg::Vec3f corner(static_cast<float>(cell.x()) * sCellSize, static_cast<float>(cell.y()) * sCellSize, 100.0f);
     PreparedCell prepared;
     prepared.mCell = cell;
-    prepared.mLights.push_back(PreparedLight{ .mAnchor = osg::Vec3f(),
-        .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(10.0f, 0.0f, 0.0f)),
-        .mRefNum = ESM::RefNum{ 10 * column + 7, 1 },
-        .mRecord = SceneUtil::LightCommon(record) });
-    prepared.mLights.push_back(PreparedLight{ .mAnchor = osg::Vec3f(),
-        .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(20.0f, 0.0f, 0.0f)),
-        .mRefNum = ESM::RefNum{ 10 * column + 8, 1 },
-        .mGate = 2,
-        .mRecord = SceneUtil::LightCommon(record) });
+    prepared.mLights.push_back(
+        PreparedLight{ .mAnchor = osg::Vec3f(),
+            .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(10.0f, 0.0f, 0.0f)),
+            .mRefNum = ESM::RefNum{ 10 * column + 7, 1 },
+            .mRecord = SceneUtil::LightCommon(record) }
+    );
+    prepared.mLights.push_back(
+        PreparedLight{ .mAnchor = osg::Vec3f(),
+            .mTransform = osg::Matrixf::translate(corner + osg::Vec3f(20.0f, 0.0f, 0.0f)),
+            .mRefNum = ESM::RefNum{ 10 * column + 8, 1 },
+            .mGate = 2,
+            .mRecord = SceneUtil::LightCommon(record) }
+    );
     return prepared;
 }
 
@@ -204,7 +208,10 @@ public:
         , mMesh(mesh) {}
 
     MaterialResolver::Resolved adoptMaterial(
-        const MaterialReading&, std::span<const osg::StateSet* const>, std::span<const FlippedMap>) override {
+        const MaterialReading&,
+        std::span<const osg::StateSet* const>,
+        std::span<const FlippedMap>
+    ) override {
         return {};
     }
 
@@ -282,10 +289,12 @@ TEST(RtxCellPlacerTest, aPartWithNoMeshRowIsNoPlacement) {
     PreparedCell cell;
     cell.mCell = osg::Vec2i(3, 0);
     cell.mModels.push_back(&model);
-    cell.mRefs.push_back(PreparedRef{ .mModel = 0,
-        .mRefNum = ESM::RefNum{ 41, 1 },
-        .mTransform = osg::Matrixf::translate(3.5f * sCellSize, 0.5f * sCellSize, 0.0f),
-        .mRadius = 500.0f });
+    cell.mRefs.push_back(
+        PreparedRef{ .mModel = 0,
+            .mRefNum = ESM::RefNum{ 41, 1 },
+            .mTransform = osg::Matrixf::translate(3.5f * sCellSize, 0.5f * sCellSize, 0.0f),
+            .mRadius = 500.0f }
+    );
 
     CellHolds holds;
     OneRefused adopter(scene, *model.mParts[0].mDrawable, mesh);

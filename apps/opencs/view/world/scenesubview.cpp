@@ -70,8 +70,10 @@ void CSVWorld::SceneSubView::makeConnections(CSVRender::UnpagedWorldspaceWidget*
 
     connect(widget, &CSVRender::UnpagedWorldspaceWidget::dataDropped, this, &SceneSubView::handleDrop);
 
-    connect(widget, &CSVRender::UnpagedWorldspaceWidget::cellChanged, this,
-        qOverload<const CSMWorld::UniversalId&>(&SceneSubView::cellSelectionChanged));
+    connect(
+        widget, &CSVRender::UnpagedWorldspaceWidget::cellChanged, this,
+        qOverload<const CSMWorld::UniversalId&>(&SceneSubView::cellSelectionChanged)
+    );
 
     connect(widget, &CSVRender::UnpagedWorldspaceWidget::requestFocus, this, &SceneSubView::requestFocus);
 }
@@ -81,8 +83,10 @@ void CSVWorld::SceneSubView::makeConnections(CSVRender::PagedWorldspaceWidget* w
 
     connect(widget, &CSVRender::PagedWorldspaceWidget::dataDropped, this, &SceneSubView::handleDrop);
 
-    connect(widget, &CSVRender::PagedWorldspaceWidget::cellSelectionChanged, this,
-        qOverload<const CSMWorld::CellSelection&>(&SceneSubView::cellSelectionChanged));
+    connect(
+        widget, &CSVRender::PagedWorldspaceWidget::cellSelectionChanged, this,
+        qOverload<const CSMWorld::CellSelection&>(&SceneSubView::cellSelectionChanged)
+    );
 
     connect(widget, &CSVRender::PagedWorldspaceWidget::requestFocus, this, &SceneSubView::requestFocus);
 }
@@ -140,7 +144,8 @@ void CSVWorld::SceneSubView::cellSelectionChanged(const CSMWorld::UniversalId& i
 
 void CSVWorld::SceneSubView::cellSelectionChanged(const CSMWorld::CellSelection& selection) {
     setUniversalId(
-        CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Scene, ESM::Cell::sDefaultWorldspaceId.getValue()));
+        CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Scene, ESM::Cell::sDefaultWorldspaceId.getValue())
+    );
     std::int32_t size = selection.getSize();
 
     std::ostringstream stream;
@@ -200,7 +205,9 @@ void CSVWorld::SceneSubView::handleDrop(const std::vector<CSMWorld::UniversalId>
 }
 
 void CSVWorld::SceneSubView::replaceToolbarAndWorldspace(
-    CSVRender::WorldspaceWidget* widget, CSVWidget::SceneToolbar* toolbar) {
+    CSVRender::WorldspaceWidget* widget,
+    CSVWidget::SceneToolbar* toolbar
+) {
     assert(mLayout);
 
     if (mScene) {
@@ -216,10 +223,14 @@ void CSVWorld::SceneSubView::replaceToolbarAndWorldspace(
     mScene = widget;
     mToolbar = toolbar;
 
-    connect(mScene, &CSVRender::WorldspaceWidget::focusToolbarRequest, mToolbar,
-        qOverload<>(&CSVWidget::SceneToolbar::setFocus));
-    connect(mToolbar, &CSVWidget::SceneToolbar::focusSceneRequest, mScene,
-        qOverload<>(&CSVRender::WorldspaceWidget::setFocus));
+    connect(
+        mScene, &CSVRender::WorldspaceWidget::focusToolbarRequest, mToolbar,
+        qOverload<>(&CSVWidget::SceneToolbar::setFocus)
+    );
+    connect(
+        mToolbar, &CSVWidget::SceneToolbar::focusSceneRequest, mScene,
+        qOverload<>(&CSVRender::WorldspaceWidget::setFocus)
+    );
 
     mLayout->addWidget(mToolbar, 0);
     mLayout->addWidget(mScene, 1);

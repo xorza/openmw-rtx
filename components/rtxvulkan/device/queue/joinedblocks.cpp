@@ -10,9 +10,15 @@
 
 namespace Rtx
 {
-JoinedBlocks::JoinedBlocks(const DeviceMakers makers, const std::uint32_t slots, const std::uint32_t blockSize,
-    const std::uint32_t stride, const std::uint32_t ownFirst, const VkBufferUsageFlags usage,
-    const std::string_view name)
+JoinedBlocks::JoinedBlocks(
+    const DeviceMakers makers,
+    const std::uint32_t slots,
+    const std::uint32_t blockSize,
+    const std::uint32_t stride,
+    const std::uint32_t ownFirst,
+    const VkBufferUsageFlags usage,
+    const std::string_view name
+)
     : mOwnFirst(ownFirst)
     , mShared(makers, blockSize, stride, usage, name)
     , mOwn(makers, slots, blockSize, stride, usage, name)

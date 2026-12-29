@@ -201,8 +201,13 @@ class Reader
     bool getStringImpl(std::string& str, std::size_t size, std::istream& stream, bool hasNull = false);
 
 public:
-    Reader(Files::IStreamPtr&& esmStream, const std::filesystem::path& filename, VFS::Manager const* vfs,
-        const ToUTF8::StatelessUtf8Encoder* encoder, bool ignoreMissingLocalizedStrings = false);
+    Reader(
+        Files::IStreamPtr&& esmStream,
+        const std::filesystem::path& filename,
+        VFS::Manager const* vfs,
+        const ToUTF8::StatelessUtf8Encoder* encoder,
+        bool ignoreMissingLocalizedStrings = false
+    );
 
     ~Reader();
 

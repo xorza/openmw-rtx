@@ -33,8 +33,11 @@ bool versionIsOK(QWidget* parent, const QString& directoryName) {
     msgBox.setStandardButtons(QMessageBox::Yes | QMessageBox::No);
     msgBox.setDefaultButton(QMessageBox::No);
     msgBox.setText(
-        QObject::tr("<br><b>There may be a more recent version of Morrowind available.</b><br><br>"
-                    "Do you wish to continue anyway?<br>"));
+        QObject::tr(
+            "<br><b>There may be a more recent version of Morrowind available.</b><br><br>"
+            "Do you wish to continue anyway?<br>"
+        )
+    );
     return msgBox.exec() == QMessageBox::Yes;
 }
 } // namespace
@@ -89,7 +92,8 @@ bool Wizard::ExistingInstallationPage::validatePage() {
     msgBox.setText(
         tr("<br><b>Could not find Morrowind.ini</b><br><br>"
            "The Wizard needs to update settings in this file.<br><br>"
-           "Press \"Browse...\" to specify the location manually.<br>"));
+           "Press \"Browse...\" to specify the location manually.<br>")
+    );
 
     QAbstractButton* browseIniButton = msgBox.addButton(tr("B&rowse..."), QMessageBox::ActionRole);
 
@@ -100,7 +104,8 @@ bool Wizard::ExistingInstallationPage::validatePage() {
     }
 
     const QString iniFile = QFileDialog::getOpenFileName(
-        this, tr("Select configuration file"), QDir::currentPath(), tr("Morrowind configuration file (*.ini)"));
+        this, tr("Select configuration file"), QDir::currentPath(), tr("Morrowind configuration file (*.ini)")
+    );
 
     // Cancel was clicked
     if (iniFile.isEmpty()) {
@@ -113,8 +118,10 @@ bool Wizard::ExistingInstallationPage::validatePage() {
 }
 
 void Wizard::ExistingInstallationPage::browseButtonClicked() {
-    const QString selectedFile = QFileDialog::getOpenFileName(this, tr("Select Morrowind.esm (located in Data Files)"),
-        QDir::currentPath(), tr("Morrowind master file (Morrowind.esm)"), nullptr, QFileDialog::DontResolveSymlinks);
+    const QString selectedFile = QFileDialog::getOpenFileName(
+        this, tr("Select Morrowind.esm (located in Data Files)"), QDir::currentPath(),
+        tr("Morrowind master file (Morrowind.esm)"), nullptr, QFileDialog::DontResolveSymlinks
+    );
 
     if (selectedFile.isEmpty()) {
         return;
@@ -128,7 +135,8 @@ void Wizard::ExistingInstallationPage::browseButtonClicked() {
         msgBox.setStandardButtons(QMessageBox::Ok);
         msgBox.setText(
             tr("<b>Morrowind.bsa</b> is missing!<br>"
-               "Make sure your Morrowind installation is complete."));
+               "Make sure your Morrowind installation is complete.")
+        );
         msgBox.exec();
         return;
     }

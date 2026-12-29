@@ -48,8 +48,15 @@ namespace Debug
 
 namespace
 {
-void GL_APIENTRY debugCallback(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,
-    const GLchar* message, const void* userParam) {
+void GL_APIENTRY debugCallback(
+    GLenum source,
+    GLenum type,
+    GLuint id,
+    GLenum severity,
+    GLsizei length,
+    const GLchar* message,
+    const void* userParam
+) {
     std::string srcStr;
     switch (source) {
         case GL_DEBUG_SOURCE_API:
@@ -134,10 +141,13 @@ void EnableGLDebugOperation::operator()(osg::GraphicsContext* graphicsContext) {
 
     std::uint32_t contextID = graphicsContext->getState()->getContextID();
 
-    typedef void(GL_APIENTRY * DEBUGPROC)(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,
-        const GLchar* message, const void* userParam);
+    typedef void(GL_APIENTRY * DEBUGPROC)(
+        GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* message,
+        const void* userParam
+    );
     typedef void(GL_APIENTRY * GLDebugMessageControlFunction)(
-        GLenum source, GLenum type, GLenum severity, GLsizei count, const GLuint* ids, GLboolean enabled);
+        GLenum source, GLenum type, GLenum severity, GLsizei count, const GLuint* ids, GLboolean enabled
+    );
     typedef void(GL_APIENTRY * GLDebugMessageCallbackFunction)(DEBUGPROC, const void* userParam);
 
     GLDebugMessageControlFunction glDebugMessageControl = nullptr;
@@ -253,7 +263,8 @@ bool DebugGroup::isValid() const {
 void DebugGroup::push(osg::State& state) const {
     if (isValid()) {
         PushDebugGroup::sInstance->glPushDebugGroup(
-            mSource, mId, static_cast<GLsizei>(mMessage.size()), mMessage.c_str());
+            mSource, mId, static_cast<GLsizei>(mMessage.size()), mMessage.c_str()
+        );
     }
 }
 

@@ -141,7 +141,8 @@ void CSVWidget::TextureBrushWindow::configureButtonInitialSettings(QPushButton* 
 
 void CSVWidget::TextureBrushWindow::setBrushTexture(ESM::RefId brushTexture) {
     CSMWorld::IdTable& ltexTable = dynamic_cast<CSMWorld::IdTable&>(
-        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_LandTextures));
+        *mDocument.getData().getTableModel(CSMWorld::UniversalId::Type_LandTextures)
+    );
     QUndoStack& undoStack = mDocument.getUndoStack();
 
     CSMWorld::IdCollection<ESM::LandTexture>& landtexturesCollection = mDocument.getData().getLandTextures();
@@ -210,7 +211,10 @@ void CSVWidget::SceneToolTextureBrush::adjustToolTips() {
 }
 
 CSVWidget::SceneToolTextureBrush::SceneToolTextureBrush(
-    SceneToolbar* parent, QString toolTip, CSMDoc::Document& document)
+    SceneToolbar* parent,
+    QString toolTip,
+    CSMDoc::Document& document
+)
     : SceneTool(parent, Type_TopAction)
     , mToolTip(std::move(toolTip))
     , mDocument(document)
@@ -339,9 +343,11 @@ void CSVWidget::SceneToolTextureBrush::removeRow(std::int32_t row) {
 void CSVWidget::SceneToolTextureBrush::activate() {
     QPoint position = QCursor::pos();
     mTextureBrushWindow->mSizeSliders->mBrushSizeSlider->setRange(
-        1, CSMPrefs::get()["3D Scene Editing"]["texturebrush-maximumsize"].toInt());
+        1, CSMPrefs::get()["3D Scene Editing"]["texturebrush-maximumsize"].toInt()
+    );
     mTextureBrushWindow->mSizeSliders->mBrushSizeSpinBox->setRange(
-        1, CSMPrefs::get()["3D Scene Editing"]["texturebrush-maximumsize"].toInt());
+        1, CSMPrefs::get()["3D Scene Editing"]["texturebrush-maximumsize"].toInt()
+    );
     mTextureBrushWindow->move(position);
     mTextureBrushWindow->show();
 }

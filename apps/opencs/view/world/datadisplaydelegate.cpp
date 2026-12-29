@@ -33,9 +33,15 @@ namespace CSMWorld
 class CommandDispatcher;
 }
 
-CSVWorld::DataDisplayDelegate::DataDisplayDelegate(const ValueList& values, IconList icons,
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, const std::string& pageName,
-    const std::string& settingName, QObject* parent)
+CSVWorld::DataDisplayDelegate::DataDisplayDelegate(
+    const ValueList& values,
+    IconList icons,
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    const std::string& pageName,
+    const std::string& settingName,
+    QObject* parent
+)
     : EnumDelegate(values, dispatcher, document, parent)
     , mDisplayMode(Mode_TextOnly)
     , mIcons(std::move(icons))
@@ -117,7 +123,10 @@ QSize CSVWorld::DataDisplayDelegate::sizeHint(const QStyleOptionViewItem& option
 }
 
 void CSVWorld::DataDisplayDelegate::paint(
-    QPainter* painter, const QStyleOptionViewItem& option, const QModelIndex& index) const {
+    QPainter* painter,
+    const QStyleOptionViewItem& option,
+    const QModelIndex& index
+) const {
     painter->save();
 
     // default to enum delegate's paint method for text-only conditions
@@ -134,7 +143,10 @@ void CSVWorld::DataDisplayDelegate::paint(
 }
 
 void CSVWorld::DataDisplayDelegate::paintIcon(
-    QPainter* painter, const QStyleOptionViewItem& option, std::int32_t index) const {
+    QPainter* painter,
+    const QStyleOptionViewItem& option,
+    std::int32_t index
+) const {
     QRect iconRect = option.rect;
     QRect textRect = iconRect;
 
@@ -146,12 +158,15 @@ void CSVWorld::DataDisplayDelegate::paintIcon(
         textRect.setRight(option.rect.right() - mHorizontalMargin);
 
         QString text = option.fontMetrics.elidedText(
-            mValues.at(static_cast<std::size_t>(index)).second, option.textElideMode, textRect.width());
+            mValues.at(static_cast<std::size_t>(index)).second, option.textElideMode, textRect.width()
+        );
         QApplication::style()->drawItemText(
-            painter, textRect, Qt::AlignLeft | Qt::AlignVCenter, option.palette, true, text);
+            painter, textRect, Qt::AlignLeft | Qt::AlignVCenter, option.palette, true, text
+        );
     }
     QApplication::style()->drawItemPixmap(
-        painter, iconRect, Qt::AlignCenter, mPixmaps.at(static_cast<std::size_t>(index)).second);
+        painter, iconRect, Qt::AlignCenter, mPixmaps.at(static_cast<std::size_t>(index)).second
+    );
 }
 
 void CSVWorld::DataDisplayDelegate::updateDisplayMode(const std::string& mode) {
@@ -175,7 +190,10 @@ void CSVWorld::DataDisplayDelegate::settingChanged(const CSMPrefs::Setting* sett
 }
 
 void CSVWorld::DataDisplayDelegateFactory::add(
-    std::int32_t enumValue, const QString& enumName, const QString& iconFilename) {
+    std::int32_t enumValue,
+    const QString& enumName,
+    const QString& iconFilename
+) {
     EnumDelegateFactory::add(enumValue, enumName);
 
     Icon icon;
@@ -194,6 +212,9 @@ void CSVWorld::DataDisplayDelegateFactory::add(
 }
 
 CSVWorld::CommandDelegate* CSVWorld::DataDisplayDelegateFactory::makeDelegate(
-    CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const {
+    CSMWorld::CommandDispatcher* dispatcher,
+    CSMDoc::Document& document,
+    QObject* parent
+) const {
     return new DataDisplayDelegate(mValues, mIcons, dispatcher, document, "", "", parent);
 }

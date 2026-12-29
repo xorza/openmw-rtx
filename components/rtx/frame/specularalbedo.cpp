@@ -15,7 +15,9 @@ osg::Vec2f specularAlbedoAt(float cosine, float roughness) {
         return osg::Vec2f(sSpecularAlbedo[at], sSpecularAlbedo[at + 1]);
     };
 
-    return Shaders::specularTableBlend(taps, node(taps.mLeft, taps.mTop), node(taps.mRight, taps.mTop),
-        node(taps.mLeft, taps.mBottom), node(taps.mRight, taps.mBottom));
+    return Shaders::specularTableBlend(
+        taps, node(taps.mLeft, taps.mTop), node(taps.mRight, taps.mTop), node(taps.mLeft, taps.mBottom),
+        node(taps.mRight, taps.mBottom)
+    );
 }
 } // namespace Rtx

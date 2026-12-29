@@ -38,8 +38,9 @@ sol::table initDebugPackage(const Context& context) {
     auto view = context.sol();
     sol::table api(view, sol::create);
 
-    api["RENDER_MODE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWRender::RenderMode>(view,
+    api["RENDER_MODE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWRender::RenderMode>(
+            view,
             {
                 { "CollisionDebug", MWRender::Render_CollisionDebug },
                 { "Wireframe", MWRender::Render_Wireframe },
@@ -49,7 +50,9 @@ sol::table initDebugPackage(const Context& context) {
                 { "NavMesh", MWRender::Render_NavMesh },
                 { "ActorsPaths", MWRender::Render_ActorsPaths },
                 { "RecastMesh", MWRender::Render_RecastMesh },
-            }));
+            }
+        )
+    );
 
     api["toggleRenderMode"] = [context](MWRender::RenderMode value) {
         context.mLuaManager->addAction([value] {
@@ -79,20 +82,25 @@ sol::table initDebugPackage(const Context& context) {
     // Same code path as the screenshot key. Deferred, because the screenshot is captured
     // on the next frame and the input manager is not safe to touch from a Lua thread.
     api["takeScreenshot"] = [context]() {
-        context.mLuaManager->addAction(
-            [] { MWBase::Environment::get().getInputManager()->executeAction(MWInput::A_Screenshot); });
+        context.mLuaManager->addAction([] {
+            MWBase::Environment::get().getInputManager()->executeAction(MWInput::A_Screenshot);
+        });
     };
 
-    api["NAV_MESH_RENDER_MODE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, Settings::NavMeshRenderMode>(view,
+    api["NAV_MESH_RENDER_MODE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, Settings::NavMeshRenderMode>(
+            view,
             {
                 { "AreaType", Settings::NavMeshRenderMode::AreaType },
                 { "UpdateFrequency", Settings::NavMeshRenderMode::UpdateFrequency },
-            }));
+            }
+        )
+    );
 
     api["setNavMeshRenderMode"] = [context](Settings::NavMeshRenderMode value) {
-        context.mLuaManager->addAction(
-            [value] { MWBase::Environment::get().getWorld()->getRenderingManager()->setNavMeshMode(value); });
+        context.mLuaManager->addAction([value] {
+            MWBase::Environment::get().getWorld()->getRenderingManager()->setNavMeshMode(value);
+        });
     };
 
     api["triggerShaderReload"] = [context]() {
@@ -100,8 +108,9 @@ sol::table initDebugPackage(const Context& context) {
     };
 
     api["setShaderHotReloadEnabled"] = [context](bool value) {
-        context.mLuaManager->addAction(
-            [value] { refuses("debug.setShaderHotReloadEnabled", renderer().setLiveShaderReload(value)); });
+        context.mLuaManager->addAction([value] {
+            refuses("debug.setShaderHotReloadEnabled", renderer().setLiveShaderReload(value));
+        });
     };
 
     return LuaUtil::makeReadOnly(api);

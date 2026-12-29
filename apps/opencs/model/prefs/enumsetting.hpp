@@ -25,8 +25,14 @@ class EnumSetting final : public TypedSetting<std::string>
     QComboBox* mWidget;
 
 public:
-    explicit EnumSetting(Category* parent, QMutex* mutex, std::string_view key, const QString& label,
-        std::span<const EnumValueView> values, Settings::Index& index);
+    explicit EnumSetting(
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        std::span<const EnumValueView> values,
+        Settings::Index& index
+    );
 
     EnumSetting& setTooltip(const std::string& tooltip);
 

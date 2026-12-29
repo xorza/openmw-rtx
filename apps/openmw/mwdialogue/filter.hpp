@@ -48,18 +48,28 @@ class Filter
     std::int32_t getFactionRank(const MWWorld::Ptr& actor, const ESM::RefId& factionId) const;
 
     bool hasFactionRankSkillRequirements(
-        const MWWorld::Ptr& actor, const ESM::RefId& factionId, std::int32_t rank) const;
+        const MWWorld::Ptr& actor,
+        const ESM::RefId& factionId,
+        std::int32_t rank
+    ) const;
 
     bool hasFactionRankReputationRequirements(
-        const MWWorld::Ptr& actor, const ESM::RefId& factionId, std::int32_t rank) const;
+        const MWWorld::Ptr& actor,
+        const ESM::RefId& factionId,
+        std::int32_t rank
+    ) const;
 
 public:
     using Response = std::pair<const ESM::Dialogue*, const ESM::DialInfo*>;
 
     Filter(const MWWorld::Ptr& actor, std::int32_t choice, bool talkedToPlayer);
 
-    std::vector<Response> list(const ESM::Dialogue& dialogue, bool fallbackToInfoRefusal, bool searchAll,
-        bool invertDisposition = false) const;
+    std::vector<Response> list(
+        const ESM::Dialogue& dialogue,
+        bool fallbackToInfoRefusal,
+        bool searchAll,
+        bool invertDisposition = false
+    ) const;
     ///< List all infos that could be used on the given actor, using the current runtime state of the actor.
     /// \note If fallbackToInfoRefusal is used, the returned DialInfo might not be from the supplied ESM::Dialogue.
 

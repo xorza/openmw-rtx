@@ -26,8 +26,9 @@ public:
         : mCount(bindings.size()) {
         assert(bindings.size() <= sMost && "a set of more bindings than a table holds");
         for (std::size_t at = 0; at < bindings.size(); ++at) {
-            assert((at == 0 || bindings[at - 1].binding < bindings[at].binding)
-                && "a set's bindings out of binding order");
+            assert(
+                (at == 0 || bindings[at - 1].binding < bindings[at].binding) && "a set's bindings out of binding order"
+            );
             mBindings[at] = bindings[at];
         }
     }

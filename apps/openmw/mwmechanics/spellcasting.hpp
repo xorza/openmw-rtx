@@ -51,8 +51,12 @@ public:
     ESM::RefNum mItem;
     ESM::ActiveSpells::Flags mFlags{ ESM::ActiveSpells::Flag_Temporary };
 
-    CastSpell(const MWWorld::Ptr& caster, const MWWorld::Ptr& target, const bool fromProjectile = false,
-        const bool scriptedSpell = false);
+    CastSpell(
+        const MWWorld::Ptr& caster,
+        const MWWorld::Ptr& target,
+        const bool fromProjectile = false,
+        const bool scriptedSpell = false
+    );
 
     bool cast(const ESM::Spell* spell);
 
@@ -75,7 +79,11 @@ public:
 
     /// @note \a target can be any type of object, not just actors.
     void inflict(
-        const MWWorld::Ptr& target, const ESM::EffectList& effects, ESM::RangeType range, bool exploded = false) const;
+        const MWWorld::Ptr& target,
+        const ESM::EffectList& effects,
+        ESM::RangeType range,
+        bool exploded = false
+    ) const;
 };
 
 void playEffects(const MWWorld::Ptr& target, const ESM::MagicEffect& magicEffect, bool playNonLooping = true);

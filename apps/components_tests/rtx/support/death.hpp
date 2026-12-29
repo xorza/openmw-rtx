@@ -46,8 +46,11 @@ inline bool inDeathChild() {
 /// terminate handler aborts without a word.
 ///
 /// @param where the caller's own line, never passed, so a failure reports there.
-inline void expectDies(const std::function<void()>& statement, std::string_view message,
-    std::source_location where = std::source_location::current()) {
+inline void expectDies(
+    const std::function<void()>& statement,
+    std::string_view message,
+    std::source_location where = std::source_location::current()
+) {
     const ::testing::ScopedTrace trace(where.file_name(), static_cast<std::int32_t>(where.line()), "expectDies");
 
     Platform::Process::setEnvironment(sDeathChildVariable, "1");
@@ -60,19 +63,24 @@ inline void expectDies(const std::function<void()>& statement, std::string_view 
                 const std::string_view said = Crash::terminateReason(reason);
                 static_cast<void>(
                     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): stdio in a terminate handler
-                    std::fprintf(stderr, "%.*s\n", static_cast<std::int32_t>(said.size()), said.data()));
+                    std::fprintf(stderr, "%.*s\n", static_cast<std::int32_t>(said.size()), said.data())
+                );
                 std::abort();
             });
             statement();
         },
-        std::string(message));
+        std::string(message)
+    );
 }
 
 /// `expectDies` for a contract only `assert` checks. Where asserts are off there is nothing to
 /// die of: the statement is not run, as a death test never runs it in this process either, and
 /// the test is marked skipped, so a build without asserts does not report the check as made.
-inline void expectAssertDies(const std::function<void()>& statement, std::string_view message,
-    std::source_location where = std::source_location::current()) {
+inline void expectAssertDies(
+    const std::function<void()>& statement,
+    std::string_view message,
+    std::source_location where = std::source_location::current()
+) {
     if constexpr (!Rtx::sAssertsOn) {
         GTEST_SKIP() << "asserts are off, so " << message << " is not checked";
     } else {

@@ -57,7 +57,8 @@ osg::Vec2f sampleAt(const FogField noise, std::int32_t level, const osg::Vec3f& 
     const auto z0 = static_cast<std::int32_t>(std::floor(grid.z()));
 
     const osg::Vec3f f(
-        grid.x() - static_cast<float>(x0), grid.y() - static_cast<float>(y0), grid.z() - static_cast<float>(z0));
+        grid.x() - static_cast<float>(x0), grid.y() - static_cast<float>(y0), grid.z() - static_cast<float>(z0)
+    );
 
     osg::Vec2f total(0.0f, 0.0f);
     for (std::int32_t corner = 0; corner < 8; ++corner) {
@@ -90,7 +91,8 @@ float shapeAt(const FogField noise, const osg::Vec3f& position, std::int32_t lev
 
     const float drag = Shaders::FOG_WARP / Shaders::FOG_FIELD_SPREAD;
     const osg::Vec3f warped(
-        position.x() + (coarse.x() - 0.5f) * drag, position.y() + (coarse.y() - 0.5f) * drag, position.z());
+        position.x() + (coarse.x() - 0.5f) * drag, position.y() + (coarse.y() - 0.5f) * drag, position.z()
+    );
 
     float total = coarse.x() - 0.5f;
     float squares = 1.0f;
@@ -129,7 +131,8 @@ osg::Vec3f haltonAt(std::uint32_t index) {
     const float span = 40.0f * Shaders::FOG_TILE;
 
     return osg::Vec3f(
-        radicalInverse(index, 2) * span, radicalInverse(index, 3) * span, radicalInverse(index, 5) * span);
+        radicalInverse(index, 2) * span, radicalInverse(index, 3) * span, radicalInverse(index, 5) * span
+    );
 }
 
 float smoothstep(float from, float to, float value) {
@@ -341,8 +344,9 @@ TEST(RtxFogNoiseTest, everyLevelAMarchMayReadClearsTheShareTheDensityIsDividedBy
     const auto coverageAt = [&](std::int32_t level) {
         double total = 0.0;
         for (std::uint32_t index = 1; index <= count; ++index) {
-            total += double{ smoothstep(
-                Shaders::FOG_CLEARING, Shaders::FOG_SOLID, shapeAt(noise, haltonAt(index), level)) };
+            total += double{
+                smoothstep(Shaders::FOG_CLEARING, Shaders::FOG_SOLID, shapeAt(noise, haltonAt(index), level))
+            };
         }
 
         return total / count;
@@ -476,8 +480,10 @@ TEST(RtxFogTest, aRoomsAirIsStretchedPastTheRangeItsRecordWasWrittenAgainst) {
 
     // **Proportional and not a floor**, so a denser room is still the denser one: foggy's
     // 1.0 against clear's 0.69 keeps exactly the ratio it had before the stretch.
-    EXPECT_NEAR(fogExtinction(1.0f, sInteriorFogReach) / fogExtinction(0.69f, sInteriorFogReach),
-        fogExtinction(1.0f, view) / fogExtinction(0.69f, view), 1e-5f);
+    EXPECT_NEAR(
+        fogExtinction(1.0f, sInteriorFogReach) / fogExtinction(0.69f, sInteriorFogReach),
+        fogExtinction(1.0f, view) / fogExtinction(0.69f, view), 1e-5f
+    );
 
     // And a room the record gives no fog at all still has none, however far it is measured
     // over — the stretch scales an extinction and never creates one.
@@ -696,7 +702,8 @@ TEST(RtxFogTest, aWeathersRampEndsAtItsFactorOfTheReachAndStartsItsOffsetNearer)
     // What a script may write past is held to MGE XE's bounds: a factor of nought is 0.001 of the
     // reach, which the original's view ends, and an offset of ten is two.
     const FogRamp least = distantFogRamp(
-        WeatherAir{ .mColour = haze, .mDepth = 1.0f, .mDistantFactor = 0.0f, .mDistantOffset = 10.0f }, reach);
+        WeatherAir{ .mColour = haze, .mDepth = 1.0f, .mDistantFactor = 0.0f, .mDistantOffset = 10.0f }, reach
+    );
     EXPECT_FLOAT_EQ(least.mOver, sOriginalViewDistance);
     EXPECT_FLOAT_EQ(least.mDepth, 3.0f);
 

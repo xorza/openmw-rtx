@@ -47,8 +47,13 @@ bool isOwed(const CellStage<Prepared>& stage) {
 /// past the band, each was adopted or not by whether the reader had filed it when the band moved, which is
 /// the reader's clock and no rule. A cell the frame adopted stays while the kept ring holds it.
 template <class Prepared>
-void relax(CellStage<Prepared>& stage, const bool inBand, const bool inKept, CellReturns& back,
-    std::vector<Prepared*>& dropped) {
+void relax(
+    CellStage<Prepared>& stage,
+    const bool inBand,
+    const bool inKept,
+    CellReturns& back,
+    std::vector<Prepared*>& dropped
+) {
     if (std::holds_alternative<Wanted>(stage)) {
         if (!inBand) {
             stage = Unwanted{};
@@ -87,7 +92,10 @@ void want(CellStage<Prepared>& stage) {
 /// kind still waiting, or anywhere while fewer than the bound wait.
 template <class Prepared>
 std::optional<std::size_t> findAdmissible(
-    const std::vector<CellRecord>& records, CellStage<Prepared> CellRecord::* stageOf, const std::size_t waiting) {
+    const std::vector<CellRecord>& records,
+    CellStage<Prepared> CellRecord::* stageOf,
+    const std::size_t waiting
+) {
     for (std::size_t at = 0; at < records.size(); ++at) {
         const CellStage<Prepared>& stage = records[at].*stageOf;
         if (std::holds_alternative<Read<Prepared>>(stage)) {
@@ -112,8 +120,12 @@ std::size_t countWaiting(const std::vector<CellRecord>& records) {
 }
 
 template <class Prepared>
-bool fileAs(std::vector<CellRecord>& records, CellStage<Prepared> CellRecord::* stageOf, const osg::Vec2i& cell,
-    Prepared& read) {
+bool fileAs(
+    std::vector<CellRecord>& records,
+    CellStage<Prepared> CellRecord::* stageOf,
+    const osg::Vec2i& cell,
+    Prepared& read
+) {
     // A record in hand is never erased, since only one no read holds is.
     const auto record = std::ranges::find_if(records, [&](const CellRecord& each) { return each.mCell == cell; });
     Crash::contract(record != records.end(), "a read filed whose record went");
@@ -145,7 +157,10 @@ Prepared* adoptFirst(std::vector<CellRecord>& records, CellStage<Prepared> CellR
 
 template <class Prepared>
 void collectAs(
-    std::vector<CellRecord>& records, CellStage<Prepared> CellRecord::* stageOf, std::vector<Prepared*>& into) {
+    std::vector<CellRecord>& records,
+    CellStage<Prepared> CellRecord::* stageOf,
+    std::vector<Prepared*>& into
+) {
     for (CellRecord& record : records) {
         if (auto* const read = std::get_if<Read<Prepared>>(&(record.*stageOf)); read != nullptr && !read->mKnown) {
             read->mKnown = true;
@@ -194,7 +209,8 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
     for (CellRecord& record : mRecords) {
         relax(record.mCellStage, target.wants(record.mCell), target.keeps(record.mCell), back, dropped.mCells);
         relax(
-            record.mGrassStage, target.wantsGrass(record.mCell), target.keepsGrass(record.mCell), back, dropped.mGrass);
+            record.mGrassStage, target.wantsGrass(record.mCell), target.keepsGrass(record.mCell), back, dropped.mGrass
+        );
     }
     std::erase_if(mRecords, [](const CellRecord& record) {
         return std::holds_alternative<Unwanted>(record.mCellStage)
@@ -208,8 +224,10 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
     const auto meet = [&](const osg::Vec2i& cell) {
         const bool wanted = target.wants(cell);
         const bool grass = target.wantsGrass(cell);
-        const auto record = std::lower_bound(mRecords.begin(), mRecords.end(), cell,
-            [](const CellRecord& held, const osg::Vec2i& asked) { return held.mCell < asked; });
+        const auto record = std::lower_bound(
+            mRecords.begin(), mRecords.end(), cell,
+            [](const CellRecord& held, const osg::Vec2i& asked) { return held.mCell < asked; }
+        );
         if (record != mRecords.end() && record->mCell == cell) {
             if (wanted) {
                 want(record->mCellStage);
@@ -219,11 +237,13 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
             }
             return;
         }
-        mFresh.push_back(CellRecord{
-            .mCell = cell,
-            .mCellStage = wanted ? CellStage<PreparedCell>(Wanted{}) : CellStage<PreparedCell>(Unwanted{}),
-            .mGrassStage = grass ? CellStage<PreparedGrass>(Wanted{}) : CellStage<PreparedGrass>(Unwanted{}),
-        });
+        mFresh.push_back(
+            CellRecord{
+                .mCell = cell,
+                .mCellStage = wanted ? CellStage<PreparedCell>(Wanted{}) : CellStage<PreparedCell>(Unwanted{}),
+                .mGrassStage = grass ? CellStage<PreparedGrass>(Wanted{}) : CellStage<PreparedGrass>(Unwanted{}),
+            }
+        );
     };
     const float widest = std::max(target.mBand, target.mGrassBand);
     if (widest > 0.0f) {
@@ -235,8 +255,9 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
         }
     }
     std::ranges::sort(mFresh, byCell);
-    const auto repeated = std::ranges::unique(
-        mFresh, [](const CellRecord& left, const CellRecord& right) { return left.mCell == right.mCell; });
+    const auto repeated = std::ranges::unique(mFresh, [](const CellRecord& left, const CellRecord& right) {
+        return left.mCell == right.mCell;
+    });
     mFresh.erase(repeated.begin(), repeated.end());
     mRecords.insert(mRecords.end(), mFresh.begin(), mFresh.end());
 

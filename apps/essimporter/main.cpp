@@ -26,8 +26,10 @@ Allowed options)");
         addOption("mwsave,m", bpo::value<Files::MaybeQuotedPath>(), "morrowind .ess save file");
         addOption("output,o", bpo::value<Files::MaybeQuotedPath>(), "output file (.omwsave)");
         addOption("compare,c", "compare two .ess files");
-        addOption("encoding", boost::program_options::value<std::string>()->default_value("win1252"),
-            "encoding of the save file");
+        addOption(
+            "encoding", boost::program_options::value<std::string>()->default_value("win1252"),
+            "encoding of the save file"
+        );
         positionalDesc.add("mwsave", 1).add("output", 1);
         Files::ConfigurationManager::addCommonOptions(desc);
 
@@ -62,7 +64,8 @@ Allowed options)");
             if (std::filesystem::exists(outputFile)
                 && (length < ext.size() || outputFile.u8string().substr(length - ext.size()) != ext)) {
                 throw std::runtime_error(
-                    "Output file already exists and does not end in .omwsave. Did you mean to use --compare?");
+                    "Output file already exists and does not end in .omwsave. Did you mean to use --compare?"
+                );
             }
             importer.run();
         }

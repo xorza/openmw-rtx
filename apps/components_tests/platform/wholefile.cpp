@@ -118,7 +118,8 @@ TEST(PlatformWholeFileTest, aFilePastTheBoundIsTooLarge) {
 TEST(PlatformWholeFileTest, aReadKeepsTheRoomItWasHanded) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     ASSERT_TRUE(
-        Platform::writeWhole(folder / "small.txt", std::string_view("123"), Platform::Durability::Whole).isOk());
+        Platform::writeWhole(folder / "small.txt", std::string_view("123"), Platform::Durability::Whole).isOk()
+    );
     ASSERT_TRUE(Platform::writeWhole(folder / "empty.txt", std::string_view(), Platform::Durability::Whole).isOk());
 
     std::string text;

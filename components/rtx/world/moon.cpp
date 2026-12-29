@@ -104,8 +104,14 @@ float moonAngularRadius(float size) {
     return std::atan(halfWidth / 1000.0f);
 }
 
-MoonPlacement placeMoon(const MoonFaces& faces, Moon moon, float alongArcDegrees, float axisOffsetDegrees,
-    float phaseEighths, float alpha) {
+MoonPlacement placeMoon(
+    const MoonFaces& faces,
+    Moon moon,
+    float alongArcDegrees,
+    float axisOffsetDegrees,
+    float phaseEighths,
+    float alpha
+) {
     const float angularRadius = faces.of(moon).mRadius;
 
     // `Moon::setState`'s own two rotations (`apps/openmw/mwrender/skyutil.cpp`): the arc

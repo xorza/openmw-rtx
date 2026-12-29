@@ -75,15 +75,19 @@ public:
     /// Removes all packages controlled by the predicate.
     template <typename F>
     void erasePackagesIf(const F&& pred) {
-        mPackages.erase(std::remove_if(mPackages.begin(), mPackages.end(),
-                            [&](auto& entry) {
-                                const bool doRemove = pred(entry);
-                                if (doRemove) {
-                                    onPackageRemoved(*entry);
-                                }
-                                return doRemove;
-                            }),
-            mPackages.end());
+        mPackages.erase(
+            std::remove_if(
+                mPackages.begin(), mPackages.end(),
+                [&](auto& entry) {
+                    const bool doRemove = pred(entry);
+                    if (doRemove) {
+                        onPackageRemoved(*entry);
+                    }
+                    return doRemove;
+                }
+            ),
+            mPackages.end()
+        );
     }
 
     /// Removes a single package controlled by the predicate.
@@ -147,7 +151,11 @@ public:
 
     /// Execute current package, switching if needed.
     void execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, float duration, bool outOfRange = false);
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        float duration,
+        bool outOfRange = false
+    );
 
     /// Simulate the passing of time using the currently active AI package
     void fastForward(const MWWorld::Ptr& actor);

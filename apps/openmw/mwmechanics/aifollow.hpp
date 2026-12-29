@@ -40,14 +40,25 @@ class AiFollow final : public TypedAiPackage<AiFollow>
 public:
     AiFollow(ESM::RefNum actor, std::string_view cellId, float duration, float x, float y, float z, bool repeat);
     AiFollow(
-        const ESM::RefId& actorId, std::string_view cellId, float duration, float x, float y, float z, bool repeat);
+        const ESM::RefId& actorId,
+        std::string_view cellId,
+        float duration,
+        float x,
+        float y,
+        float z,
+        bool repeat
+    );
     /// Follow Actor indefinitely
     explicit AiFollow(const MWWorld::Ptr& actor, bool commanded = false);
 
     explicit AiFollow(const ESM::AiSequence::AiFollow* follow);
 
     bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) override;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) override;
 
     static constexpr AiPackageTypeId getTypeId() { return AiPackageTypeId::Follow; }
 

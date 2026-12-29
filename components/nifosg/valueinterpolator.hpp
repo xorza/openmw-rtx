@@ -32,8 +32,10 @@ class ValueInterpolator
             }
         }
 
-        return std::lower_bound(mKeys->mKeys.begin(), mKeys->mKeys.end(), time,
-            [](const typename MapT::MapType::value_type& key, float t) { return key.first < t; });
+        return std::lower_bound(
+            mKeys->mKeys.begin(), mKeys->mKeys.end(), time,
+            [](const typename MapT::MapType::value_type& key, float t) { return key.first < t; }
+        );
     }
 
 public:
@@ -45,8 +47,12 @@ public:
     // An interpolator converts from the NIF data it reads.
     // NOLINTNEXTLINE(google-explicit-constructor)
     ValueInterpolator(const T* interpolator)
-        requires(std::conjunction_v<std::disjunction<std::is_same<ValueT, float>, std::is_same<ValueT, osg::Vec3f>,
-                                        std::is_same<ValueT, bool>, std::is_same<ValueT, osg::Vec4f>>,
+        requires(std::conjunction_v<
+            std::disjunction<
+                std::is_same<ValueT, float>,
+                std::is_same<ValueT, osg::Vec3f>,
+                std::is_same<ValueT, bool>,
+                std::is_same<ValueT, osg::Vec4f>>,
             std::is_same<decltype(T::mDefaultValue), ValueT>>)
         : mDefaultVal(interpolator->mDefaultValue) {
         if (interpolator->mData.empty()) {
@@ -115,7 +121,11 @@ public:
 private:
     template <typename ValueType>
     ValueType interpolate(
-        const Nif::KeyT<ValueType>& a, const Nif::KeyT<ValueType>& b, float fraction, std::uint32_t type) const {
+        const Nif::KeyT<ValueType>& a,
+        const Nif::KeyT<ValueType>& b,
+        float fraction,
+        std::uint32_t type
+    ) const {
         switch (type) {
             case Nif::InterpolationType_Constant:
                 return fraction > 0.5f ? b.mValue : a.mValue;
@@ -141,7 +151,11 @@ private:
         }
     }
     osg::Quat interpolate(
-        const Nif::KeyT<osg::Quat>& a, const Nif::KeyT<osg::Quat>& b, float fraction, std::uint32_t type) const {
+        const Nif::KeyT<osg::Quat>& a,
+        const Nif::KeyT<osg::Quat>& b,
+        float fraction,
+        std::uint32_t type
+    ) const {
         switch (type) {
             case Nif::InterpolationType_Constant:
                 return fraction > 0.5f ? b.mValue : a.mValue;

@@ -81,13 +81,15 @@ void Renderer::prepareResources(Resource::ResourceSystem& resources) {
     // files are the content's, whoever draws them. Whether to look for them is the rasterizer's
     // setting, and the ray tracer decides it for itself (`RtxRenderer::setAutoMaps`). Each read
     // through `Settings::shaders()` itself, which is how `RtxSupportTest` finds a key read here.
-    resources.getSceneManager()->setAutoMaps(Shader::AutoMapRules{
-        .mNormalMaps = Settings::shaders().mAutoUseObjectNormalMaps,
-        .mNormalMapPattern = Settings::shaders().mNormalMapPattern,
-        .mNormalHeightMapPattern = Settings::shaders().mNormalHeightMapPattern,
-        .mSpecularMaps = Settings::shaders().mAutoUseObjectSpecularMaps,
-        .mSpecularMapPattern = Settings::shaders().mSpecularMapPattern,
-    });
+    resources.getSceneManager()->setAutoMaps(
+        Shader::AutoMapRules{
+            .mNormalMaps = Settings::shaders().mAutoUseObjectNormalMaps,
+            .mNormalMapPattern = Settings::shaders().mNormalMapPattern,
+            .mNormalHeightMapPattern = Settings::shaders().mNormalHeightMapPattern,
+            .mSpecularMaps = Settings::shaders().mAutoUseObjectSpecularMaps,
+            .mSpecularMapPattern = Settings::shaders().mSpecularMapPattern,
+        }
+    );
 
     configureResources(resources);
 }

@@ -42,7 +42,9 @@ AnimBlendRules::AnimBlendRules(std::vector<BlendRule> rules)
     : mRules(std::move(rules)) {}
 
 std::shared_ptr<AnimBlendRules> AnimBlendRules::fromFile(
-    const VFS::Manager* vfs, VFS::Path::NormalizedView configPath) {
+    const VFS::Manager* vfs,
+    VFS::Path::NormalizedView configPath
+) {
     Log(Debug::Debug) << "Attempting to load animation blending config '" << configPath << "'";
 
     if (!vfs->exists(configPath)) {
@@ -110,7 +112,11 @@ inline bool AnimBlendRules::fitsRuleString(const std::string_view str, const std
 }
 
 std::optional<BlendRule> AnimBlendRules::findBlendingRule(
-    std::string fromGroup, std::string fromKey, std::string toGroup, std::string toKey) const {
+    std::string fromGroup,
+    std::string fromKey,
+    std::string toGroup,
+    std::string toKey
+) const {
     Misc::StringUtils::lowerCaseInPlace(fromGroup);
     Misc::StringUtils::lowerCaseInPlace(fromKey);
     Misc::StringUtils::lowerCaseInPlace(toGroup);

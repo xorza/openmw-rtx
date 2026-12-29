@@ -14,8 +14,12 @@ namespace
 {
 const std::array<std::uint32_t, 3> sRun{ 1, 2, 3 };
 
-Key keyOf(std::span<const std::uint32_t> first, std::span<const std::uint32_t> second, std::string_view pass = "fold",
-    std::uint32_t version = 1) {
+Key keyOf(
+    std::span<const std::uint32_t> first,
+    std::span<const std::uint32_t> second,
+    std::string_view pass = "fold",
+    std::uint32_t version = 1
+) {
     Digest digest(pass, version);
     digest.add(first);
     digest.add(second);

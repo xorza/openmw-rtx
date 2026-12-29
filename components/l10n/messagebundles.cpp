@@ -40,7 +40,11 @@ bool checkSuccess(const icu::ErrorCode& status, const UParseError& parseError, A
 }
 
 std::optional<icu::MessageFormat> parseMessageFormat(
-    const icu::Locale& lang, std::string_view key, std::string_view value, std::string_view locale) {
+    const icu::Locale& lang,
+    std::string_view key,
+    std::string_view value,
+    std::string_view locale
+) {
     icu::UnicodeString pattern = toUnicode(value);
     icu::ErrorCode status;
     UParseError parseError;
@@ -126,7 +130,10 @@ protected:
 };
 
 std::optional<icu::MessageFormat> convertToMessageFormat(
-    std::string_view key, const GmstMessageFormat& gmstFormat, const GmstLoader& gmstLoader) {
+    std::string_view key,
+    const GmstMessageFormat& gmstFormat,
+    const GmstLoader& gmstLoader
+) {
     std::string formatString;
     std::size_t offset = 0;
     std::size_t tokenIndex = 0;
@@ -178,8 +185,12 @@ std::optional<icu::MessageFormat> convertToMessageFormat(
     return parseMessageFormat(english, key, formatString, "gmst");
 }
 
-std::string formatArgs(const icu::MessageFormat& message, std::string_view key,
-    const std::vector<icu::UnicodeString>& argNames, const std::vector<icu::Formattable>& args) {
+std::string formatArgs(
+    const icu::MessageFormat& message,
+    std::string_view key,
+    const std::vector<icu::UnicodeString>& argNames,
+    const std::vector<icu::Formattable>& args
+) {
     icu::UnicodeString result;
     std::string resultString;
     icu::ErrorCode success;
@@ -194,7 +205,10 @@ std::string formatArgs(const icu::MessageFormat& message, std::string_view key,
 }
 
 const icu::MessageFormat* getMessage(
-    const StringMap<StringMap<icu::MessageFormat>>& bundles, std::string_view key, std::string_view localeName) {
+    const StringMap<StringMap<icu::MessageFormat>>& bundles,
+    std::string_view key,
+    std::string_view localeName
+) {
     auto iter = bundles.find(localeName);
     if (iter != bundles.end()) {
         auto message = iter->second.find(key);
@@ -276,7 +290,9 @@ const icu::MessageFormat* MessageBundles::findMessage(std::string_view key, std:
 }
 
 std::string MessageBundles::formatMessage(
-    std::string_view key, const std::map<std::string, icu::Formattable>& args) const {
+    std::string_view key,
+    const std::map<std::string, icu::Formattable>& args
+) const {
     std::vector<icu::UnicodeString> argNames;
     std::vector<icu::Formattable> argValues;
     for (auto& [k, v] : args) {
@@ -286,8 +302,11 @@ std::string MessageBundles::formatMessage(
     return formatMessage(key, argNames, argValues);
 }
 
-std::string MessageBundles::formatMessage(std::string_view key, const std::vector<icu::UnicodeString>& argNames,
-    const std::vector<icu::Formattable>& args) const {
+std::string MessageBundles::formatMessage(
+    std::string_view key,
+    const std::vector<icu::UnicodeString>& argNames,
+    const std::vector<icu::Formattable>& args
+) const {
     for (auto& loc : mPreferredLocaleStrings) {
         if (const icu::MessageFormat* message = findMessage(key, loc)) {
             return formatArgs(*message, key, argNames, args);

@@ -109,7 +109,8 @@ double estimatedSeconds(const osg::Image& image, const TextureEncoding encoding)
 ChainNeed needOf(const osg::Image& image, const osg::Image* partner, const TextureEncoding encoding) {
     const ChainScratch scratch = partner != nullptr
         ? ConversionPass::scratchOf(
-              ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding })
+              ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding }
+          )
         : ChainPass::scratchOf(ChainPass::Input{ .mImage = image, .mEncoding = encoding });
     // A header holds no texel until the make reads them (`makeChain`); a file a walk read whole holds them all
     // the while it is queued.
@@ -133,11 +134,14 @@ ChainNeed needOf(const osg::Image& image, const osg::Image* partner, const Textu
 /// colour with no normal map beside it. One that is such a layer already is left out, so no two jobs file
 /// their entries under one name.
 std::vector<PreparationLayer> layersWith(
-    std::vector<PreparationLayer> layers, const std::span<const std::string> textures) {
+    std::vector<PreparationLayer> layers,
+    const std::span<const std::string> textures
+) {
     layers.reserve(layers.size() + textures.size());
     for (const std::string& texture : textures) {
-        if (std::ranges::none_of(layers,
-                [&](const PreparationLayer& layer) { return layer.mDiffuse == texture && layer.mNormal.empty(); })) {
+        if (std::ranges::none_of(layers, [&](const PreparationLayer& layer) {
+                return layer.mDiffuse == texture && layer.mNormal.empty();
+            })) {
             layers.push_back(PreparationLayer{ .mDiffuse = texture, .mNormal = {} });
         }
     }
@@ -453,8 +457,9 @@ void ContentPreparation::walkJob(Hand& hand, const std::size_t at) {
     assert(!hand.mFiles.empty() && "a job walked that filed no file, its own first");
     std::sort(hand.mFiles.begin() + 1, hand.mFiles.end());
     hand.mFiles.erase(std::unique(hand.mFiles.begin() + 1, hand.mFiles.end()), hand.mFiles.end());
-    std::sort(hand.mKeys.begin(), hand.mKeys.end(),
-        [](const StoredKey& a, const StoredKey& b) { return a.mKey.mHash < b.mKey.mHash; });
+    std::sort(hand.mKeys.begin(), hand.mKeys.end(), [](const StoredKey& a, const StoredKey& b) {
+        return a.mKey.mHash < b.mKey.mHash;
+    });
     hand.mKeys.erase(std::unique(hand.mKeys.begin(), hand.mKeys.end()), hand.mKeys.end());
     mWalked[at] = PreparationManifest::Entry{
         .mDigest = PreparationManifest::digestOf(hand.mFiles, mStamps),
@@ -469,16 +474,19 @@ void ContentPreparation::makeChain(Hand& hand, const QueuedChain& queued, ChainA
     // The header a model holds, whose texels a run reads for the make alone: a chain the store holds reads none.
     // What the making came to is the key's to say: one not admitted or not made leaves a key the store lacks.
     if (queued.mPartner != nullptr) {
-        std::ignore = hand.mContent.mPreprocessor.prepareConversion(ConversionPass::Input{ .mImage = *queued.mImage,
-                                                                        .mPartner = *queued.mPartner,
-                                                                        .mEncoding = queued.mEncoding,
-                                                                        .mWhy = TexelRead::Preparation,
-                                                                        .mPartnerWhy = TexelRead::Preparation },
-            alone);
+        std::ignore = hand.mContent.mPreprocessor.prepareConversion(
+            ConversionPass::Input{ .mImage = *queued.mImage,
+                .mPartner = *queued.mPartner,
+                .mEncoding = queued.mEncoding,
+                .mWhy = TexelRead::Preparation,
+                .mPartnerWhy = TexelRead::Preparation },
+            alone
+        );
     } else {
         std::ignore = hand.mContent.mPreprocessor.prepareChain(
             ChainPass::Input{ .mImage = *queued.mImage, .mEncoding = queued.mEncoding, .mWhy = TexelRead::Preparation },
-            alone);
+            alone
+        );
     }
     hand.mContent.mPreprocessor.collectKeys(nullptr);
 }
@@ -514,7 +522,8 @@ void ContentPreparation::walk(Hand& hand, const std::size_t at) {
                 const TextureEncoding encoding = described.encodingOf(map, layout);
                 if (const osg::Image* const partner = described.partnerOf(map, layout)) {
                     convert(
-                        hand, ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding });
+                        hand, ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding }
+                    );
                 } else {
                     chain(hand, ChainPass::Input{ .mImage = image, .mEncoding = encoding });
                 }
@@ -583,21 +592,28 @@ void ContentPreparation::chain(Hand& hand, const ChainPass::Input& input) {
     }
 
     // Claimed by its name and its encoding: what the store keys it by.
-    if (claim(ChainIdentity{ .mImage = std::string(SceneUtil::EmbeddedImage::nameOf(input.mImage)),
-            .mPartner = {},
-            .mEncoding = input.mEncoding })) {
+    if (claim(
+            ChainIdentity{ .mImage = std::string(SceneUtil::EmbeddedImage::nameOf(input.mImage)),
+                .mPartner = {},
+                .mEncoding = input.mEncoding }
+        )) {
         hand.mQueued.push_back(
-            QueuedChain{ .mImage = &input.mImage, .mPartner = nullptr, .mEncoding = input.mEncoding, .mWalk = 0 });
+            QueuedChain{ .mImage = &input.mImage, .mPartner = nullptr, .mEncoding = input.mEncoding, .mWalk = 0 }
+        );
     }
 }
 
 void ContentPreparation::convert(Hand& hand, const ConversionPass::Input& input) {
     // Claimed by both names and the encoding: what the store keys it by.
-    if (claim(ChainIdentity{ .mImage = std::string(SceneUtil::EmbeddedImage::nameOf(input.mImage)),
-            .mPartner = std::string(SceneUtil::EmbeddedImage::nameOf(input.mPartner)),
-            .mEncoding = input.mEncoding })) {
-        hand.mQueued.push_back(QueuedChain{
-            .mImage = &input.mImage, .mPartner = &input.mPartner, .mEncoding = input.mEncoding, .mWalk = 0 });
+    if (claim(
+            ChainIdentity{ .mImage = std::string(SceneUtil::EmbeddedImage::nameOf(input.mImage)),
+                .mPartner = std::string(SceneUtil::EmbeddedImage::nameOf(input.mPartner)),
+                .mEncoding = input.mEncoding }
+        )) {
+        hand.mQueued.push_back(
+            QueuedChain{
+                .mImage = &input.mImage, .mPartner = &input.mPartner, .mEncoding = input.mEncoding, .mWalk = 0 }
+        );
     }
 }
 
@@ -615,8 +631,10 @@ bool ContentPreparation::claim(ChainIdentity identity) {
 }
 
 void ContentPreparation::finish() {
-    assert(awaitProgress(std::chrono::milliseconds::zero()).isDone()
-        && "a preparation finished before its models were done");
+    assert(
+        awaitProgress(std::chrono::milliseconds::zero()).isDone()
+        && "a preparation finished before its models were done"
+    );
     mTimes = PreparationTimes{ .mWall = mDone - mStarted,
         .mThreadsCpu = {},
         .mThreads = mHands.size(),
@@ -630,8 +648,9 @@ void ContentPreparation::finish() {
 
     // Every job was filed as it ended or is named here; what no run named for a month goes now, every job of this
     // run named: another content list's models stand through a switch to this one and back.
-    assert(std::ranges::all_of(mChainsLeft, [](const std::uint32_t left) { return left == 0; })
-        && "a preparation finished with a walk still waiting on a chain");
+    assert(std::ranges::all_of(mChainsLeft, [](const std::uint32_t left) {
+        return left == 0;
+    }) && "a preparation finished with a walk still waiting on a chain");
     nameStood();
     mManifest.dropUnnamed(mDay);
 

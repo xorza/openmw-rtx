@@ -69,7 +69,11 @@ public:
     /// @param hands how many threads make them.
     /// @param memory the one sampler of the system's memory, which a making is admitted against, or null for none.
     TextureHands(
-        ContentStore::Store* store, BufferPool& pool, std::size_t hands, const Resource::MemoryArbiter* memory);
+        ContentStore::Store* store,
+        BufferPool& pool,
+        std::size_t hands,
+        const Resource::MemoryArbiter* memory
+    );
 
     /// Stops every thread, dropping what is queued.
     ~TextureHands();

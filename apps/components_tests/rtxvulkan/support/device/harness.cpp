@@ -69,7 +69,8 @@ NotFinite takeUncountedStores(const Device& device) {
     }
 
     const Buffer copied = Buffer::readBack(
-        device.getMakers(), NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "uncounted not-finite stores");
+        device.getMakers(), NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "uncounted not-finite stores"
+    );
     device.getPool().submitAndWait([&](const VkCommandBuffer commands) {
         census->record(commands, copied);
         copied.orderForHostRead(commands);
@@ -109,9 +110,10 @@ std::unique_ptr<Harness> makeHarness(Validation validation) {
         throw std::runtime_error("no Vulkan device is installed");
     }
 
-    harness->mDevice
-        = std::make_unique<Device>(*harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}),
-            getCensusShaders(), getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true });
+    harness->mDevice = std::make_unique<Device>(
+        *harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}), getCensusShaders(),
+        getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true }
+    );
     if (ValidationLog* log = harness->mInstance->getValidationLog(); log != nullptr) {
         log->takeErrorsOnThisThread(harness->mMadeWith);
     }
@@ -153,8 +155,9 @@ VulkanRenderer& cachedRenderer(Validation validation) {
 /// stands (`docs/research/2026-12-25-nvidia-one-wrong-compile.md`), and emptying it takes every other
 /// program's shaders along.
 void keepDriverCache() {
-    const RtxTool::DriverCache cache(std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR).parent_path(),
-        "rtx-test", getCensusShaders().mDigest);
+    const RtxTool::DriverCache cache(
+        std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR).parent_path(), "rtx-test", getCensusShaders().mDigest
+    );
     cache.applyToDriver();
     cache.sweep();
 }
@@ -276,8 +279,12 @@ void awaitKernels(Renderer& renderer) {
             made = progress.mMade;
             bound = WaitBound(sColdPatience);
         } else if (bound.passed()) {
-            throw std::runtime_error(std::format("the renderer's kernels stood at {} of {} made for {} minutes",
-                progress.mMade, progress.mCount, sColdPatience.count()));
+            throw std::runtime_error(
+                std::format(
+                    "the renderer's kernels stood at {} of {} made for {} minutes", progress.mMade, progress.mCount,
+                    sColdPatience.count()
+                )
+            );
         }
     }
 }

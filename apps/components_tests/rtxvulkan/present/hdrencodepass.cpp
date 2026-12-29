@@ -31,7 +31,10 @@ struct RtxHdrEncodePassTest : Testing::DeviceTest
 {
     /// What `pixels` of display values, four floats each in a frame of `extent`, are encoded to.
     std::vector<float> encoded(
-        const VkExtent2D extent, const std::vector<float>& pixels, const std::uint32_t present = 0) {
+        const VkExtent2D extent,
+        const std::vector<float>& pixels,
+        const std::uint32_t present = 0
+    ) {
         const Device& device = getDevice();
         const HdrEncodePass pass(device);
         const Image shown
@@ -79,8 +82,9 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     for (std::size_t at = 0; at < rows.size(); ++at) {
         for (std::size_t channel = 0; channel < 3; ++channel) {
             EXPECT_NEAR(
-                signal[at * 4 + channel], Shaders::encodePq(rows[at].mNits[channel] / Shaders::PQ_PEAK_NITS), tolerance)
-                << "pixel " << at << ", channel " << channel;
+                signal[at * 4 + channel], Shaders::encodePq(rows[at].mNits[channel] / Shaders::PQ_PEAK_NITS), tolerance
+            ) << "pixel "
+              << at << ", channel " << channel;
         }
     }
 }

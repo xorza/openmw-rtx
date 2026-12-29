@@ -9,7 +9,10 @@
 namespace MWRender
 {
 void DistortionCallback::drawImplementation(
-    osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) {
+    osgUtil::RenderBin* bin,
+    osg::RenderInfo& renderInfo,
+    osgUtil::RenderLeaf*& previous
+) {
     osg::State* state = renderInfo.getState();
     std::uint32_t frameId = state->getFrameStamp()->getFrameNumber() % 2;
 

@@ -12,7 +12,9 @@ void BlockTable::write(Batch& batch, const std::span<const VkDeviceAddress> addr
     // how a shader reaches it. Uploaded through the batch into video memory and ordered ahead of what reads it. A
     // frame in flight carries the old one's address and reads it on every hit, which its burial covers.
     constexpr std::array<VkDeviceAddress, 1> sNone{};
-    mTable = uploadBuffer(batch, addresses.empty() ? std::span<const VkDeviceAddress>(sNone) : addresses,
-        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, name);
+    mTable = uploadBuffer(
+        batch, addresses.empty() ? std::span<const VkDeviceAddress>(sNone) : addresses,
+        VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, name
+    );
 }
 } // namespace Rtx

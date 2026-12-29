@@ -247,7 +247,12 @@ void pushString(CodeContainer& code, Literals& literals, const std::string& valu
 }
 
 void assignToLocal(
-    CodeContainer& code, char localType, std::int32_t localIndex, const CodeContainer& value, char valueType) {
+    CodeContainer& code,
+    char localType,
+    std::int32_t localIndex,
+    const CodeContainer& value,
+    char valueType
+) {
     opPushInt(code, localIndex);
 
     std::copy(value.begin(), value.end(), std::back_inserter(code));
@@ -507,8 +512,14 @@ void compare(CodeContainer& code, char op, char valueType1, char valueType2) {
     }
 }
 
-void assignToGlobal(CodeContainer& code, Literals& literals, char localType, const std::string& name,
-    const CodeContainer& value, char valueType) {
+void assignToGlobal(
+    CodeContainer& code,
+    Literals& literals,
+    char localType,
+    const std::string& name,
+    const CodeContainer& value,
+    char valueType
+) {
     std::int32_t index = literals.addString(name);
 
     opPushInt(code, index);
@@ -572,8 +583,16 @@ void fetchGlobal(CodeContainer& code, Literals& literals, char localType, const 
     }
 }
 
-void assignToMember(CodeContainer& code, Literals& literals, char localType, const std::string& name,
-    const std::string& id, const CodeContainer& value, char valueType, bool global) {
+void assignToMember(
+    CodeContainer& code,
+    Literals& literals,
+    char localType,
+    const std::string& name,
+    const std::string& id,
+    const CodeContainer& value,
+    char valueType,
+    bool global
+) {
     std::int32_t index = literals.addString(name);
 
     opPushInt(code, index);
@@ -614,8 +633,14 @@ void assignToMember(CodeContainer& code, Literals& literals, char localType, con
     }
 }
 
-void fetchMember(CodeContainer& code, Literals& literals, char localType, const std::string& name,
-    const std::string& id, bool global) {
+void fetchMember(
+    CodeContainer& code,
+    Literals& literals,
+    char localType,
+    const std::string& name,
+    const std::string& id,
+    bool global
+) {
     std::int32_t index = literals.addString(name);
 
     opPushInt(code, index);

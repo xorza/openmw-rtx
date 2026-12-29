@@ -43,5 +43,10 @@ bool isRestoredSize(SDL_WindowFlags flags);
 /// resolution is the renderer's, which scales it to whatever the window is. What a new window
 /// and a changed setting both go through.
 void setVideoMode(
-    SDL_Window* window, std::int32_t width, std::int32_t height, Settings::WindowMode windowMode, bool windowBorder);
+    SDL_Window* window,
+    std::int32_t width,
+    std::int32_t height,
+    Settings::WindowMode windowMode,
+    bool windowBorder
+);
 } // namespace SDLUtil

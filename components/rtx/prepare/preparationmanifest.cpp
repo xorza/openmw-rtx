@@ -38,8 +38,13 @@ std::uint64_t digestOfNames(const Names& names, FileStamps& stamps) {
 }
 
 /// Reads a run of indices, each below `bound`, off the front of `from` onto the end of `into`.
-bool takeIndices(std::span<const std::byte>& from, const std::size_t bound, std::vector<std::uint32_t>& into,
-    std::uint32_t& first, std::uint32_t& count) {
+bool takeIndices(
+    std::span<const std::byte>& from,
+    const std::size_t bound,
+    std::vector<std::uint32_t>& into,
+    std::uint32_t& first,
+    std::uint32_t& count
+) {
     if (!ContentBytes::take(from, count) || count > from.size() / sizeof(std::uint32_t)) {
         return false;
     }
@@ -117,7 +122,8 @@ PreparationManifest PreparationManifest::read(const std::filesystem::path& path,
         [&](std::span<const std::byte>& bytesLeft, Runs& runs) {
             return takeIndices(bytesLeft, names, manifest.mFiles, runs.mFirst, runs.mCount)
                 && takeIndices(bytesLeft, keys, manifest.mKeyRuns, runs.mKeysFirst, runs.mKeysCount);
-        });
+        }
+    );
     if (!entries.has_value() || !from.empty()) {
         return {};
     }
@@ -174,7 +180,10 @@ std::vector<PreparationManifest::Entry> PreparationManifest::entriesOf(const std
 }
 
 std::optional<std::uint64_t> PreparationManifest::standingDigest(
-    const std::string_view model, FileStamps& stamps, ContentStore::Store& store) const {
+    const std::string_view model,
+    FileStamps& stamps,
+    ContentStore::Store& store
+) const {
     for (const StampedRecords<Runs>::Record& filed : mEntries.of(model)) {
         const Runs& runs = filed.mPayload;
         const auto names = std::span(mFiles).subspan(runs.mFirst, runs.mCount)
@@ -205,12 +214,14 @@ void PreparationManifest::keep(const std::string_view model, const Entry& entry,
     for (const StoredKey& key : entry.mKeys) {
         mKeyRuns.push_back(internKey(key));
     }
-    mEntries.file(model, entry.mDigest,
+    mEntries.file(
+        model, entry.mDigest,
         Runs{ .mFirst = first,
             .mCount = static_cast<std::uint32_t>(entry.mFiles.size()),
             .mKeysFirst = keysFirst,
             .mKeysCount = static_cast<std::uint32_t>(entry.mKeys.size()) },
-        day);
+        day
+    );
 }
 
 void PreparationManifest::name(const std::string_view model, const std::uint64_t digest, const std::uint32_t day) {
@@ -275,7 +286,8 @@ Misc::ByteBuffer PreparationManifest::serialise(const std::uint64_t signature) {
             for (std::uint32_t at = 0; at < runs.mKeysCount; ++at) {
                 ContentBytes::put(into, keyWritten[mKeyRuns[runs.mKeysFirst + at]]);
             }
-        });
+        }
+    );
     RecordFile::seal(bytes, sKind);
     mEntries.markWritten();
     return bytes;

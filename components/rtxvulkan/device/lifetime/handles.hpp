@@ -30,8 +30,10 @@ Semaphore makeSemaphore(Graveyard& graveyard);
 class SetLayout
 {
 public:
-    SetLayout(Owned<VkDescriptorSetLayout, vkDestroyDescriptorSetLayout>&& handle,
-        std::span<const VkDescriptorSetLayoutBinding> bindings)
+    SetLayout(
+        Owned<VkDescriptorSetLayout, vkDestroyDescriptorSetLayout>&& handle,
+        std::span<const VkDescriptorSetLayoutBinding> bindings
+    )
         : mHandle(std::move(handle))
         , mBindings(bindings) {}
 
@@ -46,8 +48,12 @@ private:
 /// A descriptor set layout, for `GBuffer::describeLayout` and its siblings to build theirs
 /// through. `flags` is what a push descriptor set needs; `next` is binding flags for a bindless
 /// set, read here and never kept.
-SetLayout makeSetLayout(Graveyard& graveyard, std::span<const VkDescriptorSetLayoutBinding> bindings,
-    VkDescriptorSetLayoutCreateFlags flags = 0, const void* next = nullptr);
+SetLayout makeSetLayout(
+    Graveyard& graveyard,
+    std::span<const VkDescriptorSetLayoutBinding> bindings,
+    VkDescriptorSetLayoutCreateFlags flags = 0,
+    const void* next = nullptr
+);
 
 /// The two shapes this renderer reads images through, both linear over the whole chain, because
 /// written out per class the fields drift. Targets clamp to the edge, since a bloom level or a

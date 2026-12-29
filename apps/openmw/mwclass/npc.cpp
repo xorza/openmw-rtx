@@ -141,10 +141,15 @@ void autoCalculateAttributes(const ESM::NPC* npc, const ESM::Race* race, MWMecha
             }
             modifierSum += add;
         }
-        creatureStats.setAttribute(attribute.mId,
-            std::min(round_ieee_754(creatureStats.getAttribute(attribute.mId).getBase()
-                         + static_cast<float>((level - 1)) * modifierSum),
-                100.f));
+        creatureStats.setAttribute(
+            attribute.mId,
+            std::min(
+                round_ieee_754(
+                    creatureStats.getAttribute(attribute.mId).getBase() + static_cast<float>((level - 1)) * modifierSum
+                ),
+                100.f
+            )
+        );
     }
 
     // initial health
@@ -165,7 +170,8 @@ void autoCalculateAttributes(const ESM::NPC* npc, const ESM::Race* race, MWMecha
     }
 
     creatureStats.setHealth(
-        std::floor(0.5f * (strength + endurance)) + static_cast<float>(multiplier * (creatureStats.getLevel() - 1)));
+        std::floor(0.5f * (strength + endurance)) + static_cast<float>(multiplier * (creatureStats.getLevel() - 1))
+    );
 }
 
 /**
@@ -183,7 +189,11 @@ void autoCalculateAttributes(const ESM::NPC* npc, const ESM::Race* race, MWMecha
  * and by adding class, race, specialization bonus.
  */
 void autoCalculateSkills(
-    const ESM::NPC* npc, const ESM::Race* race, MWMechanics::NpcStats& npcStats, bool spellsInitialised) {
+    const ESM::NPC* npc,
+    const ESM::Race* race,
+    MWMechanics::NpcStats& npcStats,
+    bool spellsInitialised
+) {
     const ESM::Class* npcClass = MWBase::Environment::get().getESMStore()->get<ESM::Class>().find(npc->mClass);
 
     auto level = static_cast<std::uint32_t>(npcStats.getLevel());
@@ -206,8 +216,9 @@ void autoCalculateSkills(
         std::int32_t raceBonus = 0;
         std::int32_t specBonus = 0;
 
-        auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(),
-            [&](const auto& bonus) { return bonus.mSkill == skill.mId; });
+        auto bonusIt = std::find_if(race->mData.mBonus.begin(), race->mData.mBonus.end(), [&](const auto& bonus) {
+            return bonus.mSkill == skill.mId;
+        });
         if (bonusIt != race->mData.mBonus.end()) {
             raceBonus = bonusIt->mBonus;
         }
@@ -223,11 +234,16 @@ void autoCalculateSkills(
             specBonus = 5;
         }
 
-        npcStats.getSkill(skill.mId).setBase(std::min(
-            round_ieee_754(npcStats.getSkill(skill.mId).getBase() + 5 + static_cast<float>(raceBonus)
-                + static_cast<float>(specBonus)
-                + static_cast<float>((static_cast<std::int32_t>(level) - 1)) * (majorMultiplier + specMultiplier)),
-            100.f)); // Must gracefully handle level 0
+        npcStats.getSkill(skill.mId).setBase(
+            std::min(
+                round_ieee_754(
+                    npcStats.getSkill(skill.mId).getBase() + 5 + static_cast<float>(raceBonus)
+                    + static_cast<float>(specBonus)
+                    + static_cast<float>((static_cast<std::int32_t>(level) - 1)) * (majorMultiplier + specMultiplier)
+                ),
+                100.f
+            )
+        ); // Must gracefully handle level 0
     }
 
     if (!spellsInitialised) {
@@ -348,7 +364,8 @@ void Npc::ensureCustomData(const MWWorld::Ptr& ptr) const {
             std::int32_t rank = ref->mBase->getFactionRank();
 
             data->mNpcStats.setReputation(
-                iAutoRepFacMod * (rank + 1) + iAutoRepLevMod * (data->mNpcStats.getLevel() - 1));
+                iAutoRepFacMod * (rank + 1) + iAutoRepLevMod * (data->mNpcStats.getLevel() - 1)
+            );
         }
 
         data->mNpcStats.getAiSequence().fill(ref->mBase->mAiPackage);
@@ -382,7 +399,10 @@ void Npc::ensureCustomData(const MWWorld::Ptr& ptr) const {
 }
 
 void Npc::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     renderingInterface.getObjects().insertNPC(ptr);
 }
 
@@ -403,8 +423,12 @@ VFS::Path::NormalizedView Npc::getModel(const MWWorld::ConstPtr& ptr) const {
     // Base animations should be in the meshes dir
     constexpr VFS::Path::NormalizedView prefix("meshes/");
     if (!model.value().starts_with(prefix.value())) {
-        throw std::runtime_error(std::format("NPC {} model path does not start with \"{}\": {}",
-            ref->mRef.getRefId().toDebugString(), prefix.value(), model.value()));
+        throw std::runtime_error(
+            std::format(
+                "NPC {} model path does not start with \"{}\": {}", ref->mRef.getRefId().toDebugString(),
+                prefix.value(), model.value()
+            )
+        );
     }
     // A suffix of a path held whole in a string, terminated where the string is.
     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
@@ -541,8 +565,15 @@ bool Npc::evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::Vec3f&
     return static_cast<float>(Misc::Rng::roll0to99(world->getPrng())) < hitchance;
 }
 
-void Npc::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp, std::int32_t type,
-    const MWWorld::Ptr& victim, const osg::Vec3f& hitPosition, bool success) const {
+void Npc::hit(
+    const MWWorld::Ptr& ptr,
+    float attackStrength,
+    float attackWindUp,
+    std::int32_t type,
+    const MWWorld::Ptr& victim,
+    const osg::Vec3f& hitPosition,
+    bool success
+) const {
     MWWorld::InventoryStore& inv = getInventoryStore(ptr);
     MWWorld::ContainerStoreIterator weaponslot = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
     MWWorld::Ptr weapon;
@@ -572,8 +603,10 @@ void Npc::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp,
 
     float damage = 0.0f;
     if (!success) {
-        MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
-            attackWindUp, damage, false, hitPosition, false, MWMechanics::DamageSourceType::Melee);
+        MWBase::Environment::get().getLuaManager()->onHit(
+            ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength, attackWindUp, damage, false, hitPosition, false,
+            MWMechanics::DamageSourceType::Melee
+        );
         MWMechanics::reduceWeaponCondition(damage, false, weapon, ptr);
         MWMechanics::resistNormalWeapon(victim, ptr, weapon, damage);
         return;
@@ -620,7 +653,8 @@ void Npc::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp,
             MWBase::Environment::get().getWindowManager()->messageBox("#{sTargetCriticalStrike}");
             if (healthdmg) {
                 MWBase::Environment::get().getSoundManager()->playSound3D(
-                    victim, ESM::RefId::stringRefId("critical damage"), 1.0f, 1.0f);
+                    victim, ESM::RefId::stringRefId("critical damage"), 1.0f, 1.0f
+                );
             }
         }
     }
@@ -644,12 +678,20 @@ void Npc::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp,
 
     MWMechanics::diseaseContact(victim, ptr);
 
-    MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
-        attackWindUp, damage, healthdmg, hitPosition, true, MWMechanics::DamageSourceType::Melee);
+    MWBase::Environment::get().getLuaManager()->onHit(
+        ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength, attackWindUp, damage, healthdmg, hitPosition, true,
+        MWMechanics::DamageSourceType::Melee
+    );
 }
 
-void Npc::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object,
-    const MWWorld::Ptr& attacker, bool successful, const MWMechanics::DamageSourceType sourceType) const {
+void Npc::onHit(
+    const MWWorld::Ptr& ptr,
+    const std::map<std::string, float>& damages,
+    ESM::RefId object,
+    const MWWorld::Ptr& attacker,
+    bool successful,
+    const MWMechanics::DamageSourceType sourceType
+) const {
     MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
     bool wasDead = stats.isDead();
 
@@ -675,7 +717,8 @@ void Npc::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& dam
                 setOnPcHitMe = false;
             } else {
                 setOnPcHitMe = MWBase::Environment::get().getMechanicsManager()->actorAttacked(
-                    ptr, attacker, lethalHit, sourceType);
+                    ptr, attacker, lethalHit, sourceType
+                );
             }
         }
 
@@ -989,7 +1032,11 @@ float Npc::getEncumbrance(const MWWorld::Ptr& ptr) const {
 }
 
 void Npc::skillUsageSucceeded(
-    const MWWorld::Ptr& ptr, ESM::RefId skill, std::int32_t usageType, float extraFactor) const {
+    const MWWorld::Ptr& ptr,
+    ESM::RefId skill,
+    std::int32_t usageType,
+    float extraFactor
+) const {
     MWBase::Environment::get().getLuaManager()->skillUse(ptr, skill, usageType, extraFactor);
 }
 
@@ -1263,9 +1310,11 @@ void Npc::respawn(const MWWorld::Ptr& ptr) const {
 
             // Reset to original position
             MWBase::Environment::get().getWorld()->moveObject(
-                ptr, ptr.getCell()->getOriginCell(ptr), Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3()));
+                ptr, ptr.getCell()->getOriginCell(ptr), Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())
+            );
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none);
+                ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none
+            );
         }
     }
 }

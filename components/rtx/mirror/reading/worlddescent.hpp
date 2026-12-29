@@ -59,7 +59,12 @@ void forEachChild(osg::Node& node, osg::NodeVisitor& visitor, EnterChild enterCh
 ///        folds that index into the child's identity; a template walk needs no identity and is told nothing.
 template <class StepSequence, class EnterChild>
 void descendInWorld(
-    osg::Node& node, const NodeKind kind, osg::NodeVisitor& visitor, StepSequence stepSequence, EnterChild enterChild) {
+    osg::Node& node,
+    const NodeKind kind,
+    osg::NodeVisitor& visitor,
+    StepSequence stepSequence,
+    EnterChild enterChild
+) {
     if (osg::Switch* branches = node.asSwitch()) {
         for (std::uint32_t at = 0; at < branches->getNumChildren(); ++at) {
             if (branches->getValue(at)) {

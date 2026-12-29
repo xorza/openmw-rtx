@@ -60,7 +60,8 @@ TEST(EsmGameFormat, shouldPreferMasterFormatsToMasterNamesForVersion094) {
 TEST(EsmGameFormat, shouldUseFirstKnownMasterFormatForVersion094) {
     const std::vector<GameFormat> formats = { GameFormat::Unknown, GameFormat::TES5, GameFormat::FO3 };
     EXPECT_EQ(
-        ESM::getGameFormat(ESM::VER_094, 15, masters({ "Missing.esp", "A.esm", "B.esm" }), formats), GameFormat::TES5);
+        ESM::getGameFormat(ESM::VER_094, 15, masters({ "Missing.esp", "A.esm", "B.esm" }), formats), GameFormat::TES5
+    );
 }
 
 TEST(EsmGameFormat, shouldIgnoreMasterFormatsForUnambiguousVersions) {

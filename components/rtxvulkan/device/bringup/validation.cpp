@@ -18,8 +18,12 @@ namespace Rtx
 {
 namespace
 {
-VKAPI_ATTR VkBool32 VKAPI_CALL onMessage(VkDebugUtilsMessageSeverityFlagBitsEXT severity,
-    VkDebugUtilsMessageTypeFlagsEXT types, const VkDebugUtilsMessengerCallbackDataEXT* data, void* userData) {
+VKAPI_ATTR VkBool32 VKAPI_CALL onMessage(
+    VkDebugUtilsMessageSeverityFlagBitsEXT severity,
+    VkDebugUtilsMessageTypeFlagsEXT types,
+    const VkDebugUtilsMessengerCallbackDataEXT* data,
+    void* userData
+) {
     ValidationLog& log = *static_cast<ValidationLog*>(userData);
     const char* const id = data->pMessageIdName != nullptr ? data->pMessageIdName : "?";
 
@@ -91,8 +95,10 @@ void ValidationLog::takeErrorsOnThisThread(std::vector<std::string>& out) {
 
     // Stable, so that messages come back in the order the layers raised them: the first is
     // usually the mistake and the rest are what it led to.
-    const auto taken = std::stable_partition(mErrors.begin(), mErrors.end(),
-        [current](const ValidationMessage& message) { return message.mThread != current; });
+    const auto taken
+        = std::stable_partition(mErrors.begin(), mErrors.end(), [current](const ValidationMessage& message) {
+              return message.mThread != current;
+          });
 
     for (auto at = taken; at != mErrors.end(); ++at) {
         out.push_back(std::move(at->mText));

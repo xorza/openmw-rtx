@@ -16,7 +16,10 @@
 namespace MWRender
 {
 std::optional<Rtx::LandReach> FrameSettings::take(
-    const Settings::CategorySettingVector& changed, const RtxSettings& settings, const Rtx::UpscalerChoice standing) {
+    const Settings::CategorySettingVector& changed,
+    const RtxSettings& settings,
+    const Rtx::UpscalerChoice standing
+) {
     const bool indirect = changed.contains({ "RTX", "indirect lighting" });
     const bool bounceRays = changed.contains({ "RTX", "bounce rays" });
     const bool reach

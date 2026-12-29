@@ -42,8 +42,13 @@ class RefIdColumn : public NestableColumn
     std::vector<UniversalId::Type> mRecordTypes;
 
 public:
-    RefIdColumn(std::int32_t columnId, Display displayType, std::int32_t flag = Flag_Table | Flag_Dialogue,
-        bool editable = true, bool userEditable = true);
+    RefIdColumn(
+        std::int32_t columnId,
+        Display displayType,
+        std::int32_t flag = Flag_Table | Flag_Dialogue,
+        bool editable = true,
+        bool userEditable = true
+    );
 
     bool isEditable() const override;
 
@@ -78,8 +83,13 @@ private:
 
     std::int32_t addLinkedColumn(Columns::ColumnId id, ColumnBase::Display display);
 
-    void linkColumn(std::int32_t column, UniversalId::Type type, std::int32_t parentColumn, std::int32_t row,
-        Columns::ColumnId nestedId);
+    void linkColumn(
+        std::int32_t column,
+        UniversalId::Type type,
+        std::int32_t parentColumn,
+        std::int32_t row,
+        Columns::ColumnId nestedId
+    );
 
     std::optional<NestedCell> findLinkedCell(std::int32_t row, const std::vector<LinkedSource>& sources) const;
 
@@ -154,7 +164,11 @@ public:
     /// \return Success?
 
     QVariant getNestedData(
-        std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const override;
+        std::int32_t row,
+        std::int32_t column,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) const override;
 
     NestedTableWrapperBase* nestedTable(std::int32_t row, std::int32_t column) const override;
 
@@ -170,8 +184,13 @@ public:
 
     std::int32_t findLinkedColumn(std::int32_t row, const NestedCell& cell) const override;
 
-    void setNestedData(std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow,
-        std::int32_t subColumn) override;
+    void setNestedData(
+        std::int32_t row,
+        std::int32_t column,
+        const QVariant& data,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) override;
 
     void removeNestedRows(std::int32_t row, std::int32_t column, std::int32_t subRow) override;
 

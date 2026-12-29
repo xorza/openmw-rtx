@@ -277,8 +277,10 @@ OpReturn
 OpFunctionEnd
 )";
 
-    EXPECT_NE(digestProgram(deep),
-        digestProgram(replaced(deep, "%kept = OpLoad %outerFloat %heldFloat", "%kept = OpLoad %outerInt %heldInt")));
+    EXPECT_NE(
+        digestProgram(deep),
+        digestProgram(replaced(deep, "%kept = OpLoad %outerFloat %heldFloat", "%kept = OpLoad %outerInt %heldInt"))
+    );
 }
 
 /// **The phis at a block's head and each phi's pairs have no order**: the loop with its head's phis turned
@@ -299,17 +301,21 @@ TEST(RtxSpirvDigestTest, thePhisOfABlockAndThePairsOfAPhiHaveNoOrder) {
 %a = OpPhi %float %one %entry %c %body
 )";
     EXPECT_EQ(digestProgram(replaced(sLoop, phis, turned)), digest) << "the phis turned round";
-    EXPECT_EQ(digestProgram(
-                  replaced(sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %d %body %one %entry")),
-        digest)
-        << "a phi's pairs turned round";
+    EXPECT_EQ(
+        digestProgram(
+            replaced(sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %d %body %one %entry")
+        ),
+        digest
+    ) << "a phi's pairs turned round";
 
     EXPECT_NE(digestProgram(replaced(sLoop, "%less = OpFSub %float %c %d", "%less = OpFSub %float %d %c")), digest)
         << "the comparison's phis read the other way round";
-    EXPECT_NE(digestProgram(
-                  replaced(sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %one %entry %c %body")),
-        digest)
-        << "another phi taken from the body";
+    EXPECT_NE(
+        digestProgram(
+            replaced(sLoop, "%b = OpPhi %float %one %entry %d %body", "%b = OpPhi %float %one %entry %c %body")
+        ),
+        digest
+    ) << "another phi taken from the body";
 }
 
 /// **What it cannot read, it refuses, and names**: an operand nothing defines, a decoration of

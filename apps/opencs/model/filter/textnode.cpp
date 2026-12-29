@@ -14,11 +14,16 @@
 CSMFilter::TextNode::TextNode(std::int32_t columnId, std::string text)
     : mColumnId(columnId)
     , mText(std::move(text))
-    , mRegExp(QRegularExpression::anchoredPattern(QString::fromUtf8(mText.c_str())),
-          QRegularExpression::CaseInsensitiveOption) {}
+    , mRegExp(
+          QRegularExpression::anchoredPattern(QString::fromUtf8(mText.c_str())),
+          QRegularExpression::CaseInsensitiveOption
+      ) {}
 
 bool CSMFilter::TextNode::test(
-    const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
+    const CSMWorld::IdTableBase& table,
+    std::int32_t row,
+    const std::map<std::int32_t, std::int32_t>& columns
+) const {
     const auto iter = columns.find(mColumnId);
 
     if (iter == columns.end()) {

@@ -55,6 +55,7 @@ std::optional<HdrDisplay> readHdrDisplay(SDL_Window* const window) {
             .mWhiteLevel = SDL_GetFloatProperty(properties, SDL_PROP_WINDOW_SDR_WHITE_LEVEL_FLOAT, 0.0f),
             .mHeadroom = SDL_GetFloatProperty(properties, SDL_PROP_WINDOW_HDR_HEADROOM_FLOAT, 0.0f),
         },
-        scaleInUse());
+        scaleInUse()
+    );
 }
 } // namespace Rtx

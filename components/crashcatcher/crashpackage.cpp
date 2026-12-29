@@ -128,7 +128,12 @@ public:
 
 /// Deflates `file` into `archive` after its local header, and fills the rest of `entry`.
 Result<void, std::string> writeData(
-    std::string& archive, const PackageFile& file, Entry& entry, Misc::ByteBuffer& in, std::vector<char>& out) {
+    std::string& archive,
+    const PackageFile& file,
+    Entry& entry,
+    Misc::ByteBuffer& in,
+    std::vector<char>& out
+) {
     // **Read whole, to its end** (`Platform::readWhole`): what the entry holds is what the
     // file held, and a read that failed is no short entry passed as a whole one.
     if (const Result<void, Platform::IoError> read = Platform::readWhole(file.mSource, in, sLargest); !read.isOk()) {
@@ -177,7 +182,10 @@ Result<void, std::string> writeData(
 /// The whole package, made in memory: a crash's dump and logs are megabytes, and a package
 /// written whole is one no reader finds half made.
 Result<std::string, std::string> makeArchive(
-    std::span<const PackageFile> files, std::uint32_t stamp, std::vector<Entry>& entries) {
+    std::span<const PackageFile> files,
+    std::uint32_t stamp,
+    std::vector<Entry>& entries
+) {
     std::string archive;
     Misc::ByteBuffer in;
     std::vector<char> out(1 << 16);
@@ -257,7 +265,10 @@ Result<std::string, std::string> makeArchive(
 } // namespace
 
 Result<void, std::string> writePackage(
-    const std::filesystem::path& zip, std::span<const PackageFile> files, const std::tm& local) {
+    const std::filesystem::path& zip,
+    std::span<const PackageFile> files,
+    const std::tm& local
+) {
     // A zip without Zip64 counts its entries in two bytes.
     if (files.size() > 0xFFFF) {
         return Err{ "a zip without Zip64 holds 65535 files at most" };
@@ -300,8 +311,9 @@ std::optional<PackageName> packageNameOf(const std::filesystem::path& path, std:
     }
 
     PackageName package{ .mTime = name.substr(prefix.size(), timeLength), .mPath = path };
-    if (!std::all_of(
-            package.mTime.begin(), package.mTime.end(), [](char c) { return c == '-' || (c >= '0' && c <= '9'); })) {
+    if (!std::all_of(package.mTime.begin(), package.mTime.end(), [](char c) {
+            return c == '-' || (c >= '0' && c <= '9');
+        })) {
         return std::nullopt;
     }
 
@@ -351,8 +363,13 @@ void pruneOldPackages(const std::filesystem::path& folder, std::string_view appl
 }
 } // namespace
 
-SessionPackage writeSessionPackage(const std::filesystem::path& folder, std::string_view application,
-    const std::filesystem::path& log, std::span<const std::filesystem::path> dumps, const std::tm& local) {
+SessionPackage writeSessionPackage(
+    const std::filesystem::path& folder,
+    std::string_view application,
+    const std::filesystem::path& log,
+    std::span<const std::filesystem::path> dumps,
+    const std::tm& local
+) {
     SessionPackage package;
     try {
         std::vector<PackageFile> files;
@@ -395,9 +412,14 @@ SessionPackage writeSessionPackage(const std::filesystem::path& folder, std::str
 }
 
 std::filesystem::path freePackagePath(
-    const std::filesystem::path& folder, std::string_view application, const std::tm& local) {
-    const std::string stem = std::format("{}-crash-{:04}-{:02}-{:02}-{:02}{:02}{:02}", application,
-        local.tm_year + 1900, local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec);
+    const std::filesystem::path& folder,
+    std::string_view application,
+    const std::tm& local
+) {
+    const std::string stem = std::format(
+        "{}-crash-{:04}-{:02}-{:02}-{:02}{:02}{:02}", application, local.tm_year + 1900, local.tm_mon + 1,
+        local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec
+    );
 
     std::filesystem::path path = folder / Files::pathFromUnicodeString(stem + ".zip");
     // A folder that cannot be looked in has the first name free, and the write then says why not.
@@ -420,13 +442,18 @@ std::string folderUrl(const std::filesystem::path& folder) {
 }
 
 std::string newIssueUrl(
-    std::string_view issues, std::string_view title, std::span<const std::string> summary, std::string_view attach) {
+    std::string_view issues,
+    std::string_view title,
+    std::span<const std::string> summary,
+    std::string_view attach
+) {
     std::string url(issues);
     url += "/new?title=";
     percentEncode(url, title, {});
     url += "&body=";
     percentEncode(
-        url, "<!-- Drag " + std::string(attach) + " from the folder that opened into this box. -->\n\n```\n", {});
+        url, "<!-- Drag " + std::string(attach) + " from the folder that opened into this box. -->\n\n```\n", {}
+    );
 
     std::string closing;
     percentEncode(closing, "```\n", {});

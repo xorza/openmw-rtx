@@ -57,17 +57,23 @@ ShadowsBin::ShadowsBin(const CastingPrograms& castingPrograms) {
     mShaderAlphaTestStateSet->addUniform(new osg::Uniform("alphaTestShadows", true));
     mShaderAlphaTestStateSet->addUniform(new osg::Uniform("useDiffuseMapForShadowAlpha", true));
     mShaderAlphaTestStateSet->setMode(
-        GL_BLEND, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE);
+        GL_BLEND, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE
+    );
 
     for (std::size_t i = 0; i < castingPrograms.size(); ++i) {
         mAlphaFuncShaders[i] = new osg::StateSet;
-        mAlphaFuncShaders[i]->setAttribute(castingPrograms[i],
-            osg::StateAttribute::ON | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE);
+        mAlphaFuncShaders[i]->setAttribute(
+            castingPrograms[i], osg::StateAttribute::ON | osg::StateAttribute::PROTECTED | osg::StateAttribute::OVERRIDE
+        );
     }
 }
 
 StateGraph* ShadowsBin::cullStateGraph(
-    StateGraph* sg, StateGraph* root, std::unordered_set<StateGraph*>& uninterestingCache, bool cullFaceOverridden) {
+    StateGraph* sg,
+    StateGraph* root,
+    std::unordered_set<StateGraph*>& uninterestingCache,
+    bool cullFaceOverridden
+) {
     std::vector<StateGraph*> returnPath;
     State state;
     StateGraph* sgNew = sg;
@@ -91,8 +97,9 @@ StateGraph* ShadowsBin::cullStateGraph(
         auto found = attributes.find(std::make_pair(osg::StateAttribute::MATERIAL, 0));
         if (found != attributes.end()) {
             const osg::StateSet::RefAttributePair& rap = found->second;
-            accumulateState(state.mMaterial, static_cast<SceneUtil::Material*>(rap.first.get()),
-                state.mMaterialOverride, rap.second);
+            accumulateState(
+                state.mMaterial, static_cast<SceneUtil::Material*>(rap.first.get()), state.mMaterialOverride, rap.second
+            );
             if (state.mMaterial && !materialNeedShadows(state.mMaterial)) {
                 state.mMaterial = nullptr;
             }
@@ -103,7 +110,8 @@ StateGraph* ShadowsBin::cullStateGraph(
             // As force shaders is on, we know this is really a RemovedAlphaFunc
             const osg::StateSet::RefAttributePair& rap = found->second;
             accumulateState(
-                state.mAlphaFunc, static_cast<osg::AlphaFunc*>(rap.first.get()), state.mAlphaFuncOverride, rap.second);
+                state.mAlphaFunc, static_cast<osg::AlphaFunc*>(rap.first.get()), state.mAlphaFuncOverride, rap.second
+            );
         }
 
         if (!cullFaceOverridden) {

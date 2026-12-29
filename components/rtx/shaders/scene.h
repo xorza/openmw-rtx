@@ -1277,10 +1277,14 @@ struct GpuUnitTransforms
 static_assert(sizeof(GpuVertexColour) == 8, "GpuVertexColour must be scalar-packed on every side");
 static_assert(sizeof(GpuMesh) == 32, "GpuMesh must be scalar-packed on every side");
 static_assert(sizeof(GpuInstance) == 168, "GpuInstance must be scalar-packed on every side");
-static_assert(INSTANCE_LAMP_BODY > (MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM),
-    "the lamp body's bit stands above every ray mask's");
-static_assert((INSTANCE_KEY_BITS & (INSTANCE_LAMP_BODY | MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM)) == 0,
-    "the key's half stands above the lamp body's bit and every ray mask's");
+static_assert(
+    INSTANCE_LAMP_BODY > (MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM),
+    "the lamp body's bit stands above every ray mask's"
+);
+static_assert(
+    (INSTANCE_KEY_BITS & (INSTANCE_LAMP_BODY | MASK_EVERY_CLASS | MASK_ADDITIVE | MASK_MEDIUM)) == 0,
+    "the key's half stands above the lamp body's bit and every ray mask's"
+);
 static_assert(sizeof(GpuLight) == 44, "GpuLight must be scalar-packed on every side");
 static_assert(sizeof(GpuLampSphere) == 20, "GpuLampSphere must be scalar-packed on every side");
 static_assert(sizeof(GpuLampChange) == 40, "GpuLampChange must be scalar-packed on every side");

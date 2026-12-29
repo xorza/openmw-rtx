@@ -16,7 +16,10 @@ namespace
 {
 /// One level of `width` by `height`, with `alphas` in row order.
 Testing::TestTexture alphaSheet(
-    const std::uint32_t width, const std::uint32_t height, std::initializer_list<std::uint8_t> alphas) {
+    const std::uint32_t width,
+    const std::uint32_t height,
+    std::initializer_list<std::uint8_t> alphas
+) {
     Testing::TestTexture texture;
     Testing::addAlphaLevel(texture, width, height, alphas);
     return texture;

@@ -42,7 +42,8 @@ std::string EffectKey::toString() const {
     const auto& store = MWBase::Environment::get().getESMStore();
     const ESM::MagicEffect* magicEffect = store->get<ESM::MagicEffect>().find(mId);
     return getMagicEffectString(
-        *magicEffect, store->get<ESM::Attribute>().search(mArg), store->get<ESM::Skill>().search(mArg));
+        *magicEffect, store->get<ESM::Attribute>().search(mArg), store->get<ESM::Skill>().search(mArg)
+    );
 }
 
 bool operator<(const EffectKey& left, const EffectKey& right) {
@@ -143,7 +144,10 @@ void MagicEffects::readState(const ESM::MagicEffects& state) {
 }
 
 std::string getMagicEffectString(
-    const ESM::MagicEffect& effect, const ESM::Attribute* attribute, const ESM::Skill* skill) {
+    const ESM::MagicEffect& effect,
+    const ESM::Attribute* attribute,
+    const ESM::Skill* skill
+) {
     const bool targetsSkill = effect.mData.mFlags & ESM::MagicEffect::TargetSkill && skill;
     const bool targetsAttribute = effect.mData.mFlags & ESM::MagicEffect::TargetAttribute && attribute;
 

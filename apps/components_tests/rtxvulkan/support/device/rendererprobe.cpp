@@ -58,8 +58,10 @@ const TracePasses& RendererProbe::getTracePasses() const {
 
 void RendererProbe::setTuplesMade(const bool made) {
     TraceKernels& kernels = mRenderer.mTracePasses.mKernels;
-    assert(kernels.await(KernelSet::Every, std::chrono::milliseconds::zero()).isDone()
-        && "a tuple said unmade while a hand may still say it made");
+    assert(
+        kernels.await(KernelSet::Every, std::chrono::milliseconds::zero()).isDone()
+        && "a tuple said unmade while a hand may still say it made"
+    );
     for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
         if (at != TraceTuple{}.index()) {
             kernels.mMade[at].store(made, std::memory_order_release);
@@ -145,8 +147,9 @@ void RendererProbe::readComposite(std::vector<float>& values) {
 
 void RendererProbe::readShownRadiance(std::vector<float>& values) {
     assert(mRenderer.mShownRadiance != nullptr && "the shown frame read back before any frame was drawn");
-    assert(!mRenderer.upscaling()
-        && "the upscaler's image read back, which is made to be read by nothing but the display");
+    assert(
+        !mRenderer.upscaling() && "the upscaler's image read back, which is made to be read by nothing but the display"
+    );
     readFramed(*mRenderer.mShownRadiance, false, values);
 }
 
@@ -181,12 +184,19 @@ NotFinite RendererProbe::takeCountedStores() {
 }
 
 void RendererProbe::traceFrame(
-    const Shaders::VisibilityConstants& constants, const FrameOptions& options, const WorldOptions& described) {
+    const Shaders::VisibilityConstants& constants,
+    const FrameOptions& options,
+    const WorldOptions& described
+) {
     mRenderer.traceFrame(constants, options, described);
 }
 
-bool RendererProbe::tracePicture(const GuiSlot texture, const SceneSlot scene,
-    const Shaders::VisibilityConstants& camera, const GuiTraceOptions& options) {
+bool RendererProbe::tracePicture(
+    const GuiSlot texture,
+    const SceneSlot scene,
+    const Shaders::VisibilityConstants& camera,
+    const GuiTraceOptions& options
+) {
     return mRenderer.tracePicture(texture, scene, camera, options);
 }
 
@@ -225,8 +235,10 @@ void RendererProbe::readFramed(const Image& image, const bool fielded, std::vect
                 = fielded ? Shaders::storedOf(Shaders::uvec2(x, y), swap, width) : Shaders::uvec2(x, y);
             const std::size_t from = (std::size_t{ at[1] } * image.getWidth() + at[0]) * components;
             const std::size_t to = (std::size_t{ y } * width + x) * components;
-            std::copy_n(stored.begin() + static_cast<std::ptrdiff_t>(from), components,
-                values.begin() + static_cast<std::ptrdiff_t>(to));
+            std::copy_n(
+                stored.begin() + static_cast<std::ptrdiff_t>(from), components,
+                values.begin() + static_cast<std::ptrdiff_t>(to)
+            );
         }
     }
 }

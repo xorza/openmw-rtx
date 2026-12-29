@@ -62,8 +62,10 @@ TEST(HashStateTest, eachRunIsHashedWithTheStateAsItsSeed) {
     HashState asRun;
     asRun.add(std::span<const std::uint32_t>(&value, 1));
     EXPECT_EQ(asValue.getWords(), asRun.getWords());
-    EXPECT_EQ(asValue.getWords(),
-        murmur(std::string_view(reinterpret_cast<const char*>(&value), sizeof(value)), DigestWords{}));
+    EXPECT_EQ(
+        asValue.getWords(),
+        murmur(std::string_view(reinterpret_cast<const char*>(&value), sizeof(value)), DigestWords{})
+    );
 }
 } // namespace
 } // namespace Misc

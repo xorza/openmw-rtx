@@ -37,8 +37,12 @@ class LogFacility;
 class Platform
 {
 public:
-    Platform(std::unique_ptr<GuiRenderManager> renderManager, const VFS::Manager* vfs,
-        VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logName = "MyGUI.log");
+    Platform(
+        std::unique_ptr<GuiRenderManager> renderManager,
+        const VFS::Manager* vfs,
+        VFS::Path::NormalizedView resourcePath,
+        const std::filesystem::path& logName = "MyGUI.log"
+    );
 
     ~Platform();
 

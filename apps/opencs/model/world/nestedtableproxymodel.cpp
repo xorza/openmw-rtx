@@ -9,7 +9,10 @@
 #include "variantconversion.hpp"
 
 CSMWorld::NestedTableProxyModel::NestedTableProxyModel(
-    const QModelIndex& parent, ColumnBase::Display columnId, CSMWorld::IdTree* parentModel)
+    const QModelIndex& parent,
+    ColumnBase::Display columnId,
+    CSMWorld::IdTree* parentModel
+)
     : mParentColumn(parent.column())
     , mMainModel(parentModel) {
     const std::int32_t parentRow = parent.row();
@@ -63,7 +66,10 @@ std::int32_t CSMWorld::NestedTableProxyModel::columnCount(const QModelIndex& par
 }
 
 QModelIndex CSMWorld::NestedTableProxyModel::index(
-    std::int32_t row, std::int32_t column, const QModelIndex& parent) const {
+    std::int32_t row,
+    std::int32_t column,
+    const QModelIndex& parent
+) const {
     assert(!parent.isValid());
 
     std::int32_t numRows = rowCount(parent);
@@ -81,7 +87,10 @@ QModelIndex CSMWorld::NestedTableProxyModel::parent(const QModelIndex& index) co
 }
 
 QVariant CSMWorld::NestedTableProxyModel::headerData(
-    std::int32_t section, Qt::Orientation orientation, std::int32_t role) const {
+    std::int32_t section,
+    Qt::Orientation orientation,
+    std::int32_t role
+) const {
     return mMainModel->nestedHeaderData(mParentColumn, section, orientation, role);
 }
 
@@ -113,33 +122,47 @@ CSMWorld::IdTree* CSMWorld::NestedTableProxyModel::model() const {
 }
 
 void CSMWorld::NestedTableProxyModel::forwardRowsAboutToInserted(
-    const QModelIndex& parent, std::int32_t first, std::int32_t last) {
+    const QModelIndex& parent,
+    std::int32_t first,
+    std::int32_t last
+) {
     if (indexIsParent(parent)) {
         beginInsertRows(QModelIndex(), first, last);
     }
 }
 
 void CSMWorld::NestedTableProxyModel::forwardRowsInserted(
-    const QModelIndex& parent, std::int32_t first, std::int32_t last) {
+    const QModelIndex& parent,
+    std::int32_t first,
+    std::int32_t last
+) {
     if (indexIsParent(parent)) {
         endInsertRows();
     }
 }
 
 bool CSMWorld::NestedTableProxyModel::indexIsParent(const QModelIndex& index) {
-    return (index.isValid() && index.column() == mParentColumn
-        && CSMWorld::getString(mMainModel->getData(index.row(), 0)) == mId);
+    return (
+        index.isValid() && index.column() == mParentColumn
+        && CSMWorld::getString(mMainModel->getData(index.row(), 0)) == mId
+    );
 }
 
 void CSMWorld::NestedTableProxyModel::forwardRowsAboutToRemoved(
-    const QModelIndex& parent, std::int32_t first, std::int32_t last) {
+    const QModelIndex& parent,
+    std::int32_t first,
+    std::int32_t last
+) {
     if (indexIsParent(parent)) {
         beginRemoveRows(QModelIndex(), first, last);
     }
 }
 
 void CSMWorld::NestedTableProxyModel::forwardRowsRemoved(
-    const QModelIndex& parent, std::int32_t first, std::int32_t last) {
+    const QModelIndex& parent,
+    std::int32_t first,
+    std::int32_t last
+) {
     if (indexIsParent(parent)) {
         endRemoveRows();
     }

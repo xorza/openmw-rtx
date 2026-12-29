@@ -13,8 +13,11 @@ class ESM4Light : public MWWorld::RegisteredClass<ESM4Light, ESM4Base<ESM4::Ligh
     ESM4Light();
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 };
 } // namespace MWClass

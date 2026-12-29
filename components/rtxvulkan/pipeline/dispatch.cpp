@@ -18,8 +18,10 @@ void pushDescriptors(const VkCommandBuffer commands, const BindTarget& target, c
     const std::span<const VkWriteDescriptorSet> own = writes.get();
     const NotFiniteCensus* const census = layout.getCensus();
     if (census == nullptr) {
-        vkCmdPushDescriptorSet(commands, target.mPoint, layout.getHandle(), Shaders::SET_PASS,
-            static_cast<std::uint32_t>(own.size()), own.data());
+        vkCmdPushDescriptorSet(
+            commands, target.mPoint, layout.getHandle(), Shaders::SET_PASS, static_cast<std::uint32_t>(own.size()),
+            own.data()
+        );
         return;
     }
 
@@ -38,7 +40,9 @@ void pushDescriptors(const VkCommandBuffer commands, const BindTarget& target, c
         .pBufferInfo = &counted,
         .pTexelBufferView = nullptr,
     };
-    vkCmdPushDescriptorSet(commands, target.mPoint, layout.getHandle(), Shaders::SET_PASS,
-        static_cast<std::uint32_t>(own.size() + 1), all.data());
+    vkCmdPushDescriptorSet(
+        commands, target.mPoint, layout.getHandle(), Shaders::SET_PASS, static_cast<std::uint32_t>(own.size() + 1),
+        all.data()
+    );
 }
 } // namespace Rtx

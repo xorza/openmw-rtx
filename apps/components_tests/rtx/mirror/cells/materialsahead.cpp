@@ -381,8 +381,9 @@ TEST_F(RtxMaterialsAheadTest, whatIsToldPastItsBoundIsDroppedAndAWorldThatMovesL
         models.push_back(modelOf("textures/one.dds"));
         ahead().read(*models.back());
     }
-    EXPECT_EQ(ahead().count(),
-        (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1, .mModelsWaiting = 1024, .mModelsDropped = 1 }));
+    EXPECT_EQ(
+        ahead().count(), (Counts{ .mModelsHeld = 1, .mMaterialsHeld = 1, .mModelsWaiting = 1024, .mModelsDropped = 1 })
+    );
 
     osg::ref_ptr<osg::Group> other = new osg::Group;
     other->getOrCreateStateSet();

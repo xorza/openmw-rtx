@@ -50,8 +50,16 @@ public:
     /// divided by `baseDivisor`, which is what SDL scales up, and the whole size beside it, which
     /// SDL picks instead. A cursor made under `name` before is replaced. Shown at once where it is
     /// the current cursor, or where it is `arrow` and the current cursor's name has none.
-    void createCursor(std::string_view name, double rotDegrees, osg::Image* image, std::int32_t hotspotX,
-        std::int32_t hotspotY, std::int32_t width, std::int32_t height, float displayScale);
+    void createCursor(
+        std::string_view name,
+        double rotDegrees,
+        osg::Image* image,
+        std::int32_t hotspotX,
+        std::int32_t hotspotY,
+        std::int32_t width,
+        std::int32_t height,
+        float displayScale
+    );
 
     /// The cursor `name` destroyed, where there is one: SDL shows its default until the next
     /// `cursorChanged`.

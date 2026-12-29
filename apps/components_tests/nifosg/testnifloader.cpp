@@ -292,7 +292,10 @@ TEST_P(NifOsgLoaderBSLightingShaderPrefixTest, shouldAddShaderPrefix) {
 }
 
 INSTANTIATE_TEST_SUITE_P(
-    Params, NifOsgLoaderBSLightingShaderPrefixTest, ValuesIn(NifOsgLoaderBSLightingShaderPrefixTest::sParams));
+    Params,
+    NifOsgLoaderBSLightingShaderPrefixTest,
+    ValuesIn(NifOsgLoaderBSLightingShaderPrefixTest::sParams)
+);
 
 TEST_F(NifOsgLoaderTest, shouldApplyAgeAffectorsToSavedParticlesOnLoad) {
     Nif::NiColorData colorData;
@@ -379,15 +382,20 @@ TEST_F(NifOsgLoaderTest, shouldApplyAgeAffectorsToSavedParticlesOnLoad) {
 struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
 {
     TestingOpenMW::VFSTestFile mTexture{ "" };
-    std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS({
-        { VFS::Path::NormalizedView("textures/plain.dds"), &mTexture },
-        { VFS::Path::NormalizedView("textures/bumpy.dds"), &mTexture },
-        { VFS::Path::NormalizedView("textures/bumpy_n.dds"), &mTexture },
-    });
+    std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS(
+        {
+            { VFS::Path::NormalizedView("textures/plain.dds"), &mTexture },
+            { VFS::Path::NormalizedView("textures/bumpy.dds"), &mTexture },
+            { VFS::Path::NormalizedView("textures/bumpy_n.dds"), &mTexture },
+        }
+    );
     Resource::ImageManager mTextureManager{ mTextures.get(), mBudget };
 
     osg::ref_ptr<const SceneUtil::Material> loadMaterial(
-        const std::string& texture, std::uint32_t userVersion = 11, std::uint32_t bethVersion = 11) {
+        const std::string& texture,
+        std::uint32_t userVersion = 11,
+        std::uint32_t bethVersion = 11
+    ) {
         Nif::NiMaterialProperty material;
         material.mRecordType = Nif::RC_NiMaterialProperty;
         material.mController = nullptr;

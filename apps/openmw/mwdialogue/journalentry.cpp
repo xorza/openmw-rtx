@@ -83,8 +83,14 @@ StampedJournalEntry::StampedJournalEntry()
     , mMonth(0)
     , mDayOfMonth(0) {}
 
-StampedJournalEntry::StampedJournalEntry(const ESM::RefId& topic, const ESM::RefId& infoId, std::int32_t day,
-    std::int32_t month, std::int32_t dayOfMonth, const MWWorld::Ptr& actor)
+StampedJournalEntry::StampedJournalEntry(
+    const ESM::RefId& topic,
+    const ESM::RefId& infoId,
+    std::int32_t day,
+    std::int32_t month,
+    std::int32_t dayOfMonth,
+    const MWWorld::Ptr& actor
+)
     : JournalEntry(topic, infoId, actor)
     , mDay(day)
     , mMonth(month)
@@ -104,7 +110,10 @@ void StampedJournalEntry::write(ESM::JournalEntry& entry) const {
 }
 
 StampedJournalEntry StampedJournalEntry::makeFromQuest(
-    const ESM::RefId& topic, std::int32_t index, const MWWorld::Ptr& actor) {
+    const ESM::RefId& topic,
+    std::int32_t index,
+    const MWWorld::Ptr& actor
+) {
     const std::int32_t day = MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sDaysPassed);
     const std::int32_t month = MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sMonth);
     const std::int32_t dayOfMonth = MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sDay);

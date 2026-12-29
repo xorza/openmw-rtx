@@ -108,7 +108,11 @@ void AiCombat::init() {}
  */
 
 bool AiCombat::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     // Get or create temporary storage
     auto& storage = state.get<AiCombatStorage>();
 
@@ -157,8 +161,10 @@ bool AiCombat::execute(
                 = storage.mLOS && !storage.mUseCustomDestination ? storage.mAttackRange : 0.0f;
             const osg::Vec3f destination = storage.mUseCustomDestination ? storage.mCustomDestination
                                                                          : target.getRefData().getPosition().asVec3();
-            const bool isTargetReached = pathTo(actor, destination, duration,
-                characterController.getSupportedMovementDirections(), targetReachedTolerance);
+            const bool isTargetReached = pathTo(
+                actor, destination, duration, characterController.getSupportedMovementDirections(),
+                targetReachedTolerance
+            );
             if (isTargetReached) {
                 storage.mReadyToAttack = true;
             }
@@ -204,8 +210,12 @@ bool AiCombat::execute(
     return attack(actor, target, storage, characterController);
 }
 
-bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiCombatStorage& storage,
-    CharacterController& characterController) {
+bool AiCombat::attack(
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& target,
+    AiCombatStorage& storage,
+    CharacterController& characterController
+) {
     const MWWorld::CellStore*& currentCell = storage.mCell;
     bool cellChange = currentCell && (actor.getCell() != currentCell);
     if (!currentCell || cellChange) {
@@ -302,8 +312,10 @@ bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiC
         const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
         const ESM::Pathgrid* pathgrid = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
         const auto& pathGridGraph = getPathGridGraph(pathgrid);
-        mPathFinder.buildPath(actor, vActorPos, vTargetPos, pathGridGraph, agentBounds, navigatorFlags, areaCosts,
-            storage.mAttackRange, PathType::Full);
+        mPathFinder.buildPath(
+            actor, vActorPos, vTargetPos, pathGridGraph, agentBounds, navigatorFlags, areaCosts, storage.mAttackRange,
+            PathType::Full
+        );
 
         if (!mPathFinder.isPathConstructed()) {
             // If there is no path, try to find a point on a line from the actor position to target projected
@@ -313,8 +325,10 @@ bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiC
 
             if (hit.has_value() && (*hit - vTargetPos).length() <= rangeAttack) {
                 // If the point is close enough, try to find a path to that point.
-                mPathFinder.buildPath(actor, vActorPos, *hit, pathGridGraph, agentBounds, navigatorFlags, areaCosts,
-                    storage.mAttackRange, PathType::Full);
+                mPathFinder.buildPath(
+                    actor, vActorPos, *hit, pathGridGraph, agentBounds, navigatorFlags, areaCosts, storage.mAttackRange,
+                    PathType::Full
+                );
                 if (mPathFinder.isPathConstructed()) {
                     // If path to that point is found use it as custom destination.
                     storage.mCustomDestination = *hit;
@@ -340,7 +354,11 @@ bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiC
 }
 
 void MWMechanics::AiCombat::updateLOS(
-    const MWWorld::Ptr& actor, const MWWorld::Ptr& target, float duration, MWMechanics::AiCombatStorage& storage) {
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& target,
+    float duration,
+    MWMechanics::AiCombatStorage& storage
+) {
     const float losUpdateDuration = 0.5f;
     if (storage.mUpdateLOSTimer <= 0.f) {
         storage.mLOS = MWBase::Environment::get().getWorld()->getLOS(actor, target);
@@ -350,8 +368,13 @@ void MWMechanics::AiCombat::updateLOS(
     }
 }
 
-void MWMechanics::AiCombat::updateFleeing(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, float duration,
-    MWWorld::MovementDirectionFlags supportedMovementDirections, AiCombatStorage& storage) {
+void MWMechanics::AiCombat::updateFleeing(
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& target,
+    float duration,
+    MWWorld::MovementDirectionFlags supportedMovementDirections,
+    AiCombatStorage& storage
+) {
     const float blindRunDuration = 1.0f;
 
     updateLOS(actor, target, duration, storage);
@@ -412,7 +435,8 @@ void MWMechanics::AiCombat::updateFleeing(const MWWorld::Ptr& actor, const MWWor
                 storage.mMovement.mRotation[0] = -actor.getRefData().getPosition().rot[0];
                 storage.mMovement.mRotation[2] = osg::PIf
                     + getZAngleToDir(
-                        target.getRefData().getPosition().asVec3() - actor.getRefData().getPosition().asVec3());
+                        target.getRefData().getPosition().asVec3() - actor.getRefData().getPosition().asVec3()
+                    );
                 storage.mMovement.mPosition[1] = 1;
                 updateActorsMovement(actor, duration, storage);
             } else {
@@ -431,7 +455,8 @@ void MWMechanics::AiCombat::updateFleeing(const MWWorld::Ptr& actor, const MWWor
                 = (actor.getRefData().getPosition().asVec3() - target.getRefData().getPosition().asVec3()).length();
             if ((dist > fFleeDistance && !storage.mLOS)
                 || pathTo(
-                    actor, Misc::Convert::makeOsgVec3f(storage.mFleeDest), duration, supportedMovementDirections)) {
+                    actor, Misc::Convert::makeOsgVec3f(storage.mFleeDest), duration, supportedMovementDirections
+                )) {
                 state = AiCombatStorage::FleeState_Idle;
             }
         } break;
@@ -453,8 +478,12 @@ void AiCombat::updateActorsMovement(const MWWorld::Ptr& actor, float duration, A
     rotateActorOnAxis(actor, 0, actorMovementSettings, storage);
 }
 
-void AiCombat::rotateActorOnAxis(const MWWorld::Ptr& actor, std::int32_t axis,
-    MWMechanics::Movement& actorMovementSettings, AiCombatStorage& storage) {
+void AiCombat::rotateActorOnAxis(
+    const MWWorld::Ptr& actor,
+    std::int32_t axis,
+    MWMechanics::Movement& actorMovementSettings,
+    AiCombatStorage& storage
+) {
     actorMovementSettings.mRotation[axis] = 0;
     bool isRangedCombat = false;
     storage.mCurrentAction->getCombatRange(isRangedCombat);
@@ -496,8 +525,13 @@ AiCombatStorage::AiCombatStorage()
     , mUseCustomDestination(false)
     , mCustomDestination() {}
 
-void AiCombatStorage::startCombatMove(bool isDistantCombat, float distToTarget, float rangeAttack,
-    const MWWorld::Ptr& actor, const MWWorld::Ptr& target) {
+void AiCombatStorage::startCombatMove(
+    bool isDistantCombat,
+    float distToTarget,
+    float rangeAttack,
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& target
+) {
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
 
     // get the range of the target's weapon
@@ -603,8 +637,12 @@ void AiCombatStorage::stopCombatMove() {
     mCombatMove = false;
 }
 
-void AiCombatStorage::startAttackIfReady(const MWWorld::Ptr& actor, CharacterController& characterController,
-    const ESM::Weapon* weapon, bool distantCombat) {
+void AiCombatStorage::startAttackIfReady(
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    const ESM::Weapon* weapon,
+    bool distantCombat
+) {
     if (mReadyToAttack && characterController.readyToStartAttack()) {
         if (mAttackCooldown <= 0) {
             mAttack = true; // attack starts just now

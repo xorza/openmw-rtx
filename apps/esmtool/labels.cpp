@@ -458,8 +458,9 @@ std::string cellFlags(std::int32_t flags) {
     if (flags & 0x00000040) {
         properties += "Unknown ";
     }
-    auto unused = static_cast<std::int32_t>(0xFFFFFFFF
-        ^ (ESM::Cell::HasWater | ESM::Cell::Interior | ESM::Cell::NoSleep | ESM::Cell::QuasiEx | 0x00000040));
+    auto unused = static_cast<std::int32_t>(
+        0xFFFFFFFF ^ (ESM::Cell::HasWater | ESM::Cell::Interior | ESM::Cell::NoSleep | ESM::Cell::QuasiEx | 0x00000040)
+    );
     if (flags & unused) {
         properties += "Invalid ";
     }
@@ -482,7 +483,8 @@ std::string containerFlags(std::int32_t flags) {
         properties += "Respawn ";
     }
     auto unused = static_cast<std::int32_t>(
-        (0xFFFFFFFF ^ (ESM::Container::Unknown | ESM::Container::Organic | ESM::Container::Respawn)));
+        (0xFFFFFFFF ^ (ESM::Container::Unknown | ESM::Container::Organic | ESM::Container::Respawn))
+    );
     if (flags & unused) {
         properties += "Invalid ";
     }
@@ -519,9 +521,11 @@ std::string creatureFlags(std::int32_t flags) {
     if (flags & ESM::Creature::Essential) {
         properties += "Essential ";
     }
-    auto unused = static_cast<std::int32_t>(0xFFFFFFFF
+    auto unused = static_cast<std::int32_t>(
+        0xFFFFFFFF
         ^ (ESM::Creature::Base | ESM::Creature::Walks | ESM::Creature::Swims | ESM::Creature::Flies
-            | ESM::Creature::Bipedal | ESM::Creature::Respawn | ESM::Creature::Weapon | ESM::Creature::Essential));
+            | ESM::Creature::Bipedal | ESM::Creature::Respawn | ESM::Creature::Weapon | ESM::Creature::Essential)
+    );
     if (flags & unused) {
         properties += "Invalid ";
     }
@@ -571,7 +575,8 @@ std::string landFlags(std::uint32_t flags) {
         properties += "Textures ";
     }
     auto unused = static_cast<std::int32_t>(
-        0xFFFFFFFF ^ (ESM::Land::Flag_HeightsNormals | ESM::Land::Flag_Colors | ESM::Land::Flag_Textures));
+        0xFFFFFFFF ^ (ESM::Land::Flag_HeightsNormals | ESM::Land::Flag_Colors | ESM::Land::Flag_Textures)
+    );
     if (flags & static_cast<std::uint32_t>(unused)) {
         properties += "Invalid ";
     }
@@ -646,9 +651,11 @@ std::string lightFlags(std::int32_t flags) {
     if (flags & ESM::Light::OffDefault) {
         properties += "OffDefault ";
     }
-    auto unused = static_cast<std::int32_t>(0xFFFFFFFF
+    auto unused = static_cast<std::int32_t>(
+        0xFFFFFFFF
         ^ (ESM::Light::Dynamic | ESM::Light::Fire | ESM::Light::Carry | ESM::Light::Flicker | ESM::Light::FlickerSlow
-            | ESM::Light::Pulse | ESM::Light::PulseSlow | ESM::Light::Negative | ESM::Light::OffDefault));
+            | ESM::Light::Pulse | ESM::Light::PulseSlow | ESM::Light::Negative | ESM::Light::OffDefault)
+    );
     if (flags & unused) {
         properties += "Invalid ";
     }
@@ -789,7 +796,8 @@ std::string spellFlags(std::int32_t flags) {
         properties += "Always ";
     }
     auto unused = static_cast<std::int32_t>(
-        (0xFFFFFFFF ^ (ESM::Spell::F_Autocalc | ESM::Spell::F_PCStart | ESM::Spell::F_Always)));
+        (0xFFFFFFFF ^ (ESM::Spell::F_Autocalc | ESM::Spell::F_PCStart | ESM::Spell::F_Always))
+    );
     if (flags & unused) {
         properties += "Invalid ";
     }

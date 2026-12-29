@@ -116,8 +116,12 @@ void updateAnisotropyComboBox(MyGUI::ComboBox* box) {
     }
 }
 
-void updateSliderLabel(MyGUI::ScrollBar* scroller, MyGUI::TextBox* textBox,
-    const std::vector<icu::UnicodeString>& argNames, const std::vector<icu::Formattable>& args) {
+void updateSliderLabel(
+    MyGUI::ScrollBar* scroller,
+    MyGUI::TextBox* textBox,
+    const std::vector<icu::UnicodeString>& argNames,
+    const std::vector<icu::Formattable>& args
+) {
     if (textBox != nullptr) {
         auto l10n = MWBase::Environment::get().getL10nManager()->getContext("OMWEngine");
         std::string labelCaption = l10n->formatMessage(scroller->getUserString("SettingLabelCaption"), argNames, args);
@@ -191,7 +195,8 @@ void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init) {
                 value = (value - min) / (max - min);
 
                 scroll->setScrollPosition(
-                    static_cast<std::size_t>(std::round(value * static_cast<float>((scroll->getScrollRange() - 1)))));
+                    static_cast<std::size_t>(std::round(value * static_cast<float>((scroll->getScrollRange() - 1))))
+                );
             } else if (valueType == "Integer") {
                 std::int32_t min = 0, max = 0;
                 getSettingMinMax(scroll, min, max);
@@ -339,11 +344,13 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
 
     // Native, the window's own size, then the display's modes: the frame's resolution in any window
     mResolutionList->addItem(
-        MyGUI::LanguageManager::getInstance().replaceTags("#{OMWEngine:ResolutionNative}"), std::pair(0, 0));
+        MyGUI::LanguageManager::getInstance().replaceTags("#{OMWEngine:ResolutionNative}"), std::pair(0, 0)
+    );
     for (const SDLUtil::DisplayResolution& mode :
         SDLUtil::displayResolutions(SDLUtil::displayAt(Settings::video().mScreen))) {
         mResolutionList->addItem(
-            Misc::getResolutionText(mode.mWidth, mode.mHeight), std::pair(mode.mWidth, mode.mHeight));
+            Misc::getResolutionText(mode.mWidth, mode.mHeight), std::pair(mode.mWidth, mode.mHeight)
+        );
     }
     highlightCurrentResolution();
 
@@ -351,7 +358,8 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
 
     const Settings::WindowMode windowMode = Settings::video().mWindowMode;
     mWindowBorderButton->setEnabled(
-        windowMode != Settings::WindowMode::Fullscreen && windowMode != Settings::WindowMode::WindowedFullscreen);
+        windowMode != Settings::WindowMode::Fullscreen && windowMode != Settings::WindowMode::WindowedFullscreen
+    );
 
     mKeyboardSwitch->setStateSelected(true);
     mControllerSwitch->setStateSelected(false);
@@ -479,7 +487,8 @@ void SettingsWindow::onLanguageChanged(std::size_t langPriority, MyGUI::ComboBox
     sender->setCaptionWithReplacing(sender->getItemNameAt(sender->getIndexSelected()));
 
     MWBase::Environment::get().getWindowManager()->interactiveMessageBox(
-        "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true);
+        "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true
+    );
 
     std::vector<std::string> currentLocales = Settings::general().mPreferredLocales;
     if (currentLocales.size() <= langPriority) {
@@ -498,7 +507,8 @@ void SettingsWindow::onLanguageChanged(std::size_t langPriority, MyGUI::ComboBox
 
 void SettingsWindow::onGmstOverridesL10nChanged(MyGUI::Widget*) {
     MWBase::Environment::get().getWindowManager()->interactiveMessageBox(
-        "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true);
+        "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true
+    );
 }
 
 void SettingsWindow::onVSyncModeChanged(MyGUI::ComboBox* sender, std::size_t pos) {
@@ -534,7 +544,8 @@ void SettingsWindow::onRayTracingUpscalerChanged(MyGUI::ComboBox* sender, std::s
     updateUpscaleList();
     apply();
     MWBase::Environment::get().getWindowManager()->interactiveMessageBox(
-        "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true);
+        "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true
+    );
 }
 
 void SettingsWindow::onWindowModeChanged(MyGUI::ComboBox* sender, std::size_t pos) {
@@ -723,11 +734,13 @@ void SettingsWindow::updateControlsBox() {
         }
 
         auto* leftText = mControlsBox->createWidget<Gui::SharedStateButton>(
-            "SandTextButton", MyGUI::IntCoord(), MyGUI::Align::Default);
+            "SandTextButton", MyGUI::IntCoord(), MyGUI::Align::Default
+        );
         leftText->setCaptionWithReplacing(desc);
 
         auto* rightText = mControlsBox->createWidget<Gui::SharedStateButton>(
-            "SandTextButton", MyGUI::IntCoord(), MyGUI::Align::Default);
+            "SandTextButton", MyGUI::IntCoord(), MyGUI::Align::Default
+        );
         rightText->setCaptionWithReplacing(binding);
         rightText->setTextAlign(MyGUI::Align::Right);
         rightText->setUserData(action); // save the action id for callbacks
@@ -759,9 +772,10 @@ void SettingsWindow::updateRayTracingSettings() {
 
     // A kind the renderer does not offer shows nothing chosen rather than another kind.
     const auto upscaler = std::ranges::find(mUpscalers, Settings::rtx().mUpscaler.get());
-    mRayTracingUpscaler->setIndexSelected(upscaler != mUpscalers.end()
-            ? static_cast<std::size_t>(std::distance(mUpscalers.begin(), upscaler))
-            : MyGUI::ITEM_NONE);
+    mRayTracingUpscaler->setIndexSelected(
+        upscaler != mUpscalers.end() ? static_cast<std::size_t>(std::distance(mUpscalers.begin(), upscaler))
+                                     : MyGUI::ITEM_NONE
+    );
     updateUpscaleList();
     updateBounceRaysSlider();
 }
@@ -887,9 +901,14 @@ void SettingsWindow::onInputTabMouseWheel(MyGUI::Widget* /*sender*/, std::int32_
     if (static_cast<float>(mControlsBox->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mControlsBox->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
-        mControlsBox->setViewOffset(MyGUI::IntPoint(0,
-            static_cast<std::int32_t>(
-                static_cast<float>(mControlsBox->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+        mControlsBox->setViewOffset(
+            MyGUI::IntPoint(
+                0,
+                static_cast<std::int32_t>(
+                    static_cast<float>(mControlsBox->getViewOffset().top) + static_cast<float>(rel) * 0.3f
+                )
+            )
+        );
     }
 }
 

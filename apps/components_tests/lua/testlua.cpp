@@ -100,7 +100,8 @@ return {
 constexpr VFS::Path::NormalizedView metaIndexErrorPath("metaindexerror.lua");
 
 TestingOpenMW::VFSTestFile metaIndexErrorFile(
-    "return setmetatable({}, { __index = function(t, key) error('meta index error') end })");
+    "return setmetatable({}, { __index = function(t, key) error('meta index error') end })"
+);
 
 std::string genBigScript() {
     std::stringstream buf;
@@ -124,14 +125,16 @@ TestingOpenMW::VFSTestFile requireBigScriptFile("local x = require('big') ; retu
 
 struct LuaStateTest : Test
 {
-    std::unique_ptr<VFS::Manager> mVFS = TestingOpenMW::createTestVFS({
-        { counterPath, &counterFile },
-        { testsPath, &testsFile },
-        { invalidPath, &invalidScriptFile },
-        { bigPath, &bigScriptFile },
-        { requireBigPath, &requireBigScriptFile },
-        { metaIndexErrorPath, &metaIndexErrorFile },
-    });
+    std::unique_ptr<VFS::Manager> mVFS = TestingOpenMW::createTestVFS(
+        {
+            { counterPath, &counterFile },
+            { testsPath, &testsFile },
+            { invalidPath, &invalidScriptFile },
+            { bigPath, &bigScriptFile },
+            { requireBigPath, &requireBigScriptFile },
+            { metaIndexErrorPath, &metaIndexErrorFile },
+        }
+    );
 
     LuaUtil::ScriptsConfiguration mCfg;
     LuaUtil::LuaState mLua{ mVFS.get(), &mCfg };
@@ -188,20 +191,30 @@ TEST_F(LuaStateTest, ToString) {
 
 TEST_F(LuaStateTest, Cast) {
     EXPECT_EQ(LuaUtil::cast<std::int32_t>(sol::make_object(mLua.unsafeState(), 3.14)), 3);
-    Testing::expectError([&] { return LuaUtil::cast<std::int32_t>(sol::make_object(mLua.unsafeState(), "3.14")); },
-        "Value \"\"3.14\"\" can not be casted to int");
+    Testing::expectError(
+        [&] { return LuaUtil::cast<std::int32_t>(sol::make_object(mLua.unsafeState(), "3.14")); },
+        "Value \"\"3.14\"\" can not be casted to int"
+    );
     Testing::expectError(
         [&] { return LuaUtil::cast<std::string_view>(sol::make_object(mLua.unsafeState(), sol::nil)); },
-        "Value \"nil\" can not be casted to string");
-    Testing::expectError([&] { return LuaUtil::cast<std::string>(sol::make_object(mLua.unsafeState(), sol::nil)); },
-        "Value \"nil\" can not be casted to string");
-    Testing::expectError([&] { return LuaUtil::cast<sol::table>(sol::make_object(mLua.unsafeState(), sol::nil)); },
-        "Value \"nil\" can not be casted to sol::table");
-    Testing::expectError([&] { return LuaUtil::cast<sol::function>(sol::make_object(mLua.unsafeState(), "3.14")); },
-        "Value \"\"3.14\"\" can not be casted to sol::function");
+        "Value \"nil\" can not be casted to string"
+    );
+    Testing::expectError(
+        [&] { return LuaUtil::cast<std::string>(sol::make_object(mLua.unsafeState(), sol::nil)); },
+        "Value \"nil\" can not be casted to string"
+    );
+    Testing::expectError(
+        [&] { return LuaUtil::cast<sol::table>(sol::make_object(mLua.unsafeState(), sol::nil)); },
+        "Value \"nil\" can not be casted to sol::table"
+    );
+    Testing::expectError(
+        [&] { return LuaUtil::cast<sol::function>(sol::make_object(mLua.unsafeState(), "3.14")); },
+        "Value \"\"3.14\"\" can not be casted to sol::function"
+    );
     Testing::expectError(
         [&] { return LuaUtil::cast<sol::protected_function>(sol::make_object(mLua.unsafeState(), "3.14")); },
-        "Value \"\"3.14\"\" can not be casted to sol::function");
+        "Value \"\"3.14\"\" can not be casted to sol::function"
+    );
 }
 
 TEST_F(LuaStateTest, ErrorHandling) {
@@ -214,7 +227,8 @@ TEST_F(LuaStateTest, CustomRequire) {
     sol::table script = mLua.runInNewSandbox(path);
 
     EXPECT_FLOAT_EQ(
-        LuaUtil::call(script["sin"], 1).get<float>(), -LuaUtil::call(script["requireMathSin"], -1).get<float>());
+        LuaUtil::call(script["sin"], 1).get<float>(), -LuaUtil::call(script["requireMathSin"], -1).get<float>()
+    );
 
     EXPECT_EQ(LuaUtil::call(script["useCounter"]).get<std::int32_t>(), 43);
     EXPECT_EQ(LuaUtil::call(script["useCounter"]).get<std::int32_t>(), 44);
@@ -235,8 +249,10 @@ TEST_F(LuaStateTest, ReadOnly) {
     EXPECT_EQ(LuaUtil::call(script["callRawset"]).get<std::int32_t>(), 3);
 
     // but read-only object can not be modified even with rawset
-    Testing::expectError([&] { return LuaUtil::call(script["rawsetSystemLib"]); },
-        "bad argument #1 to 'rawset' (table expected, got userdata)");
+    Testing::expectError(
+        [&] { return LuaUtil::call(script["rawsetSystemLib"]); },
+        "bad argument #1 to 'rawset' (table expected, got userdata)"
+    );
     Testing::expectError([&] { return LuaUtil::call(script["modifySystemLib"]); }, "a userdata value");
     Testing::expectError([&] { return LuaUtil::call(script["modifySystemLib2"]); }, "a nil value");
 

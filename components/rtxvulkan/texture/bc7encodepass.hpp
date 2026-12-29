@@ -27,8 +27,13 @@ public:
     /// bytes at least; `target` is met undefined and left as a texture the trace samples.
     ///
     /// @param weighsAlpha whether a reader reads the alpha (`Bc7Constants::mWeighsAlpha`).
-    void record(VkCommandBuffer commands, const Image& source, const Buffer& blocks, const Image& target,
-        bool weighsAlpha) const;
+    void record(
+        VkCommandBuffer commands,
+        const Image& source,
+        const Buffer& blocks,
+        const Image& target,
+        bool weighsAlpha
+    ) const;
 
 private:
     PipelineLayout mLayout;

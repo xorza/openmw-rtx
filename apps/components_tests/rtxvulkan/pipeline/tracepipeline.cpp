@@ -66,7 +66,8 @@ TEST_F(RtxTracePipelineTest, aLaunchRunsOnceAtEveryIndex) {
     const ShaderCode code(device, modules);
     const PipelineLayout layout = traceLayout<NoConstants>(device, sBindings);
     const TracePipeline<NoConstants> pipeline(
-        device, code, { .mLayout = layout, .mRaygen = "traceprobe.rgen.spv", .mName = "trace probe" });
+        device, code, { .mLayout = layout, .mRaygen = "traceprobe.rgen.spv", .mName = "trace probe" }
+    );
     EXPECT_EQ(pipeline.getPushRange().size, 0u) << "a pipeline pushed nothing declared a range";
 
     constexpr std::uint32_t sCount = sWidth * sHeight;
@@ -116,14 +117,17 @@ TEST_F(RtxTracePipelineTest, aLaunchRunsOnceAtEveryIndex) {
 TEST_F(RtxTracePipelineTest, aLaunchsCodeIsAskedOfItsTextFormsAlone) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "code";
     const Instance& instance = *mHarness.mInstance;
-    const Device device(instance, PhysicalDevice::select(instance.getHandle(), {}), Testing::getCensusShaders(),
-        PipelineCacheSpec{}, DeviceReport{ .mCodeFolder = folder });
+    const Device device(
+        instance, PhysicalDevice::select(instance.getHandle(), {}), Testing::getCensusShaders(), PipelineCacheSpec{},
+        DeviceReport{ .mCodeFolder = folder }
+    );
 
     constexpr std::array<std::string_view, 1> modules{ "traceprobe.rgen.spv" };
     const ShaderCode code(device, modules);
     const PipelineLayout layout = traceLayout<NoConstants>(device, sBindings);
     EXPECT_NO_THROW((TracePipeline<NoConstants>(
-        device, code, { .mLayout = layout, .mRaygen = "traceprobe.rgen.spv", .mName = "trace probe" })));
+        device, code, { .mLayout = layout, .mRaygen = "traceprobe.rgen.spv", .mName = "trace probe" }
+    )));
 
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder)) {
         std::ifstream file(entry.path());

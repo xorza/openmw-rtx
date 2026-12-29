@@ -50,8 +50,14 @@ void LineParser::parseExpression(Scanner& scanner, const TokenLoc& loc) {
     }
 }
 
-LineParser::LineParser(ErrorHandler& errorHandler, const Context& context, Locals& locals, Literals& literals,
-    std::vector<Interpreter::Type_Code>& code, bool allowExpression)
+LineParser::LineParser(
+    ErrorHandler& errorHandler,
+    const Context& context,
+    Locals& locals,
+    Literals& literals,
+    std::vector<Interpreter::Type_Code>& code,
+    bool allowExpression
+)
     : Parser(errorHandler, context)
     , mLocals(locals)
     , mLiterals(literals)
@@ -444,8 +450,13 @@ void LineParser::reset() {
     mExplicit.clear();
 }
 
-void GetArgumentsFromMessageFormat::visitedPlaceholder(Placeholder placeholder, std::int32_t /*flags*/,
-    std::int32_t /*width*/, std::int32_t /*precision*/, Notation /*notation*/) {
+void GetArgumentsFromMessageFormat::visitedPlaceholder(
+    Placeholder placeholder,
+    std::int32_t /*flags*/,
+    std::int32_t /*width*/,
+    std::int32_t /*precision*/,
+    Notation /*notation*/
+) {
     switch (placeholder) {
         case StringPlaceholder:
             mArguments += 'S';

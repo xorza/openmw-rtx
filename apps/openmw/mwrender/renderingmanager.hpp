@@ -112,9 +112,15 @@ class RenderingManager : public MWRender::RenderingInterface
 public:
     void operator=(const RenderingManager&) = delete;
     RenderingManager(const RenderingManager&) = delete;
-    RenderingManager(Renderer& renderer, osg::ref_ptr<osg::Group> rootNode, Resource::ResourceSystem* resourceSystem,
-        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue, DetourNavigator::Navigator& navigator,
-        const MWWorld::GroundcoverStore& groundcoverStore, SceneUtil::UnrefQueue& unrefQueue);
+    RenderingManager(
+        Renderer& renderer,
+        osg::ref_ptr<osg::Group> rootNode,
+        Resource::ResourceSystem* resourceSystem,
+        const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
+        DetourNavigator::Navigator& navigator,
+        const MWWorld::GroundcoverStore& groundcoverStore,
+        SceneUtil::UnrefQueue& unrefQueue
+    );
     ~RenderingManager() override;
 
     osgUtil::IncrementalCompileOperation* getIncrementalCompileOperation();
@@ -191,13 +197,25 @@ public:
         float mRatio{};
     };
 
-    RayResult castRay(const osg::Vec3f& origin, const osg::Vec3f& dest, bool ignorePlayer, bool ignoreActors = false,
-        bool ignoreTerrain = false, std::span<const MWWorld::Ptr> ignoreList = {});
+    RayResult castRay(
+        const osg::Vec3f& origin,
+        const osg::Vec3f& dest,
+        bool ignorePlayer,
+        bool ignoreActors = false,
+        bool ignoreTerrain = false,
+        std::span<const MWWorld::Ptr> ignoreList = {}
+    );
 
     /// Return the object under the mouse cursor / crosshair position, given by nX and nY normalized screen
     /// coordinates, where (0,0) is the top left corner.
-    RayResult castCameraToViewportRay(const float nX, const float nY, float maxDistance, bool ignorePlayer,
-        bool ignoreActors = false, bool ignoreTerrain = false);
+    RayResult castCameraToViewportRay(
+        const float nX,
+        const float nY,
+        float maxDistance,
+        bool ignorePlayer,
+        bool ignoreActors = false,
+        bool ignoreTerrain = false
+    );
 
     /// Get normalized screen coordinates of the bounding box's summit, where (0,0) is the top left corner
     osg::Vec2f getScreenCoords(const osg::BoundingBox& bb);
@@ -210,9 +228,16 @@ public:
 
     bool toggleRenderMode(RenderMode mode);
 
-    void spawnEffect(VFS::Path::NormalizedView model, std::string_view texture, const osg::Vec3f& worldPosition,
-        float scale = 1.f, bool isMagicVFX = true, bool useAmbientLight = true, std::string_view effectId = {},
-        bool loop = false);
+    void spawnEffect(
+        VFS::Path::NormalizedView model,
+        std::string_view texture,
+        const osg::Vec3f& worldPosition,
+        float scale = 1.f,
+        bool isMagicVFX = true,
+        bool useAmbientLight = true,
+        std::string_view effectId = {},
+        bool loop = false
+    );
 
     void removeEffect(std::string_view effectId);
 
@@ -299,8 +324,13 @@ public:
 
     bool toggleBorders();
 
-    void updateActorPath(const MWWorld::ConstPtr& actor, const std::deque<osg::Vec3f>& path,
-        const DetourNavigator::AgentBounds& agentBounds, const osg::Vec3f& start, const osg::Vec3f& end) const;
+    void updateActorPath(
+        const MWWorld::ConstPtr& actor,
+        const std::deque<osg::Vec3f>& path,
+        const DetourNavigator::AgentBounds& agentBounds,
+        const osg::Vec3f& start,
+        const osg::Vec3f& end
+    ) const;
 
     void removeActorPath(const MWWorld::ConstPtr& actor) const;
 
@@ -346,8 +376,13 @@ private:
 
     void updateRecastMesh();
 
-    osg::ref_ptr<osgUtil::IntersectionVisitor> getIntersectionVisitor(osgUtil::Intersector* intersector,
-        bool ignorePlayer, bool ignoreActors, bool ignoreTerrain, std::span<const MWWorld::Ptr> ignoreList = {});
+    osg::ref_ptr<osgUtil::IntersectionVisitor> getIntersectionVisitor(
+        osgUtil::Intersector* intersector,
+        bool ignorePlayer,
+        bool ignoreActors,
+        bool ignoreTerrain,
+        std::span<const MWWorld::Ptr> ignoreList = {}
+    );
 
     osg::ref_ptr<IntersectionVisitorWithIgnoreList> mIntersectionVisitor;
 

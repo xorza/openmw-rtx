@@ -318,8 +318,10 @@ void ESMReader::skipHSubUntil(NAME name) {
 
 void ESMReader::getSubHeader() {
     if (std::cmp_less(mCtx.leftRec, sizeof(mCtx.leftSub))) {
-        fail("End of record while reading sub-record header: " + std::to_string(mCtx.leftRec) + " < "
-            + std::to_string(sizeof(mCtx.leftSub)));
+        fail(
+            "End of record while reading sub-record header: " + std::to_string(mCtx.leftRec) + " < "
+            + std::to_string(sizeof(mCtx.leftSub))
+        );
     }
 
     // Get subrecord size
@@ -392,8 +394,10 @@ std::string ESMReader::getMaybeFixedStringSize(std::size_t size) {
         StringSizeType storedSize = 0;
         getT(storedSize);
         if (storedSize > mCtx.leftSub) {
-            fail("String does not fit subrecord (" + std::to_string(storedSize) + " > " + std::to_string(mCtx.leftSub)
-                + ")");
+            fail(
+                "String does not fit subrecord (" + std::to_string(storedSize) + " > " + std::to_string(mCtx.leftSub)
+                + ")"
+            );
         }
         size = static_cast<std::size_t>(storedSize);
     }
@@ -457,22 +461,28 @@ RefId ESMReader::getRefIdImpl(std::size_t size) {
         case RefIdType::SizedString: {
             const std::size_t minSize = sizeof(refIdType) + sizeof(StringSizeType);
             if (size < minSize) {
-                fail("Requested RefId record size is too small (" + std::to_string(size) + " < "
-                    + std::to_string(minSize) + ")");
+                fail(
+                    "Requested RefId record size is too small (" + std::to_string(size) + " < "
+                    + std::to_string(minSize) + ")"
+                );
             }
             StringSizeType storedSize = 0;
             getT(storedSize);
             const std::size_t maxSize = size - minSize;
             if (storedSize > maxSize) {
-                fail("RefId string does not fit subrecord size (" + std::to_string(storedSize) + " > "
-                    + std::to_string(maxSize) + ")");
+                fail(
+                    "RefId string does not fit subrecord size (" + std::to_string(storedSize) + " > "
+                    + std::to_string(maxSize) + ")"
+                );
             }
             return RefId::stringRefId(getStringView(storedSize));
         }
         case RefIdType::UnsizedString:
             if (size < sizeof(refIdType)) {
-                fail("Requested RefId record size is too small (" + std::to_string(size) + " < "
-                    + std::to_string(sizeof(refIdType)) + ")");
+                fail(
+                    "Requested RefId record size is too small (" + std::to_string(size) + " < "
+                    + std::to_string(sizeof(refIdType)) + ")"
+                );
             }
             return RefId::stringRefId(getStringView(size - sizeof(refIdType)));
         case RefIdType::FormId: {

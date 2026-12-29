@@ -38,7 +38,10 @@ struct TextureOverrideVisitor : osg::NodeVisitor
 } // namespace
 
 void overrideFirstRootTexture(
-    VFS::Path::NormalizedView texture, Resource::ResourceSystem* resourceSystem, osg::Node& node) {
+    VFS::Path::NormalizedView texture,
+    Resource::ResourceSystem* resourceSystem,
+    osg::Node& node
+) {
     TextureOverrideVisitor overrideVisitor(texture, resourceSystem);
     node.accept(overrideVisitor);
 }

@@ -50,7 +50,11 @@ void Texture::release() {
 }
 
 void Texture::createManual(
-    std::int32_t width, std::int32_t height, MyGUI::TextureUsage usage, MyGUI::PixelFormat format) {
+    std::int32_t width,
+    std::int32_t height,
+    MyGUI::TextureUsage usage,
+    MyGUI::PixelFormat format
+) {
     // MyGUI asks its formats of the game's interface code, which asks none this backend does not draw.
     const std::size_t elements = elementsOf(format);
     Crash::contract(elements != 0, "an interface texture in a format the backend does not draw");

@@ -28,7 +28,10 @@ std::filesystem::path cacheRootOf(const std::filesystem::path& harness, const st
 } // namespace
 
 DriverCache::DriverCache(
-    const std::filesystem::path& harness, const std::string_view name, const Misc::DigestWords& shaders)
+    const std::filesystem::path& harness,
+    const std::string_view name,
+    const Misc::DigestWords& shaders
+)
     : mRoot(cacheRootOf(harness, name))
     , mDirectory(mRoot / spellHash(shaders)) {
     std::filesystem::create_directories(mDirectory);
@@ -45,7 +48,8 @@ void DriverCache::applyToDriver() const {
     Platform::Process::setEnvironment("MESA_SHADER_CACHE_DISABLE", "false");
     Platform::Process::setEnvironmentPath("MESA_SHADER_CACHE_DIR", mDirectory);
     Platform::Process::setEnvironment(
-        "MESA_SHADER_CACHE_MAX_SIZE", (std::to_string(sDriverCacheGibibytes) + "G").c_str());
+        "MESA_SHADER_CACHE_MAX_SIZE", (std::to_string(sDriverCacheGibibytes) + "G").c_str()
+    );
 }
 
 void DriverCache::sweep() const {

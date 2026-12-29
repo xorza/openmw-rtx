@@ -57,35 +57,48 @@ bpo::options_description makeOptionsDescription() {
 
     addOption("version", "print version information and quit");
 
-    addOption("data",
+    addOption(
+        "data",
         bpo::value<Files::MaybeQuotedPathContainer>()
             ->default_value(Files::MaybeQuotedPathContainer(), "data")
             ->multitoken()
             ->composing(),
-        "set data directories (later directories have higher priority)");
+        "set data directories (later directories have higher priority)"
+    );
 
-    addOption("data-local",
+    addOption(
+        "data-local",
         bpo::value<Files::MaybeQuotedPathContainer::value_type>()->default_value(
-            Files::MaybeQuotedPathContainer::value_type(), ""),
-        "set local data directory (highest priority)");
+            Files::MaybeQuotedPathContainer::value_type(), ""
+        ),
+        "set local data directory (highest priority)"
+    );
 
-    addOption("fallback-archive",
+    addOption(
+        "fallback-archive",
         bpo::value<StringsVector>()->default_value(StringsVector(), "fallback-archive")->multitoken()->composing(),
-        "set fallback BSA archives (later archives have higher priority)");
+        "set fallback BSA archives (later archives have higher priority)"
+    );
 
-    addOption("content", bpo::value<StringsVector>()->default_value(StringsVector(), "")->multitoken()->composing(),
-        "content file(s): esm/esp, or omwgame/omwaddon/omwscripts");
+    addOption(
+        "content", bpo::value<StringsVector>()->default_value(StringsVector(), "")->multitoken()->composing(),
+        "content file(s): esm/esp, or omwgame/omwaddon/omwscripts"
+    );
 
-    addOption("encoding", bpo::value<std::string>()->default_value("win1252"),
+    addOption(
+        "encoding", bpo::value<std::string>()->default_value("win1252"),
         "Character encoding used in OpenMW game messages:\n"
         "\n\twin1250 - Central and Eastern European such as Polish, Czech, Slovak, Hungarian, Slovene, Bosnian, "
         "Croatian, Serbian (Latin script), Romanian and Albanian languages\n"
         "\n\twin1251 - Cyrillic alphabet such as Russian, Bulgarian, Serbian Cyrillic and other languages\n"
-        "\n\twin1252 - Western European (Latin) alphabet, used by default");
+        "\n\twin1252 - Western European (Latin) alphabet, used by default"
+    );
 
-    addOption("fallback",
+    addOption(
+        "fallback",
         bpo::value<Fallback::FallbackMap>()->default_value(Fallback::FallbackMap(), "")->multitoken()->composing(),
-        "fallback values");
+        "fallback values"
+    );
 
     Files::ConfigurationManager::addCommonOptions(result);
 
@@ -155,7 +168,8 @@ std::int32_t runBulletObjectTool(std::int32_t argc, char* argv[]) {
     Settings::Manager::load(config);
 
     VFS::registerArchives(
-        &vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames, &encoder.getStatelessEncoder());
+        &vfs, fileCollections, archives, true, Settings::general().mIgnoredDataNames, &encoder.getStatelessEncoder()
+    );
 
     ESM::ReadersCache readers;
     EsmLoader::Query query;
@@ -178,7 +192,8 @@ std::int32_t runBulletObjectTool(std::int32_t argc, char* argv[]) {
     Resource::BgsmFileManager bgsmFileManager(&vfs, expiryDelay);
     Resource::SptFileManager sptFileManager(&vfs, expiryDelay);
     Resource::SceneManager sceneManager(
-        &vfs, &imageManager, &nifFileManager, &bgsmFileManager, &sptFileManager, cacheBudget);
+        &vfs, &imageManager, &nifFileManager, &bgsmFileManager, &sptFileManager, cacheBudget
+    );
     Resource::BulletShapeManager bulletShapeManager(&vfs, &sceneManager, &nifFileManager, cacheBudget);
 
     Resource::forEachBulletObject(
@@ -194,7 +209,8 @@ std::int32_t runBulletObjectTool(std::int32_t argc, char* argv[]) {
                                 << WriteArray{ object.mPosition.rot } << ')'
                                 << " scale=" << std::setprecision(std::numeric_limits<float>::max_exponent10)
                                 << object.mScale;
-        });
+        }
+    );
 
     Log(Debug::Info) << "Done";
 

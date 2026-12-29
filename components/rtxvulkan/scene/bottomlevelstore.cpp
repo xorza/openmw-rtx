@@ -30,7 +30,8 @@ namespace
 /// After one run of builds, and after one copy: the structures for whatever reads them, as
 /// `barrierAfterBuild` orders them, and the scratch for the next run's build, which writes it again.
 void barrierAfterRun(const VkCommandBuffer commands) {
-    handOver(commands,
+    handOver(
+        commands,
         BufferUse{ VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR
                 | VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_COPY_BIT_KHR,
             VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR },
@@ -38,7 +39,8 @@ void barrierAfterRun(const VkCommandBuffer commands) {
                 | VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_COPY_BIT_KHR | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
                 | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR | VK_PIPELINE_STAGE_2_COPY_BIT,
             VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR | VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR
-                | VK_ACCESS_2_TRANSFER_WRITE_BIT });
+                | VK_ACCESS_2_TRANSFER_WRITE_BIT }
+    );
 }
 
 /// The triangles of a mesh of `vertices` described for a question of sizes: what the driver sizes a build by
@@ -92,8 +94,13 @@ MeshIndex BottomLevelStore::pickRebuild(const std::span<const MeshIndex> posed, 
 BottomLevelStore::BottomLevelStore(const Device& device, const VkDeviceSize buildRoom)
     : mDevice(device)
     , mBuildRoom(buildRoom)
-    , mScratch(device.getMakers(), BufferKind::DeviceLocal, sScratchUsage, "build scratch",
-          GrowableBuffer::Within{ buildRoom }) {}
+    , mScratch(
+          device.getMakers(),
+          BufferKind::DeviceLocal,
+          sScratchUsage,
+          "build scratch",
+          GrowableBuffer::Within{ buildRoom }
+      ) {}
 
 void BottomLevelStore::grow(const std::size_t meshes) {
     assert(meshes >= mRows.size() && "the scene's mesh table shrank under the structures");
@@ -126,7 +133,10 @@ void BottomLevelStore::retire(const MeshIndex slot) {
 }
 
 void BottomLevelStore::execute(
-    const Executing& executing, const SceneDesc& scene, const std::span<const ResidencyOp> ops) {
+    const Executing& executing,
+    const SceneDesc& scene,
+    const std::span<const ResidencyOp> ops
+) {
     const Crash::NoteScope noted("standing bottom-level structures, {} operations", ops.size());
 
     grow(scene.meshes().getRows().size());
@@ -183,7 +193,8 @@ void BottomLevelStore::copy(const VkCommandBuffer commands, const ContentArena& 
     const VkDeviceSize size = compact && row.mTightSize > 0 ? row.mTightSize : row.mSize;
     assert(size <= op.mBytes && "a structure copied past the room its slot gives");
     AccelerationStructure made = AccelerationStructure::bottomLevel(
-        mDevice.getGraveyard(), arena.getBuffer(op.mTo.mBlock), op.mTo.mOffset, size);
+        mDevice.getGraveyard(), arena.getBuffer(op.mTo.mBlock), op.mTo.mOffset, size
+    );
     const VkCopyAccelerationStructureInfoKHR info{
         .sType = VK_STRUCTURE_TYPE_COPY_ACCELERATION_STRUCTURE_INFO_KHR,
         .pNext = nullptr,
@@ -236,7 +247,8 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
             : executing.mPositions.addressOf(mesh.mVertices.mOffset);
         mBuild.mGeometries[at] = describeTriangles(mesh, vertices, executing.mIndices.addressOf(mesh.mIndices.mOffset));
         mBuild.mBuilds[at] = describeBottomLevelBuild(
-            mBuild.mGeometries[at], mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still);
+            mBuild.mGeometries[at], mesh.mDeformed.has_value() ? StructureMotion::Refit : StructureMotion::Still
+        );
         const std::uint32_t triangles = mesh.getTriangleCount();
         const StructureSizes sizes = sizesOf(mDevice, mBuild.mBuilds[at], triangles);
         assert(sizes.mStructure <= op.mBytes && "a structure larger than residency priced it at");
@@ -260,7 +272,8 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
     // own, and the room is then what it needs.
     const VkDeviceSize mostScratch = splitIntoRuns(
         mBuilds.size(), mBuildRoom, [&](const std::size_t at) { return std::optional(mBuilding[at].mScratch); },
-        [&](const std::size_t at, const std::uint64_t offset) { mBuilding[at].mScratchOffset = offset; }, mRunEnds);
+        [&](const std::size_t at, const std::uint64_t offset) { mBuilding[at].mScratchOffset = offset; }, mRunEnds
+    );
     mScratch.ensure(mostScratch);
     const VkDeviceAddress scratchAddress = mScratch.get().addressFor();
 
@@ -271,8 +284,10 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
         for (std::size_t at = begin; at < end; ++at) {
             const BuildStructure& op = mBuilds[at];
             Row& row = mRows[op.mMesh];
-            row.mStructure = AccelerationStructure::bottomLevel(mDevice.getGraveyard(),
-                executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset, mBuilding[at].mSize);
+            row.mStructure = AccelerationStructure::bottomLevel(
+                mDevice.getGraveyard(), executing.mArena.getBuffer(op.mLoose.mBlock), op.mLoose.mOffset,
+                mBuilding[at].mSize
+            );
             row.mSlot = op.mLoose.mSlot;
             row.mGeneration = op.mGeneration;
             row.mSize = mBuilding[at].mSize;
@@ -294,8 +309,10 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
             mBuild.mRangePointers.push_back(&mBuild.mRanges[at]);
         }
         // The run's builds as they stand, one beside the next: no copy of them is made to hand over.
-        vkCmdBuildAccelerationStructuresKHR(commands, static_cast<std::uint32_t>(end - begin),
-            mBuild.mBuilds.data() + begin, mBuild.mRangePointers.data());
+        vkCmdBuildAccelerationStructuresKHR(
+            commands, static_cast<std::uint32_t>(end - begin), mBuild.mBuilds.data() + begin,
+            mBuild.mRangePointers.data()
+        );
         begin = end;
         barrierAfterRun(commands);
     }
@@ -373,8 +390,10 @@ void BottomLevelStore::askRun(const VkCommandBuffer commands, const std::uint32_
 
     const auto count = static_cast<std::uint32_t>(mAskScratch.size());
     vkCmdResetQueryPool(commands, mCompactable.get(), first, count);
-    vkCmdWriteAccelerationStructuresPropertiesKHR(commands, count, mAskScratch.data(),
-        VK_QUERY_TYPE_ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR, mCompactable.get(), first);
+    vkCmdWriteAccelerationStructuresPropertiesKHR(
+        commands, count, mAskScratch.data(), VK_QUERY_TYPE_ACCELERATION_STRUCTURE_COMPACTED_SIZE_KHR,
+        mCompactable.get(), first
+    );
     mAskScratch.clear();
 }
 
@@ -401,9 +420,10 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
         }
 
         mReadScratch.resize(count);
-        const VkResult read = vkGetQueryPoolResults(mDevice.getLogical().getHandle(), mCompactable.get(),
-            oldest.mSlot.at(), static_cast<std::uint32_t>(count), count * sizeof(VkDeviceSize), mReadScratch.data(),
-            sizeof(VkDeviceSize), VK_QUERY_RESULT_64_BIT);
+        const VkResult read = vkGetQueryPoolResults(
+            mDevice.getLogical().getHandle(), mCompactable.get(), oldest.mSlot.at(), static_cast<std::uint32_t>(count),
+            count * sizeof(VkDeviceSize), mReadScratch.data(), sizeof(VkDeviceSize), VK_QUERY_RESULT_64_BIT
+        );
 
         // Asked again next frame where the answers are simply not there yet. Anything else is a fault, and a
         // lost device shows up here first.
@@ -425,10 +445,12 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
 
             // No smaller, or no size said: what it stands as is what it comes to, and the loose slot is where
             // residency keeps it.
-            into.push_back(TightSize{ .mScene = scene,
-                .mMesh = slot,
-                .mGeneration = row.mGeneration,
-                .mBytes = shrinks(row) ? row.mTightSize : row.mSize });
+            into.push_back(
+                TightSize{ .mScene = scene,
+                    .mMesh = slot,
+                    .mGeneration = row.mGeneration,
+                    .mBytes = shrinks(row) ? row.mTightSize : row.mSize }
+            );
         }
         mAsked.pop(count);
     }

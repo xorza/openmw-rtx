@@ -106,8 +106,14 @@ public:
         Status_Unchanged
     };
 
-    PostProcessor(RenderingManager& rendering, osgViewer::Viewer* viewer, osg::Group* rootNode, const VFS::Manager* vfs,
-        SceneUtil::LightManager& lights, SkyManager& sky);
+    PostProcessor(
+        RenderingManager& rendering,
+        osgViewer::Viewer* viewer,
+        osg::Group* rootNode,
+        const VFS::Manager* vfs,
+        SceneUtil::LightManager& lights,
+        SkyManager& sky
+    );
 
     ~PostProcessor() override;
     PostProcessor(const PostProcessor&) = delete;
@@ -142,7 +148,9 @@ public:
     void resize();
 
     Status enableTechnique(
-        const std::shared_ptr<Fx::Technique>& technique, std::optional<std::int32_t> location = std::nullopt);
+        const std::shared_ptr<Fx::Technique>& technique,
+        std::optional<std::int32_t> location = std::nullopt
+    );
 
     Status disableTechnique(const std::shared_ptr<Fx::Technique>& technique, bool dirty = true);
 
@@ -169,7 +177,9 @@ public:
     }
 
     std::optional<std::size_t> getUniformSize(
-        const std::shared_ptr<Fx::Technique>& technique, const std::string& name) {
+        const std::shared_ptr<Fx::Technique>& technique,
+        const std::string& name
+    ) {
         auto it = technique->findUniform(name);
 
         if (it == technique->getUniformMap().end()) {

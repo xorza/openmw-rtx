@@ -34,7 +34,9 @@ struct ShadowMomentsProbeConstants
 
 #ifdef RTX_HOST
 static_assert(
-    sizeof(ShadowMomentsProbeConstants) == 12, "ShadowMomentsProbeConstants must be scalar-packed on every side");
+    sizeof(ShadowMomentsProbeConstants) == 12,
+    "ShadowMomentsProbeConstants must be scalar-packed on every side"
+);
 }
 #endif
 

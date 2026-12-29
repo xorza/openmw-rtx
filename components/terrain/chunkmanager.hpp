@@ -69,11 +69,24 @@ inline bool operator<(const ChunkKey& l, const TemplateKey& r) {
 class ChunkManager : public Resource::NodeResourceManager<ChunkKey>, public QuadTreeWorld::ChunkManager
 {
 public:
-    explicit ChunkManager(Storage* storage, Resource::SceneManager* sceneMgr, TextureManager* textureManager,
-        CompositeMapRenderer* renderer, ESM::RefId worldspace, double expiryDelay);
+    explicit ChunkManager(
+        Storage* storage,
+        Resource::SceneManager* sceneMgr,
+        TextureManager* textureManager,
+        CompositeMapRenderer* renderer,
+        ESM::RefId worldspace,
+        double expiryDelay
+    );
 
-    osg::ref_ptr<osg::Node> getChunk(float size, const osg::Vec2f& center, std::uint8_t lod, std::uint32_t lodFlags,
-        bool activeGrid, const osg::Vec3f& viewPoint, bool compile) override;
+    osg::ref_ptr<osg::Node> getChunk(
+        float size,
+        const osg::Vec2f& center,
+        std::uint8_t lod,
+        std::uint32_t lodFlags,
+        bool activeGrid,
+        const osg::Vec3f& viewPoint,
+        bool compile
+    ) override;
 
     void setCompositeMapSize(std::uint32_t size) { mCompositeMapSize = size; }
     void setCompositeMapLevel(float level) { mCompositeMapLevel = level; }
@@ -91,16 +104,29 @@ public:
     void releaseGLObjects(osg::State* state) override;
 
 private:
-    osg::ref_ptr<osg::Node> createChunk(float size, const osg::Vec2f& center, std::uint8_t lod, std::uint32_t lodFlags,
-        bool compile, const TerrainDrawable* templateGeometry);
+    osg::ref_ptr<osg::Node> createChunk(
+        float size,
+        const osg::Vec2f& center,
+        std::uint8_t lod,
+        std::uint32_t lodFlags,
+        bool compile,
+        const TerrainDrawable* templateGeometry
+    );
 
     osg::ref_ptr<osg::Texture2D> createCompositeMapRTT();
 
     void createCompositeMapGeometry(
-        float chunkSize, const osg::Vec2f& chunkCenter, const osg::Vec4f& texCoords, CompositeMap& map);
+        float chunkSize,
+        const osg::Vec2f& chunkCenter,
+        const osg::Vec4f& texCoords,
+        CompositeMap& map
+    );
 
     std::vector<osg::ref_ptr<osg::StateSet>> createPasses(
-        float chunkSize, const osg::Vec2f& chunkCenter, bool forCompositeMap);
+        float chunkSize,
+        const osg::Vec2f& chunkCenter,
+        bool forCompositeMap
+    );
 
     Terrain::Storage* mStorage;
     Resource::SceneManager* mSceneManager;

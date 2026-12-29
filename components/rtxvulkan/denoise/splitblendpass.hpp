@@ -33,8 +33,12 @@ public:
     /// Records the blend over the tiles `buffer` lists for the water's stage (`STAGE_LIST_WATER`), behind
     /// a dependency on what wrote the images and the list, which the caller records
     /// (`GBuffer::handToStage`).
-    void record(VkCommandBuffer commands, const GBuffer& buffer, const Images& images,
-        const Shaders::SplitBlendConstants& constants) const;
+    void record(
+        VkCommandBuffer commands,
+        const GBuffer& buffer,
+        const Images& images,
+        const Shaders::SplitBlendConstants& constants
+    ) const;
 
 private:
     PipelineLayout mLayout;

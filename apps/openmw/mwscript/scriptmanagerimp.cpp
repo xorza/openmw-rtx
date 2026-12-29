@@ -51,7 +51,10 @@ public:
 } // namespace
 
 ScriptManager::ScriptManager(
-    const MWWorld::ESMStore& store, Compiler::Context& compilerContext, std::int32_t warningsMode)
+    const MWWorld::ESMStore& store,
+    Compiler::Context& compilerContext,
+    std::int32_t warningsMode
+)
     : mErrorHandler()
     , mStore(store)
     , mCompilerContext(compilerContext)

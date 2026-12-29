@@ -58,7 +58,8 @@ public:
                 } else {
                     promise.set_value();
                 }
-            });
+            }
+        );
     }
 
     /// One more step made. From any thread the work runs on.

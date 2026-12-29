@@ -42,8 +42,13 @@ namespace
 {
 /// `walkBand` into a band of `level.mWidth` texels a row, each colour handed through `turn`.
 template <class Turn>
-void readBand(const TextureData& texture, const MipLevel& level, const std::uint32_t band,
-    std::vector<osg::Vec3f>& into, Turn turn) {
+void readBand(
+    const TextureData& texture,
+    const MipLevel& level,
+    const std::uint32_t band,
+    std::vector<osg::Vec3f>& into,
+    Turn turn
+) {
     const std::uint32_t width = level.mWidth;
     into.resize(std::size_t{ bandRows(level, band) } * width);
     walkBand(
@@ -53,17 +58,26 @@ void readBand(const TextureData& texture, const MipLevel& level, const std::uint
         },
         [&](std::uint32_t x, std::uint32_t row, const osg::Vec3f& turned) {
             into[std::size_t{ row } * width + x] = turned;
-        });
+        }
+    );
 }
 } // namespace
 
 void readTexelBand(
-    const TextureData& texture, const MipLevel& level, const std::uint32_t band, std::vector<osg::Vec3f>& into) {
+    const TextureData& texture,
+    const MipLevel& level,
+    const std::uint32_t band,
+    std::vector<osg::Vec3f>& into
+) {
     readBand(texture, level, band, into, [](const osg::Vec3f& stored) { return stored; });
 }
 
 void readLightBand(
-    const TextureData& texture, const MipLevel& level, const std::uint32_t band, std::vector<osg::Vec3f>& into) {
+    const TextureData& texture,
+    const MipLevel& level,
+    const std::uint32_t band,
+    std::vector<osg::Vec3f>& into
+) {
     readBand(texture, level, band, into, [](const osg::Vec3f& stored) { return toLinear(stored); });
 }
 

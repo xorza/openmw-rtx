@@ -29,8 +29,10 @@ void appendRun(std::vector<CopyRun>& into, const CopyRun& run) {
 }
 
 void appendRowRuns(const std::span<const std::uint32_t> rows, const VkDeviceSize stride, std::vector<CopyRun>& into) {
-    assert(std::ranges::adjacent_find(rows, std::greater_equal<>()) == rows.end()
-        && "rows out of order or named twice, which would write one row twice and join no runs");
+    assert(
+        std::ranges::adjacent_find(rows, std::greater_equal<>()) == rows.end()
+        && "rows out of order or named twice, which would write one row twice and join no runs"
+    );
 
     for (const std::uint32_t row : rows) {
         const VkDeviceSize at = VkDeviceSize{ row } * stride;
@@ -55,10 +57,14 @@ void Uploads::writeBytes(const Buffer& into, const VkDeviceSize offset, const st
 }
 
 void Uploads::writeRuns(
-    const Buffer& into, const std::span<const std::byte> source, const std::span<const CopyRun> runs) {
+    const Buffer& into,
+    const std::span<const std::byte> source,
+    const std::span<const CopyRun> runs
+) {
     assert(into.getKind() != BufferKind::Staging && "a write staged into the staging it is staged through");
-    assert(std::ranges::all_of(runs, [&](const CopyRun& run) { return run.mFrom + run.mSize <= source.size(); })
-        && "a run past the end of what it is written from");
+    assert(std::ranges::all_of(runs, [&](const CopyRun& run) {
+        return run.mFrom + run.mSize <= source.size();
+    }) && "a run past the end of what it is written from");
 
     if (std::ranges::none_of(runs, [](const CopyRun& run) { return run.mSize > 0; })) {
         return;

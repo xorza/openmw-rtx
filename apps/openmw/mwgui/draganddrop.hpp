@@ -30,8 +30,14 @@ public:
 
     DragAndDrop();
 
-    void startDrag(std::int32_t index, SortFilterItemModel* sortModel, ItemModel* sourceModel, ItemView* sourceView,
-        std::size_t count, bool playSound = true);
+    void startDrag(
+        std::int32_t index,
+        SortFilterItemModel* sortModel,
+        ItemModel* sourceModel,
+        ItemView* sourceView,
+        std::size_t count,
+        bool playSound = true
+    );
     void drop(ItemModel* targetModel, ItemView* targetView, bool playSound = true);
     void update();
     void onItemConsumed();

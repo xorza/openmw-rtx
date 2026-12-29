@@ -33,19 +33,35 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::GROUND_COMPOSITE_BIN
 } // namespace
 
 GroundCompositePass::GroundCompositePass(const Device& device, const SetLayout& textures)
-    : mLayout(computeLayout<Shaders::GroundCompositeConstants>(
-          device, sBindings, SharedSetLayouts{ .mTextures = &textures }))
+    : mLayout(
+          computeLayout<Shaders::GroundCompositeConstants>(
+              device,
+              sBindings,
+              SharedSetLayouts{ .mTextures = &textures }
+          )
+      )
     , mPipeline(device, { .mLayout = mLayout, .mModule = "groundcomposite.comp.spv", .mName = "ground composite" })
     , mEncode(device)
     , mMips(device)
     , mNoTarget(makeStandIn(
-          device.getPool(), toVulkanFormat(TEXTURE_WRITTEN_FORMAT), VK_IMAGE_USAGE_STORAGE_BIT, "no ground target")) {}
+          device.getPool(),
+          toVulkanFormat(TEXTURE_WRITTEN_FORMAT),
+          VK_IMAGE_USAGE_STORAGE_BIT,
+          "no ground target"
+      )) {}
 
-void GroundCompositePass::record(const VkCommandBuffer commands, const VkDescriptorSet textures,
-    const Image* const albedo, const Image* const gloss, const Shaders::GroundCompositeConstants& chunk) const {
-    assert((albedo != nullptr) == ((chunk.mOutputs & Shaders::GROUND_COMPOSITE_ALBEDO) != 0u)
+void GroundCompositePass::record(
+    const VkCommandBuffer commands,
+    const VkDescriptorSet textures,
+    const Image* const albedo,
+    const Image* const gloss,
+    const Shaders::GroundCompositeConstants& chunk
+) const {
+    assert(
+        (albedo != nullptr) == ((chunk.mOutputs & Shaders::GROUND_COMPOSITE_ALBEDO) != 0u)
         && (gloss != nullptr) == ((chunk.mOutputs & Shaders::GROUND_COMPOSITE_GLOSS) != 0u)
-        && "a bake told to write an image it was not handed, or handed one it was not told to write");
+        && "a bake told to write an image it was not handed, or handed one it was not told to write"
+    );
 
     std::array<const Image*, 2> written{};
     std::size_t count = 0;
@@ -54,8 +70,10 @@ void GroundCompositePass::record(const VkCommandBuffer commands, const VkDescrip
             continue;
         }
 
-        assert(image->getWidth() == Shaders::GROUND_COMPOSITE_EXTENT
-            && image->getHeight() == Shaders::GROUND_COMPOSITE_EXTENT && "a composite of another size");
+        assert(
+            image->getWidth() == Shaders::GROUND_COMPOSITE_EXTENT
+            && image->getHeight() == Shaders::GROUND_COMPOSITE_EXTENT && "a composite of another size"
+        );
         image->transition(commands, Use::sUndefined, Use::sComputeWrite);
         written[count++] = image;
     }
@@ -75,9 +93,12 @@ void GroundCompositePass::record(const VkCommandBuffer commands, const VkDescrip
     // and a bound one only have to be in place by the dispatch.
     bindSets(commands, mPipeline, SharedSetBinds{ .mTextures = textures });
 
-    dispatch(commands, mPipeline, writes, chunk,
+    dispatch(
+        commands, mPipeline, writes, chunk,
         Groups::covering(
-            Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_WORKGROUP));
+            Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_EXTENT, Shaders::GROUND_COMPOSITE_WORKGROUP
+        )
+    );
 
     // The chains, box filtered in light through each image's own format, which is the filter
     // the sum was made for.
@@ -87,25 +108,33 @@ void GroundCompositePass::record(const VkCommandBuffer commands, const VkDescrip
 Image GroundCompositePass::makeCanvas(const Device& device, const bool gloss, std::string_view name) {
     constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
     constexpr VkFormat stored = toVulkanFormat(TEXTURE_WRITTEN_FORMAT);
-    return Image(MemoryUse::Essential, device.getMakers(),
+    return Image(
+        MemoryUse::Essential, device.getMakers(),
         ImageDescription{ .mWidth = extent,
             .mHeight = extent,
             .mFormat = gloss ? stored : withCurve(stored),
             .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
             .mMipLevels = levelsTo1x1(extent, extent),
             .mStorageFormat = stored },
-        name);
+        name
+    );
 }
 
 Buffer GroundCompositePass::makeBlocks(const Device& device, std::string_view name) {
     constexpr std::uint32_t extent = Shaders::GROUND_COMPOSITE_EXTENT;
-    return Buffer::make(MemoryUse::Essential, device.getMakers(), BufferKind::DeviceLocal,
+    return Buffer::make(
+        MemoryUse::Essential, device.getMakers(), BufferKind::DeviceLocal,
         BlockChain::of(extent, extent, levelsTo1x1(extent, extent), Shaders::BC7_BLOCK_BYTES).mBytes,
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, name);
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT, name
+    );
 }
 
 void GroundCompositePass::encode(
-    const VkCommandBuffer commands, const Image& canvas, const Buffer& blocks, const Image& target) const {
+    const VkCommandBuffer commands,
+    const Image& canvas,
+    const Buffer& blocks,
+    const Image& target
+) const {
     canvas.transition(commands, Use::sShaderSample, Use::sComputeRead);
     handOver(commands, Use::sBufferCopyRead, Use::sBufferComputeWrite);
     // Opaque: the bake stores an alpha of one in both images, and the ground is read as a solid.

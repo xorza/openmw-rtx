@@ -21,7 +21,9 @@ inline osg::ref_ptr<osg::Geometry> createSeaGeometry() {
 /// `Water::getSceneNodeCoordinates` centres it. Indoors it stands at the origin.
 inline osg::Vec2f seaCentre(std::int32_t gridX, std::int32_t gridY) {
     constexpr std::int32_t half = Constants::CellSizeInUnits / 2;
-    return osg::Vec2f(static_cast<float>(gridX * Constants::CellSizeInUnits + half),
-        static_cast<float>(gridY * Constants::CellSizeInUnits + half));
+    return osg::Vec2f(
+        static_cast<float>(gridX * Constants::CellSizeInUnits + half),
+        static_cast<float>(gridY * Constants::CellSizeInUnits + half)
+    );
 }
 } // namespace MWRender

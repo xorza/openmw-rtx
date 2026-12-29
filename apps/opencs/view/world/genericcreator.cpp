@@ -131,7 +131,11 @@ void CSVWorld::GenericCreator::addScope(const QString& name, CSMWorld::Scope sco
 }
 
 CSVWorld::GenericCreator::GenericCreator(
-    CSMWorld::Data& worldData, QUndoStack& undoStack, CSMWorld::UniversalId id, bool relaxedIdRules)
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    CSMWorld::UniversalId id,
+    bool relaxedIdRules
+)
     : mData(worldData)
     , mUndoStack(undoStack)
     , mListId(std::move(id))
@@ -219,7 +223,8 @@ void CSVWorld::GenericCreator::create() {
 
         if (mCloneMode) {
             command = std::make_unique<CSMWorld::CloneCommand>(
-                mData.getTableModel<CSMWorld::IdTable>(mListId), mClonedId, id, mClonedType);
+                mData.getTableModel<CSMWorld::IdTable>(mListId), mClonedId, id, mClonedType
+            );
         } else {
             command = std::make_unique<CSMWorld::CreateCommand>(mData.getTableModel<CSMWorld::IdTable>(mListId), id);
         }
@@ -260,8 +265,9 @@ void CSVWorld::GenericCreator::focus() {
 
 void CSVWorld::GenericCreator::setScope(std::uint32_t scope) {
     mScopes = scope;
-    auto count = static_cast<std::int32_t>((mScopes & CSMWorld::Scope_Content) + (mScopes & CSMWorld::Scope_Project)
-        + (mScopes & CSMWorld::Scope_Session));
+    auto count = static_cast<std::int32_t>(
+        (mScopes & CSMWorld::Scope_Content) + (mScopes & CSMWorld::Scope_Project) + (mScopes & CSMWorld::Scope_Session)
+    );
 
     // scope selector widget
     if (count > 1) {
@@ -273,17 +279,21 @@ void CSVWorld::GenericCreator::setScope(std::uint32_t scope) {
         }
 
         if (mScopes & CSMWorld::Scope_Project) {
-            addScope("Project", CSMWorld::Scope_Project,
+            addScope(
+                "Project", CSMWorld::Scope_Project,
                 "Record will be stored in a local project file.<p>"
                 "Record will be created in the reserved namespace \"project\".<p>"
-                "Record is available when running OpenMW via OpenCS.");
+                "Record is available when running OpenMW via OpenCS."
+            );
         }
 
         if (mScopes & CSMWorld::Scope_Session) {
-            addScope("Session", CSMWorld::Scope_Session,
+            addScope(
+                "Session", CSMWorld::Scope_Session,
                 "Record exists only for the duration of the current editing session.<p>"
                 "Record will be created in the reserved namespace \"session\".<p>"
-                "Record is not available when running OpenMW via OpenCS.");
+                "Record is not available when running OpenMW via OpenCS."
+            );
         }
 
         connect(mScope, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &GenericCreator::scopeChanged);

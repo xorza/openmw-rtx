@@ -34,7 +34,11 @@ static constexpr std::int32_t sAnySlot = -1;
 namespace
 {
 std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
-    MWWorld::ContainerStore& store, const EquipmentItem& item, std::int32_t slot, bool isInventoryStore) {
+    MWWorld::ContainerStore& store,
+    const EquipmentItem& item,
+    std::int32_t slot,
+    bool isInventoryStore
+) {
     auto oldIt = slot != sAnySlot && isInventoryStore ? static_cast<MWWorld::InventoryStore&>(store).getSlot(slot)
                                                       : store.end();
     MWWorld::Ptr itemPtr;
@@ -89,8 +93,9 @@ void setEquipment(const MWWorld::Ptr& actor, const Equipment& equipment) {
         auto [allowedSlots, _] = itemPtr.getClass().getEquipmentSlots(itemPtr);
         bool requestedSlotIsAllowed = std::find(allowedSlots.begin(), allowedSlots.end(), slot) != allowedSlots.end();
         if (!requestedSlotIsAllowed) {
-            auto firstAllowed = std::find_if(allowedSlots.begin(), allowedSlots.end(),
-                [&](std::int32_t s) { return !usedSlots[static_cast<std::size_t>(s)]; });
+            auto firstAllowed = std::find_if(allowedSlots.begin(), allowedSlots.end(), [&](std::int32_t s) {
+                return !usedSlots[static_cast<std::size_t>(s)];
+            });
             if (firstAllowed == allowedSlots.end()) {
                 Log(Debug::Warning) << "No suitable slot for " << itemPtr.toString();
                 return false;
@@ -178,27 +183,35 @@ void setSelectedEnchantedItem(const MWWorld::Ptr& actor, const EquipmentItem& it
 
 void addActorBindings(sol::table actor, const Context& context) {
     sol::state_view lua = context.sol();
-    actor["STANCE"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWMechanics::DrawState>(lua,
-        {
-            { "Nothing", MWMechanics::DrawState::Nothing },
-            { "Weapon", MWMechanics::DrawState::Weapon },
-            { "Spell", MWMechanics::DrawState::Spell },
-        }));
-    actor["EQUIPMENT_SLOT"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        { { "Helmet", MWWorld::InventoryStore::Slot_Helmet }, { "Cuirass", MWWorld::InventoryStore::Slot_Cuirass },
-            { "Greaves", MWWorld::InventoryStore::Slot_Greaves },
-            { "LeftPauldron", MWWorld::InventoryStore::Slot_LeftPauldron },
-            { "RightPauldron", MWWorld::InventoryStore::Slot_RightPauldron },
-            { "LeftGauntlet", MWWorld::InventoryStore::Slot_LeftGauntlet },
-            { "RightGauntlet", MWWorld::InventoryStore::Slot_RightGauntlet },
-            { "Boots", MWWorld::InventoryStore::Slot_Boots }, { "Shirt", MWWorld::InventoryStore::Slot_Shirt },
-            { "Pants", MWWorld::InventoryStore::Slot_Pants }, { "Skirt", MWWorld::InventoryStore::Slot_Skirt },
-            { "Robe", MWWorld::InventoryStore::Slot_Robe }, { "LeftRing", MWWorld::InventoryStore::Slot_LeftRing },
-            { "RightRing", MWWorld::InventoryStore::Slot_RightRing },
-            { "Amulet", MWWorld::InventoryStore::Slot_Amulet }, { "Belt", MWWorld::InventoryStore::Slot_Belt },
-            { "CarriedRight", MWWorld::InventoryStore::Slot_CarriedRight },
-            { "CarriedLeft", MWWorld::InventoryStore::Slot_CarriedLeft },
-            { "Ammunition", MWWorld::InventoryStore::Slot_Ammunition } }));
+    actor["STANCE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWMechanics::DrawState>(
+            lua,
+            {
+                { "Nothing", MWMechanics::DrawState::Nothing },
+                { "Weapon", MWMechanics::DrawState::Weapon },
+                { "Spell", MWMechanics::DrawState::Spell },
+            }
+        )
+    );
+    actor["EQUIPMENT_SLOT"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            { { "Helmet", MWWorld::InventoryStore::Slot_Helmet }, { "Cuirass", MWWorld::InventoryStore::Slot_Cuirass },
+                { "Greaves", MWWorld::InventoryStore::Slot_Greaves },
+                { "LeftPauldron", MWWorld::InventoryStore::Slot_LeftPauldron },
+                { "RightPauldron", MWWorld::InventoryStore::Slot_RightPauldron },
+                { "LeftGauntlet", MWWorld::InventoryStore::Slot_LeftGauntlet },
+                { "RightGauntlet", MWWorld::InventoryStore::Slot_RightGauntlet },
+                { "Boots", MWWorld::InventoryStore::Slot_Boots }, { "Shirt", MWWorld::InventoryStore::Slot_Shirt },
+                { "Pants", MWWorld::InventoryStore::Slot_Pants }, { "Skirt", MWWorld::InventoryStore::Slot_Skirt },
+                { "Robe", MWWorld::InventoryStore::Slot_Robe }, { "LeftRing", MWWorld::InventoryStore::Slot_LeftRing },
+                { "RightRing", MWWorld::InventoryStore::Slot_RightRing },
+                { "Amulet", MWWorld::InventoryStore::Slot_Amulet }, { "Belt", MWWorld::InventoryStore::Slot_Belt },
+                { "CarriedRight", MWWorld::InventoryStore::Slot_CarriedRight },
+                { "CarriedLeft", MWWorld::InventoryStore::Slot_CarriedLeft },
+                { "Ammunition", MWWorld::InventoryStore::Slot_Ammunition } }
+        )
+    );
 
     actor["getStance"] = [](const Object& o) {
         const MWWorld::Class& cls = o.ptr().getClass();
@@ -284,7 +297,8 @@ void addActorBindings(sol::table actor, const Context& context) {
         }
         context.mLuaManager->addAction(
             [obj = Object(ptr), ei = std::move(ei)] { setSelectedEnchantedItem(obj.ptr(), ei); },
-            "setSelectedEnchantedItemAction");
+            "setSelectedEnchantedItemAction"
+        );
     };
 
     actor["canMove"] = [](const Object& o) {
@@ -317,8 +331,10 @@ void addActorBindings(sol::table actor, const Context& context) {
     actor["_isWalkingOnWater"]
         = [](const Object& o) { return MWBase::Environment::get().getWorld()->isWalkingOnWater(o.ptr()); };
 
-    actor["inventory"] = sol::overload([](const LObject& o) { return Inventory<LObject>{ o }; },
-        [](const GObject& o) { return Inventory<GObject>{ o }; });
+    actor["inventory"] = sol::overload(
+        [](const LObject& o) { return Inventory<LObject>{ o }; },
+        [](const GObject& o) { return Inventory<GObject>{ o }; }
+    );
     auto getAllEquipment = [](sol::this_state thisState, const Object& o) {
         const MWWorld::Ptr& ptr = o.ptr();
         sol::table equipment(thisState, sol::create);
@@ -386,7 +402,8 @@ void addActorBindings(sol::table actor, const Context& context) {
             }
         }
         context.mLuaManager->addAction(
-            [obj = Object(ptr), eqp = std::move(eqp)] { setEquipment(obj.ptr(), eqp); }, "SetEquipmentAction");
+            [obj = Object(ptr), eqp = std::move(eqp)] { setEquipment(obj.ptr(), eqp); }, "SetEquipmentAction"
+        );
     };
     actor["getPathfindingAgentBounds"] = [](sol::this_state thisState, const LObject& o) {
         const DetourNavigator::AgentBounds agentBounds
@@ -455,7 +472,8 @@ void addActorBindings(sol::table actor, const Context& context) {
                 const MWWorld::Ptr ptr = obj.ptr();
                 ptr.getClass().getCreatureStats(ptr).setGoldPool(gold);
             },
-            "SetBarterGoldAction");
+            "SetBarterGoldAction"
+        );
     };
 
     actor["_onHit"] = [context](const SelfObject& self, const sol::table& options) {
@@ -497,7 +515,8 @@ void addActorBindings(sol::table actor, const Context& context) {
                 }
                 self.ptr().getClass().onHit(self.ptr(), damages, weaponId, attackerPtr, successful, sourceType);
             },
-            "HitAction");
+            "HitAction"
+        );
     };
 
     actor["_voiceHit"] = [context](const SelfObject& self) {
@@ -505,7 +524,8 @@ void addActorBindings(sol::table actor, const Context& context) {
             [self = Object(self)] {
                 MWBase::Environment::get().getDialogueManager()->say(self.ptr(), ESM::RefId::stringRefId("hit"));
             },
-            "VoiceHitAction");
+            "VoiceHitAction"
+        );
     };
 
     actor["setKnockedDown"] = [context](const Object& object, bool value) {
@@ -517,7 +537,8 @@ void addActorBindings(sol::table actor, const Context& context) {
                 const MWWorld::Ptr ptr = obj.ptr();
                 ptr.getClass().getCreatureStats(ptr).setKnockedDown(value);
             },
-            "SetKnockedDownAction");
+            "SetKnockedDownAction"
+        );
     };
 
     actor["getKnockedDown"] = [](const Object& object) {
@@ -534,7 +555,8 @@ void addActorBindings(sol::table actor, const Context& context) {
                 const MWWorld::Ptr ptr = obj.ptr();
                 ptr.getClass().getCreatureStats(ptr).setHitRecovery(value);
             },
-            "SetHitRecoveryAction");
+            "SetHitRecoveryAction"
+        );
     };
 
     actor["getHitRecovery"] = [](const Object& object) {

@@ -9,7 +9,9 @@
 namespace Rtx
 {
 Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(
-    const LogicalDevice& device, const std::string_view name) {
+    const LogicalDevice& device,
+    const std::string_view name
+) {
     const VkSemaphoreTypeCreateInfo type{
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
         .pNext = nullptr,
@@ -22,7 +24,8 @@ Immediate<VkSemaphore, vkDestroySemaphore> makeTimelineSemaphore(
         .flags = 0,
     };
     Immediate<VkSemaphore, vkDestroySemaphore> handle = Immediate<VkSemaphore, vkDestroySemaphore>::make(
-        device.getHandle(), vkCreateSemaphore, create, "vkCreateSemaphore");
+        device.getHandle(), vkCreateSemaphore, create, "vkCreateSemaphore"
+    );
     device.setName(handle.get(), name);
     return handle;
 }

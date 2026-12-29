@@ -7,8 +7,9 @@ ContentSelectorModel::EsmFile::EsmFile(const QString& fileName, ModelItem* paren
 
 void ContentSelectorModel::EsmFile::setFileName(const QString& fileName) {
     mFileName = fileName;
-    mHasGameExtension = (mFileName.endsWith(QLatin1String(".esm"), Qt::CaseInsensitive)
-        || mFileName.endsWith(QLatin1String(".omwgame"), Qt::CaseInsensitive));
+    mHasGameExtension
+        = (mFileName.endsWith(QLatin1String(".esm"), Qt::CaseInsensitive)
+            || mFileName.endsWith(QLatin1String(".omwgame"), Qt::CaseInsensitive));
 }
 
 void ContentSelectorModel::EsmFile::setAuthor(const QString& author) {

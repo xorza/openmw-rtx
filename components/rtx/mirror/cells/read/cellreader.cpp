@@ -61,15 +61,20 @@ osg::Matrixf transformOf(const Terrain::PagedCellRef& ref) {
 /// **Asked before the model is read**, so a model is read only for a reference that will stand: one read
 /// for a reference refused here was filed, lent to no cell, and so never given back.
 std::optional<osg::Matrixf> finiteTransformOf(
-    const Terrain::PagedCellRef& ref, const VFS::Path::NormalizedView model, std::vector<Refusal>& refusals) {
+    const Terrain::PagedCellRef& ref,
+    const VFS::Path::NormalizedView model,
+    std::vector<Refusal>& refusals
+) {
     osg::Matrixf transform = transformOf(ref);
     if (isFinite(transform)) {
         return transform;
     }
 
-    refusals.push_back(Refusal{ .mKind = Refused::Model,
-        .mName = std::string(model.value()),
-        .mWhy = "a reference of it stands at a position, a rotation or a scale that is not a number" });
+    refusals.push_back(
+        Refusal{ .mKind = Refused::Model,
+            .mName = std::string(model.value()),
+            .mWhy = "a reference of it stands at a position, a rotation or a scale that is not a number" }
+    );
     return std::nullopt;
 }
 
@@ -274,22 +279,25 @@ CellReader::CarriedLamp CellReader::readLamp(const Terrain::PagedCellRef& ref, P
         = makeLight(*record, model.mAnchor * transform, 0.0, static_cast<std::int32_t>(ref.mRefNum.mIndex));
     if (!made.isOk()) {
         prepared.mRefusals.push_back(
-            Refusal{ .mKind = Refused::Lamp, .mName = ref.mRefId.toDebugString(), .mWhy = std::string(made.error()) });
+            Refusal{ .mKind = Refused::Lamp, .mName = ref.mRefId.toDebugString(), .mWhy = std::string(made.error()) }
+        );
         return {};
     }
     if (!made.value().has_value()) {
         return {};
     }
 
-    prepared.mLights.push_back(PreparedLight{
-        .mAnchor = model.mAnchor,
-        .mTransform = transform,
-        .mRefNum = ref.mRefNum,
-        .mGate = ref.mGate,
-        .mRecord = *record,
-        .mBodiless = model.mBodiless,
-        .mGlowRadius = model.mGlowRadius,
-    });
+    prepared.mLights.push_back(
+        PreparedLight{
+            .mAnchor = model.mAnchor,
+            .mTransform = transform,
+            .mRefNum = ref.mRefNum,
+            .mGate = ref.mGate,
+            .mRecord = *record,
+            .mBodiless = model.mBodiless,
+            .mGlowRadius = model.mGlowRadius,
+        }
+    );
     return CarriedLamp{ .mCarried = true, .mGivesLight = givesLight(*record) };
 }
 
@@ -315,7 +323,8 @@ void CellReader::readStatic(const Terrain::PagedCellRef& ref, const CarriedLamp 
         return;
     }
 
-    addReference(*read,
+    addReference(
+        *read,
         PreparedRef{
             .mRefNum = ref.mRefNum,
             .mTransform = *transform,
@@ -324,11 +333,15 @@ void CellReader::readStatic(const Terrain::PagedCellRef& ref, const CarriedLamp 
             .mGate = ref.mGate,
             .mLampBody = lamp.mGivesLight,
         },
-        prepared.mModels, prepared.mRefs);
+        prepared.mModels, prepared.mRefs
+    );
 }
 
 PreparedModel* CellReader::readStanding(
-    const VFS::Path::NormalizedView path, const ModelUse use, std::vector<Refusal>& refusals) {
+    const VFS::Path::NormalizedView path,
+    const ModelUse use,
+    std::vector<Refusal>& refusals
+) {
     // A model this cannot read is a reference left out and refused, and never a cell
     // left out: a settled walk waits for every cell of the ring, and one that never came
     // would hold it for ever.
@@ -345,7 +358,11 @@ PreparedModel* CellReader::readStanding(
 }
 
 void CellReader::addReference(
-    PreparedModel& model, const PreparedRef& ref, std::vector<PreparedModel*>& models, std::vector<PreparedRef>& refs) {
+    PreparedModel& model,
+    const PreparedRef& ref,
+    std::vector<PreparedModel*>& models,
+    std::vector<PreparedRef>& refs
+) {
     std::uint32_t index = 0;
     for (; index < models.size(); ++index) {
         if (models[index] == &model) {
@@ -394,7 +411,8 @@ PreparedGrass& CellReader::readGrass(const osg::Vec2i& cell, const std::stop_tok
             // No size rule and no gate: a plant is small everywhere it stands, and no script
             // names a reference of a groundcover file.
             addReference(
-                *read, PreparedRef{ .mRefNum = ref.mRefNum, .mTransform = *transform }, into.mModels, into.mRefs);
+                *read, PreparedRef{ .mRefNum = ref.mRefNum, .mTransform = *transform }, into.mModels, into.mRefs
+            );
         }
         into.mPreprocessed = mComputed.mPreprocessor.takeStats();
     });

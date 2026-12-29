@@ -41,13 +41,18 @@ using namespace DetourNavigator;
 using namespace DetourNavigator::Tests;
 
 void addHeightFieldPlane(
-    TileCachedRecastMeshManager& recastMeshManager, const osg::Vec2i cellPosition = osg::Vec2i(0, 0)) {
+    TileCachedRecastMeshManager& recastMeshManager,
+    const osg::Vec2i cellPosition = osg::Vec2i(0, 0)
+) {
     const std::int32_t cellSize = 8192;
     recastMeshManager.addHeightfield(cellPosition, cellSize, HeightfieldPlane{ 0 }, nullptr);
 }
 
-void addObject(const btBoxShape& shape, TileCachedRecastMeshManager& recastMeshManager,
-    const std::string& fileHash = "test_hash") {
+void addObject(
+    const btBoxShape& shape,
+    TileCachedRecastMeshManager& recastMeshManager,
+    const std::string& fileHash = "test_hash"
+) {
     const ObjectId id(&shape);
     auto bulletShape = std::make_shared<Resource::BulletShape>();
     constexpr VFS::Path::NormalizedView test("test.nif");
@@ -55,7 +60,8 @@ void addObject(const btBoxShape& shape, TileCachedRecastMeshManager& recastMeshM
     bulletShape->mFileHash = fileHash;
     const CollisionShape collisionShape(std::make_shared<Resource::BulletShapeInstance>(bulletShape), shape);
     recastMeshManager.addObject(
-        id, collisionShape, btTransform::getIdentity(), AreaType_ground, ObjectPlacement::Placed, nullptr);
+        id, collisionShape, btTransform::getIdentity(), AreaType_ground, ObjectPlacement::Placed, nullptr
+    );
 }
 
 /// A clock a test moves itself, read by the updater's workers as well as by the test.
@@ -68,8 +74,9 @@ public:
 
 private:
     /// Past the epoch, which a job's process time holds where it is not delayed.
-    std::atomic<std::chrono::steady_clock::time_point> mNow{ std::chrono::steady_clock::time_point(
-        std::chrono::hours(1)) };
+    std::atomic<std::chrono::steady_clock::time_point> mNow{
+        std::chrono::steady_clock::time_point(std::chrono::hours(1))
+    };
 };
 
 /// Lets the workers at the recast meshes once a wait has begun: a wait that stood drops the guard, and one
@@ -150,7 +157,9 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, wait_requires_rebuilt_tile) {
 /// agent is given in place of one that held it, as at a change of worldspace. The mesh is asked: a record
 /// kept beside it held both as present, and the wait passed them.
 TEST_F(
-    DetourNavigatorAsyncNavMeshUpdaterTest, wait_should_stand_on_a_tile_dropped_as_too_far_and_on_one_of_a_new_mesh) {
+    DetourNavigatorAsyncNavMeshUpdaterTest,
+    wait_should_stand_on_a_tile_dropped_as_too_far_and_on_one_of_a_new_mesh
+) {
     mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
     addHeightFieldPlane(mRecastMeshManager);
     AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget);
@@ -192,7 +201,9 @@ TEST_F(
 /// is the third job posted and is put off by nothing, the first mesh's last update being no update of its
 /// own, and its tile comes in. Told by agent and tile, it was dropped as the queued job posted twice.
 TEST_F(
-    DetourNavigatorAsyncNavMeshUpdaterTest, post_for_a_new_mesh_should_not_be_dropped_behind_a_job_of_the_mesh_before) {
+    DetourNavigatorAsyncNavMeshUpdaterTest,
+    post_for_a_new_mesh_should_not_be_dropped_behind_a_job_of_the_mesh_before
+) {
     mSettings.mMinUpdateInterval = std::chrono::milliseconds(250);
     mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
     addHeightFieldPlane(mRecastMeshManager);
@@ -383,8 +394,10 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_write_generated_tile_
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / ("navmesh" + fileHash);
         const TilePosition tilePosition{ 0, 0 };
         {
-            AsyncNavMeshUpdater updater(mSettings, recastMeshManager, mOffMeshConnectionsManager,
-                std::make_unique<NavMeshTileStore>(folder), mBudget);
+            AsyncNavMeshUpdater updater(
+                mSettings, recastMeshManager, mOffMeshConnectionsManager, std::make_unique<NavMeshTileStore>(folder),
+                mBudget
+            );
             const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
             const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, ChangeType::add } };
             updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
@@ -420,7 +433,8 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_read_from_store_on_ca
             auto store = std::make_unique<NavMeshTileStore>(folder);
             NavMeshTileStore* const storePtr = store.get();
             AsyncNavMeshUpdater updater(
-                mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(store), mBudget);
+                mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(store), mBudget
+            );
             const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
             updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
             updater.wait(WaitConditionType::allJobsDone, &mListener);
@@ -435,8 +449,10 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_read_from_store_on_ca
             storePtr->flush();
         }
 
-        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
-            std::make_unique<NavMeshTileStore>(folder), mBudget);
+        AsyncNavMeshUpdater updater(
+            mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::make_unique<NavMeshTileStore>(folder),
+            mBudget
+        );
         const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
         updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
         updater.wait(WaitConditionType::allJobsDone, &mListener);
@@ -471,7 +487,8 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_a_tile_with_no_m
         auto store = std::make_unique<NavMeshTileStore>(folder);
         NavMeshTileStore* const storePtr = store.get();
         AsyncNavMeshUpdater updater(
-            mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(store), mBudget);
+            mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::move(store), mBudget
+        );
         const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
         updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
         updater.wait(WaitConditionType::allJobsDone, &mListener);
@@ -501,7 +518,8 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_a_tile_with_no_m
     }
 
     AsyncNavMeshUpdater updater(
-        mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::make_unique<NavMeshTileStore>(folder), mBudget);
+        mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::make_unique<NavMeshTileStore>(folder), mBudget
+    );
     const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
     updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
     updater.wait(WaitConditionType::allJobsDone, &mListener);
@@ -522,7 +540,8 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_hol
     addHeightFieldPlane(mRecastMeshManager);
     addObject(mBox, mRecastMeshManager);
     ASSERT_TRUE(mRecastMeshManager.updateObject(
-        ObjectId(&mBox), btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 5)), AreaType_ground, nullptr));
+        ObjectId(&mBox), btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 5)), AreaType_ground, nullptr
+    ));
     letRest(mRecastMeshManager);
     const TilePosition tilePosition{ 0, 0 };
     const auto recastMesh = mRecastMeshManager.getMesh(mWorldspace, tilePosition);
@@ -532,8 +551,10 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_hol
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
     for (const ChangeType changeType : { ChangeType::add, ChangeType::update }) {
         SCOPED_TRACE(changeType);
-        AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
-            std::make_unique<NavMeshTileStore>(folder), mBudget);
+        AsyncNavMeshUpdater updater(
+            mSettings, mRecastMeshManager, mOffMeshConnectionsManager, std::make_unique<NavMeshTileStore>(folder),
+            mBudget
+        );
         const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
         const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, changeType } };
         updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
@@ -547,7 +568,8 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_hol
         updater.stop();
         NavMeshTileStore store(folder);
         EXPECT_FALSE(store.holds(
-            NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh)));
+            NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh)
+        ));
     }
 }
 
@@ -769,9 +791,11 @@ TEST_F(DetourNavigatorSpatialJobQueueTest, should_store_multiple_jobs_per_tile) 
     const ESM::RefId worldspace2 = ESM::RefId::stringRefId("worldspace2");
 
     queue.push(jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, worldspace1, mChangedTile, ChangeType::remove, mProcessTime));
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, worldspace1, mChangedTile, ChangeType::remove, mProcessTime
+    ));
     queue.push(jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, worldspace2, mChangedTile, ChangeType::update, mProcessTime));
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, worldspace2, mChangedTile, ChangeType::update, mProcessTime
+    ));
 
     ASSERT_EQ(queue.size(), 2);
 
@@ -804,7 +828,8 @@ TEST_F(DetourNavigatorJobQueueTest, push_on_change_type_remove_should_add_to_rem
 
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::remove, processTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::remove, processTime
+    );
 
     JobQueue queue;
     queue.push(job, mNow);
@@ -816,12 +841,20 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_last_removing) {
     std::list<Job> jobs;
     JobQueue queue;
 
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0),
-                   ChangeType::remove, mProcessTime),
-        mNow);
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0),
-                   ChangeType::remove, mProcessTime),
-        mNow);
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0), ChangeType::remove,
+            mProcessTime
+        ),
+        mNow
+    );
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0), ChangeType::remove,
+            mProcessTime
+        ),
+        mNow
+    );
 
     ASSERT_TRUE(queue.hasJob(mNow));
     const auto job = queue.pop(mPlayerTile, mNow);
@@ -832,7 +865,8 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_last_removing) {
 TEST_F(DetourNavigatorJobQueueTest, push_on_change_type_not_remove_should_add_to_updating) {
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, mProcessTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, mProcessTime
+    );
 
     JobQueue queue;
     queue.push(job, mNow);
@@ -844,12 +878,20 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_nearest_to_player_tile) {
     std::list<Job> jobs;
 
     JobQueue queue;
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0),
-                   ChangeType::update, mProcessTime),
-        mNow);
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0),
-                   ChangeType::update, mProcessTime),
-        mNow);
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0), ChangeType::update,
+            mProcessTime
+        ),
+        mNow
+    );
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0), ChangeType::update,
+            mProcessTime
+        ),
+        mNow
+    );
 
     ASSERT_TRUE(queue.hasJob(mNow));
     const auto job = queue.pop(TilePosition(1, 0), mNow);
@@ -883,7 +925,8 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_absent_tiles_within_the_di
         for (const TilePosition& tile :
             { TilePosition(4, 0), TilePosition(1, 0), TilePosition(3, 2), TilePosition(2, 2) }) {
             const auto job = jobs.emplace(
-                jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, mProcessTime);
+                jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, mProcessTime
+            );
             job->mAbsentTile = std::ranges::find(expected.mPresent, tile) == expected.mPresent.end();
             queue.push(job, mNow);
         }
@@ -952,7 +995,8 @@ TEST_F(DetourNavigatorJobQueueTest, held_job_should_be_taken_by_its_tile_alone) 
     const auto otherMesh = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, settings);
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0), ChangeType::update, mProcessTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0), ChangeType::update, mProcessTime
+    );
     const std::chrono::steady_clock::time_point later = mNow + std::chrono::hours(1);
 
     JobQueue queue;
@@ -980,7 +1024,8 @@ TEST_F(DetourNavigatorJobQueueTest, flush_should_take_absent_tiles_within_the_di
     JobQueue queue(3);
     const auto delay = [&](const TilePosition& tile, bool absentTile, const std::int64_t seconds) {
         const auto job = jobs.emplace(
-            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, in(seconds));
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, in(seconds)
+        );
         job->mAbsentTile = absentTile;
         queue.push(job, mNow);
         return job;
@@ -1024,7 +1069,8 @@ TEST_F(DetourNavigatorJobQueueTest, push_on_processing_time_more_than_now_should
 
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime
+    );
 
     JobQueue queue;
     queue.push(job, now);
@@ -1038,7 +1084,8 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_when_delayed_job_is_ready)
 
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime
+    );
 
     JobQueue queue;
     queue.push(job, now);
@@ -1060,8 +1107,8 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_a_delayed_job_due_before_o
     for (const auto& [tile, due] : { std::pair(TilePosition(1, 0), in(2)), std::pair(TilePosition(2, 0), in(1)),
              std::pair(TilePosition(3, 0), in(3)) }) {
         queue.push(
-            jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, due),
-            mNow);
+            jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, due), mNow
+        );
     }
     ASSERT_EQ(queue.getStats().mDelayed, 3);
 
@@ -1084,21 +1131,33 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_ready_delayed_nearer_to_pl
 
     std::list<Job> jobs;
     JobQueue queue;
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(5, 0),
-                   ChangeType::update, mProcessTime),
-        now);
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0),
-                   ChangeType::update, processTime),
-        now);
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(5, 0), ChangeType::update,
+            mProcessTime
+        ),
+        now
+    );
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0), ChangeType::update,
+            processTime
+        ),
+        now
+    );
 
     // Before it is due, the delayed job waits and the farther one goes.
     const auto early = queue.pop(mPlayerTile, now);
     ASSERT_TRUE(early.has_value());
     EXPECT_EQ((*early)->mChangedTile, TilePosition(5, 0));
 
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(5, 0),
-                   ChangeType::update, mProcessTime),
-        now);
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(5, 0), ChangeType::update,
+            mProcessTime
+        ),
+        now
+    );
     const auto due = queue.pop(mPlayerTile, processTime);
     ASSERT_TRUE(due.has_value());
     EXPECT_EQ((*due)->mChangedTile, TilePosition(0, 0));
@@ -1112,7 +1171,8 @@ TEST_F(DetourNavigatorJobQueueTest, update_should_move_ready_delayed_to_updating
 
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime
+    );
 
     JobQueue queue;
     queue.push(job, now);
@@ -1131,7 +1191,8 @@ TEST_F(DetourNavigatorJobQueueTest, update_should_move_ready_delayed_to_removing
 
     std::list<Job> jobs;
     const auto job = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, processTime
+    );
 
     JobQueue queue;
     queue.push(job, now);
@@ -1149,12 +1210,19 @@ TEST_F(DetourNavigatorJobQueueTest, update_should_move_updating_to_removing_when
     std::list<Job> jobs;
 
     JobQueue queue;
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update,
-                   mProcessTime),
-        mNow);
-    queue.push(jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(10, 10),
-                   ChangeType::update, mProcessTime),
-        mNow);
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, mChangedTile, ChangeType::update, mProcessTime
+        ),
+        mNow
+    );
+    queue.push(
+        jobs.emplace(
+            jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(10, 10), ChangeType::update,
+            mProcessTime
+        ),
+        mNow
+    );
 
     ASSERT_EQ(queue.getStats().mUpdating, 2);
 
@@ -1170,13 +1238,17 @@ TEST_F(DetourNavigatorJobQueueTest, clear_should_remove_all) {
 
     std::list<Job> jobs;
     const auto removing = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0), ChangeType::remove, mProcessTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(0, 0), ChangeType::remove, mProcessTime
+    );
     const auto updating = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0), ChangeType::update, mProcessTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(1, 0), ChangeType::update, mProcessTime
+    );
     const auto delayed = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(2, 0), ChangeType::update, processTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(2, 0), ChangeType::update, processTime
+    );
     const auto held = jobs.emplace(
-        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(3, 0), ChangeType::update, mProcessTime);
+        jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, TilePosition(3, 0), ChangeType::update, mProcessTime
+    );
 
     JobQueue queue;
     queue.push(removing, mNow);

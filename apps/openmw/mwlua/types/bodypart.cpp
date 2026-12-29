@@ -23,10 +23,12 @@ void addBodyPartBindings(sol::table bodypart, const Context& context) {
     record["id"] = sol::readonly_property([](const ESM::BodyPart& rec) -> ESM::RefId { return rec.mId; });
     record["race"] = sol::readonly_property([](const ESM::BodyPart& rec) -> ESM::RefId { return rec.mRace; });
     addModelProperty(record);
-    record["isFemale"] = sol::readonly_property(
-        [](const ESM::BodyPart& rec) -> bool { return rec.mData.mFlags & ESM::BodyPart::BPF_Female; });
-    record["isPlayable"] = sol::readonly_property(
-        [](const ESM::BodyPart& rec) -> bool { return !(rec.mData.mFlags & ESM::BodyPart::BPF_NotPlayable); });
+    record["isFemale"] = sol::readonly_property([](const ESM::BodyPart& rec) -> bool {
+        return rec.mData.mFlags & ESM::BodyPart::BPF_Female;
+    });
+    record["isPlayable"] = sol::readonly_property([](const ESM::BodyPart& rec) -> bool {
+        return !(rec.mData.mFlags & ESM::BodyPart::BPF_NotPlayable);
+    });
     record["isVampire"] = sol::readonly_property([](const ESM::BodyPart& rec) -> bool { return rec.mData.mVampire; });
     record["type"] = sol::readonly_property([](const ESM::BodyPart& rec) -> std::optional<std::string_view> {
         if (rec.mData.mType == ESM::BodyPart::MT_Skin) {

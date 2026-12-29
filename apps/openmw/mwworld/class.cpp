@@ -30,13 +30,24 @@ std::map<std::uint32_t, Class*>& Class::getClasses() {
 }
 
 void Class::insertObjectRendering(
-    const Ptr& ptr, const std::string& mesh, MWRender::RenderingInterface& renderingInterface) const {}
+    const Ptr& ptr,
+    const std::string& mesh,
+    MWRender::RenderingInterface& renderingInterface
+) const {}
 
 void Class::insertObject(
-    const Ptr& ptr, const std::string& mesh, const osg::Quat& rotation, MWPhysics::PhysicsSystem& physics) const {}
+    const Ptr& ptr,
+    const std::string& mesh,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {}
 
 void Class::insertObjectPhysics(
-    const Ptr& ptr, const std::string& mesh, const osg::Quat& rotation, MWPhysics::PhysicsSystem& physics) const {}
+    const Ptr& ptr,
+    const std::string& mesh,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {}
 
 void Class::insertObjectWithoutModel(const Ptr& ptr) const {}
 
@@ -45,7 +56,11 @@ bool Class::consume(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) c
 }
 
 void Class::skillUsageSucceeded(
-    const MWWorld::Ptr& ptr, ESM::RefId skill, std::int32_t usageType, float extraFactor) const {
+    const MWWorld::Ptr& ptr,
+    ESM::RefId skill,
+    std::int32_t usageType,
+    float extraFactor
+) const {
     throw std::runtime_error("class does not represent an actor");
 }
 
@@ -93,13 +108,26 @@ bool Class::evaluateHit(const Ptr& ptr, Ptr& victim, osg::Vec3f& hitPosition) co
     throw std::runtime_error("class cannot hit");
 }
 
-void Class::hit(const Ptr& ptr, float attackStrength, float attackWindUp, std::int32_t type, const Ptr& victim,
-    const osg::Vec3f& hitPosition, bool success) const {
+void Class::hit(
+    const Ptr& ptr,
+    float attackStrength,
+    float attackWindUp,
+    std::int32_t type,
+    const Ptr& victim,
+    const osg::Vec3f& hitPosition,
+    bool success
+) const {
     throw std::runtime_error("class cannot hit");
 }
 
-void Class::onHit(const Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object, const Ptr& attacker,
-    bool successful, const MWMechanics::DamageSourceType sourceType) const {
+void Class::onHit(
+    const Ptr& ptr,
+    const std::map<std::string, float>& damages,
+    ESM::RefId object,
+    const Ptr& attacker,
+    bool successful,
+    const MWMechanics::DamageSourceType sourceType
+) const {
     throw std::runtime_error("class cannot be hit");
 }
 
@@ -275,12 +303,18 @@ void Class::getModelsToPreload(const ConstPtr& ptr, std::vector<VFS::Path::Norma
 }
 
 const ESM::RefId& Class::applyEnchantment(
-    const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge, const std::string& newName) const {
+    const MWWorld::ConstPtr& ptr,
+    const ESM::RefId& enchId,
+    std::int32_t enchCharge,
+    const std::string& newName
+) const {
     throw std::runtime_error("class can't be enchanted");
 }
 
 std::pair<std::int32_t, std::string_view> Class::canBeEquipped(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& npc
+) const {
     return { 1, {} };
 }
 
@@ -349,7 +383,11 @@ Ptr Class::moveToCell(const Ptr& ptr, CellStore& cell, const ESM::Position& pos)
 }
 
 MWWorld::Ptr Class::copyToCell(
-    const ConstPtr& ptr, CellStore& cell, const ESM::Position& pos, std::int32_t count) const {
+    const ConstPtr& ptr,
+    CellStore& cell,
+    const ESM::Position& pos,
+    std::int32_t count
+) const {
     Ptr newPtr = copyToCell(ptr, cell, count);
     newPtr.getRefData().setPosition(pos);
     newPtr.getCellRef().setPosition(pos);
@@ -448,7 +486,10 @@ std::int32_t Class::getPrimaryFactionRank(const MWWorld::ConstPtr& ptr) const {
 }
 
 float Class::getSkillAdjustedArmorRating(
-    const ConstPtr& armor, const Ptr& actor, bool useLuaInterfaceIfAvailable) const {
+    const ConstPtr& armor,
+    const Ptr& actor,
+    bool useLuaInterfaceIfAvailable
+) const {
     throw std::runtime_error("class does not support armor ratings");
 }
 
@@ -466,7 +507,8 @@ osg::Vec4f Class::getEnchantmentColor(const MWWorld::ConstPtr& item) const {
     }
 
     const ESM::MagicEffect* magicEffect = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().search(
-        enchantment->mEffects.mList.front().mData.mEffectID);
+        enchantment->mEffects.mList.front().mData.mEffectID
+    );
     if (!magicEffect) {
         return result;
     }

@@ -18,8 +18,13 @@ struct Version;
 class RecastContext final : public rcContext
 {
 public:
-    explicit RecastContext(ESM::RefId worldspace, const TilePosition& tilePosition, const AgentBounds& agentBounds,
-        const Version& version, Debug::Level maxLogLevel);
+    explicit RecastContext(
+        ESM::RefId worldspace,
+        const TilePosition& tilePosition,
+        const AgentBounds& agentBounds,
+        const Version& version,
+        Debug::Level maxLogLevel
+    );
 
     const std::string& getPrefix() const { return mPrefix; }
 

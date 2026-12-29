@@ -58,7 +58,12 @@ namespace sol
 {
 template <class Handler, class T>
 bool sol_lua_check(
-    types<Misc::FiniteValue<T>>, lua_State* state, std::int32_t index, Handler&& handler, stack::record& tracking) {
+    types<Misc::FiniteValue<T>>,
+    lua_State* state,
+    std::int32_t index,
+    Handler&& handler,
+    stack::record& tracking
+) {
     bool success = stack::check<T>(state, lua_absindex(state, index), std::forward<Handler>(handler));
     tracking.use(1);
     return success;
@@ -66,7 +71,11 @@ bool sol_lua_check(
 
 template <class T>
 static Misc::FiniteValue<T> sol_lua_get(
-    types<Misc::FiniteValue<T>>, lua_State* state, std::int32_t index, stack::record& tracking) {
+    types<Misc::FiniteValue<T>>,
+    lua_State* state,
+    std::int32_t index,
+    stack::record& tracking
+) {
     T value = stack::get<T>(state, lua_absindex(state, index));
     tracking.use(1);
     return value;

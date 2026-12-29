@@ -64,26 +64,50 @@ private:
     bool copyDirectory(const QString& source, const QString& destination, bool keepSource = true);
 
     bool extractCab(const QString& cabFile, const QString& destination);
-    bool extractFile(Unshield* unshield, const QString& destination, const QString& prefix, std::int32_t index,
-        std::int32_t counter);
+    bool extractFile(
+        Unshield* unshield,
+        const QString& destination,
+        const QString& prefix,
+        std::int32_t index,
+        std::int32_t counter
+    );
 
     bool findInCab(const QString& fileName, const QString& cabFile);
 
     QString findFile(const QString& fileName, const QString& path);
 
-    QStringList findFiles(const QString& fileName, const QString& path, std::int32_t depth = 0, bool recursive = true,
-        bool directories = false, Qt::MatchFlags flags = Qt::MatchExactly);
+    QStringList findFiles(
+        const QString& fileName,
+        const QString& path,
+        std::int32_t depth = 0,
+        bool recursive = true,
+        bool directories = false,
+        Qt::MatchFlags flags = Qt::MatchExactly
+    );
 
     QStringList findDirectories(const QString& dirName, const QString& path, bool recursive = true);
 
     bool installFile(
-        const QString& fileName, const QString& path, Qt::MatchFlags flags = Qt::MatchExactly, bool keepSource = false);
+        const QString& fileName,
+        const QString& path,
+        Qt::MatchFlags flags = Qt::MatchExactly,
+        bool keepSource = false
+    );
 
-    bool installFiles(const QString& fileName, const QString& path, Qt::MatchFlags flags = Qt::MatchExactly,
-        bool keepSource = false, bool single = false);
+    bool installFiles(
+        const QString& fileName,
+        const QString& path,
+        Qt::MatchFlags flags = Qt::MatchExactly,
+        bool keepSource = false,
+        bool single = false
+    );
 
     bool installDirectories(
-        const QString& dirName, const QString& path, bool recursive = true, bool keepSource = false);
+        const QString& dirName,
+        const QString& path,
+        bool recursive = true,
+        bool keepSource = false
+    );
 
     bool installComponent(Component component, const QString& path);
     bool setupComponent(Component component);

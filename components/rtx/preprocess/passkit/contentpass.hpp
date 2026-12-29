@@ -89,7 +89,11 @@ struct StoredKey
 /// the cache found the output.
 template <class Pass>
 concept ContentPass = requires(
-    Pass& pass, const typename Pass::Input& input, typename Pass::Output& output, ContentStore::Digest& digest) {
+    Pass& pass,
+    const typename Pass::Input& input,
+    typename Pass::Output& output,
+    ContentStore::Digest& digest
+) {
     { Pass::sPass } -> std::convertible_to<ContentPassId>;
     { Pass::sVersion } -> std::convertible_to<std::uint32_t>;
     pass.digest(input, digest);

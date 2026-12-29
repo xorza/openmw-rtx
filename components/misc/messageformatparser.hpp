@@ -37,7 +37,12 @@ protected:
     };
 
     virtual void visitedPlaceholder(
-        Placeholder placeholder, std::int32_t flags, std::int32_t width, std::int32_t precision, Notation notation) = 0;
+        Placeholder placeholder,
+        std::int32_t flags,
+        std::int32_t width,
+        std::int32_t precision,
+        Notation notation
+    ) = 0;
     virtual void visitedCharacter(char c) = 0;
 
 public:

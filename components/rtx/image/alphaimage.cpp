@@ -110,7 +110,12 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
 /// whether `visit` stopped it.
 template <class Visit>
 bool forEachAlpha(
-    TextureFormat format, std::span<const std::byte> bytes, std::uint32_t width, std::uint32_t height, Visit visit) {
+    TextureFormat format,
+    std::span<const std::byte> bytes,
+    std::uint32_t width,
+    std::uint32_t height,
+    Visit visit
+) {
     const TexelLayout layout = layoutOf(format);
     const MipLevel level{ .mOffset = 0, .mWidth = width, .mHeight = height };
 
@@ -157,8 +162,13 @@ bool forEachAlpha(
 }
 
 /// One level's alpha, decoded into `into` in row order.
-void decodeLevel(TextureFormat format, std::span<const std::byte> bytes, std::uint32_t width, std::uint32_t height,
-    std::span<std::uint8_t> into) {
+void decodeLevel(
+    TextureFormat format,
+    std::span<const std::byte> bytes,
+    std::uint32_t width,
+    std::uint32_t height,
+    std::span<std::uint8_t> into
+) {
     forEachAlpha(format, bytes, width, height, [&](std::uint32_t x, std::uint32_t y, std::uint8_t alpha) {
         into[std::size_t{ y } * width + x] = alpha;
         return false;
@@ -186,8 +196,10 @@ void AlphaImage::build(const TextureData& texture) {
             continue;
         }
 
-        decodeLevel(texture.mFormat, texture.bytesOf(at), into.mWidth, into.mHeight,
-            std::span(mValues).subspan(into.mOffset, count));
+        decodeLevel(
+            texture.mFormat, texture.bytesOf(at), into.mWidth, into.mHeight,
+            std::span(mValues).subspan(into.mOffset, count)
+        );
     }
 }
 
@@ -209,8 +221,10 @@ bool reachesSolid(const TextureData& finest) {
     // never do.
     assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
     const MipLevel& level = finest.mLevels.front();
-    return forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
-        [](std::uint32_t, std::uint32_t, std::uint8_t alpha) { return alpha == 255; });
+    return forEachAlpha(
+        finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+        [](std::uint32_t, std::uint32_t, std::uint8_t alpha) { return alpha == 255; }
+    );
 }
 
 float cutMisstates(const TextureData& finest) {
@@ -220,12 +234,14 @@ float cutMisstates(const TextureData& finest) {
     // In bytes and exactly: the two sums are integers, so the share is one rounding of their quotient.
     std::uint64_t misstated = 0;
     std::uint64_t painted = 0;
-    forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+    forEachAlpha(
+        finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
         [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
             misstated += std::min<std::uint32_t>(alpha, 255u - alpha);
             painted += alpha;
             return false;
-        });
+        }
+    );
     return painted == 0 ? 0.0f : static_cast<float>(static_cast<double>(misstated) / static_cast<double>(painted));
 }
 
@@ -233,12 +249,14 @@ AlphaRange alphaRange(const TextureData& finest) {
     assert(finest.levelsFit() && "an alpha read of a description short of its bytes");
     const MipLevel& level = finest.mLevels.front();
     AlphaRange range{ .mLow = 255, .mHigh = 0 };
-    forEachAlpha(finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
+    forEachAlpha(
+        finest.mFormat, finest.bytesOf(0), level.mWidth, level.mHeight,
         [&](std::uint32_t, std::uint32_t, std::uint8_t alpha) {
             range.mLow = std::min(range.mLow, alpha);
             range.mHigh = std::max(range.mHigh, alpha);
             return false;
-        });
+        }
+    );
 
     // A level of no texels holds no alpha, and bounds nothing tighter than the whole range.
     if (range.mLow > range.mHigh) {

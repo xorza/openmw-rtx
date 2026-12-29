@@ -19,8 +19,12 @@ void Actor::adjustPosition(const MWWorld::Ptr& ptr, bool force) const {
     MWBase::Environment::get().getWorld()->adjustPosition(ptr, force);
 }
 
-void Actor::insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics) const {
+void Actor::insertObject(
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    const osg::Quat& rotation,
+    MWPhysics::PhysicsSystem& physics
+) const {
     physics.addActor(ptr, VFS::Path::toNormalized(model));
     if (getCreatureStats(ptr).isDeadAndDeathAnimationFinished()) {
         MWBase::Environment::get().getWorld()->enableActorCollision(ptr, false);

@@ -14,8 +14,8 @@ template <class T, class Random>
 inline auto generateValue(T& value, Random& random) -> void
     requires(sizeof(T) >= 2)
 {
-    using Distribution = std::conditional_t<std::is_floating_point_v<T>, std::uniform_real_distribution<T>,
-        std::uniform_int_distribution<T>>;
+    using Distribution = std::conditional_t<
+        std::is_floating_point_v<T>, std::uniform_real_distribution<T>, std::uniform_int_distribution<T>>;
     Distribution distribution(std::numeric_limits<T>::min(), std::numeric_limits<T>::max());
     value = distribution(random);
 }

@@ -95,7 +95,11 @@ protected:
 
     sol::object keyEvent(LuaUtil::LuaView& view, MyGUI::KeyCode) const;
     sol::object mouseEvent(
-        LuaUtil::LuaView& view, std::int32_t left, std::int32_t top, MyGUI::MouseButton button) const;
+        LuaUtil::LuaView& view,
+        std::int32_t left,
+        std::int32_t top,
+        MyGUI::MouseButton button
+    ) const;
 
     MyGUI::IntSize parentSize() const;
     // Size available for content, i.e., parent size minus padding

@@ -86,14 +86,18 @@ constexpr StoredKey sOwn{ .mKey = { { 0x9999aaaabbbbccccull, 0xddddeeeeffff0000u
 TEST(RtxPreparationManifestTest, aManifestIsReadBackUnderItsSignatureAloneEachNameOnce) {
     const std::filesystem::path path = TestingOpenMW::currentTestDirPath() / "prepared.manifest";
     PreparationManifest written;
-    written.keep("meshes/a.nif",
+    written.keep(
+        "meshes/a.nif",
         PreparationManifest::Entry{
             .mDigest = 7, .mFiles = { "meshes/a.nif", "textures/shared.dds" }, .mKeys = { sShared } },
-        3);
-    written.keep("meshes/b.nif",
+        3
+    );
+    written.keep(
+        "meshes/b.nif",
         PreparationManifest::Entry{
             .mDigest = 9, .mFiles = { "meshes/b.nif", "textures/shared.dds" }, .mKeys = { sShared, sOwn } },
-        3);
+        3
+    );
     EXPECT_TRUE(written.isChanged());
     const Misc::ByteBuffer laid = writeAt(path, written);
     EXPECT_FALSE(written.isChanged()) << "laid, its entries count as written";
@@ -266,30 +270,36 @@ TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFil
     FixedStamps stamps;
     ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     for (const StoredKey& key : { sShared, sOwn }) {
-        store.write(ContentStore::Filed{ .mKey = key.mKey,
-            .mKind = storeKindOf(ContentPassId::FileFacts),
-            .mVersion = FileFactsPass::sVersion,
-            .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
-            .mSegmentEnds = {} });
+        store.write(
+            ContentStore::Filed{ .mKey = key.mKey,
+                .mKind = storeKindOf(ContentPassId::FileFacts),
+                .mVersion = FileFactsPass::sVersion,
+                .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
+                .mSegmentEnds = {} }
+        );
     }
     store.flush();
 
     const std::vector<std::string> files{ "meshes/m.nif" };
     PreparationManifest manifest;
-    manifest.keep("meshes/m.nif",
+    manifest.keep(
+        "meshes/m.nif",
         PreparationManifest::Entry{
             .mDigest = PreparationManifest::digestOf(files, stamps), .mFiles = files, .mKeys = { sShared, sOwn } },
-        0);
+        0
+    );
     EXPECT_TRUE(manifest.standingDigest("meshes/m.nif", stamps, store).has_value());
 
     std::filesystem::remove(store.pathOf(sOwn.mKey, storeKindOf(sOwn.mPass)));
     ContentStore::Store reopened(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value()) << "a key the store lost";
 
-    manifest.keep("meshes/m.nif",
+    manifest.keep(
+        "meshes/m.nif",
         PreparationManifest::Entry{
             .mDigest = PreparationManifest::digestOf(files, stamps), .mFiles = files, .mKeys = { sShared } },
-        0);
+        0
+    );
     EXPECT_TRUE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value());
     stamps.mStamp = 6;
     EXPECT_FALSE(manifest.standingDigest("meshes/m.nif", stamps, reopened).has_value()) << "a stamp that moved";
@@ -337,11 +347,13 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
     EXPECT_EQ(both[1].mDigest, std::max(vanilla.mDigest, repack.mDigest));
 
     // Re-walked from the vanilla files, now with a key the store holds: that entry is replaced, not added.
-    store.write(ContentStore::Filed{ .mKey = sOwn.mKey,
-        .mKind = storeKindOf(ContentPassId::FileFacts),
-        .mVersion = FileFactsPass::sVersion,
-        .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
-        .mSegmentEnds = {} });
+    store.write(
+        ContentStore::Filed{ .mKey = sOwn.mKey,
+            .mKind = storeKindOf(ContentPassId::FileFacts),
+            .mVersion = FileFactsPass::sVersion,
+            .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
+            .mSegmentEnds = {} }
+    );
     store.flush();
     PreparationManifest::Entry rewalked = vanilla;
     rewalked.mKeys = { sOwn };

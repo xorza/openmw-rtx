@@ -158,8 +158,18 @@ public:
     }
 
 private:
-    using Value = std::variant<bool, std::int32_t, float, osg::Vec2f, osg::Vec3f, osg::Vec4f, std::vector<std::int32_t>,
-        std::vector<float>, std::vector<osg::Vec2f>, std::vector<osg::Vec3f>, std::vector<osg::Vec4f>>;
+    using Value = std::variant<
+        bool,
+        std::int32_t,
+        float,
+        osg::Vec2f,
+        osg::Vec3f,
+        osg::Vec4f,
+        std::vector<std::int32_t>,
+        std::vector<float>,
+        std::vector<osg::Vec2f>,
+        std::vector<osg::Vec3f>,
+        std::vector<osg::Vec4f>>;
 
     const Value* findAssignedValue(const std::string& tname, const std::string& uname) const {
         const auto uniforms = mAssignedValues.find(tname);

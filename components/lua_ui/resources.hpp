@@ -117,8 +117,8 @@ public:
 
 private:
     using TextureResources = std::vector<std::shared_ptr<TextureResource>>;
-    using CursorResources = std::unordered_map<std::string, std::shared_ptr<CursorResource>,
-        Misc::StringUtils::StringHash, std::equal_to<>>;
+    using CursorResources = std::
+        unordered_map<std::string, std::shared_ptr<CursorResource>, Misc::StringUtils::StringHash, std::equal_to<>>;
     std::unordered_map<VFS::Path::Normalized, TextureResources, VFS::Path::Hash> mTextures;
     CursorResources mCursors;
     std::size_t mNextCursorId = 0;

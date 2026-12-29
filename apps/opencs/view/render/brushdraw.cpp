@@ -52,7 +52,8 @@ float CSVRender::BrushDraw::getIntersectionHeight(const osg::Vec3d& point) {
 
     // Get intersection
     osg::ref_ptr<osgUtil::LineSegmentIntersector> intersector(
-        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end));
+        new osgUtil::LineSegmentIntersector(osgUtil::Intersector::MODEL, start, end)
+    );
     intersector->setIntersectionLimit(osgUtil::LineSegmentIntersector::NO_LIMIT);
     osgUtil::IntersectionVisitor visitor(intersector);
 
@@ -79,21 +80,37 @@ void CSVRender::BrushDraw::buildPointGeometry(const osg::Vec3d& point) {
     const double crossHeadSize(8.0);
     osg::Vec4f lineColor(1.0f, 1.0f, 1.0f, 0.6f);
 
-    vertices->push_back(osg::Vec3d(point.x() - crossHeadSize, point.y() - crossHeadSize,
-        getIntersectionHeight(osg::Vec3d(point.x() - crossHeadSize, point.y() - crossHeadSize, point.z()))
-            + brushOutlineHeight));
+    vertices->push_back(
+        osg::Vec3d(
+            point.x() - crossHeadSize, point.y() - crossHeadSize,
+            getIntersectionHeight(osg::Vec3d(point.x() - crossHeadSize, point.y() - crossHeadSize, point.z()))
+                + brushOutlineHeight
+        )
+    );
     colors->push_back(lineColor);
-    vertices->push_back(osg::Vec3d(point.x() + crossHeadSize, point.y() + crossHeadSize,
-        getIntersectionHeight(osg::Vec3d(point.x() + crossHeadSize, point.y() + crossHeadSize, point.z()))
-            + brushOutlineHeight));
+    vertices->push_back(
+        osg::Vec3d(
+            point.x() + crossHeadSize, point.y() + crossHeadSize,
+            getIntersectionHeight(osg::Vec3d(point.x() + crossHeadSize, point.y() + crossHeadSize, point.z()))
+                + brushOutlineHeight
+        )
+    );
     colors->push_back(lineColor);
-    vertices->push_back(osg::Vec3d(point.x() + crossHeadSize, point.y() - crossHeadSize,
-        getIntersectionHeight(osg::Vec3d(point.x() + crossHeadSize, point.y() - crossHeadSize, point.z()))
-            + brushOutlineHeight));
+    vertices->push_back(
+        osg::Vec3d(
+            point.x() + crossHeadSize, point.y() - crossHeadSize,
+            getIntersectionHeight(osg::Vec3d(point.x() + crossHeadSize, point.y() - crossHeadSize, point.z()))
+                + brushOutlineHeight
+        )
+    );
     colors->push_back(lineColor);
-    vertices->push_back(osg::Vec3d(point.x() - crossHeadSize, point.y() + crossHeadSize,
-        getIntersectionHeight(osg::Vec3d(point.x() - crossHeadSize, point.y() + crossHeadSize, point.z()))
-            + brushOutlineHeight));
+    vertices->push_back(
+        osg::Vec3d(
+            point.x() - crossHeadSize, point.y() + crossHeadSize,
+            getIntersectionHeight(osg::Vec3d(point.x() - crossHeadSize, point.y() + crossHeadSize, point.z()))
+                + brushOutlineHeight
+        )
+    );
     colors->push_back(lineColor);
 
     geom->setVertexArray(vertices);
@@ -125,30 +142,46 @@ void CSVRender::BrushDraw::buildSquareGeometry(const float& radius, const osg::V
         auto step = static_cast<std::int32_t>(static_cast<float>(i) * resAdjustedLandSizeFactor);
         auto step2 = static_cast<std::int32_t>(static_cast<float>(i + 1) * resAdjustedLandSizeFactor);
 
-        osg::Vec3d upHorizontalLinePoint1(point.x() - reach + step, point.y() - reach,
+        osg::Vec3d upHorizontalLinePoint1(
+            point.x() - reach + step, point.y() - reach,
             getIntersectionHeight(osg::Vec3d(point.x() - reach + step, point.y() - reach, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d upHorizontalLinePoint2(point.x() - reach + step2, point.y() - reach,
+                + brushOutlineHeight
+        );
+        osg::Vec3d upHorizontalLinePoint2(
+            point.x() - reach + step2, point.y() - reach,
             getIntersectionHeight(osg::Vec3d(point.x() - reach + step2, point.y() - reach, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d upVerticalLinePoint1(point.x() - reach, point.y() - reach + step,
+                + brushOutlineHeight
+        );
+        osg::Vec3d upVerticalLinePoint1(
+            point.x() - reach, point.y() - reach + step,
             getIntersectionHeight(osg::Vec3d(point.x() - reach, point.y() - reach + step, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d upVerticalLinePoint2(point.x() - reach, point.y() - reach + step2,
+                + brushOutlineHeight
+        );
+        osg::Vec3d upVerticalLinePoint2(
+            point.x() - reach, point.y() - reach + step2,
             getIntersectionHeight(osg::Vec3d(point.x() - reach, point.y() - reach + step2, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d downHorizontalLinePoint1(point.x() + reach - step, point.y() + reach,
+                + brushOutlineHeight
+        );
+        osg::Vec3d downHorizontalLinePoint1(
+            point.x() + reach - step, point.y() + reach,
             getIntersectionHeight(osg::Vec3d(point.x() + reach - step, point.y() + reach, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d downHorizontalLinePoint2(point.x() + reach - step2, point.y() + reach,
+                + brushOutlineHeight
+        );
+        osg::Vec3d downHorizontalLinePoint2(
+            point.x() + reach - step2, point.y() + reach,
             getIntersectionHeight(osg::Vec3d(point.x() + reach - step2, point.y() + reach, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d downVerticalLinePoint1(point.x() + reach, point.y() + reach - step,
+                + brushOutlineHeight
+        );
+        osg::Vec3d downVerticalLinePoint1(
+            point.x() + reach, point.y() + reach - step,
             getIntersectionHeight(osg::Vec3d(point.x() + reach, point.y() + reach - step, point.z()))
-                + brushOutlineHeight);
-        osg::Vec3d downVerticalLinePoint2(point.x() + reach, point.y() + reach - step2,
+                + brushOutlineHeight
+        );
+        osg::Vec3d downVerticalLinePoint2(
+            point.x() + reach, point.y() + reach - step2,
             getIntersectionHeight(osg::Vec3d(point.x() + reach, point.y() + reach - step2, point.z()))
-                + brushOutlineHeight);
+                + brushOutlineHeight
+        );
         vertices->push_back(upHorizontalLinePoint1);
         colors->push_back(lineColor);
         vertices->push_back(upHorizontalLinePoint2);
@@ -185,18 +218,32 @@ void CSVRender::BrushDraw::buildCircleGeometry(const float& radius, const osg::V
 
     for (std::int32_t i = 0; i < amountOfPoints + 2; i++) {
         float angle(static_cast<float>(i) * step);
-        vertices->push_back(osg::Vec3d(point.x() + static_cast<double>(radius * cosf(angle)),
-            point.y() + static_cast<double>(radius * sinf(angle)),
-            getIntersectionHeight(osg::Vec3d(point.x() + static_cast<double>(radius * cosf(angle)),
-                point.y() + static_cast<double>(radius * sinf(angle)), point.z()))
-                + brushOutlineHeight));
+        vertices->push_back(
+            osg::Vec3d(
+                point.x() + static_cast<double>(radius * cosf(angle)),
+                point.y() + static_cast<double>(radius * sinf(angle)),
+                getIntersectionHeight(
+                    osg::Vec3d(
+                        point.x() + static_cast<double>(radius * cosf(angle)),
+                        point.y() + static_cast<double>(radius * sinf(angle)), point.z()
+                    )
+                ) + brushOutlineHeight
+            )
+        );
         colors->push_back(lineColor);
         angle = static_cast<float>(i + 1) * step;
-        vertices->push_back(osg::Vec3d(point.x() + static_cast<double>(radius * cosf(angle)),
-            point.y() + static_cast<double>(radius * sinf(angle)),
-            getIntersectionHeight(osg::Vec3d(point.x() + static_cast<double>(radius * cosf(angle)),
-                point.y() + static_cast<double>(radius * sinf(angle)), point.z()))
-                + brushOutlineHeight));
+        vertices->push_back(
+            osg::Vec3d(
+                point.x() + static_cast<double>(radius * cosf(angle)),
+                point.y() + static_cast<double>(radius * sinf(angle)),
+                getIntersectionHeight(
+                    osg::Vec3d(
+                        point.x() + static_cast<double>(radius * cosf(angle)),
+                        point.y() + static_cast<double>(radius * sinf(angle)), point.z()
+                    )
+                ) + brushOutlineHeight
+            )
+        );
         colors->push_back(lineColor);
     }
 
@@ -221,11 +268,14 @@ void CSVRender::BrushDraw::update(osg::Vec3d point, std::int32_t brushSize, CSVW
         float offsetToMiddle = mLandSizeFactor * 0.5f;
         snapToGridPoint = osg::Vec3d(
             CSMWorld::CellCoordinates::textureGlobalXToWorldCoords(snapToGridXY.first) + offsetToMiddle,
-            CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(snapToGridXY.second) + offsetToMiddle, point.z());
+            CSMWorld::CellCoordinates::textureGlobalYToWorldCoords(snapToGridXY.second) + offsetToMiddle, point.z()
+        );
     } else {
         std::pair<std::int32_t, std::int32_t> snapToGridXY = CSMWorld::CellCoordinates::toVertexCoords(point);
-        snapToGridPoint = osg::Vec3d(CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(snapToGridXY.first),
-            CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(snapToGridXY.second), point.z());
+        snapToGridPoint = osg::Vec3d(
+            CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(snapToGridXY.first),
+            CSMWorld::CellCoordinates::vertexGlobalToWorldCoords(snapToGridXY.second), point.z()
+        );
     }
 
     switch (toolShape) {

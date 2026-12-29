@@ -120,9 +120,12 @@ std::vector<char> bytesOf(const EntryFile& entry) {
     std::vector<Record> table;
     std::uint64_t start = 0;
     for (const std::uint64_t end : entry.mSegmentEnds) {
-        table.push_back(Record{ .mEnd = end,
-            .mDigest = digestOf(
-                entry.mPayload.subspan(static_cast<std::size_t>(start), static_cast<std::size_t>(end - start))) });
+        table.push_back(
+            Record{ .mEnd = end,
+                .mDigest = digestOf(
+                    entry.mPayload.subspan(static_cast<std::size_t>(start), static_cast<std::size_t>(end - start))
+                ) }
+        );
         start = end;
     }
 
@@ -193,8 +196,10 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
         EXPECT_EQ(store.pathOf(sKey, sFact), folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210");
         EXPECT_EQ(Store::sLayout, 4u);
     }
-    EXPECT_EQ(std::filesystem::file_size(folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210"),
-        sTailBytes + sLarge);
+    EXPECT_EQ(
+        std::filesystem::file_size(folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210"),
+        sTailBytes + sLarge
+    );
     EXPECT_EQ(countFiles(folder, ".partial"), 0u) << "the temporary was renamed into place";
 
     // **A flush with a patience answers what is left, and nought once nothing is**: the wait a start makes
@@ -262,8 +267,10 @@ TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / fault.mName;
         {
             Store store(folder, sPolicy);
-            store.write(Filed{
-                .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 1), .mSegmentEnds = {} });
+            store.write(
+                Filed{
+                    .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 1), .mSegmentEnds = {} }
+            );
         }
 
         Store again(folder, sPolicy);
@@ -300,11 +307,14 @@ TEST(ContentStoreTest, theSweepRemovesStaleTemporariesAndNoEntry) {
     {
         Store store(folder, sPolicy);
         store.write(
-            Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 1), .mSegmentEnds = {} });
-        store.write(Filed{
-            .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 2), .mSegmentEnds = {} });
-        store.write(Filed{
-            .mKey = sThird, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 3), .mSegmentEnds = {} });
+            Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 1), .mSegmentEnds = {} }
+        );
+        store.write(
+            Filed{ .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 2), .mSegmentEnds = {} }
+        );
+        store.write(
+            Filed{ .mKey = sThird, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(sLarge, 3), .mSegmentEnds = {} }
+        );
         store.flush();
         oldest = store.pathOf(sKey, sFact);
         middle = store.pathOf(sOther, sFact);
@@ -347,11 +357,13 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
     static constexpr std::array<std::uint32_t, 3> sLater{ 5, 2, 2 };
     const auto writeOne = [&](const std::span<const std::uint32_t> versions, const Key& key, const std::size_t bytes) {
         Store store(folder, Policy{ .mVersions = versions });
-        store.write(Filed{ .mKey = key,
-            .mKind = sFact,
-            .mVersion = versions[sFact],
-            .mPayload = payloadOf(bytes, 1),
-            .mSegmentEnds = {} });
+        store.write(
+            Filed{ .mKey = key,
+                .mKind = sFact,
+                .mVersion = versions[sFact],
+                .mPayload = payloadOf(bytes, 1),
+                .mSegmentEnds = {} }
+        );
         store.flush();
         return store.pathOf(key, sFact);
     };
@@ -554,11 +566,13 @@ TEST(ContentStoreTest, aDiscardedEntryIsGoneFromItsFolder) {
 TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     Store store(folder, sSmallQueue);
-    store.write(Filed{ .mKey = sKey,
-        .mKind = sFact,
-        .mVersion = 3,
-        .mPayload = payloadOf(sSmallQueue.mQueuedBytesMost + 1, 0),
-        .mSegmentEnds = {} });
+    store.write(
+        Filed{ .mKey = sKey,
+            .mKind = sFact,
+            .mVersion = 3,
+            .mPayload = payloadOf(sSmallQueue.mQueuedBytesMost + 1, 0),
+            .mSegmentEnds = {} }
+    );
     store.flush();
     EXPECT_EQ(store.getStats().mWritten, 1u);
     EXPECT_EQ(store.getStats().mDropped, 0u);
@@ -566,10 +580,12 @@ TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
 
     const std::size_t half = sSmallQueue.mQueuedBytesMost / 2 + 1;
     store.write(
-        Filed{ .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(half, 1), .mSegmentEnds = {} });
+        Filed{ .mKey = sOther, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(half, 1), .mSegmentEnds = {} }
+    );
     const Key third{ .mHash = { 3, 4 } };
     store.write(
-        Filed{ .mKey = third, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(half, 2), .mSegmentEnds = {} });
+        Filed{ .mKey = third, .mKind = sFact, .mVersion = 3, .mPayload = payloadOf(half, 2), .mSegmentEnds = {} }
+    );
     store.flush();
     const Stats stats = store.getStats();
     EXPECT_EQ(stats.mWritten, 3u);
@@ -583,11 +599,13 @@ TEST(ContentStoreTest, anEmptyQueueAdmitsAnyWriteAndADiskWriterNeverDrops) {
 /// write dropped, which no caller waited on.
 TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
     Store store(TestingOpenMW::currentTestDirPath() / "store", sPolicy);
-    store.write(Filed{ .mKey = sKey,
-        .mKind = sFact,
-        .mVersion = 1,
-        .mPayload = Misc::ByteBuffer{ std::byte{ 9 } },
-        .mSegmentEnds = {} });
+    store.write(
+        Filed{ .mKey = sKey,
+            .mKind = sFact,
+            .mVersion = 1,
+            .mPayload = Misc::ByteBuffer{ std::byte{ 9 } },
+            .mSegmentEnds = {} }
+    );
     store.writeBeside("kept.records", Misc::ByteBuffer{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 } });
     store.flush();
     EXPECT_EQ(store.getStats().mWritten, 2u);
@@ -634,11 +652,13 @@ TEST(ContentStoreTest, aPayloadPastTheBoundIsFiledInItsTurnBesideSmallWriters) {
     {
         const std::jthread small([&] {
             for (std::uint64_t at = 0; !done.load(); ++at) {
-                store.write(Filed{ .mKey = Key{ .mHash = { 7, at } },
-                    .mKind = sFact,
-                    .mVersion = 3,
-                    .mPayload = payloadOf(64, 1),
-                    .mSegmentEnds = {} });
+                store.write(
+                    Filed{ .mKey = Key{ .mHash = { 7, at } },
+                        .mKind = sFact,
+                        .mVersion = 3,
+                        .mPayload = payloadOf(64, 1),
+                        .mSegmentEnds = {} }
+                );
                 ++written;
             }
         });
@@ -646,11 +666,13 @@ TEST(ContentStoreTest, aPayloadPastTheBoundIsFiledInItsTurnBesideSmallWriters) {
             std::this_thread::yield();
         }
         std::future<void> large = std::async(std::launch::async, [&] {
-            store.write(Filed{ .mKey = sKey,
-                .mKind = sFact,
-                .mVersion = 3,
-                .mPayload = payloadOf(sSmallQueue.mQueuedBytesMost + 1, 0),
-                .mSegmentEnds = {} });
+            store.write(
+                Filed{ .mKey = sKey,
+                    .mKind = sFact,
+                    .mVersion = 3,
+                    .mPayload = payloadOf(sSmallQueue.mQueuedBytesMost + 1, 0),
+                    .mSegmentEnds = {} }
+            );
         });
         filed = large.wait_for(std::chrono::seconds(5)) == std::future_status::ready;
         done = true;
@@ -675,11 +697,13 @@ TEST(ContentStoreTest, twoWritersOnASmallQueueDropNothingThatReachesTheDisk) {
     const auto writeAll = [&](const std::uint64_t writer) {
         for (std::uint64_t round = 0; round < sRounds; ++round) {
             rounds.arrive_and_wait();
-            store.write(Filed{ .mKey = Key{ .mHash = { writer, round } },
-                .mKind = sFact,
-                .mVersion = 3,
-                .mPayload = payload,
-                .mSegmentEnds = {} });
+            store.write(
+                Filed{ .mKey = Key{ .mHash = { writer, round } },
+                    .mKind = sFact,
+                    .mVersion = 3,
+                    .mPayload = payload,
+                    .mSegmentEnds = {} }
+            );
             rounds.arrive_and_wait();
             if (writer == 0) {
                 store.flush();
@@ -723,7 +747,8 @@ TEST(ContentStoreTest, aKindItsOwnerDoesNotHaveIsRefused) {
     {
         Store store(folder, sPolicy);
         store.write(
-            Filed{ .mKey = sKey, .mKind = sShape, .mVersion = 1, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} });
+            Filed{ .mKey = sKey, .mKind = sShape, .mVersion = 1, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} }
+        );
     }
 
     static constexpr std::array<std::uint32_t, 2> sTwo{ 3, 7 };
@@ -757,8 +782,9 @@ TEST(ContentStoreTest, anEntrysSegmentsReadAloneEachCheckedAgainstItsDigest) {
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "store";
     const Misc::ByteBuffer payload = payloadOf(6000, 3);
     Store store(folder, sPolicy);
-    store.write(Filed{
-        .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = { 1000, 5000, 6000 } });
+    store.write(
+        Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = { 1000, 5000, 6000 } }
+    );
     store.flush();
 
     std::optional<Opened> opened = store.open(sKey, sFact, 3);
@@ -815,12 +841,14 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
     const std::array<std::byte, 8> payload{ std::byte{ 1 }, std::byte{ 2 }, std::byte{ 3 }, std::byte{ 4 },
         std::byte{ 5 }, std::byte{ 6 }, std::byte{ 7 }, std::byte{ 8 } };
     const auto fileIn = [&](const std::uint32_t format) {
-        return bytesOf(EntryFile{ .mFormat = format,
-            .mKind = sMean,
-            .mVersion = 7,
-            .mKey = sKey,
-            .mPayload = payload,
-            .mSegmentEnds = { 3, 8 } });
+        return bytesOf(
+            EntryFile{ .mFormat = format,
+                .mKind = sMean,
+                .mVersion = 7,
+                .mKey = sKey,
+                .mPayload = payload,
+                .mSegmentEnds = { 3, 8 } }
+        );
     };
     std::vector<char> bytes = fileIn(4);
     ASSERT_EQ(bytes.size(), 120u);
@@ -841,11 +869,13 @@ TEST(ContentStoreTest, anEntryInTheFormatIsReadAsItWasWritten) {
         // And what a store writes for the same entry in two segments is this file, byte for byte.
         store.discard(sKey, sMean);
         store.flush();
-        store.write(Filed{ .mKey = sKey,
-            .mKind = sMean,
-            .mVersion = 7,
-            .mPayload = Misc::ByteBuffer(payload.begin(), payload.end()),
-            .mSegmentEnds = { 3, 8 } });
+        store.write(
+            Filed{ .mKey = sKey,
+                .mKind = sMean,
+                .mVersion = 7,
+                .mPayload = Misc::ByteBuffer(payload.begin(), payload.end()),
+                .mSegmentEnds = { 3, 8 } }
+        );
         store.flush();
         EXPECT_EQ(readAll(path), bytes);
 
@@ -977,12 +1007,14 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
             }
             const auto entryOf = [](const std::uint32_t kind, const std::uint32_t version, const Key& key,
                                      const Misc::ByteBuffer& payload) {
-                return bytesOf(EntryFile{ .mFormat = 3,
-                    .mKind = kind,
-                    .mVersion = version,
-                    .mKey = key,
-                    .mPayload = payload,
-                    .mSegmentEnds = { payload.size() } });
+                return bytesOf(
+                    EntryFile{ .mFormat = 3,
+                        .mKind = kind,
+                        .mVersion = version,
+                        .mKey = key,
+                        .mPayload = payload,
+                        .mSegmentEnds = { payload.size() } }
+                );
             };
             writeAll(older / "0" / "01" / "0123456789abcdeffedcba9876543210", entryOf(sFact, 3, sKey, fact));
             writeAll(older / "1" / "11" / "11111111111111112222222222222222", entryOf(sMean, 7, sOther, mean));
@@ -1002,7 +1034,8 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
                 << "read as soon as the store is made";
             EXPECT_EQ(store.pathOf(sKey, sFact), folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210");
             EXPECT_EQ(
-                store.pathOf(sOther, sMean), folder / "v4" / "1" / "7" / "11" / "11111111111111112222222222222222");
+                store.pathOf(sOther, sMean), folder / "v4" / "1" / "7" / "11" / "11111111111111112222222222222222"
+            );
             Misc::ByteBuffer read;
             ASSERT_TRUE(store.read(sKey, sFact, 3, read));
             EXPECT_EQ(read, fact);
@@ -1051,12 +1084,20 @@ TEST(ContentStoreTest, aTakeOverCutShortGoesOnAtTheNextStoreMade) {
     const Misc::ByteBuffer mean = payloadOf(40, 2);
     std::filesystem::create_directories(folder / "v4" / "0" / "3" / "01");
     std::filesystem::create_directories(folder / "v3" / "1" / "11");
-    writeAll(folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210",
-        bytesOf(EntryFile{
-            .mFormat = 3, .mKind = sFact, .mVersion = 3, .mKey = sKey, .mPayload = fact, .mSegmentEnds = { 24 } }));
-    writeAll(folder / "v3" / "1" / "11" / "11111111111111112222222222222222",
-        bytesOf(EntryFile{
-            .mFormat = 3, .mKind = sMean, .mVersion = 7, .mKey = sOther, .mPayload = mean, .mSegmentEnds = { 40 } }));
+    writeAll(
+        folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210",
+        bytesOf(
+            EntryFile{
+                .mFormat = 3, .mKind = sFact, .mVersion = 3, .mKey = sKey, .mPayload = fact, .mSegmentEnds = { 24 } }
+        )
+    );
+    writeAll(
+        folder / "v3" / "1" / "11" / "11111111111111112222222222222222",
+        bytesOf(
+            EntryFile{
+                .mFormat = 3, .mKind = sMean, .mVersion = 7, .mKey = sOther, .mPayload = mean, .mSegmentEnds = { 40 } }
+        )
+    );
     writeAll(folder / "v3" / "versions", markerOf(3, { 3, 7, 1 }));
 
     Store store(folder, sPolicy);
@@ -1082,9 +1123,11 @@ TEST(ContentStoreTest, aMarkerOfAnotherCountOfKindsIsReadByTheKindsTheTwoShare) 
     {
         Store three(folder, sPolicy);
         three.write(
-            Filed{ .mKey = sKey, .mKind = sMean, .mVersion = 7, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} });
+            Filed{ .mKey = sKey, .mKind = sMean, .mVersion = 7, .mPayload = payloadOf(16, 1), .mSegmentEnds = {} }
+        );
         three.write(
-            Filed{ .mKey = sOther, .mKind = sShape, .mVersion = 1, .mPayload = payloadOf(16, 2), .mSegmentEnds = {} });
+            Filed{ .mKey = sOther, .mKind = sShape, .mVersion = 1, .mPayload = payloadOf(16, 2), .mSegmentEnds = {} }
+        );
     }
     {
         Store two(folder, Policy{ .mVersions = sFewer });

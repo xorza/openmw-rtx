@@ -105,18 +105,24 @@ void LuaFlex::updateChildren() {
             const float widgetGrowFactor = getGrow(w);
             const float stretch = std::clamp(w->externalValue("stretch", 0.0f), 0.0f, 1.0f);
             if (widgetGrowFactor > 0) {
-                const std::int32_t pixelsToExpandBy
-                    = std::clamp(static_cast<std::int32_t>(std::round((widgetGrowFactor / totalPrimaryGrow)
-                                     * static_cast<float>(totalPrimaryAxisSizeRemaining))),
-                        0, primaryAxisSizeRemaining);
+                const std::int32_t pixelsToExpandBy = std::clamp(
+                    static_cast<std::int32_t>(std::round(
+                        (widgetGrowFactor / totalPrimaryGrow) * static_cast<float>(totalPrimaryAxisSizeRemaining)
+                    )),
+                    0, primaryAxisSizeRemaining
+                );
                 primary(widgetSize) += pixelsToExpandBy;
                 primaryAxisSizeRemaining -= pixelsToExpandBy;
             }
 
             const std::int32_t stretchTargetSecondary = mWrap ? secondaryAxisSize : secondary(flexSize);
-            secondary(widgetSize) = std::max(secondary(widgetSize),
-                std::clamp(static_cast<std::int32_t>(std::round(stretch * static_cast<float>(stretchTargetSecondary))),
-                    0, stretchTargetSecondary));
+            secondary(widgetSize) = std::max(
+                secondary(widgetSize),
+                std::clamp(
+                    static_cast<std::int32_t>(std::round(stretch * static_cast<float>(stretchTargetSecondary))), 0,
+                    stretchTargetSecondary
+                )
+            );
 
             primary(widgetPosition) = currentPrimaryAxisPosition;
             currentPrimaryAxisPosition += primary(widgetSize) + mGap;

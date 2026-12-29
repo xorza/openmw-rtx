@@ -165,8 +165,13 @@ inline constexpr BufferUse sBufferAnyReadWrite{ VK_PIPELINE_STAGE_2_ALL_COMMANDS
 
 /// The dependency between one use of `count` levels of `image` from `base` and the next —
 /// `Image::addTransition`'s image barrier, for an image that is not an `Image`, which a swapchain's are.
-constexpr VkImageMemoryBarrier2 imageBarrier(const VkImage image, const std::uint32_t base, const std::uint32_t count,
-    const ImageUse& from, const ImageUse& to) {
+constexpr VkImageMemoryBarrier2 imageBarrier(
+    const VkImage image,
+    const std::uint32_t base,
+    const std::uint32_t count,
+    const ImageUse& from,
+    const ImageUse& to
+) {
     return VkImageMemoryBarrier2{
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
         .pNext = nullptr,

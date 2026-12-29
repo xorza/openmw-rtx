@@ -9,8 +9,13 @@
 
 namespace DetourNavigator
 {
-std::optional<osg::Vec3f> raycast(const dtNavMeshQuery& navMeshQuery, const osg::Vec3f& halfExtents,
-    const osg::Vec3f& start, const osg::Vec3f& end, const Flags includeFlags) {
+std::optional<osg::Vec3f> raycast(
+    const dtNavMeshQuery& navMeshQuery,
+    const osg::Vec3f& halfExtents,
+    const osg::Vec3f& start,
+    const osg::Vec3f& end,
+    const Flags includeFlags
+) {
     dtQueryFilter queryFilter;
     queryFilter.setIncludeFlags(includeFlags);
 
@@ -32,7 +37,8 @@ std::optional<osg::Vec3f> raycast(const dtNavMeshQuery& navMeshQuery, const osg:
 
     osg::Vec3f hitPosition;
     if (dtStatus status = navMeshQuery.closestPointOnPoly(
-            path[static_cast<std::size_t>(hit.pathCount - 1)], end.ptr(), hitPosition.ptr(), nullptr);
+            path[static_cast<std::size_t>(hit.pathCount - 1)], end.ptr(), hitPosition.ptr(), nullptr
+        );
         dtStatusFailed(status)) {
         return {};
     }

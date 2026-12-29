@@ -23,7 +23,10 @@ std::vector<std::string> UpscalerHost::instanceExtensions() const {
 }
 
 std::vector<std::string> UpscalerHost::deviceExtensions(
-    const VkInstance instance, const VkPhysicalDevice device, const DriverProfile& driver) const {
+    const VkInstance instance,
+    const VkPhysicalDevice device,
+    const DriverProfile& driver
+) const {
     return mDlss.has_value() ? mDlss->requiredDeviceExtensions(instance, device, driver) : std::vector<std::string>();
 }
 

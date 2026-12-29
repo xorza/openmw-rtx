@@ -109,8 +109,11 @@ struct RenderProfile
     /// after a menu moved the profile reports what it was traced under.
     ///
     /// @param input what the upscaler the backend resolved `mUpscaler` to takes.
-    Reconstruction reconstructionFor(const UpscalerInput input, const std::optional<ReconstructionRequest>& asked,
-        const FrameExtents& extents) const {
+    Reconstruction reconstructionFor(
+        const UpscalerInput input,
+        const std::optional<ReconstructionRequest>& asked,
+        const FrameExtents& extents
+    ) const {
         return Reconstruction::resolve(mUpscale, input, asked.value_or(mReconstruction), extents);
     }
 };

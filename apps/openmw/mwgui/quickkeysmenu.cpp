@@ -44,8 +44,10 @@ QuickKeysMenu::QuickKeysMenu()
     getWidget(mOkButton, "OKButton");
     getWidget(mInstructionLabel, "InstructionLabel");
 
-    mMainWidget->setSize(mMainWidget->getWidth(),
-        mMainWidget->getHeight() + (mInstructionLabel->getTextSize().height - mInstructionLabel->getHeight()));
+    mMainWidget->setSize(
+        mMainWidget->getWidth(),
+        mMainWidget->getHeight() + (mInstructionLabel->getTextSize().height - mInstructionLabel->getHeight())
+    );
 
     mOkButton->eventMouseButtonClick += MyGUI::newDelegate(this, &QuickKeysMenu::onOkButtonClicked);
     center();
@@ -143,7 +145,8 @@ void QuickKeysMenu::unassign(keyData* key) {
         key->type = ESM::QuickKeys::Type::HandToHand;
 
         auto* image = key->button->createWidget<MyGUI::ImageBox>(
-            "ImageBox", MyGUI::IntCoord(14, 13, 32, 32), MyGUI::Align::Default);
+            "ImageBox", MyGUI::IntCoord(14, 13, 32, 32), MyGUI::Align::Default
+        );
 
         image->setImageTexture("icons\\k\\stealth_handtohand.dds");
         image->setNeedMouseFocus(false);
@@ -153,7 +156,8 @@ void QuickKeysMenu::unassign(keyData* key) {
         key->name.clear();
 
         auto* textBox = key->button->createWidgetReal<MyGUI::TextBox>(
-            "SandText", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Default);
+            "SandText", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Default
+        );
 
         textBox->setTextAlign(MyGUI::Align::Center);
         textBox->setCaption(MyGUI::utility::toString(key->index));
@@ -274,8 +278,10 @@ void QuickKeysMenu::onAssignMagicItem(MWWorld::Ptr item) {
         scale = static_cast<float>(texture->getHeight()) / 64.f;
     }
 
-    mSelected->button->setFrame("textures\\menu_icon_select_magic_magic.dds",
-        MyGUI::IntCoord(0, 0, static_cast<std::int32_t>(44 * scale), static_cast<std::int32_t>(44 * scale)));
+    mSelected->button->setFrame(
+        "textures\\menu_icon_select_magic_magic.dds",
+        MyGUI::IntCoord(0, 0, static_cast<std::int32_t>(44 * scale), static_cast<std::int32_t>(44 * scale))
+    );
     mSelected->button->setIcon(item);
 
     mSelected->button->setUserString("ToolTipType", "ItemPtr");
@@ -308,7 +314,8 @@ void QuickKeysMenu::onAssignMagic(const ESM::RefId& spellId) {
         = esmStore.get<ESM::MagicEffect>().find(spell->mEffects.mList.front().mData.mEffectID);
 
     const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
-        effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS());
+        effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
+    );
 
     float scale = 1.f;
     MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture("textures\\menu_icon_select_magic.dds");
@@ -421,13 +428,15 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
 
         store.setSelectedEnchantItem(store.end());
         MWBase::Environment::get().getWindowManager()->setSelectedSpell(
-            spellId, static_cast<std::int32_t>(MWMechanics::getSpellSuccessChance(spellId, player)));
+            spellId, static_cast<std::int32_t>(MWMechanics::getSpellSuccessChance(spellId, player))
+        );
         MWBase::Environment::get().getWorld()->getPlayer().setDrawState(MWMechanics::DrawState::Spell);
     } else if (key->type == ESM::QuickKeys::Type::HandToHand) {
         MWWorld::ConstContainerStoreIterator weapon = store.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
         if (weapon != store.end()) {
             MWBase::Environment::get().getSoundManager()->playSound3D(
-                player, weapon->getClass().getDownSoundId(*weapon), 1.f, 1.f);
+                player, weapon->getClass().getDownSoundId(*weapon), 1.f, 1.f
+            );
         }
         store.unequipSlot(MWWorld::InventoryStore::Slot_CarriedRight);
         MWBase::Environment::get().getWorld()->getPlayer().setDrawState(MWMechanics::DrawState::Weapon);
@@ -495,14 +504,22 @@ QuickKeysMenuAssign::QuickKeysMenuAssign(QuickKeysMenu* parent)
     mMainWidget->setSize(maxWidth + 24, mMainWidget->getHeight());
     mLabel->setSize(maxWidth, mLabel->getHeight());
 
-    mItemButton->setCoord((maxWidth - mItemButton->getTextSize().width - 24) / 2 + 8, mItemButton->getTop(),
-        mItemButton->getTextSize().width + 24, mItemButton->getHeight());
-    mMagicButton->setCoord((maxWidth - mMagicButton->getTextSize().width - 24) / 2 + 8, mMagicButton->getTop(),
-        mMagicButton->getTextSize().width + 24, mMagicButton->getHeight());
-    mUnassignButton->setCoord((maxWidth - mUnassignButton->getTextSize().width - 24) / 2 + 8, mUnassignButton->getTop(),
-        mUnassignButton->getTextSize().width + 24, mUnassignButton->getHeight());
-    mCancelButton->setCoord((maxWidth - mCancelButton->getTextSize().width - 24) / 2 + 8, mCancelButton->getTop(),
-        mCancelButton->getTextSize().width + 24, mCancelButton->getHeight());
+    mItemButton->setCoord(
+        (maxWidth - mItemButton->getTextSize().width - 24) / 2 + 8, mItemButton->getTop(),
+        mItemButton->getTextSize().width + 24, mItemButton->getHeight()
+    );
+    mMagicButton->setCoord(
+        (maxWidth - mMagicButton->getTextSize().width - 24) / 2 + 8, mMagicButton->getTop(),
+        mMagicButton->getTextSize().width + 24, mMagicButton->getHeight()
+    );
+    mUnassignButton->setCoord(
+        (maxWidth - mUnassignButton->getTextSize().width - 24) / 2 + 8, mUnassignButton->getTop(),
+        mUnassignButton->getTextSize().width + 24, mUnassignButton->getHeight()
+    );
+    mCancelButton->setCoord(
+        (maxWidth - mCancelButton->getTextSize().width - 24) / 2 + 8, mCancelButton->getTop(),
+        mCancelButton->getTextSize().width + 24, mCancelButton->getHeight()
+    );
 
     if (Settings::gui().mControllerMenus) {
         mDisableGamepadCursor = true;

@@ -41,7 +41,8 @@ TEST(RtxRipplesTest, theTracesFieldIsTheRasterizersOwn) {
     EXPECT_EQ(Rtx::Shaders::RIPPLE_TEXEL, RipplesSurface::sWorldScaleFactor);
 
     std::ifstream file(
-        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "shaders" / "lib" / "water" / "ripples.glsl");
+        std::filesystem::path{ OPENMW_PROJECT_SOURCE_DIR } / "files" / "shaders" / "lib" / "water" / "ripples.glsl"
+    );
     ASSERT_TRUE(file.is_open());
     const std::string source{ std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>() };
 

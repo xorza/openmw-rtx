@@ -14,7 +14,10 @@
 namespace Rtx
 {
 VkAccelerationStructureGeometryKHR describeTriangles(
-    const MeshRange& mesh, const VkDeviceAddress positions, const VkDeviceAddress indices) {
+    const MeshRange& mesh,
+    const VkDeviceAddress positions,
+    const VkDeviceAddress indices
+) {
     return VkAccelerationStructureGeometryKHR{
             .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_GEOMETRY_KHR,
             .pNext = nullptr,
@@ -38,7 +41,9 @@ VkAccelerationStructureGeometryKHR describeTriangles(
 }
 
 VkAccelerationStructureBuildGeometryInfoKHR describeBottomLevelBuild(
-    const VkAccelerationStructureGeometryKHR& geometry, const StructureMotion motion) {
+    const VkAccelerationStructureGeometryKHR& geometry,
+    const StructureMotion motion
+) {
     // ALLOW_DATA_ACCESS is what lets a candidate's corners be fetched off the structure
     // (`GL_EXT_ray_tracing_position_fetch`), for the test that takes or passes it.
     constexpr VkBuildAccelerationStructureFlagsKHR every = VK_BUILD_ACCELERATION_STRUCTURE_PREFER_FAST_TRACE_BIT_KHR
@@ -65,7 +70,10 @@ VkAccelerationStructureBuildGeometryInfoKHR describeBottomLevelBuild(
 }
 
 StructureSizes sizesOf(
-    const Device& device, const VkAccelerationStructureBuildGeometryInfoKHR& build, const std::uint32_t primitives) {
+    const Device& device,
+    const VkAccelerationStructureBuildGeometryInfoKHR& build,
+    const std::uint32_t primitives
+) {
     assert(build.geometryCount == 1 && "a build of several geometries sized by one count");
     VkAccelerationStructureBuildSizesInfoKHR sizes{
         .sType = VK_STRUCTURE_TYPE_ACCELERATION_STRUCTURE_BUILD_SIZES_INFO_KHR,
@@ -75,18 +83,21 @@ StructureSizes sizesOf(
         .buildScratchSize = 0,
     };
     vkGetAccelerationStructureBuildSizesKHR(
-        device.getLogical().getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &primitives, &sizes);
+        device.getLogical().getHandle(), VK_ACCELERATION_STRUCTURE_BUILD_TYPE_DEVICE_KHR, &build, &primitives, &sizes
+    );
     return StructureSizes{ .mStructure = sizes.accelerationStructureSize,
         .mBuildScratch = sizes.buildScratchSize,
         .mUpdateScratch = sizes.updateScratchSize };
 }
 
 void barrierAfterBuild(const VkCommandBuffer commands) {
-    handOver(commands,
+    handOver(
+        commands,
         BufferUse{ VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR,
             VK_ACCESS_2_ACCELERATION_STRUCTURE_WRITE_BIT_KHR },
         BufferUse{ VK_PIPELINE_STAGE_2_ACCELERATION_STRUCTURE_BUILD_BIT_KHR | VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT
                 | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
-            VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR });
+            VK_ACCESS_2_ACCELERATION_STRUCTURE_READ_BIT_KHR }
+    );
 }
 } // namespace Rtx

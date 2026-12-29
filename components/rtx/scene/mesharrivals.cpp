@@ -36,8 +36,10 @@ std::span<const T> runOf(const std::vector<T>& values, const std::uint32_t start
 
 MeshArrivals::Filling MeshArrivals::add(const MeshIndex mesh, const Lengths& lengths) {
     assert(lengths.mVertices > 0 && "an arrival with no vertices");
-    assert(lengths.mExtraTexCoords == extraSetsOf(lengths.mExtraTexCoords, lengths.mVertices) * lengths.mVertices
-        && "coordinates past the first set that are not whole sets of one a vertex");
+    assert(
+        lengths.mExtraTexCoords == extraSetsOf(lengths.mExtraTexCoords, lengths.mVertices) * lengths.mVertices
+        && "coordinates past the first set that are not whole sets of one a vertex"
+    );
 
     mRecordOf.growTo(mesh, sNoRecord);
     if (mRecordOf[mesh] == sNoRecord) {
@@ -45,12 +47,14 @@ MeshArrivals::Filling MeshArrivals::add(const MeshIndex mesh, const Lengths& len
     }
     mRecordOf[mesh] = static_cast<std::uint32_t>(mRecords.size());
 
-    mRecords.push_back(Record{
-        .mVertexStart = static_cast<std::uint32_t>(mPositions.size()),
-        .mExtraStart = static_cast<std::uint32_t>(mExtraTexCoords.size()),
-        .mIndexStart = static_cast<std::uint32_t>(mIndices.size()),
-        .mLengths = lengths,
-    });
+    mRecords.push_back(
+        Record{
+            .mVertexStart = static_cast<std::uint32_t>(mPositions.size()),
+            .mExtraStart = static_cast<std::uint32_t>(mExtraTexCoords.size()),
+            .mIndexStart = static_cast<std::uint32_t>(mIndices.size()),
+            .mLengths = lengths,
+        }
+    );
 
     return Filling{
         .mPositions = grow(mPositions, lengths.mVertices),

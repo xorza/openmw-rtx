@@ -147,8 +147,11 @@ std::optional<Crash::EndAfter> endAfterOf(std::string_view mode) {
 /// Whether the log in `folder` says `text`, read again until `within` where it does not yet: the
 /// monitor goes on writing after the game has ended, and a mode may end first. By default past
 /// the late End (`sLateEnd`), which `ends-before-end` logs up to that long after the game is gone.
-bool follows(const std::filesystem::path& folder, std::string_view text,
-    std::chrono::milliseconds within = sLateEnd + std::chrono::seconds(5)) {
+bool follows(
+    const std::filesystem::path& folder,
+    std::string_view text,
+    std::chrono::milliseconds within = sLateEnd + std::chrono::seconds(5)
+) {
     const auto deadline = std::chrono::steady_clock::now() + within;
     for (;;) {
         std::ifstream log(folder / "crash-tests.log");
@@ -216,8 +219,9 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
         Crash::fatal("crash-tests gave up");
     }
     if (mode == "two-threads") {
-        std::thread other(
-            [] { sReadAt(reinterpret_cast<const volatile std::int32_t*>(static_cast<std::uintptr_t>(0x10))); });
+        std::thread other([] {
+            sReadAt(reinterpret_cast<const volatile std::int32_t*>(static_cast<std::uintptr_t>(0x10)));
+        });
         sReadAt(reinterpret_cast<const volatile std::int32_t*>(static_cast<std::uintptr_t>(0x10)));
         other.join();
         return 0;
@@ -335,7 +339,10 @@ std::optional<std::string> summaryOf(const std::filesystem::path& dump) {
 }
 
 std::vector<std::filesystem::path> filesIn(
-    const std::filesystem::path& folder, std::initializer_list<const char*> places, std::string_view extension) {
+    const std::filesystem::path& folder,
+    std::initializer_list<const char*> places,
+    std::string_view extension
+) {
     // Without throwing: the monitor moves a dump from `pending` on while the check reads.
     std::vector<std::filesystem::path> found;
     std::error_code unread;
@@ -353,13 +360,17 @@ std::vector<std::filesystem::path> filesIn(
 
 std::vector<std::filesystem::path> dumpsIn(const std::filesystem::path& folder) {
     return filesIn(
-        folder, { "user data/crashes/pending", "user data/crashes/reports", "user data/crashes/completed" }, ".dmp");
+        folder, { "user data/crashes/pending", "user data/crashes/reports", "user data/crashes/completed" }, ".dmp"
+    );
 }
 
 /// Whether the package the monitor wrote once the game was gone holds the log, with the
 /// summary `headline` begins, and every one of `dumps` byte for byte, and nothing else.
 std::optional<std::string> checkPackage(
-    const std::filesystem::path& folder, const std::vector<std::filesystem::path>& dumps, const std::string& headline) {
+    const std::filesystem::path& folder,
+    const std::vector<std::filesystem::path>& dumps,
+    const std::string& headline
+) {
     // Written once the game is gone, which the monitor outlives: the line that names the
     // package follows the package.
     if (!follows(folder, sPackaged)) {
@@ -384,8 +395,9 @@ std::optional<std::string> checkPackage(
 
     for (const std::filesystem::path& dump : dumps) {
         const std::string name = Files::pathToUnicodeString(dump.filename());
-        const auto packed = std::find_if(
-            entries.begin() + 1, entries.end(), [&](const CrashTests::ZipEntry& entry) { return entry.mName == name; });
+        const auto packed = std::find_if(entries.begin() + 1, entries.end(), [&](const CrashTests::ZipEntry& entry) {
+            return entry.mName == name;
+        });
         if (packed == entries.end()) {
             return "the package does not hold the dump " + name;
         }
@@ -403,7 +415,10 @@ std::optional<std::string> checkPackage(
 
 /// Whether `mode` left what it must in `folder`, and what it did not where it did not.
 std::optional<std::string> check(
-    const Mode& mode, const std::filesystem::path& folder, const Platform::Process::CommandEnd& ended) {
+    const Mode& mode,
+    const std::filesystem::path& folder,
+    const Platform::Process::CommandEnd& ended
+) {
     if (mode.mEndsBy != 0) {
         if (ended.mSignal != mode.mEndsBy && ended.mExitCode != 128u + static_cast<std::uint32_t>(mode.mEndsBy)) {
             return "it ended with " + ended.describe() + ", not signal " + std::to_string(mode.mEndsBy);
@@ -451,15 +466,18 @@ std::optional<std::string> check(
 
     // `setupLogging` says so in the log and carries on, as the game does, where a mode that
     // reports nothing would then pass without a catcher to have kept quiet.
-    const auto missing = std::find_if(
-        said.begin(), said.end(), [](const std::string& line) { return line.starts_with("No crash catcher"); });
+    const auto missing = std::find_if(said.begin(), said.end(), [](const std::string& line) {
+        return line.starts_with("No crash catcher");
+    });
     if (!mode.mRefusal.empty()) {
         const std::string refused = "No crash catcher: " + std::string(mode.mRefusal);
         if (missing == said.end() || *missing != refused) {
             return "the log does not say \"" + refused + "\"";
         }
-        if (const auto claimed = std::find_if(said.begin(), said.end(),
-                [](const std::string& line) { return line.starts_with("Crash reports go to"); });
+        if (const auto claimed = std::find_if(
+                said.begin(), said.end(),
+                [](const std::string& line) { return line.starts_with("Crash reports go to"); }
+            );
             claimed != said.end()) {
             return "the log says a catcher works: " + *claimed;
         }
@@ -469,11 +487,13 @@ std::optional<std::string> check(
         }
         // A catcher that started says where its reports go once the log is open: the folder
         // `OPENMW_CRASH_REPORTS` names, which stands over the configured one `run` hands `setupLogging`.
-        const bool started = std::ranges::any_of(
-            said, [](const std::string& line) { return line.starts_with("The crash catcher's monitor is process "); });
+        const bool started = std::ranges::any_of(said, [](const std::string& line) {
+            return line.starts_with("The crash catcher's monitor is process ");
+        });
         const std::string reports = "Crash reports go to "
             + Files::pathToUnicodeString(
-                std::filesystem::absolute(folder) / (mode.mConfigured ? "configured" : "user data") / "crashes");
+                std::filesystem::absolute(folder) / (mode.mConfigured ? "configured" : "user data") / "crashes"
+            );
         if (started && std::ranges::find(said, reports) == said.end()) {
             return "the log does not say \"" + reports + "\"";
         }
@@ -506,13 +526,16 @@ std::optional<std::string> check(
             return "the summary is not logged as an error: " + stamped;
         }
         if (!mode.mRaised.empty()
-            && std::none_of(mode.mRaised.begin(), mode.mRaised.end(),
-                [&](std::string_view raised) { return first->find(raised) != std::string::npos; })) {
+            && std::none_of(mode.mRaised.begin(), mode.mRaised.end(), [&](std::string_view raised) {
+                   return first->find(raised) != std::string::npos;
+               })) {
             return "the summary names none of the exceptions this mode raises: " + *first;
         }
         const std::size_t due = 1;
-        if (std::count_if(said.begin(), said.end(),
-                [&](const std::string& line) { return headed(line) && line.find("in thread") != std::string::npos; })
+        if (std::count_if(
+                said.begin(), said.end(),
+                [&](const std::string& line) { return headed(line) && line.find("in thread") != std::string::npos; }
+            )
             != static_cast<std::ptrdiff_t>(due)) {
             return "not one summary but several";
         }
@@ -521,8 +544,9 @@ std::optional<std::string> check(
         const auto threadAt = [](const std::string& line) { return std::min(line.find(" in thread"), line.size()); };
         const std::vector<std::string> headlines{ first->substr(0, threadAt(*first)) };
         const std::string note = "running the mode \"" + std::string(mode.mName) + "\"";
-        const auto noted = std::find_if(
-            said.begin(), said.end(), [&](const std::string& line) { return line.find(note) != std::string::npos; });
+        const auto noted = std::find_if(said.begin(), said.end(), [&](const std::string& line) {
+            return line.find(note) != std::string::npos;
+        });
         if (noted == said.end()) {
             return "no note of the thread's in the summary";
         }
@@ -532,8 +556,9 @@ std::optional<std::string> check(
 
         const std::string annotated = "mode: " + std::string(mode.mName);
         for (const std::string& annotation : { std::string("product: crash-tests"), annotated }) {
-            if (std::none_of(said.begin(), said.end(),
-                    [&](const std::string& line) { return line.find(annotation) != std::string::npos; })) {
+            if (std::none_of(said.begin(), said.end(), [&](const std::string& line) {
+                    return line.find(annotation) != std::string::npos;
+                })) {
                 return "no annotation \"" + annotation + "\" in the summary";
             }
         }
@@ -594,9 +619,10 @@ Outcome runMode(const std::filesystem::path& self, const std::filesystem::path& 
     const auto start = std::chrono::steady_clock::now();
     std::filesystem::remove_all(folder);
     std::filesystem::create_directories(folder);
-    const Platform::Process::CommandEnd ended
-        = Platform::Process::runShell(word(self) + " " + std::string(mode.mName) + " " + word(folder) + " <"
-            + std::string(nullDevice()) + " >" + word(folder / "stdout.txt") + " 2>" + word(errorsIn(folder)));
+    const Platform::Process::CommandEnd ended = Platform::Process::runShell(
+        word(self) + " " + std::string(mode.mName) + " " + word(folder) + " <" + std::string(nullDevice()) + " >"
+        + word(folder / "stdout.txt") + " 2>" + word(errorsIn(folder))
+    );
 
     const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
 
@@ -694,7 +720,8 @@ int main(std::int32_t argc, char* argv[]) {
             [](std::int32_t, char* arguments[]) {
                 return CrashTests::run(arguments[1], std::filesystem::absolute(arguments[2]));
             },
-            argc, argv, "crash-tests");
+            argc, argv, "crash-tests"
+        );
         if (mode == "slow-end") {
             std::this_thread::sleep_for(std::chrono::milliseconds(3500));
         }

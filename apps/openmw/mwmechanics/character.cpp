@@ -476,8 +476,10 @@ void CharacterController::refreshHitRecoilAnims() {
         return;
     }
 
-    playBlendedAnimation(mCurrentHit, priority, MWRender::BlendMask_All, true, 1, startKey, stopKey, 0.0f,
-        std::numeric_limits<std::uint32_t>::max());
+    playBlendedAnimation(
+        mCurrentHit, priority, MWRender::BlendMask_All, true, 1, startKey, stopKey, 0.0f,
+        std::numeric_limits<std::uint32_t>::max()
+    );
 }
 
 void CharacterController::refreshJumpAnims(JumpingState jump, bool force) {
@@ -515,8 +517,10 @@ void CharacterController::refreshJumpAnims(JumpingState jump, bool force) {
 
     mCurrentJump = jumpAnimName;
     if (mJumpState == JumpState_InAir) {
-        playBlendedAnimation(jumpAnimName, Priority_Jump, jumpmask, false, 1.0f, startAtLoop ? "loop start" : "start",
-            "stop", 0.f, std::numeric_limits<std::uint32_t>::max());
+        playBlendedAnimation(
+            jumpAnimName, Priority_Jump, jumpmask, false, 1.0f, startAtLoop ? "loop start" : "start", "stop", 0.f,
+            std::numeric_limits<std::uint32_t>::max()
+        );
     } else if (mJumpState == JumpState_Landing) {
         playBlendedAnimation(jumpAnimName, Priority_Jump, jumpmask, true, 1.0f, "loop stop", "stop", 0.0f, 0);
     }
@@ -537,7 +541,8 @@ bool CharacterController::onOpen() const {
         }
 
         mAnimation->play(
-            "containeropen", Priority_Scripted, MWRender::BlendMask_All, false, 1.0f, "start", "stop", 0.f, 0);
+            "containeropen", Priority_Scripted, MWRender::BlendMask_All, false, 1.0f, "start", "stop", 0.f, 0
+        );
         if (mAnimation->isPlaying("containeropen")) {
             return false;
         }
@@ -559,7 +564,8 @@ void CharacterController::onClose() const {
         }
 
         mAnimation->play(
-            "containerclose", Priority_Scripted, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startPoint, 0);
+            "containerclose", Priority_Scripted, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startPoint, 0
+        );
     }
 }
 
@@ -592,7 +598,9 @@ std::string_view CharacterController::getWeaponShortGroup(ESM::RefId weaponType)
 }
 
 std::string CharacterController::fallbackShortWeaponGroup(
-    const std::string& baseGroupName, MWRender::Animation::BlendMask* blendMask) const {
+    const std::string& baseGroupName,
+    MWRender::Animation::BlendMask* blendMask
+) const {
     if (!isWeaponOrToolType(mWeaponTypeId)) {
         if (blendMask != nullptr) {
             *blendMask = MWRender::BlendMask_LowerBody;
@@ -739,8 +747,10 @@ void CharacterController::refreshMovementAnims(CharacterState movement, bool for
         }
     }
 
-    playBlendedAnimation(mCurrentMovement, Priority_Movement, movemask, false, 1.f, "start", "stop", startpoint,
-        std::numeric_limits<std::uint32_t>::max(), true);
+    playBlendedAnimation(
+        mCurrentMovement, Priority_Movement, movemask, false, 1.f, "start", "stop", startpoint,
+        std::numeric_limits<std::uint32_t>::max(), true
+    );
 }
 
 void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
@@ -807,12 +817,18 @@ void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
 
     clearStateAnimation(mCurrentIdle);
     mCurrentIdle = std::move(idleGroup);
-    playBlendedAnimation(mCurrentIdle, priority, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startPoint,
-        static_cast<std::uint32_t>(numLoops), true);
+    playBlendedAnimation(
+        mCurrentIdle, priority, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startPoint,
+        static_cast<std::uint32_t>(numLoops), true
+    );
 }
 
 void CharacterController::refreshCurrentAnims(
-    CharacterState idle, CharacterState movement, JumpingState jump, bool force) {
+    CharacterState idle,
+    CharacterState movement,
+    JumpingState jump,
+    bool force
+) {
     // If the current animation is scripted, do not touch it
     if (isScriptedAnimPlaying()) {
         return;
@@ -841,7 +857,8 @@ void CharacterController::playDeath(float startpoint, CharacterState death) {
     resetCurrentJumpState();
 
     playBlendedAnimation(
-        mCurrentDeath, Priority_Death, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startpoint, 0);
+        mCurrentDeath, Priority_Death, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startpoint, 0
+    );
 }
 
 CharacterState CharacterController::chooseRandomDeathState() const {
@@ -974,7 +991,10 @@ void CharacterController::detachAnimation() {
 }
 
 void CharacterController::handleTextKey(
-    std::string_view groupname, SceneUtil::TextKeyMap::ConstIterator key, const SceneUtil::TextKeyMap& map) {
+    std::string_view groupname,
+    SceneUtil::TextKeyMap::ConstIterator key,
+    const SceneUtil::TextKeyMap& map
+) {
     if (!mAnimation) {
         return;
     }
@@ -1016,7 +1036,8 @@ void CharacterController::handleTextKey(
             if (soundgen == "left" || soundgen == "right") {
                 if (!sndMgr->getSoundPlaying(mPtr, wolfRun)) {
                     sndMgr->playSound3D(
-                        mPtr, sound, volume, pitch, MWSound::Type::Foot, MWSound::PlayMode::NoPlayerLocal);
+                        mPtr, sound, volume, pitch, MWSound::Type::Foot, MWSound::PlayMode::NoPlayerLocal
+                    );
                 }
             } else {
                 sndMgr->playSound3D(mPtr, sound, volume, pitch);
@@ -1064,7 +1085,8 @@ void CharacterController::handleTextKey(
         // and processing multiple hit keys for a single attack
         if (mReadyToHit) {
             charClass.hit(
-                mPtr, mAttackStrength, mAttackWindUp, attackType, mAttackVictim, mAttackHitPos, mAttackSuccess);
+                mPtr, mAttackStrength, mAttackWindUp, attackType, mAttackVictim, mAttackHitPos, mAttackSuccess
+            );
             mReadyToHit = false;
         }
     } else if (isRandomAttackAnimation(groupname) && action == "start") {
@@ -1093,14 +1115,20 @@ void CharacterController::handleTextKey(
             prepareHit();
 
             if (groupname == "attack1" || groupname == "swimattack1") {
-                charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Chop, mAttackVictim, mAttackHitPos,
-                    mAttackSuccess);
+                charClass.hit(
+                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Chop, mAttackVictim, mAttackHitPos,
+                    mAttackSuccess
+                );
             } else if (groupname == "attack2" || groupname == "swimattack2") {
-                charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Slash, mAttackVictim, mAttackHitPos,
-                    mAttackSuccess);
+                charClass.hit(
+                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Slash, mAttackVictim, mAttackHitPos,
+                    mAttackSuccess
+                );
             } else if (groupname == "attack3" || groupname == "swimattack3") {
-                charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim,
-                    mAttackHitPos, mAttackSuccess);
+                charClass.hit(
+                    mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim, mAttackHitPos,
+                    mAttackSuccess
+                );
             }
         }
     }
@@ -1158,8 +1186,10 @@ void CharacterController::updateIdleStormState(bool inwater) const {
         if (stormDirection * characterDirection < -0.5f) {
             if (!animPlaying) {
                 std::int32_t mask = MWRender::BlendMask_Torso | MWRender::BlendMask_RightArm;
-                playBlendedAnimation("idlestorm", Priority_Storm, mask, true, 1.0f, "start", "stop", 0.0f,
-                    std::numeric_limits<std::uint32_t>::max(), true);
+                playBlendedAnimation(
+                    "idlestorm", Priority_Storm, mask, true, 1.0f, "start", "stop", 0.0f,
+                    std::numeric_limits<std::uint32_t>::max(), true
+                );
             } else {
                 mAnimation->setLoopingEnabled("idlestorm", true);
             }
@@ -1192,7 +1222,8 @@ float CharacterController::calculateWindUp() const {
     }
 
     return std::clamp(
-        (mAnimation->getCurrentTime(mCurrentWeapon) - minAttackTime) / (maxAttackTime - minAttackTime), 0.f, 1.f);
+        (mAnimation->getCurrentTime(mCurrentWeapon) - minAttackTime) / (maxAttackTime - minAttackTime), 0.f, 1.f
+    );
 }
 
 void CharacterController::prepareHit() {
@@ -1286,8 +1317,10 @@ bool CharacterController::updateWeaponState() {
                 mAnimation->disable("shield");
             }
 
-            playBlendedAnimation("torch", Priority_Torch, MWRender::BlendMask_LeftArm, false, 1.0f, "start", "stop",
-                0.0f, std::numeric_limits<std::uint32_t>::max(), true);
+            playBlendedAnimation(
+                "torch", Priority_Torch, MWRender::BlendMask_LeftArm, false, 1.0f, "start", "stop", 0.0f,
+                std::numeric_limits<std::uint32_t>::max(), true
+            );
         } else if (mAnimation->isPlaying("torch")) {
             mAnimation->disable("torch");
         }
@@ -1337,15 +1370,18 @@ bool CharacterController::updateWeaponState() {
                     && !(mWeaponTypeId.empty() && weaponTypeId == ESM::WeaponType::Spell)) {
                     unequipMask = unequipMask | ~MWRender::BlendMask_LeftArm;
                     mAnimation->disable("shield");
-                    playBlendedAnimation("shield", Priority_Block, MWRender::BlendMask_LeftArm, true, 1.0f,
-                        "unequip start", "unequip stop", 0.0f, 0);
+                    playBlendedAnimation(
+                        "shield", Priority_Block, MWRender::BlendMask_LeftArm, true, 1.0f, "unequip start",
+                        "unequip stop", 0.0f, 0
+                    );
                 } else if (mWeaponTypeId == ESM::WeaponType::HandToHand) {
                     mAnimation->showCarriedLeft(false);
                 }
 
                 mAnimation->disable(weapgroup);
                 playBlendedAnimation(
-                    weapgroup, priorityWeapon, unequipMask, false, 1.0f, "unequip start", "unequip stop", 0.0f, 0);
+                    weapgroup, priorityWeapon, unequipMask, false, 1.0f, "unequip start", "unequip stop", 0.0f, 0
+                );
 
                 mAnimation->detachArrow();
 
@@ -1393,13 +1429,16 @@ bool CharacterController::updateWeaponState() {
                         if (useShieldAnims && weaponTypeId != ESM::WeaponType::Spell) {
                             equipMask = equipMask | ~MWRender::BlendMask_LeftArm;
                             mAnimation->disable("shield");
-                            playBlendedAnimation("shield", Priority_Block, MWRender::BlendMask_LeftArm, true, 1.0f,
-                                "equip start", "equip stop", 0.0f, 0);
+                            playBlendedAnimation(
+                                "shield", Priority_Block, MWRender::BlendMask_LeftArm, true, 1.0f, "equip start",
+                                "equip stop", 0.0f, 0
+                            );
                         }
 
                         if (weaponTypeId != ESM::WeaponType::Spell || cls.isBipedal(mPtr)) {
-                            playBlendedAnimation(weapgroup, priorityWeapon, equipMask, false, 1.0f, "equip start",
-                                "equip stop", 0.0f, 0);
+                            playBlendedAnimation(
+                                weapgroup, priorityWeapon, equipMask, false, 1.0f, "equip start", "equip stop", 0.0f, 0
+                            );
                         }
 
                         // If we do not have the "equip attach" key, show weapon manually.
@@ -1517,7 +1556,8 @@ bool CharacterController::updateWeaponState() {
                     if (!effects->empty()) {
                         if (mCanCast) {
                             const ESM::MagicEffect* effect = store.get<ESM::MagicEffect>().find(
-                                effects->back().mData.mEffectID); // use last effect of list for color of VFX_Hands
+                                effects->back().mData.mEffectID
+                            ); // use last effect of list for color of VFX_Hands
 
                             const ESM::Static* castStatic
                                 = world->getStore().get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_Hands"));
@@ -1526,13 +1566,15 @@ bool CharacterController::updateWeaponState() {
                                 = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
 
                             if (mAnimation->getNode("Bip01 L Hand")) {
-                                mAnimation->addEffect(castStaticModel.value(), "", false, "Bip01 L Hand",
-                                    effect->mParticle.getOriginal());
+                                mAnimation->addEffect(
+                                    castStaticModel.value(), "", false, "Bip01 L Hand", effect->mParticle.getOriginal()
+                                );
                             }
 
                             if (mAnimation->getNode("Bip01 R Hand")) {
-                                mAnimation->addEffect(castStaticModel.value(), "", false, "Bip01 R Hand",
-                                    effect->mParticle.getOriginal());
+                                mAnimation->addEffect(
+                                    castStaticModel.value(), "", false, "Bip01 R Hand", effect->mParticle.getOriginal()
+                                );
                             }
                         }
                         // first effect used for casting animation
@@ -1571,15 +1613,19 @@ bool CharacterController::updateWeaponState() {
                             startKey = "start";
                             stopKey = "stop";
                             if (mCanCast) {
-                                world->castSpell(mPtr,
-                                    mCastingScriptedSpell); // No "release" text key to use, so cast immediately
+                                world->castSpell(
+                                    mPtr,
+                                    mCastingScriptedSpell
+                                ); // No "release" text key to use, so cast immediately
                             }
                             mCastingScriptedSpell = false;
                             mCanCast = false;
                         }
 
-                        playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, 1,
-                            startKey, stopKey, 0.0f, 0);
+                        playBlendedAnimation(
+                            mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, 1, startKey, stopKey, 0.0f,
+                            0
+                        );
                         mUpperBodyState = UpperBodyState::Casting;
                     }
                 }
@@ -1625,8 +1671,10 @@ bool CharacterController::updateWeaponState() {
                 mAttackVictim = MWWorld::Ptr();
                 mAttackHitPos = osg::Vec3f();
 
-                playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed,
-                    startKey, stopKey, 0.0f, 0);
+                playBlendedAnimation(
+                    mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed, startKey, stopKey, 0.0f,
+                    0
+                );
             }
         }
     }
@@ -1711,8 +1759,10 @@ bool CharacterController::updateWeaponState() {
             }
 
             mAnimation->disable(mCurrentWeapon);
-            playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed,
-                mAttackType + " max attack", mAttackType + ' ' + stopKey, startPoint, 0);
+            playBlendedAnimation(
+                mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed, mAttackType + " max attack",
+                mAttackType + ' ' + stopKey, startPoint, 0
+            );
 
             if (mAttackType == "shoot") {
                 mUpperBodyState = UpperBodyState::AttackEnd;
@@ -1732,8 +1782,10 @@ bool CharacterController::updateWeaponState() {
             if (animPlaying) {
                 mAnimation->disable(mCurrentWeapon);
             }
-            playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed,
-                mAttackType + ' ' + start, mAttackType + ' ' + stop, 0.0f, 0);
+            playBlendedAnimation(
+                mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed, mAttackType + ' ' + start,
+                mAttackType + ' ' + stop, 0.0f, 0
+            );
             mUpperBodyState = UpperBodyState::AttackEnd;
 
             animPlaying = mAnimation->getInfo(mCurrentWeapon, &complete);
@@ -1800,7 +1852,8 @@ bool CharacterController::updateWeaponState() {
             if (followStartTime >= 0.f && followStartTime < followStopTime) {
                 followProgress = std::clamp(
                     (mAnimation->getCurrentTime(mCurrentWeapon) - followStartTime) / (followStopTime - followStartTime),
-                    0.f, 1.f);
+                    0.f, 1.f
+                );
             }
 
             // technically we do not need a pitch for crossbow reload animation,
@@ -1875,15 +1928,17 @@ void CharacterController::playAnimQueue(bool loopStart) {
         auto priority = mAnimQueue.front().mScripted ? Priority_Scripted : Priority_Default;
         mAnimation->setPlayScriptedOnly(mAnimQueue.front().mScripted);
         if (mAnimQueue.front().mScripted) {
-            mAnimation->play(mAnimQueue.front().mGroup, priority, MWRender::BlendMask_All, false,
-                mAnimQueue.front().mSpeed, (loopStart ? "loop start" : mAnimQueue.front().mStartKey),
-                mAnimQueue.front().mStopKey, mAnimQueue.front().mTime, mAnimQueue.front().mLoopCount,
-                mAnimQueue.front().mLooping);
+            mAnimation->play(
+                mAnimQueue.front().mGroup, priority, MWRender::BlendMask_All, false, mAnimQueue.front().mSpeed,
+                (loopStart ? "loop start" : mAnimQueue.front().mStartKey), mAnimQueue.front().mStopKey,
+                mAnimQueue.front().mTime, mAnimQueue.front().mLoopCount, mAnimQueue.front().mLooping
+            );
         } else {
-            playBlendedAnimation(mAnimQueue.front().mGroup, priority, MWRender::BlendMask_All, false,
-                mAnimQueue.front().mSpeed, (loopStart ? "loop start" : mAnimQueue.front().mStartKey),
-                mAnimQueue.front().mStopKey, mAnimQueue.front().mTime, mAnimQueue.front().mLoopCount,
-                mAnimQueue.front().mLooping);
+            playBlendedAnimation(
+                mAnimQueue.front().mGroup, priority, MWRender::BlendMask_All, false, mAnimQueue.front().mSpeed,
+                (loopStart ? "loop start" : mAnimQueue.front().mStartKey), mAnimQueue.front().mStopKey,
+                mAnimQueue.front().mTime, mAnimQueue.front().mLoopCount, mAnimQueue.front().mLooping
+            );
         }
     }
 }
@@ -2199,8 +2254,10 @@ void CharacterController::update(float duration) {
                     }
 
                     if (!sound.empty()) {
-                        sndMgr->playSound3D(mPtr, ESM::RefId::stringRefId(sound), 1.f, 1.f, MWSound::Type::Foot,
-                            MWSound::PlayMode::NoPlayerLocal);
+                        sndMgr->playSound3D(
+                            mPtr, ESM::RefId::stringRefId(sound), 1.f, 1.f, MWSound::Type::Foot,
+                            MWSound::PlayMode::NoPlayerLocal
+                        );
                     }
                 }
             }
@@ -2213,23 +2270,27 @@ void CharacterController::update(float duration) {
 
             if (movementSettings.mIsStrafing) {
                 if (vec.x() > 0.0f) {
-                    movestate = (inwater
-                            ? (isrunning ? CharState_SwimRunRight : CharState_SwimWalkRight)
-                            : (sneak ? CharState_SneakRight : (isrunning ? CharState_RunRight : CharState_WalkRight)));
+                    movestate
+                        = (inwater ? (isrunning ? CharState_SwimRunRight : CharState_SwimWalkRight)
+                                   : (sneak ? CharState_SneakRight
+                                            : (isrunning ? CharState_RunRight : CharState_WalkRight)));
                 } else if (vec.x() < 0.0f) {
-                    movestate = (inwater
-                            ? (isrunning ? CharState_SwimRunLeft : CharState_SwimWalkLeft)
-                            : (sneak ? CharState_SneakLeft : (isrunning ? CharState_RunLeft : CharState_WalkLeft)));
+                    movestate
+                        = (inwater
+                                ? (isrunning ? CharState_SwimRunLeft : CharState_SwimWalkLeft)
+                                : (sneak ? CharState_SneakLeft : (isrunning ? CharState_RunLeft : CharState_WalkLeft)));
                 }
             } else if (vec.length2() > 0.0f) {
                 if (vec.y() >= 0.0f) {
-                    movestate = (inwater ? (isrunning ? CharState_SwimRunForward : CharState_SwimWalkForward)
-                                         : (sneak ? CharState_SneakForward
-                                                  : (isrunning ? CharState_RunForward : CharState_WalkForward)));
+                    movestate
+                        = (inwater ? (isrunning ? CharState_SwimRunForward : CharState_SwimWalkForward)
+                                   : (sneak ? CharState_SneakForward
+                                            : (isrunning ? CharState_RunForward : CharState_WalkForward)));
                 } else {
-                    movestate = (inwater
-                            ? (isrunning ? CharState_SwimRunBack : CharState_SwimWalkBack)
-                            : (sneak ? CharState_SneakBack : (isrunning ? CharState_RunBack : CharState_WalkBack)));
+                    movestate
+                        = (inwater
+                                ? (isrunning ? CharState_SwimRunBack : CharState_SwimWalkBack)
+                                : (sneak ? CharState_SneakBack : (isrunning ? CharState_RunBack : CharState_WalkBack)));
                 }
             } else {
                 // It seems only bipedal actors use turning animations.
@@ -2464,7 +2525,8 @@ void CharacterController::unpersistAnimationState() {
             AnimationQueueEntry entry;
             entry.mGroup = animation.mGroup;
             entry.mLoopCount = static_cast<std::uint32_t>(
-                std::min<std::uint64_t>(animation.mLoopCount, std::numeric_limits<std::uint32_t>::max()));
+                std::min<std::uint64_t>(animation.mLoopCount, std::numeric_limits<std::uint32_t>::max())
+            );
             entry.mLooping = mAnimation->isLoopingAnimation(entry.mGroup);
             entry.mScripted = true;
             entry.mStartKey = "start";
@@ -2485,15 +2547,26 @@ void CharacterController::unpersistAnimationState() {
     }
 }
 
-void CharacterController::playBlendedAnimation(const std::string& groupname, const MWRender::AnimPriority& priority,
-    std::int32_t blendMask, bool autodisable, float speedmult, std::string_view start, std::string_view stop,
-    float startpoint, std::uint32_t loops, bool loopfallback) const {
+void CharacterController::playBlendedAnimation(
+    const std::string& groupname,
+    const MWRender::AnimPriority& priority,
+    std::int32_t blendMask,
+    bool autodisable,
+    float speedmult,
+    std::string_view start,
+    std::string_view stop,
+    float startpoint,
+    std::uint32_t loops,
+    bool loopfallback
+) const {
     if (mLuaAnimations) {
         MWBase::Environment::get().getLuaManager()->playAnimation(
-            mPtr, groupname, priority, blendMask, autodisable, speedmult, start, stop, startpoint, loops, loopfallback);
+            mPtr, groupname, priority, blendMask, autodisable, speedmult, start, stop, startpoint, loops, loopfallback
+        );
     } else {
         mAnimation->play(
-            groupname, priority, blendMask, autodisable, speedmult, start, stop, startpoint, loops, loopfallback);
+            groupname, priority, blendMask, autodisable, speedmult, start, stop, startpoint, loops, loopfallback
+        );
     }
 }
 
@@ -2565,8 +2638,14 @@ bool CharacterController::playGroup(std::string_view groupname, std::int32_t mod
     return true;
 }
 
-bool CharacterController::playGroupLua(std::string_view groupname, float speed, std::string_view startKey,
-    std::string_view stopKey, std::uint32_t loops, bool forceLoop) {
+bool CharacterController::playGroupLua(
+    std::string_view groupname,
+    float speed,
+    std::string_view startKey,
+    std::string_view stopKey,
+    std::uint32_t loops,
+    bool forceLoop
+) {
     // Note: In mwscript, "idle" is a special case used to clear the anim queue.
     // In lua we offer an explicit clear method instead so this method does not treat "idle" special.
 
@@ -2807,8 +2886,10 @@ std::string_view CharacterController::getMovementBasedAttackType() const {
 }
 
 bool CharacterController::isRandomAttackAnimation(std::string_view group) {
-    return (group == "attack1" || group == "swimattack1" || group == "attack2" || group == "swimattack2"
-        || group == "attack3" || group == "swimattack3");
+    return (
+        group == "attack1" || group == "swimattack1" || group == "attack2" || group == "swimattack2"
+        || group == "attack3" || group == "swimattack3"
+    );
 }
 
 bool CharacterController::isAttackPreparing() const {
@@ -3003,7 +3084,8 @@ void CharacterController::updateHeadTracking(float duration) {
 
         zAngleRadians = std::atan2(actorDirection.x(), actorDirection.y()) - std::atan2(direction.x(), direction.y());
         zAngleRadians = static_cast<float>(
-            Misc::normalizeAngle(zAngleRadians - mAnimation->getHeadYaw()) + mAnimation->getHeadYaw());
+            Misc::normalizeAngle(zAngleRadians - mAnimation->getHeadYaw()) + mAnimation->getHeadYaw()
+        );
         zAngleRadians *= (1 - direction.z() * direction.z());
         xAngleRadians = std::asin(direction.z());
     }

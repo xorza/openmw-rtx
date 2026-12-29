@@ -30,8 +30,10 @@ T parseNumberFromSetting(const std::string& value, std::string_view setting, std
         return *number;
     }
 
-    throw std::runtime_error("Failed to parse number from setting [" + std::string(category) + "] "
-        + std::string(setting) + " value \"" + value + "\"");
+    throw std::runtime_error(
+        "Failed to parse number from setting [" + std::string(category) + "] " + std::string(setting) + " value \""
+        + value + "\""
+    );
 }
 
 template <class T>
@@ -91,8 +93,9 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, b
     // Create the settings manager and load default settings file.
     const auto defaultsBin = paths.front() / defaultSettingsFile;
     if (!std::filesystem::exists(defaultsBin)) {
-        throw std::runtime_error("No default settings file found! Make sure the file \"" + defaultSettingsFile
-            + "\" was properly installed.");
+        throw std::runtime_error(
+            "No default settings file found! Make sure the file \"" + defaultSettingsFile + "\" was properly installed."
+        );
     }
     parser.loadSettingsFile(defaultsBin, mDefaultSettings, true, false);
 
@@ -160,8 +163,10 @@ const std::string& Manager::getString(std::string_view setting, std::string_view
         return it->second;
     }
 
-    throw std::runtime_error("Trying to retrieve a non-existing setting: [" + std::string(category) + "] "
-        + std::string(setting) + ".\nMake sure the defaults.bin file was properly installed.");
+    throw std::runtime_error(
+        "Trying to retrieve a non-existing setting: [" + std::string(category) + "] " + std::string(setting)
+        + ".\nMake sure the defaults.bin file was properly installed."
+    );
 }
 
 std::vector<std::string> Manager::getStringArray(std::string_view setting, std::string_view category) {
@@ -275,7 +280,10 @@ void Manager::setString(std::string_view setting, std::string_view category, con
 }
 
 void Manager::setStringArray(
-    std::string_view setting, std::string_view category, const std::vector<std::string>& value) {
+    std::string_view setting,
+    std::string_view category,
+    const std::vector<std::string>& value
+) {
     std::stringstream stream;
 
     // TODO: escape delimeters, new line characters, etc.
@@ -338,8 +346,10 @@ CategorySettingVector Manager::getPendingChanges() {
 
 CategorySettingVector Manager::getPendingChanges(const CategorySettingVector& filter) {
     CategorySettingVector intersection;
-    std::set_intersection(mChangedSettings.begin(), mChangedSettings.end(), filter.begin(), filter.end(),
-        std::inserter(intersection, intersection.begin()));
+    std::set_intersection(
+        mChangedSettings.begin(), mChangedSettings.end(), filter.begin(), filter.end(),
+        std::inserter(intersection, intersection.begin())
+    );
     return intersection;
 }
 

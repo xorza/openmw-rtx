@@ -89,7 +89,8 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
         scene.textures().add(VFS::Path::NormalizedView("ladder.dds"));
         std::array layers{ Testing::layerOf(TextureIndex(0), scene.materials().addMask(firstMask), 2, 1),
             Testing::layerOf(
-                TextureIndex(1), scene.materials().addMask(secondMask), 2, 1, osg::Vec4f(tiling, tiling, 0.0f, 0.0f)) };
+                TextureIndex(1), scene.materials().addMask(secondMask), 2, 1, osg::Vec4f(tiling, tiling, 0.0f, 0.0f)
+            ) };
         if (authored) {
             layers[1].mFlags = Shaders::LAYER_AUTHORED;
         }
@@ -114,7 +115,8 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
         array.execute(
             TextureArray::Executing{
                 .mBatch = setup, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-            stander.operationsFor(arena, SceneSlot::world(), textures));
+            stander.operationsFor(arena, SceneSlot::world(), textures)
+        );
         stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
         // A layer described as the stand-in draws it, as every slot that stands nothing does.
         for (const TextureData& texture : textures) {
@@ -124,12 +126,15 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
         array.sync(FrameSlot{}, uploads);
         uploads.order();
         std::vector<MeshIndex> everyMesh;
-        const SceneBuffers buffers(device, setup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), {},
-            1, SceneRoom{ .mPlacements = 1 });
+        const SceneBuffers buffers(
+            device, setup, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), {}, 1,
+            SceneRoom{ .mPlacements = 1 }
+        );
 
         Shaders::GpuTables tables{};
         buffers.describeTables(FrameSlot{}, tables);
-        pass.record(setup.getCommands(), array.getSet(FrameSlot{}), albedo.has_value() ? &*albedo : nullptr,
+        pass.record(
+            setup.getCommands(), array.getSet(FrameSlot{}), albedo.has_value() ? &*albedo : nullptr,
             gloss.has_value() ? &*gloss : nullptr,
             Shaders::GroundCompositeConstants{
                 .mMaterials = tables.mMaterials,
@@ -138,7 +143,8 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
                 .mMaterial = materialRecordOf(material).at(),
                 .mOutputs = outputs,
                 .mTexels = array.getTexelsAddress(FrameSlot{}),
-            });
+            }
+        );
         setup.flush();
 
         Baked baked;

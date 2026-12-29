@@ -141,12 +141,15 @@ TEST(RtxReadWorldTest, aQuasiExteriorTakesTheWeathersSunAndAir) {
     storm.mSky.mWeather.mDLFogFactor = 0.2f;
     storm.mSky.mWeather.mDLFogOffset = 50.0f;
     const Rtx::Fog ash = readFrom(storm).mDaylight.mFog;
-    EXPECT_EQ(ash.mExtinction,
+    EXPECT_EQ(
+        ash.mExtinction,
         Rtx::exteriorFog(
             Rtx::WeatherAir{
                 .mColour = ash.mColour, .mDepth = 1.1f, .mDistantFactor = 0.2f, .mDistantOffset = 0.5f, .mWind = 0.3f },
-            sReach)
-            .mExtinction);
+            sReach
+        )
+            .mExtinction
+    );
     EXPECT_GT(ash.mExtinction, deep);
 
     // The one element that parts them, being about this renderer and not the weather: the ring where
@@ -267,8 +270,10 @@ TEST(RtxReadWorldTest, aRoomIsLitByItsOwnRecordAndHasNoSun) {
     EXPECT_EQ(room.mDaylight.mLight.mSun.mIrradiance, osg::Vec3f()) << "noon reached a cellar";
     EXPECT_EQ(room.mDaylight.mFog.mUniform, 1.0f);
     EXPECT_EQ(room.mDaylight.mFog.mEdge, 0.0f);
-    EXPECT_NEAR(room.mDaylight.mFog.mExtinction,
-        Rtx::fogExtinction(cellar.mSky.mWeather.mFogDepth, Rtx::sInteriorFogReach), 1e-10f);
+    EXPECT_NEAR(
+        room.mDaylight.mFog.mExtinction, Rtx::fogExtinction(cellar.mSky.mWeather.mFogDepth, Rtx::sInteriorFogReach),
+        1e-10f
+    );
 
     // Its sky is its own air and not the one the player last stood under, which the weather
     // system stopped writing the moment they stepped inside.
@@ -413,14 +418,17 @@ TEST(RtxReadWorldTest, theShelterIsTheOccludersBox) {
 
         // (200 + 700) / 2 = 450, and a cell over it.
         falling.mPrecipitation.setWeather(rain);
-        EXPECT_EQ(reader.read(rain, standing.mWorld, falling.mPrecipitation, 0.0f, sReach).mShelterHeight,
-            shelters ? 450.0f + static_cast<float>(Constants::CellSizeInUnits) : 0.0f)
-            << "setting " << shelters;
+        EXPECT_EQ(
+            reader.read(rain, standing.mWorld, falling.mPrecipitation, 0.0f, sReach).mShelterHeight,
+            shelters ? 450.0f + static_cast<float>(Constants::CellSizeInUnits) : 0.0f
+        ) << "setting "
+          << shelters;
 
         falling.mPrecipitation.setWeather(standing.mSky);
         EXPECT_EQ(
-            reader.read(standing.mSky, standing.mWorld, falling.mPrecipitation, 0.0f, sReach).mShelterHeight, 0.0f)
-            << "nothing falling, setting " << shelters;
+            reader.read(standing.mSky, standing.mWorld, falling.mPrecipitation, 0.0f, sReach).mShelterHeight, 0.0f
+        ) << "nothing falling, setting "
+          << shelters;
     }
 }
 } // namespace

@@ -76,7 +76,8 @@ void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::ve
             continue;
         }
         const VFS::Path::Normalized sheath(
-            addSuffixBeforeExtension(Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized()), "_sh"));
+            addSuffixBeforeExtension(Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized()), "_sh")
+        );
         if (vfs.exists(sheath)) {
             into.emplace_back(sheath.value());
         }
@@ -138,20 +139,26 @@ std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store,
     std::vector<Rtx::PreparationLayer> layers;
     const auto add = [&](VFS::Path::NormalizedView texture) {
         const Terrain::LayerInfo info = storage->getLayerInfo(Misc::ResourceHelpers::correctTexturePath(texture, vfs));
-        layers.push_back(Rtx::PreparationLayer{
-            .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) });
+        layers.push_back(
+            Rtx::PreparationLayer{
+                .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) }
+        );
     };
     add(ESM::Land::sDefaultTexture);
     for (const auto& [id, path] : store.get<ESM::LandTexture>()) {
         add(path.getNormalized());
     }
 
-    std::sort(layers.begin(), layers.end(),
-        [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) { return a.mDiffuse < b.mDiffuse; });
+    std::sort(layers.begin(), layers.end(), [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) {
+        return a.mDiffuse < b.mDiffuse;
+    });
     layers.erase(
-        std::unique(layers.begin(), layers.end(),
-            [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) { return a.mDiffuse == b.mDiffuse; }),
-        layers.end());
+        std::unique(
+            layers.begin(), layers.end(),
+            [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) { return a.mDiffuse == b.mDiffuse; }
+        ),
+        layers.end()
+    );
     return layers;
 }
 
@@ -161,7 +168,8 @@ std::vector<std::string> contentTextures(const MWWorld::ESMStore& store, Resourc
     for (const ESM::MagicEffect& effect : store.get<ESM::MagicEffect>()) {
         if (!effect.mParticle.empty()) {
             textures.emplace_back(
-                Misc::ResourceHelpers::correctTexturePath(effect.mParticle.getNormalized(), vfs).value());
+                Misc::ResourceHelpers::correctTexturePath(effect.mParticle.getNormalized(), vfs).value()
+            );
         }
     }
     for (const VFS::Path::Normalized& sheet : SceneUtil::getGlowTextureNames()) {

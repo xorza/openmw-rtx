@@ -2,8 +2,13 @@
 
 namespace Gui
 {
-InterfaceFonts::InterfaceFonts(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUIPlatform::DataManager& data,
-    const FontFit& fit, bool exportFonts)
+InterfaceFonts::InterfaceFonts(
+    ToUTF8::FromType encoding,
+    const VFS::Manager* vfs,
+    MyGUIPlatform::DataManager& data,
+    const FontFit& fit,
+    bool exportFonts
+)
     : mTexts(FontUsers::Users::Texts, fit.mFontSize)
     , mLists(FontUsers::Users::Lists, fit.mFontSize)
     , mPages(FontUsers::Users::Entered, fit.mFontSize)

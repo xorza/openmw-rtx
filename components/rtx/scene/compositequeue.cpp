@@ -17,8 +17,9 @@ constexpr std::uint16_t sCompositeTake = 1;
 
 /// Whether any layer of `layers` reflects, which is whether a gloss says anything.
 bool reflects(const SceneDesc& scene, const Run& layers) {
-    return std::ranges::any_of(layers.in(scene.materials().getLayers()),
-        [](const MaterialLayer& layer) { return (layer.mFlags & Shaders::LAYER_AUTHORED) != 0u; });
+    return std::ranges::any_of(layers.in(scene.materials().getLayers()), [](const MaterialLayer& layer) {
+        return (layer.mFlags & Shaders::LAYER_AUTHORED) != 0u;
+    });
 }
 
 /// Whether every layer of `layers` reads a texture that stands on the device (`LayerStanding`), or the neutral

@@ -38,16 +38,20 @@ CSMDoc::Saving::Saving(Document& document, const std::filesystem::path& projectP
     appendStage(new WriteHeaderStage(mDocument, mState, true));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Filter>>(
-        mDocument.getData().getFilters(), mState, CSMWorld::Scope_Project));
+        mDocument.getData().getFilters(), mState, CSMWorld::Scope_Project
+    ));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::DebugProfile>>(
-        mDocument.getData().getDebugProfiles(), mState, CSMWorld::Scope_Project));
+        mDocument.getData().getDebugProfiles(), mState, CSMWorld::Scope_Project
+    ));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Script>>(
-        mDocument.getData().getScripts(), mState, CSMWorld::Scope_Project));
+        mDocument.getData().getScripts(), mState, CSMWorld::Scope_Project
+    ));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::SelectionGroup>>(
-        mDocument.getData().getSelectionGroups(), mState, CSMWorld::Scope_Project));
+        mDocument.getData().getSelectionGroups(), mState, CSMWorld::Scope_Project
+    ));
 
     appendStage(new CloseSaveStage(mState));
 
@@ -57,50 +61,61 @@ CSMDoc::Saving::Saving(Document& document, const std::filesystem::path& projectP
     appendStage(new WriteHeaderStage(mDocument, mState, false));
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Global>>(mDocument.getData().getGlobals(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Global>>(mDocument.getData().getGlobals(), mState)
+    );
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::GameSetting>>(mDocument.getData().getGmsts(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::GameSetting>>(mDocument.getData().getGmsts(), mState)
+    );
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Skill>>(mDocument.getData().getSkills(), mState));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Class>>(mDocument.getData().getClasses(), mState));
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Faction>>(mDocument.getData().getFactions(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Faction>>(mDocument.getData().getFactions(), mState)
+    );
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Race>>(mDocument.getData().getRaces(), mState));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Sound>>(mDocument.getData().getSounds(), mState));
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Script>>(mDocument.getData().getScripts(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Script>>(mDocument.getData().getScripts(), mState)
+    );
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Region>>(mDocument.getData().getRegions(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::Region>>(mDocument.getData().getRegions(), mState)
+    );
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::BirthSign>>(mDocument.getData().getBirthsigns(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::BirthSign>>(mDocument.getData().getBirthsigns(), mState)
+    );
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Spell>>(mDocument.getData().getSpells(), mState));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::Enchantment>>(
-        mDocument.getData().getEnchantments(), mState));
+        mDocument.getData().getEnchantments(), mState
+    ));
 
     appendStage(
-        new WriteCollectionStage<CSMWorld::IdCollection<ESM::BodyPart>>(mDocument.getData().getBodyParts(), mState));
+        new WriteCollectionStage<CSMWorld::IdCollection<ESM::BodyPart>>(mDocument.getData().getBodyParts(), mState)
+    );
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::MagicEffect>>(
-        mDocument.getData().getMagicEffects(), mState));
+        mDocument.getData().getMagicEffects(), mState
+    ));
 
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::StartScript>>(
-        mDocument.getData().getStartScripts(), mState));
+        mDocument.getData().getStartScripts(), mState
+    ));
 
     appendStage(new WriteRefIdCollectionStage(mDocument, mState));
 
     // Can reference creatures so needs to load after them for TESCS compatibility
     appendStage(new WriteCollectionStage<CSMWorld::IdCollection<ESM::SoundGenerator>>(
-        mDocument.getData().getSoundGens(), mState));
+        mDocument.getData().getSoundGens(), mState
+    ));
 
     appendStage(new CollectionReferencesStage(mDocument, mState));
 

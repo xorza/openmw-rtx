@@ -32,6 +32,8 @@ void CSVFilter::RecordFilterBox::setFilter(const std::string& filter) {
 }
 
 void CSVFilter::RecordFilterBox::createFilterRequest(
-    const std::vector<FilterData>& sourceFilter, Qt::DropAction action) {
+    const std::vector<FilterData>& sourceFilter,
+    Qt::DropAction action
+) {
     mEdit->createFilterRequest(sourceFilter, action);
 }

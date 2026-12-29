@@ -96,13 +96,15 @@ void ConvertFMAP::read(ESM::ESMReader& esm) {
 
     mGlobalMapImage = new osg::Image;
     mGlobalMapImage->allocateImage(
-        static_cast<std::int32_t>(maph.size), static_cast<std::int32_t>(maph.size), 1, GL_RGB, GL_UNSIGNED_BYTE);
+        static_cast<std::int32_t>(maph.size), static_cast<std::int32_t>(maph.size), 1, GL_RGB, GL_UNSIGNED_BYTE
+    );
     memcpy(mGlobalMapImage->data(), data.data(), data.size());
 
     // to match openmw size
     // FIXME: filtering?
     mGlobalMapImage->scaleImage(
-        static_cast<std::int32_t>(maph.size * 2), static_cast<std::int32_t>(maph.size * 2), 1, GL_UNSIGNED_BYTE);
+        static_cast<std::int32_t>(maph.size * 2), static_cast<std::int32_t>(maph.size * 2), 1, GL_UNSIGNED_BYTE
+    );
 }
 
 void ConvertFMAP::write(ESM::ESMWriter& esm) const {
@@ -146,9 +148,11 @@ void ConvertFMAP::write(ESM::ESMWriter& esm) const {
         for (std::int32_t x = 0; x < cellSize; ++x) {
             for (std::int32_t y = 0; y < cellSize; ++y) {
                 std::uint32_t col = *reinterpret_cast<std::uint32_t*>(mGlobalMapImage->data(
-                    static_cast<std::uint32_t>(imageLeftSrc + x), static_cast<std::uint32_t>(imageTopSrc + y), 0));
-                *reinterpret_cast<std::uint32_t*>(image2->data(static_cast<std::uint32_t>(imageLeftDst + x),
-                    static_cast<std::uint32_t>(imageTopDst + y), 0)) = col;
+                    static_cast<std::uint32_t>(imageLeftSrc + x), static_cast<std::uint32_t>(imageTopSrc + y), 0
+                ));
+                *reinterpret_cast<std::uint32_t*>(image2->data(
+                    static_cast<std::uint32_t>(imageLeftDst + x), static_cast<std::uint32_t>(imageTopDst + y), 0
+                )) = col;
             }
         }
     }
@@ -430,8 +434,10 @@ void ConvertPROJ::write(ESM::ESMWriter& esm) const {
             ESM::MagicBoltState out;
             convertBaseState(out, pnam);
 
-            auto it = std::find_if(mContext->mActiveSpells.begin(), mContext->mActiveSpells.end(),
-                [&pnam](const SPLM::ActiveSpell& spell) -> bool { return spell.mIndex == pnam.mSplmIndex; });
+            auto it = std::find_if(
+                mContext->mActiveSpells.begin(), mContext->mActiveSpells.end(),
+                [&pnam](const SPLM::ActiveSpell& spell) -> bool { return spell.mIndex == pnam.mSplmIndex; }
+            );
 
             if (it == mContext->mActiveSpells.end()) {
                 std::cerr << "Warning: Skipped conversion for magic projectile \"" << pnam.mArrowId.toString()

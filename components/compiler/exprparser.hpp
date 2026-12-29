@@ -58,7 +58,12 @@ class ExprParser : public Parser
 
 public:
     ExprParser(
-        ErrorHandler& errorHandler, const Context& context, Locals& locals, Literals& literals, bool argument = false);
+        ErrorHandler& errorHandler,
+        const Context& context,
+        Locals& locals,
+        Literals& literals,
+        bool argument = false
+    );
     ///< constructor
     /// \param argument Parser is used to parse function- or instruction-
     /// arguments (this influences the precedence rules).
@@ -93,8 +98,13 @@ public:
     ///< Generate code for parsed expression.
     /// \return Type ('l': integer, 'f': float)
 
-    std::int32_t parseArguments(const std::string& arguments, Scanner& scanner,
-        std::vector<Interpreter::Type_Code>& code, std::int32_t ignoreKeyword = -1, bool expectNames = false);
+    std::int32_t parseArguments(
+        const std::string& arguments,
+        Scanner& scanner,
+        std::vector<Interpreter::Type_Code>& code,
+        std::int32_t ignoreKeyword = -1,
+        bool expectNames = false
+    );
     ///< Parse sequence of arguments specified by \a arguments.
     /// \param arguments Uses ScriptArgs typedef
     /// \see Compiler::ScriptArgs

@@ -84,12 +84,23 @@ public:
     std::uint32_t getType() const { return mType; }
 
     virtual void insertObjectRendering(
-        const Ptr& ptr, const std::string& mesh, MWRender::RenderingInterface& renderingInterface) const;
+        const Ptr& ptr,
+        const std::string& mesh,
+        MWRender::RenderingInterface& renderingInterface
+    ) const;
     virtual void insertObject(
-        const Ptr& ptr, const std::string& mesh, const osg::Quat& rotation, MWPhysics::PhysicsSystem& physics) const;
+        const Ptr& ptr,
+        const std::string& mesh,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const;
     ///< Add reference into a cell for rendering (default implementation: don't render anything).
     virtual void insertObjectPhysics(
-        const Ptr& ptr, const std::string& mesh, const osg::Quat& rotation, MWPhysics::PhysicsSystem& physics) const;
+        const Ptr& ptr,
+        const std::string& mesh,
+        const osg::Quat& rotation,
+        MWPhysics::PhysicsSystem& physics
+    ) const;
     virtual void insertObjectWithoutModel(const Ptr& ptr) const;
 
     virtual std::string_view getName(const ConstPtr& ptr) const = 0;
@@ -136,8 +147,15 @@ public:
     ///< success.
     /// (default implementation: throw an exception)
 
-    virtual void hit(const Ptr& ptr, float attackStrength, float attackWindUp, std::int32_t type = -1,
-        const Ptr& victim = Ptr(), const osg::Vec3f& hitPosition = osg::Vec3f(), bool success = false) const;
+    virtual void hit(
+        const Ptr& ptr,
+        float attackStrength,
+        float attackWindUp,
+        std::int32_t type = -1,
+        const Ptr& victim = Ptr(),
+        const osg::Vec3f& hitPosition = osg::Vec3f(),
+        bool success = false
+    ) const;
     ///< Execute a melee hit on the victim at hitPosition, using the current weapon. If the hit was successful,
     ///< apply damage and process corresponding events.
     /// \param attackStrength how long the attack was charged for, a value in 0-1 range.
@@ -146,8 +164,14 @@ public:
     ///               enums. ignored for creature attacks.
     /// (default implementation: throw an exception)
 
-    virtual void onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object,
-        const MWWorld::Ptr& attacker, bool successful, const MWMechanics::DamageSourceType sourceType) const;
+    virtual void onHit(
+        const MWWorld::Ptr& ptr,
+        const std::map<std::string, float>& damages,
+        ESM::RefId object,
+        const MWWorld::Ptr& attacker,
+        bool successful,
+        const MWMechanics::DamageSourceType sourceType
+    ) const;
     ///< Alerts \a ptr that it's being hit for \a damages by \a object (sword, arrow, etc). \a attacker specifies
     ///< the
     /// actor responsible for the attack. \a successful specifies if the hit is
@@ -241,7 +265,11 @@ public:
     ///< Consume an item, e. g. a potion.
 
     virtual void skillUsageSucceeded(
-        const MWWorld::Ptr& ptr, ESM::RefId skill, std::int32_t usageType, float extraFactor = 1.f) const;
+        const MWWorld::Ptr& ptr,
+        ESM::RefId skill,
+        std::int32_t usageType,
+        float extraFactor = 1.f
+    ) const;
     ///< Inform actor \a ptr that a skill use has succeeded.
     ///
     /// (default implementations: throws an exception)
@@ -294,12 +322,18 @@ public:
     ///< Get a list of models to preload that this object may use (directly or indirectly). default implementation:
     ///< list getModel().
 
-    virtual const ESM::RefId& applyEnchantment(const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId,
-        std::int32_t enchCharge, const std::string& newName) const;
+    virtual const ESM::RefId& applyEnchantment(
+        const MWWorld::ConstPtr& ptr,
+        const ESM::RefId& enchId,
+        std::int32_t enchCharge,
+        const std::string& newName
+    ) const;
     ///< Creates a new record using \a ptr as template, with the given name and the given enchantment applied to it.
 
     virtual std::pair<std::int32_t, std::string_view> canBeEquipped(
-        const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const;
+        const MWWorld::ConstPtr& ptr,
+        const MWWorld::Ptr& npc
+    ) const;
     ///< Return 0 if player cannot equip item. 1 if can equip. 2 if it's twohanded weapon. 3 if twohanded weapon
     ///< conflicts with that.
     ///  Second item in the pair specifies the error message
@@ -380,7 +414,10 @@ public:
 
     /// Get the effective armor rating, factoring in the actor's skills, for the given armor.
     virtual float getSkillAdjustedArmorRating(
-        const MWWorld::ConstPtr& armor, const MWWorld::Ptr& actor, bool useLuaInterfaceIfAvailable = false) const;
+        const MWWorld::ConstPtr& armor,
+        const MWWorld::Ptr& actor,
+        bool useLuaInterfaceIfAvailable = false
+    ) const;
 
     virtual osg::Vec4f getEnchantmentColor(const MWWorld::ConstPtr& item) const;
 

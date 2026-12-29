@@ -18,7 +18,10 @@ extern "C"
     // No instrumentation and no call the sanitizer intercepts: its runtime asks for its own next definitions through
     // here (`RTLD_NEXT`) before it is ready to be entered.
     [[clang::disable_sanitizer_instrumentation]] void* dlvsym(
-        void* const handle, const char* const name, const char* const version) noexcept {
+        void* const handle,
+        const char* const name,
+        const char* const version
+    ) noexcept {
         using Lookup = void* (*)(void*, const char*, const char*) noexcept;
         // Asked every time and kept nowhere: a process asks some forty times, and a pointer kept would be state two
         // threads write.

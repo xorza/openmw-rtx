@@ -19,9 +19,13 @@
 #include <components/esm3/loadbody.hpp>
 #include <components/esm3/loadfact.hpp>
 
-CSMTools::ReferenceCheckStage::ReferenceCheckStage(const CSMWorld::RefCollection& references,
-    const CSMWorld::RefIdCollection& referencables, const CSMWorld::IdCollection<CSMWorld::Cell>& cells,
-    const CSMWorld::IdCollection<ESM::Faction>& factions, const CSMWorld::IdCollection<ESM::BodyPart>& bodyparts)
+CSMTools::ReferenceCheckStage::ReferenceCheckStage(
+    const CSMWorld::RefCollection& references,
+    const CSMWorld::RefIdCollection& referencables,
+    const CSMWorld::IdCollection<CSMWorld::Cell>& cells,
+    const CSMWorld::IdCollection<ESM::Faction>& factions,
+    const CSMWorld::IdCollection<ESM::BodyPart>& bodyparts
+)
     : mReferences(references)
     , mObjects(referencables)
     , mDataSet(referencables.getDataSet())
@@ -46,11 +50,13 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
     const auto refNum = cellRef.mRefNum;
     const auto insertResult = mUsedReferenceIDs.emplace(refNum, cellRef.mId);
     if (!insertResult.second) {
-        messages.add(id,
+        messages.add(
+            id,
             "Duplicate RefNum: " + std::to_string(refNum.mContentFile) + std::string("-")
                 + std::to_string(refNum.mIndex) + " shared with cell reference "
                 + insertResult.first->second.toString(),
-            "", CSMDoc::Message::Severity_Error);
+            "", CSMDoc::Message::Severity_Error
+        );
     }
 
     // Check reference id
@@ -59,8 +65,10 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
     } else {
         // Check for non existing referenced object
         if (mObjects.searchId(cellRef.mRefID) == -1 && mBodyParts.searchId(cellRef.mRefID) == -1) {
-            messages.add(id, "Instance of a non-existent object '" + cellRef.mRefID.getRefIdString() + "'", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Instance of a non-existent object '" + cellRef.mRefID.getRefIdString() + "'", "",
+                CSMDoc::Message::Severity_Error
+            );
         } else {
             // Check if reference charge is valid for it's proper referenced type
             CSMWorld::RefIdData::LocalIndex localIndex = mDataSet.searchId(cellRef.mRefID);
@@ -73,15 +81,19 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
 
     // If object have owner, check if that owner reference is valid
     if (!cellRef.mOwner.empty() && mObjects.searchId(cellRef.mOwner) == -1) {
-        messages.add(id, "Owner object '" + cellRef.mOwner.getRefIdString() + "' does not exist", "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, "Owner object '" + cellRef.mOwner.getRefIdString() + "' does not exist", "",
+            CSMDoc::Message::Severity_Error
+        );
     }
 
     // If object have creature soul trapped, check if that creature reference is valid
     if (!cellRef.mSoul.empty()) {
         if (mObjects.searchId(cellRef.mSoul) == -1) {
-            messages.add(id, "Trapped soul object '" + cellRef.mSoul.getRefIdString() + "' does not exist", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Trapped soul object '" + cellRef.mSoul.getRefIdString() + "' does not exist", "",
+                CSMDoc::Message::Severity_Error
+            );
         }
     }
 
@@ -91,8 +103,10 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
         }
     } else {
         if (mFactions.searchId(cellRef.mFaction) == -1) {
-            messages.add(id, "Faction '" + cellRef.mFaction.getRefIdString() + "' does not exist", "",
-                CSMDoc::Message::Severity_Error);
+            messages.add(
+                id, "Faction '" + cellRef.mFaction.getRefIdString() + "' does not exist", "",
+                CSMDoc::Message::Severity_Error
+            );
         } else if (cellRef.mFactionRank < -1) {
             messages.add(id, "Invalid faction rank", "", CSMDoc::Message::Severity_Error);
         }
@@ -100,7 +114,8 @@ void CSMTools::ReferenceCheckStage::perform(std::int32_t stage, CSMDoc::Messages
 
     if (!cellRef.mDestCell.empty() && mCells.searchId(ESM::RefId::stringRefId(cellRef.mDestCell)) == -1) {
         messages.add(
-            id, "Destination cell '" + cellRef.mDestCell + "' does not exist", "", CSMDoc::Message::Severity_Error);
+            id, "Destination cell '" + cellRef.mDestCell + "' does not exist", "", CSMDoc::Message::Severity_Error
+        );
     }
 
     if (cellRef.mScale < 0) {

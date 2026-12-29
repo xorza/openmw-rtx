@@ -118,7 +118,8 @@ SurfaceUniquePtr draw(SDL_Surface& source, double rotDegrees, std::int32_t width
     }
 
     const std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
-        SDL_CreateSoftwareRenderer(target.get()), SDL_DestroyRenderer);
+        SDL_CreateSoftwareRenderer(target.get()), SDL_DestroyRenderer
+    );
     if (renderer == nullptr) {
         fail("Failed to create cursor renderer");
     }
@@ -127,14 +128,16 @@ SurfaceUniquePtr draw(SDL_Surface& source, double rotDegrees, std::int32_t width
     }
 
     const std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> texture(
-        SDL_CreateTextureFromSurface(renderer.get(), &source), SDL_DestroyTexture);
+        SDL_CreateTextureFromSurface(renderer.get(), &source), SDL_DestroyTexture
+    );
     if (texture == nullptr) {
         fail("Failed to create cursor texture");
     }
     SDL_SetTextureScaleMode(texture.get(), SDL_SCALEMODE_LINEAR);
 
     if (!SDL_RenderTextureRotated(
-            renderer.get(), texture.get(), nullptr, nullptr, -rotDegrees, nullptr, SDL_FLIP_NONE)) {
+            renderer.get(), texture.get(), nullptr, nullptr, -rotDegrees, nullptr, SDL_FLIP_NONE
+        )) {
         fail("Failed to render cursor texture");
     }
 
@@ -142,8 +145,16 @@ SurfaceUniquePtr draw(SDL_Surface& source, double rotDegrees, std::int32_t width
 }
 } // namespace
 
-void SDLCursorManager::createCursor(std::string_view name, double rotDegrees, osg::Image* image, std::int32_t hotspotX,
-    std::int32_t hotspotY, std::int32_t width, std::int32_t height, float displayScale) {
+void SDLCursorManager::createCursor(
+    std::string_view name,
+    double rotDegrees,
+    osg::Image* image,
+    std::int32_t hotspotX,
+    std::int32_t hotspotY,
+    std::int32_t width,
+    std::int32_t height,
+    float displayScale
+) {
     const float divisor = baseDivisor(mScaling, displayScale);
     const std::int32_t baseWidth = std::max(1, windowPoints(width, divisor));
     const std::int32_t baseHeight = std::max(1, windowPoints(height, divisor));
@@ -156,9 +167,10 @@ void SDLCursorManager::createCursor(std::string_view name, double rotDegrees, os
             SDL_AddSurfaceAlternateImage(surface.get(), whole.get());
         }
 
-        SDL_Cursor* cursor
-            = SDL_CreateColorCursor(surface.get(), std::clamp(windowPoints(hotspotX, divisor), 0, baseWidth - 1),
-                std::clamp(windowPoints(hotspotY, divisor), 0, baseHeight - 1));
+        SDL_Cursor* cursor = SDL_CreateColorCursor(
+            surface.get(), std::clamp(windowPoints(hotspotX, divisor), 0, baseWidth - 1),
+            std::clamp(windowPoints(hotspotY, divisor), 0, baseHeight - 1)
+        );
         if (cursor == nullptr) {
             fail("Failed to create cursor");
         }

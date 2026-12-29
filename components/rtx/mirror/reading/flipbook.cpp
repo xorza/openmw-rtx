@@ -86,8 +86,12 @@ std::size_t FlipbookFinder::find(osg::Node& node, const std::span<Flipbook> into
     return count;
 }
 
-std::size_t flippedMaps(const std::span<const Shading> shading, const std::span<const Flipbook> flipbooks,
-    const SurfaceDescription& described, const std::span<FlippedMap> into) {
+std::size_t flippedMaps(
+    const std::span<const Shading> shading,
+    const std::span<const Flipbook> flipbooks,
+    const SurfaceDescription& described,
+    const std::span<FlippedMap> into
+) {
     // The bump and the gloss maps are read only beside an environment map (`MaterialResolver::describe`).
     const bool mirrors = described.getTexture(SurfaceMap::Environment) != nullptr;
 

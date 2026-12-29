@@ -18,14 +18,19 @@ HistoryClampPass::HistoryClampPass(const Device& device)
     , mPipeline(device, { .mLayout = mLayout, .mModule = "historyclamp.comp.spv", .mName = "history clamp" }) {}
 
 void HistoryClampPass::record(
-    const VkCommandBuffer commands, const Images& images, const Shaders::HistoryClampConstants& constants) const {
+    const VkCommandBuffer commands,
+    const Images& images,
+    const Shaders::HistoryClampConstants& constants
+) const {
     DescriptorWrites writes(mPipeline);
     writes.image(Shaders::HISTORY_CLAMP_BIND_SAMPLED, images.mSampled.describeStorage());
     writes.image(Shaders::HISTORY_CLAMP_BIND_MEAN, images.mMean.describeStorage());
     writes.image(Shaders::HISTORY_CLAMP_BIND_FAST, images.mFastBlended.describeStorage());
     writes.image(Shaders::HISTORY_CLAMP_BIND_FAST_OUT, images.mFast.describeStorage());
 
-    dispatch(commands, mPipeline, writes, constants,
-        Groups::covering(constants.mWidth, constants.mHeight, Shaders::HISTORY_CLAMP_WORKGROUP));
+    dispatch(
+        commands, mPipeline, writes, constants,
+        Groups::covering(constants.mWidth, constants.mHeight, Shaders::HISTORY_CLAMP_WORKGROUP)
+    );
 }
 } // namespace Rtx

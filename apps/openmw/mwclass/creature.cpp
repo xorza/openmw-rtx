@@ -171,7 +171,10 @@ void Creature::ensureCustomData(const MWWorld::Ptr& ptr) const {
 }
 
 void Creature::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     MWRender::Objects& objects = renderingInterface.getObjects();
     objects.insertCreature(ptr, model, hasInventoryStore(ptr));
 }
@@ -243,8 +246,15 @@ bool Creature::evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::V
     return static_cast<float>(Misc::Rng::roll0to99(world->getPrng())) < hitchance;
 }
 
-void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWindUp, std::int32_t type,
-    const MWWorld::Ptr& victim, const osg::Vec3f& hitPosition, bool success) const {
+void Creature::hit(
+    const MWWorld::Ptr& ptr,
+    float attackStrength,
+    float attackWindUp,
+    std::int32_t type,
+    const MWWorld::Ptr& victim,
+    const osg::Vec3f& hitPosition,
+    bool success
+) const {
     MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
 
     if (stats.getDrawState() != MWMechanics::DrawState::Weapon) {
@@ -277,8 +287,10 @@ void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWi
     }
 
     if (!success) {
-        MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
-            attackWindUp, 0.0f, false, hitPosition, false, MWMechanics::DamageSourceType::Melee);
+        MWBase::Environment::get().getLuaManager()->onHit(
+            ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength, attackWindUp, 0.0f, false, hitPosition, false,
+            MWMechanics::DamageSourceType::Melee
+        );
         MWMechanics::reduceWeaponCondition(0.f, false, weapon, ptr);
         return;
     }
@@ -333,12 +345,20 @@ void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWi
 
     MWMechanics::diseaseContact(victim, ptr);
 
-    MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
-        attackWindUp, damage, healthdmg, hitPosition, true, MWMechanics::DamageSourceType::Melee);
+    MWBase::Environment::get().getLuaManager()->onHit(
+        ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength, attackWindUp, damage, healthdmg, hitPosition, true,
+        MWMechanics::DamageSourceType::Melee
+    );
 }
 
-void Creature::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>& damages, ESM::RefId object,
-    const MWWorld::Ptr& attacker, bool successful, const MWMechanics::DamageSourceType sourceType) const {
+void Creature::onHit(
+    const MWWorld::Ptr& ptr,
+    const std::map<std::string, float>& damages,
+    ESM::RefId object,
+    const MWWorld::Ptr& attacker,
+    bool successful,
+    const MWMechanics::DamageSourceType sourceType
+) const {
     MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
 
     // Self defense
@@ -802,9 +822,11 @@ void Creature::respawn(const MWWorld::Ptr& ptr) const {
 
             // Reset to original position
             MWBase::Environment::get().getWorld()->moveObject(
-                ptr, ptr.getCell()->getOriginCell(ptr), Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3()));
+                ptr, ptr.getCell()->getOriginCell(ptr), Misc::WorldPosition(ptr.getCellRef().getPosition().asVec3())
+            );
             MWBase::Environment::get().getWorld()->rotateObject(
-                ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none);
+                ptr, ptr.getCellRef().getPosition().asRotationVec3(), MWBase::RotationFlag_none
+            );
         }
     }
 }

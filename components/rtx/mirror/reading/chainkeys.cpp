@@ -30,7 +30,11 @@ const osg::StateSet* ChainKeys::under(const osg::StateSet& above, const osg::Sta
 }
 
 const osg::StateSet* ChainKeys::join(
-    const osg::StateSet* const above, const osg::StateSet& link, const bool animated, const bool states) {
+    const osg::StateSet* const above,
+    const osg::StateSet& link,
+    const bool animated,
+    const bool states
+) {
     // **A controller's state set is its own key**: `StateSetAnimator::animate` keeps one per
     // node and rewrites it in place, so its address is already the placement's, and a material
     // under it is read off the whole chain on every frame. Paired with the chain above it, a

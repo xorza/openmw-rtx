@@ -22,10 +22,13 @@ Fallback::FallbackMap parse(const std::vector<std::string>& tokens) {
 /// #9213).
 TEST(FallbackValidateTest, aKeyTakesWhatFollowsItsFirstCommaAnEmptyValueAmongThem) {
     const Fallback::FallbackMap map = parse(
-        { "Movies_New_Game,", "Movies_Company_Logo,bethesda logo.bik", "Weather_Clear_Sky_Day_Color,200,215,255" });
-    EXPECT_EQ(map.mMap,
+        { "Movies_New_Game,", "Movies_Company_Logo,bethesda logo.bik", "Weather_Clear_Sky_Day_Color,200,215,255" }
+    );
+    EXPECT_EQ(
+        map.mMap,
         (std::map<std::string, std::string>{ { "Movies_Company_Logo", "bethesda logo.bik" }, { "Movies_New_Game", "" },
-            { "Weather_Clear_Sky_Day_Color", "200,215,255" } }));
+            { "Weather_Clear_Sky_Day_Color", "200,215,255" } })
+    );
 }
 
 /// The last value a key is given stands, an empty one as well as any.

@@ -164,8 +164,11 @@ public:
     /// placement, so the box is read once it arrives.
     /// @param meshes the scene's, whose boxes a placement names.
     /// @param origin the scene's, which the spheres are described about.
-    void describePresences(RowSpan<const MeshRange, MeshIndex> meshes, const SceneOrigin& origin,
-        std::vector<Shaders::GpuPresence>& into) const;
+    void describePresences(
+        RowSpan<const MeshRange, MeshIndex> meshes,
+        const SceneOrigin& origin,
+        std::vector<Shaders::GpuPresence>& into
+    ) const;
 
     /// Settles what a drop took out of `getPresent`, so it can be read.
     void compact() { mPresent.compact(); }
@@ -200,10 +203,18 @@ private:
     /// material.
     template <class Key>
     void link(
-        PlacementIndex slot, Key key, RowVector<PlacementIndex, Key>& heads, PlacementLinks PlacementRow::* links);
+        PlacementIndex slot,
+        Key key,
+        RowVector<PlacementIndex, Key>& heads,
+        PlacementLinks PlacementRow::* links
+    );
     template <class Key>
     void unlink(
-        PlacementIndex slot, Key key, RowVector<PlacementIndex, Key>& heads, PlacementLinks PlacementRow::* links);
+        PlacementIndex slot,
+        Key key,
+        RowVector<PlacementIndex, Key>& heads,
+        PlacementLinks PlacementRow::* links
+    );
 
     SlotRows<PlacementRow, PlacementIndex> mRows;
 

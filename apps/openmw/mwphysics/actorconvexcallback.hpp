@@ -10,7 +10,11 @@ class ActorConvexCallback : public btCollisionWorld::ClosestConvexResultCallback
 {
 public:
     explicit ActorConvexCallback(
-        const btCollisionObject* me, const btVector3& motion, btScalar minCollisionDot, const btCollisionWorld* world)
+        const btCollisionObject* me,
+        const btVector3& motion,
+        btScalar minCollisionDot,
+        const btCollisionWorld* world
+    )
         : btCollisionWorld::ClosestConvexResultCallback(btVector3(0.0, 0.0, 0.0), btVector3(0.0, 0.0, 0.0))
         , mMe(me)
         , mMotion(motion)

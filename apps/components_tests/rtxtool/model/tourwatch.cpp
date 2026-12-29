@@ -108,15 +108,18 @@ TEST(RtxTourWatchTest, aColumnIsCoveredByAFrameThatLacksNothingAndACellOutrunSay
 
     EXPECT_EQ(
         find(watch.getTable(), FindingKind::Outrun, "cell 3,0 never stood whole while the player was in its column"),
-        nullptr);
+        nullptr
+    );
     constexpr std::string_view lacking
         = "3 frames in its column, each lacking something: cells on 2, content on 2, and content arriving on "
           "1; at the most 3 cells short, 7 images still being made (0 on their way, 7 come and waiting for "
           "room, not yet asked 0 files, 0 bakes and 0 composites, and 0 made with no room), 5 meshes still "
           "being built (1 with no room, 0 of them of a large class)";
     for (const std::string_view cell : { "4,0", "4,1" }) {
-        const Finding* const lacked = find(watch.getTable(), FindingKind::Outrun,
-            std::format("cell {} never stood whole while the player was in its column", cell));
+        const Finding* const lacked = find(
+            watch.getTable(), FindingKind::Outrun,
+            std::format("cell {} never stood whole while the player was in its column", cell)
+        );
         ASSERT_NE(lacked, nullptr) << cell;
         EXPECT_EQ(lacked->mNote, lacking) << cell;
     }
@@ -165,8 +168,8 @@ TEST(RtxTourWatchTest, aHitchIsASlowFrameHalfAsLongAgainAsTheFrameBefore) {
     EXPECT_DOUBLE_EQ(hitch->mWorstMs, 60.0);
     EXPECT_EQ(hitch->mPlace.mFrame, 6u);
     EXPECT_TRUE(hitch->mNote.starts_with(
-        "60.0 ms after 31.0, the game loading 1 cells, its crossing held 22.5 ms: 0 meshes arrived, "))
-        << hitch->mNote;
+        "60.0 ms after 31.0, the game loading 1 cells, its crossing held 22.5 ms: 0 meshes arrived, "
+    )) << hitch->mNote;
 
     watch.endLeg(leg, BenchPlace{}, {}, places);
     const Finding* const slow = find(watch.getTable(), FindingKind::SlowFrames, "leg-1");
@@ -176,7 +179,8 @@ TEST(RtxTourWatchTest, aHitchIsASlowFrameHalfAsLongAgainAsTheFrameBefore) {
     EXPECT_EQ(slow->mPlace.mFrame, 6u);
     EXPECT_NE(
         find(watch.getTable(), FindingKind::Outrun, "cell 4,0 never stood whole while the player was in its column"),
-        nullptr);
+        nullptr
+    );
     EXPECT_NE(find(watch.getTable(), FindingKind::HeldAtCrossing, "leg-1"), nullptr);
     EXPECT_EQ(watch.getTable().getFindings().size(), 4u) << "the cell the player stood whole in was outrun";
 
@@ -230,9 +234,13 @@ TEST(RtxTourWatchTest, aLegsResidencyIsJudgedAsItWasMeasured) {
     EXPECT_EQ(standIn->mNote, "2 of 125 measured frames drew a stand-in, 3 textures at the most");
     EXPECT_EQ(standIn->mPlace.mFrame, 3u);
     EXPECT_EQ(find(watch.getTable(), FindingKind::BelowWant, "leg-1"), nullptr) << "a run at the bound";
-    EXPECT_NE(find(watch.getTable(), FindingKind::Starved,
-                  "leg-1: 2 textures and 1 meshes fitted nowhere at their floors, at the most"),
-        nullptr);
+    EXPECT_NE(
+        find(
+            watch.getTable(), FindingKind::Starved,
+            "leg-1: 2 textures and 1 meshes fitted nowhere at their floors, at the most"
+        ),
+        nullptr
+    );
 
     const Stop next = legOf("leg-2");
     watch.begin(next, WorldStands::Awaited);
@@ -303,13 +311,15 @@ TEST(RtxTourWatchTest, aLegsStreamingIsJudgedAsItShowed) {
     EXPECT_EQ(step->mPlace.mFrame, 6u);
     const Finding* const held = find(watch.getTable(), FindingKind::HeldAtCrossing, "leg-1");
     ASSERT_NE(held, nullptr);
-    EXPECT_EQ(held->mNote,
+    EXPECT_EQ(
+        held->mNote,
         "2 crossings held for their band, 80 ms in all; the longest lacked 1 cells short, 9 images still being "
         "made (9 on their way, 0 come and waiting for room, not yet asked 0 files, 0 bakes and 0 composites, "
         "and "
         "0 made with no room) over 3 covered frames; 1 of them 35 ms for what is near, the longest 35.0 ms for "
         "2 "
-        "meshes still being built (0 with no room, 0 of them of a large class)");
+        "meshes still being built (0 with no room, 0 of them of a large class)"
+    );
     EXPECT_EQ(held->mWorstMs, 50.0);
     EXPECT_EQ(held->mPlace.mFrame, 3u) << "the longer";
 
@@ -374,7 +384,8 @@ TEST(RtxTourWatchTest, aRefusalAKernelAFailedLegAndAMarkAreFindingsWhereTheyWere
     watch.frame(world.frame(std::nullopt), places);
     EXPECT_NE(
         find(watch.getTable(), FindingKind::Refused, "a texture \"textures/tx_a.dds\": its side is past the device's"),
-        nullptr);
+        nullptr
+    );
     EXPECT_EQ(watch.getTable().getFindings().size(), 6u);
 }
 } // namespace

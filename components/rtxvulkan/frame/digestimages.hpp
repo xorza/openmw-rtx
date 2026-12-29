@@ -60,9 +60,10 @@ public:
     /// How many images of each kind the frame binds, and so how many runs a dispatch over every one takes.
     static constexpr auto sWords = static_cast<std::uint32_t>(std::ranges::count(sDenoiserWords, true));
     static constexpr std::uint32_t sFloats = static_cast<std::uint32_t>(sCount) - sWords;
-    static constexpr std::uint32_t sRuns
-        = std::max((sFloats + Shaders::DIGEST_FLOAT_SLOTS - 1) / Shaders::DIGEST_FLOAT_SLOTS,
-            (sWords + Shaders::DIGEST_WORD_SLOTS - 1) / Shaders::DIGEST_WORD_SLOTS);
+    static constexpr std::uint32_t sRuns = std::max(
+        (sFloats + Shaders::DIGEST_FLOAT_SLOTS - 1) / Shaders::DIGEST_FLOAT_SLOTS,
+        (sWords + Shaders::DIGEST_WORD_SLOTS - 1) / Shaders::DIGEST_WORD_SLOTS
+    );
     static_assert(sFloats <= 32, "a float image past the bits that say which are in fields");
 
     /// What one run binds: the views of its slots, a stand-in's where nothing is, which image of the
@@ -82,8 +83,12 @@ public:
     /// @param channels the channels, each read over `extent` at each pixel's place: in its field, as the
     ///        frame lays them, for the channels `channelsInFields` names (a bit at each one's index).
     /// @param denoiser the denoiser's, all in fields, in `GENERAL` as the channels are.
-    DigestImages(const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels, std::uint32_t channelsInFields,
-        const std::array<const Image*, sDenoiserImageCount>& denoiser, VkExtent2D extent);
+    DigestImages(
+        const std::array<const Image*, Shaders::DIGEST_IMAGES>& channels,
+        std::uint32_t channelsInFields,
+        const std::array<const Image*, sDenoiserImageCount>& denoiser,
+        VkExtent2D extent
+    );
 
     VkExtent2D getExtent() const { return mExtent; }
 

@@ -64,7 +64,11 @@ public:
 
     void reservePicture(std::uint32_t, std::uint32_t) override {}
     bool traceGuiTexture(
-        GuiSlot texture, SceneSlot scene, const Viewpoint& view, const GuiTraceOptions& options) override;
+        GuiSlot texture,
+        SceneSlot scene,
+        const Viewpoint& view,
+        const GuiTraceOptions& options
+    ) override;
     bool takeGuiCopy(GuiSlot texture, std::span<std::uint8_t> into) override;
     void finishGuiTraces() override {}
 

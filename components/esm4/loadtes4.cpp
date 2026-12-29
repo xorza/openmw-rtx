@@ -74,7 +74,8 @@ void ESM4::Header::load(ESM4::Reader& reader) {
             case ESM::fourCC("DATA"): {
                 if (mMaster.empty()) {
                     throw std::runtime_error(
-                        "Failed to read TES4 DATA subrecord: there is no preceding MAST subrecord");
+                        "Failed to read TES4 DATA subrecord: there is no preceding MAST subrecord"
+                    );
                 }
                 // WARNING: assumes DATA always follows MAST
                 if (!reader.getExact(mMaster.back().size)) {

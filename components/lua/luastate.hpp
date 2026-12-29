@@ -121,8 +121,11 @@ void protectedCall(lua_State* luaState, Lambda&& f) {
 class LuaState
 {
 public:
-    explicit LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf,
-        const LuaStateSettings& settings = LuaStateSettings{});
+    explicit LuaState(
+        const VFS::Manager* vfs,
+        const ScriptsConfiguration* conf,
+        const LuaStateSettings& settings = LuaStateSettings{}
+    );
     LuaState(const LuaState&) = delete;
     ~LuaState() = default;
     LuaState& operator=(const LuaState&) = delete;
@@ -154,9 +157,12 @@ public:
     //     packages: additional packages that should be available from the sandbox via `require`. Each package
     //         should be either a sol::table or a sol::function. If it is a function, it will be evaluated
     //         (once per sandbox) with the argument 'hiddenData' the first time when requested.
-    sol::protected_function_result runInNewSandbox(const VFS::Path::Normalized& path,
-        const std::string& envName = "unnamed", const std::map<std::string, sol::main_object>& packages = {},
-        const sol::main_object& hiddenData = sol::nil);
+    sol::protected_function_result runInNewSandbox(
+        const VFS::Path::Normalized& path,
+        const std::string& envName = "unnamed",
+        const std::map<std::string, sol::main_object>& packages = {},
+        const sol::main_object& hiddenData = sol::nil
+    );
 
     void dropScriptCache() { mCompiledScripts.clear(); }
 
@@ -280,7 +286,8 @@ sol::protected_function_result call(ScriptId scriptId, const sol::protected_func
 template <class Key>
 sol::object safeGet(const sol::lua_table& table, const Key& key) {
     auto index = table.traverse_raw_get<sol::optional<sol::main_protected_function>>(
-        sol::metatable_key, sol::meta_function::index);
+        sol::metatable_key, sol::meta_function::index
+    );
     if (index) {
         sol::protected_function_result result = index.value()(table, key);
         if (result.valid()) {

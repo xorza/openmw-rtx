@@ -96,8 +96,10 @@ void CSVPrefs::Dialogue::show() {
     if (QWidget* active = QApplication::activeWindow()) {
         // place at the centre of the window with focus
         QSize size = active->size();
-        move(active->geometry().x() + (size.width() - frameGeometry().width()) / 2,
-            active->geometry().y() + (size.height() - frameGeometry().height()) / 2);
+        move(
+            active->geometry().x() + (size.width() - frameGeometry().width()) / 2,
+            active->geometry().y() + (size.height() - frameGeometry().height()) / 2
+        );
     } else {
         QRect scr = QGuiApplication::primaryScreen()->geometry();
 

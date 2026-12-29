@@ -166,9 +166,10 @@ void RigGeometryHolder::updateRigGeometry(OsgaRigGeometry* geom, osg::NodeVisito
     if (geom->getNeedToComputeMatrix()) {
         osgAnimation::Skeleton* root = geom->getSkeleton();
         if (!root) {
-            Log(Debug::Warning)
-                << "Warning: if you have this message it means you miss to call buildTransformer(Skeleton* root), "
-                   "or your RigGeometry is not attached to a Skeleton subgraph";
+            Log(
+                Debug::Warning
+            ) << "Warning: if you have this message it means you miss to call buildTransformer(Skeleton* root), "
+                 "or your RigGeometry is not attached to a Skeleton subgraph";
             return;
         }
         osg::MatrixList mtxList

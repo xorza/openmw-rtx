@@ -25,6 +25,11 @@ public:
     Stepper(const btCollisionWorld* colWorld, const btCollisionObject* colObj);
 
     bool step(
-        osg::Vec3d& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround, bool firstIteration);
+        osg::Vec3d& position,
+        osg::Vec3f& velocity,
+        float& remainingTime,
+        const bool& onGround,
+        bool firstIteration
+    );
 };
 } // namespace MWPhysics

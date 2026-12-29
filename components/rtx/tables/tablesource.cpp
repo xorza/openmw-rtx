@@ -44,7 +44,11 @@ void spell(std::string& out, T value) {
 
 template <class T>
 void write(
-    const std::filesystem::path& to, const TableName& name, std::span<const T> values, const std::string_view type) {
+    const std::filesystem::path& to,
+    const TableName& name,
+    std::span<const T> values,
+    const std::string_view type
+) {
     std::string text;
     text += "// Made by the build, by the maker `";
     text += name.mName;

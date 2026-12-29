@@ -52,17 +52,25 @@ struct GlossyFloor
 
     /// @param lamps the lamps over it, as `addFourLamps` takes them.
     explicit GlossyFloor(
-        std::uint8_t roughness, std::uint8_t metal = 255, std::uint8_t open = 255, std::uint32_t lamps = sFourLamps)
+        std::uint8_t roughness,
+        std::uint8_t metal = 255,
+        std::uint8_t open = 255,
+        std::uint32_t lamps = sFourLamps
+    )
         : mMapTexel{ metal, roughness, open, 255 }
         , mTextures{ describeTexel(sBaseTexel, TextureIndex(0)), describeTexel(mMapTexel, TextureIndex(1)) } {
         const std::array positions = sheetAt(4000.0f, 0.0f);
         const MeshIndex mesh = Testing::addMesh(
-            mScene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
+            mScene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
         const TextureIndex diffuse = mScene.textures().add(VFS::Path::NormalizedView("base.dds"));
         const TextureIndex map = mScene.textures().add(
-            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-        mScene.addInstance(MeshInstance{
-            .mMesh = mesh, .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+            VFS::Path::NormalizedView("base_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+        );
+        mScene.addInstance(
+            MeshInstance{
+                .mMesh = mesh, .mMaterial = mScene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+        );
 
         addFourLamps(mScene, overTheFloor, lamps);
     }
@@ -174,8 +182,10 @@ TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheL
         std::vector<float> share;
         for (std::uint32_t frame = 0; frame < count; ++frame) {
             camera.mFrame = frame;
-            shoot(floor.mScene, floor.mTextures, camera, sSize,
-                { .mIndirect = false, .mLoss = HistoryLoss::Cut, .mSetScene = frame == 0 });
+            shoot(
+                floor.mScene, floor.mTextures, camera, sSize,
+                { .mIndirect = false, .mLoss = HistoryLoss::Cut, .mSetScene = frame == 0 }
+            );
             mProbe.readChannel(Channel::Lamped, light);
             mProbe.readChannel(Channel::LampedShare, share);
             EXPECT_EQ(share.size(), pixels);
@@ -231,7 +241,8 @@ TEST_F(RtxVisibilityTest, aLobeKeepsItsHistoryOverATurnOfTheViewAsWideAsTheLobe)
         // and draws its lamps alike (`weighLampStrata`).
         shoot(floor.mScene, floor.mTextures, before, sSize, filteredRun(16, 3000, false));
         Frame turned = shoot(
-            floor.mScene, floor.mTextures, after, sSize, { .mFilter = true, .mAntilag = false, .mSetScene = false });
+            floor.mScene, floor.mTextures, after, sSize, { .mFilter = true, .mAntilag = false, .mSetScene = false }
+        );
         shoot(floor.mScene, floor.mTextures, before, sSize, filteredRun(16, 3000, false));
         Frame raw = shoot(floor.mScene, floor.mTextures, after, sSize, { .mSetScene = false });
         return std::pair{ std::move(turned), std::move(raw) };
@@ -283,13 +294,15 @@ TEST_F(RtxVisibilityTest, aSharpLobesReflectionFollowsALightThatGoesBeforeAStill
         const Frame lit = shoot(floor.mScene, floor.mTextures, camera, sSize, filteredRun(40, 6000, false));
 
         floor.mScene.clearPlacement();
-        const Frame dark = shoot(floor.mScene, floor.mTextures, camera, sSize,
+        const Frame dark = shoot(
+            floor.mScene, floor.mTextures, camera, sSize,
             Shot{ .mFrames = 4,
                 .mAverage = false,
                 .mFirstFrame = 6040,
                 .mFilter = true,
                 .mAntilag = false,
-                .mSetScene = false });
+                .mSetScene = false }
+        );
         EXPECT_GT(lit.mean(1), 0.0f) << "a floor that reflects nothing proves nothing";
         return dark.mean(1) / lit.mean(1);
     };
@@ -314,13 +327,15 @@ TEST_F(RtxVisibilityTest, aGlossyFloorFollowsASkyWhoseLightHalves) {
 
         camera.mSkyHorizon *= 0.5f;
         camera.mSkyZenith *= 0.5f;
-        const Frame after = shoot(floor.mScene, floor.mTextures, camera, sSize,
+        const Frame after = shoot(
+            floor.mScene, floor.mTextures, camera, sSize,
             Shot{ .mFrames = 30,
                 .mAverage = false,
                 .mFirstFrame = 7064,
                 .mFilter = true,
                 .mAntilag = antilag,
-                .mSetScene = false });
+                .mSetScene = false }
+        );
         const float share = after.mean(1) / (0.5f * before.mean(1));
         if (antilag) {
             EXPECT_LT(share, 1.1f) << "the clamp did not follow the sky down";
@@ -383,7 +398,8 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotIt
     const auto lampsOf = [&](std::uint8_t open) {
         const GlossyFloor floor(255, 255, open);
         EXPECT_GT(
-            shoot(floor.mScene, floor.mTextures, darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f)), sSize).mHits, 0u);
+            shoot(floor.mScene, floor.mTextures, darkCameraAt(osg::Vec3f(0.0f, -200.0f, 300.0f)), sSize).mHits, 0u
+        );
         std::vector<float> lobe;
         mProbe.readChannel(Channel::Specular, lobe);
         return lobe;
@@ -420,16 +436,20 @@ TEST_F(RtxVisibilityTest, aSpeckledReflectanceStaysSharpUnderTheGlossyHistory) {
     SceneDesc scene(identities);
     const std::array positions = sheetAt(4000.0f, 0.0f);
     const MeshIndex mesh = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
+        scene, MeshArrays{ .mPositions = positions, .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+    );
     const TextureIndex diffuse = scene.textures().add(VFS::Path::NormalizedView("checker.dds"));
     const TextureIndex map = scene.textures().add(
-        VFS::Path::NormalizedView("checker_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data);
-    scene.addInstance(MeshInstance{
-        .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
+        VFS::Path::NormalizedView("checker_spec.dds"), TextureWrap::Repeat, TextureEncoding::Data
+    );
+    scene.addInstance(
+        MeshInstance{ .mMesh = mesh, .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) }
+    );
 
     const auto cameraAt = [](float across) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(across, -200.0f, 300.0f), osg::Vec3f(across, 0.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f);
+            osg::Vec3f(across, -200.0f, 300.0f), osg::Vec3f(across, 0.0f, 0.0f), 60.0f, sSize, sSize, 100000.0f
+        );
         camera.mSkyHorizon = osg::Vec3f(0.5f, 0.5f, 0.5f);
         camera.mSkyZenith = osg::Vec3f(0.5f, 0.5f, 0.5f);
         camera.mSun.mIrradiance = osg::Vec3f();

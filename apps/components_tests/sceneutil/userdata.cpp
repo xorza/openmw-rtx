@@ -55,7 +55,8 @@ TEST(SceneUtilUserData, find_should_not_descend_into_children) {
 
 TEST(SceneUtilUserData, clone_should_deep_copy_the_payload) {
     osg::ref_ptr<UserData<std::vector<std::int32_t>>> original(
-        new UserData<std::vector<std::int32_t>>(std::vector<std::int32_t>{ 1, 2, 3 }));
+        new UserData<std::vector<std::int32_t>>(std::vector<std::int32_t>{ 1, 2, 3 })
+    );
     osg::ref_ptr<osg::Object> copy(original->clone(osg::CopyOp::DEEP_COPY_ALL));
 
     auto* typed = dynamic_cast<UserData<std::vector<std::int32_t>>*>(copy.get());

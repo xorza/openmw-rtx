@@ -23,8 +23,13 @@ class BlockedBuffer
 {
 public:
     /// `BlockRun`'s.
-    BlockedBuffer(DeviceMakers makers, std::uint32_t blockSize, std::uint32_t stride, VkBufferUsageFlags usage,
-        std::string_view name);
+    BlockedBuffer(
+        DeviceMakers makers,
+        std::uint32_t blockSize,
+        std::uint32_t stride,
+        VkBufferUsageFlags usage,
+        std::string_view name
+    );
 
     /// `BlockRun::reserve`, and the table written again where it made a block.
     void reserve(Batch& batch, std::uint32_t elements);

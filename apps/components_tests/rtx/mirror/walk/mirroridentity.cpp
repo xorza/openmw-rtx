@@ -145,7 +145,8 @@ TEST_F(RtxKeptTest, aSkippedRetireAssertsThatNothingWasStale) {
     ASSERT_TRUE(mKept.whole()) << "the drift this test is made of";
 
     Testing::expectAssertDies(
-        [&] { mKept.retire(mReleased); }, "a map counted whole with an entry neither the epoch nor a hold keeps");
+        [&] { mKept.retire(mReleased); }, "a map counted whole with an entry neither the epoch nor a hold keeps"
+    );
 }
 
 /// **An entry past the room is counted, and every entry before it is not**: the rehash a

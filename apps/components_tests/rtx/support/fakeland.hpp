@@ -63,8 +63,10 @@ public:
     /// Where the storage puts vertex (`column`, `row`) of a cell, relative to its centre.
     static osg::Vec3f positionAt(const std::int32_t column, const std::int32_t row) {
         const auto side = static_cast<float>(sVerts - 1);
-        return osg::Vec3f((static_cast<float>(column) / side - 0.5f) * sCellSize,
-            (static_cast<float>(row) / side - 0.5f) * sCellSize, heightAt(column, row));
+        return osg::Vec3f(
+            (static_cast<float>(column) / side - 0.5f) * sCellSize, (static_cast<float>(row) / side - 0.5f) * sCellSize,
+            heightAt(column, row)
+        );
     }
 
     /// The colour the storage puts on vertex (`column`, `row`), display-encoded as `VCLR` is.
@@ -76,7 +78,10 @@ public:
     /// every cell's ground is a mesh of its own, as a world's is, where one geometry is one mesh
     /// (`SceneDesc::addMesh`); the origin's is a full blue.
     static osg::Vec4ub colourAt(
-        const std::int32_t column, const std::int32_t row, const osg::Vec2i& cell = osg::Vec2i()) {
+        const std::int32_t column,
+        const std::int32_t row,
+        const osg::Vec2i& cell = osg::Vec2i()
+    ) {
         const auto red = static_cast<std::uint8_t>(64 + column % 8);
         const auto green = static_cast<std::uint8_t>(128 + row % 8);
         const auto blue = static_cast<std::uint8_t>(255 - (((cell.x() & 15) << 4) | (cell.y() & 15)));
@@ -95,15 +100,26 @@ public:
     }
 
     bool getMinMaxHeights(
-        float, const osg::Vec2f& centre, const ESM::RefId worldspace, float& min, float& max) override {
+        float,
+        const osg::Vec2f& centre,
+        const ESM::RefId worldspace,
+        float& min,
+        float& max
+    ) override {
         min = heightAt(0, 0);
         max = heightAt(sVerts - 1, sVerts - 1);
         return hasData(cellOf(centre, worldspace));
     }
 
-    void fillVertexBuffers(const std::int32_t lod, const float size, const osg::Vec2f& centre,
-        const ESM::RefId worldspace, osg::Vec3Array& positions, osg::Vec3Array& normals,
-        osg::Vec4ubArray& colours) override {
+    void fillVertexBuffers(
+        const std::int32_t lod,
+        const float size,
+        const osg::Vec2f& centre,
+        const ESM::RefId worldspace,
+        osg::Vec3Array& positions,
+        osg::Vec3Array& normals,
+        osg::Vec4ubArray& colours
+    ) override {
         EXPECT_EQ(lod, 0) << "the ring reads every cell at full detail";
         EXPECT_EQ(size, 1.0f) << "and one cell at a time";
         EXPECT_TRUE(hasData(cellOf(centre, worldspace))) << "a cell with no record is not filled";
@@ -124,8 +140,13 @@ public:
         }
     }
 
-    void getBlendmaps(float, const osg::Vec2f& centre, ImageVector& blendmaps, std::vector<Terrain::LayerInfo>& layers,
-        const ESM::RefId worldspace) override {
+    void getBlendmaps(
+        float,
+        const osg::Vec2f& centre,
+        ImageVector& blendmaps,
+        std::vector<Terrain::LayerInfo>& layers,
+        const ESM::RefId worldspace
+    ) override {
         if (!hasData(cellOf(centre, worldspace))) {
             layers.push_back(layerOf("textures/_land_default.dds", "", false, false));
             return;
@@ -146,8 +167,10 @@ public:
 
 private:
     static ESM::ExteriorCellLocation cellOf(const osg::Vec2f& centre, const ESM::RefId worldspace) {
-        return ESM::ExteriorCellLocation(static_cast<std::int32_t>(std::floor(centre.x())),
-            static_cast<std::int32_t>(std::floor(centre.y())), worldspace);
+        return ESM::ExteriorCellLocation(
+            static_cast<std::int32_t>(std::floor(centre.x())), static_cast<std::int32_t>(std::floor(centre.y())),
+            worldspace
+        );
     }
 
     static Terrain::LayerInfo layerOf(const char* path, const char* normal, const bool parallax, const bool specular) {

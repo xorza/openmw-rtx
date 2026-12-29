@@ -41,8 +41,14 @@ constexpr float sTile = 400.0f;
 /// at a quarter), so a reader that copies the rule has to be fed the layout it was written for. The sheet
 /// runs `u` with the world's `x` and `v` against its `y`, which decides whether a deck drifts with its storm
 /// or into it.
-osg::ref_ptr<osg::Geometry> makeLayer(float height = sHeight, float curvature = sCurvature, float tile = sTile,
-    float handedness = -1.0f, const osg::Vec2f& origin = osg::Vec2f(), std::int32_t perRing = 16) {
+osg::ref_ptr<osg::Geometry> makeLayer(
+    float height = sHeight,
+    float curvature = sCurvature,
+    float tile = sTile,
+    float handedness = -1.0f,
+    const osg::Vec2f& origin = osg::Vec2f(),
+    std::int32_t perRing = 16
+) {
     osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
     osg::ref_ptr<osg::Vec2Array> coords = new osg::Vec2Array;
 

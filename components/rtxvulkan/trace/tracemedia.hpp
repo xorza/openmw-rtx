@@ -72,8 +72,14 @@ public:
     ///
     /// @param eye where the eye stands in the world, which the field is laid over.
     /// @param timer null where the run is not being timed.
-    void stepRipples(VkCommandBuffer commands, Uploads& uploads, FrameSlot slot, const osg::Vec2d& eye,
-        double waterSeconds, GpuTimer* timer);
+    void stepRipples(
+        VkCommandBuffer commands,
+        Uploads& uploads,
+        FrameSlot slot,
+        const osg::Vec2d& eye,
+        double waterSeconds,
+        GpuTimer* timer
+    );
 
     /// Synthesises the sea's tiles at `seconds`, where they stand at another moment (`WavePass::holds`): one
     /// synthesis serves every ray, and every trace at the same moment. Before any chain that reads them records,

@@ -9,8 +9,11 @@
 #include <apps/opencs/model/world/record.hpp>
 #include <apps/opencs/model/world/universalid.hpp>
 
-CSMTools::MandatoryIdStage::MandatoryIdStage(const CSMWorld::CollectionBase& idCollection,
-    CSMWorld::UniversalId collectionId, const std::vector<ESM::RefId>& ids)
+CSMTools::MandatoryIdStage::MandatoryIdStage(
+    const CSMWorld::CollectionBase& idCollection,
+    CSMWorld::UniversalId collectionId,
+    const std::vector<ESM::RefId>& ids
+)
     : mIdCollection(idCollection)
     , mCollectionId(std::move(collectionId))
     , mIds(ids) {}
@@ -23,6 +26,7 @@ void CSMTools::MandatoryIdStage::perform(std::int32_t stage, CSMDoc::Messages& m
     if (mIdCollection.searchId(mIds.at(static_cast<std::size_t>(stage))) == -1
         || mIdCollection.getRecord(mIds.at(static_cast<std::size_t>(stage))).isDeleted()) {
         messages.add(
-            mCollectionId, "Missing mandatory record: " + mIds.at(static_cast<std::size_t>(stage)).toDebugString());
+            mCollectionId, "Missing mandatory record: " + mIds.at(static_cast<std::size_t>(stage)).toDebugString()
+        );
     }
 }

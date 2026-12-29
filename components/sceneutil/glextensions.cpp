@@ -40,7 +40,8 @@ osg::GLExtensions& getGLExtensions() {
     if (sGLExtensions.empty()) {
         throw std::runtime_error(
             "GetGLExtensionsOperation was not used when the current context was created or there is no current "
-            "context");
+            "context"
+        );
     }
     return **sGLExtensions.begin();
 }

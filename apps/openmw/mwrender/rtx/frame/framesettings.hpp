@@ -33,7 +33,10 @@ public:
     ///        upscaler the menu now names being the next start's.
     /// @return the land's reach where that moved, which is the mirror's to follow at once.
     [[nodiscard]] std::optional<Rtx::LandReach> take(
-        const Settings::CategorySettingVector& changed, const RtxSettings& settings, Rtx::UpscalerChoice standing);
+        const Settings::CategorySettingVector& changed,
+        const RtxSettings& settings,
+        Rtx::UpscalerChoice standing
+    );
 
     void setVerticalSync(Rtx::VerticalSync mode) { mPending.mVerticalSync = mode; }
 

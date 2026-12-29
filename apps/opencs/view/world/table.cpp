@@ -179,7 +179,8 @@ void CSVWorld::Table::mouseDoubleClickEvent(QMouseEvent* event) {
     QModelIndex index = currentIndex();
 
     selectionModel()->select(
-        index, QItemSelectionModel::Clear | QItemSelectionModel::Select | QItemSelectionModel::Rows);
+        index, QItemSelectionModel::Clear | QItemSelectionModel::Select | QItemSelectionModel::Rows
+    );
 
     auto iter = mDoubleClickActions.find(modifiers);
 
@@ -280,8 +281,13 @@ void CSVWorld::Table::alignHorizontalScroll() {
     }
 }
 
-CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bool sorting, CSMDoc::Document& document,
-    CSMWorld::IdTableProxyModel* proxyModel)
+CSVWorld::Table::Table(
+    const CSMWorld::UniversalId& id,
+    bool createAndDelete,
+    bool sorting,
+    CSMDoc::Document& document,
+    CSMWorld::IdTableProxyModel* proxyModel
+)
     : DragRecordTable(document)
     , mCreateAction(nullptr)
     , mCloneAction(nullptr)
@@ -307,8 +313,9 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
     } else if (isInfoTable) {
         mProxyModel = new CSMWorld::InfoTableProxyModel(id.getType(), this);
         connect(this, &CSVWorld::DragRecordTable::moveRecordsFromSameTable, this, &CSVWorld::Table::moveRecords);
-        connect(this, &CSVWorld::DragRecordTable::createNewInfoRecord, this,
-            &CSVWorld::Table::createRecordsDirectlyRequest);
+        connect(
+            this, &CSVWorld::DragRecordTable::createNewInfoRecord, this, &CSVWorld::Table::createRecordsDirectlyRequest
+        );
     } else if (isLtexTable) {
         mProxyModel = new CSMWorld::LandTextureTableProxyModel(this);
     } else {
@@ -641,7 +648,8 @@ void CSVWorld::Table::moveUpRecord() {
             }
 
             mDocument.getUndoStack().push(
-                new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder));
+                new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder)
+            );
         }
     }
 }
@@ -674,7 +682,8 @@ void CSVWorld::Table::moveDownRecord() {
             }
 
             mDocument.getUndoStack().push(
-                new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder));
+                new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder)
+            );
         }
     }
 }
@@ -737,7 +746,8 @@ void CSVWorld::Table::moveRecords(QDropEvent* event) {
         }
     }
     mDocument.getUndoStack().push(
-        new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), baseRow + 1, newOrder));
+        new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), baseRow + 1, newOrder)
+    );
 }
 
 void CSVWorld::Table::editCell() {

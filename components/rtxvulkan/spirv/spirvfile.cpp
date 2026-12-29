@@ -16,8 +16,12 @@ namespace Rtx
 {
 std::uint32_t Instruction::operand(const std::size_t index) const {
     if (index >= mOperands.size()) {
-        throw InputError(std::format("the instruction at word {}, of opcode {}, has {} operands and none at {}", mAt,
-            static_cast<std::uint32_t>(mOp), mOperands.size(), index));
+        throw InputError(
+            std::format(
+                "the instruction at word {}, of opcode {}, has {} operands and none at {}", mAt,
+                static_cast<std::uint32_t>(mOp), mOperands.size(), index
+            )
+        );
     }
     return mOperands[index];
 }
@@ -35,8 +39,10 @@ std::vector<std::uint32_t> readSpirv(const std::filesystem::path& path) {
     }
 
     if (bytes.empty() || bytes.size() % 4 != 0) {
-        throw InputError(spelledPath(path) + " is " + std::to_string(bytes.size())
-            + " bytes, which is not a whole number of SPIR-V words");
+        throw InputError(
+            spelledPath(path) + " is " + std::to_string(bytes.size())
+            + " bytes, which is not a whole number of SPIR-V words"
+        );
     }
 
     std::vector<std::uint32_t> words(bytes.size() / 4);

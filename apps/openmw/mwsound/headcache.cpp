@@ -101,7 +101,8 @@ protected:
             if (!mBuffer->mSuffix.empty() && mPos >= mBuffer->mSuffixStart) {
                 const std::streamoff inSuffix = mPos - mBuffer->mSuffixStart;
                 const std::streamsize take = std::min<std::streamsize>(
-                    n - done, static_cast<std::streamoff>(mBuffer->mSuffix.size()) - inSuffix);
+                    n - done, static_cast<std::streamoff>(mBuffer->mSuffix.size()) - inSuffix
+                );
                 if (take <= 0) {
                     break;
                 }
@@ -266,8 +267,13 @@ bool HeadCache::warmWholeFile(VFS::Path::NormalizedView name) {
     return true;
 }
 
-void HeadCache::insert(VFS::Path::NormalizedView name, std::vector<char>&& head, std::vector<char>&& suffix,
-    std::streamoff suffixStart, std::streamoff fileSize) {
+void HeadCache::insert(
+    VFS::Path::NormalizedView name,
+    std::vector<char>&& head,
+    std::vector<char>&& suffix,
+    std::streamoff suffixStart,
+    std::streamoff fileSize
+) {
     const std::size_t bytes = head.size() + suffix.size();
     // Nothing is allocated until every way out has been taken: an entry
     // bigger than the whole budget can never fit, and evicting for it
@@ -294,9 +300,12 @@ void HeadCache::insert(VFS::Path::NormalizedView name, std::vector<char>&& head,
         mEntries.erase(evicted.mName);
         mLru.pop_back();
     }
-    const auto lruIt = mLru.insert(mLru.begin(),
+    const auto lruIt = mLru.insert(
+        mLru.begin(),
         std::make_shared<const HeadBuffer>(
-            VFS::Path::Normalized(name), std::move(head), std::move(suffix), suffixStart, fileSize));
+            VFS::Path::Normalized(name), std::move(head), std::move(suffix), suffixStart, fileSize
+        )
+    );
     mEntries.emplace((*lruIt)->mName, lruIt);
     mBytes += bytes;
 }

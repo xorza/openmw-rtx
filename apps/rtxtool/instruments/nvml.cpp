@@ -118,9 +118,11 @@ GpuClock Nvml::readClock() const {
     const bool memoryRead = mClockInfo(mDevice, sMemoryClock, &memory) == sSuccess;
     const bool temperatureRead = mTemperature(mDevice, sGpuSensor, &temperature) == sSuccess;
     const bool reasonsRead = mEventReasons(mDevice, &reasons) == sSuccess;
-    return GpuClock::reading(core, memoryRead ? std::optional<std::uint32_t>(memory) : std::nullopt,
+    return GpuClock::reading(
+        core, memoryRead ? std::optional<std::uint32_t>(memory) : std::nullopt,
         temperatureRead ? std::optional<std::uint32_t>(temperature) : std::nullopt,
-        reasonsRead ? std::optional<std::uint64_t>(reasons) : std::nullopt);
+        reasonsRead ? std::optional<std::uint64_t>(reasons) : std::nullopt
+    );
 }
 
 Nvml::Return Nvml::fetch(std::uint32_t& count) {

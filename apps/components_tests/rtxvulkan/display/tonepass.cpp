@@ -71,7 +71,8 @@ struct RtxTonePassTest : Testing::DeviceTest
         const Buffer exposure = Testing::hostWritten(getPool(), std::span<const float>(&one, 1), storage);
         const Buffer sun = Testing::hostWritten(getPool(), std::span<const float>(&one, 1), storage);
         const Buffer noise = Testing::hostWritten(
-            getPool(), std::span<const std::uint32_t>(sBlueNoise), storage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT);
+            getPool(), std::span<const std::uint32_t>(sBlueNoise), storage | VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT
+        );
 
         const TexturePasses passes(device);
         TextureArrival arrival(device);
@@ -101,7 +102,8 @@ struct RtxTonePassTest : Testing::DeviceTest
         target.transition(commands, Use::sUndefined, Use::sComputeWrite);
         backdrop.transition(commands, Use::sUndefined, Use::sComputeRead);
         surface.transition(commands, Use::sUndefined, Use::sComputeRead);
-        pass.record(commands,
+        pass.record(
+            commands,
             Tone{ .mColour = colour,
                 .mExposure = exposure,
                 .mSunGlare = sun,
@@ -110,7 +112,8 @@ struct RtxTonePassTest : Testing::DeviceTest
                 .mTextures = textures.getSet(FrameSlot{}),
                 .mTarget = target,
                 .mConstants = constants },
-            nullptr);
+            nullptr
+        );
         batch.flush();
 
         std::vector<float> reds;

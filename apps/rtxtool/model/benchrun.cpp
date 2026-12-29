@@ -149,15 +149,20 @@ std::optional<std::string> SessionRequest::stopAt(const Rtx::FrameResult& finish
 namespace
 {
 /// Why `who` cannot be traced at `upscale` with `asked` under an upscaler that takes `input`, or nothing.
-std::optional<std::string> refusalAt(const std::string_view who, const Rtx::Upscale upscale,
-    const Rtx::ReconstructionRequest& asked, const Rtx::UpscalerInput input) {
+std::optional<std::string> refusalAt(
+    const std::string_view who,
+    const Rtx::Upscale upscale,
+    const Rtx::ReconstructionRequest& asked,
+    const Rtx::UpscalerInput input
+) {
     if (asked.mDenoise || Rtx::rendererFilters(upscale, input)) {
         return std::nullopt;
     }
     return std::format(
         "{} asks for the light unfiltered at the {} mode, and the upscaler filters the "
         "light itself there: name --filter=true or another --upscaler",
-        who, Rtx::sUpscaleNames.name(upscale));
+        who, Rtx::sUpscaleNames.name(upscale)
+    );
 }
 } // namespace
 
@@ -166,11 +171,15 @@ std::optional<std::string> refusalOf(const Rtx::RenderProfile& profile, const Rt
 }
 
 Result<std::vector<Stop>, std::string> settleStops(
-    std::vector<Stop> stops, const Rtx::RenderProfile& profile, const TracedUnder& under) {
+    std::vector<Stop> stops,
+    const Rtx::RenderProfile& profile,
+    const TracedUnder& under
+) {
     for (const Stop& stop : stops) {
-        if (std::optional<std::string> refused
-            = refusalAt(stop.mPlace.mName, stop.mSchedule.mUpscale.value_or(profile.mUpscale),
-                stop.mSchedule.mReconstruction.value_or(profile.mReconstruction), under.mInput);
+        if (std::optional<std::string> refused = refusalAt(
+                stop.mPlace.mName, stop.mSchedule.mUpscale.value_or(profile.mUpscale),
+                stop.mSchedule.mReconstruction.value_or(profile.mReconstruction), under.mInput
+            );
             refused.has_value()) {
             return Err{ std::move(*refused) };
         }

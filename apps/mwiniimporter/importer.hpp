@@ -31,7 +31,10 @@ public:
 
 private:
     static void dependencySortStep(
-        std::string& element, MwIniImporter::dependencyList& source, std::vector<std::string>& result);
+        std::string& element,
+        MwIniImporter::dependencyList& source,
+        std::vector<std::string>& result
+    );
     static std::vector<std::string>::iterator findString(std::vector<std::string>& source, const std::string& string);
 
     static void insertMultistrmap(multistrmap& cfg, const std::string& key, const std::string& value);

@@ -38,13 +38,21 @@ auto addIndexedAccessor(auto index) {
 
 template <class T, class G>
 void addProp(const MWLua::Context& context, sol::usertype<T>& type, std::string_view prop, G getter) {
-    type[prop] = sol::property([=](const T& stat) { return stat.get(context, prop, getter); },
-        [=](const T& stat, const sol::object& value) { stat.cache(context, prop, value); });
+    type[prop] = sol::property(
+        [=](const T& stat) { return stat.get(context, prop, getter); },
+        [=](const T& stat, const sol::object& value) { stat.cache(context, prop, value); }
+    );
 }
 
 template <class G>
-sol::object getValue(const MWLua::Context& context, const ObjectVariant& obj, SelfObject::CachedStat::Setter setter,
-    Index index, std::string_view prop, G getter) {
+sol::object getValue(
+    const MWLua::Context& context,
+    const ObjectVariant& obj,
+    SelfObject::CachedStat::Setter setter,
+    Index index,
+    std::string_view prop,
+    G getter
+) {
     if (obj.isSelfObject()) {
         SelfObject* self = obj.asSelfObject();
         if (auto value = self->getCachedStat({ setter, index, prop })) {
@@ -101,7 +109,8 @@ void setNpcValue(Index index, std::string_view prop, const MWWorld::Ptr& ptr, co
         stats.setSkillIncreasesForAttribute(std::get<ESM::RefId>(index), LuaUtil::cast<std::int32_t>(value));
     } else if (prop == "skillIncreasesForSpecialization") {
         stats.setSkillIncreasesForSpecialization(
-            static_cast<ESM::Class::Specialization>(std::get<std::int32_t>(index)), LuaUtil::cast<std::int32_t>(value));
+            static_cast<ESM::Class::Specialization>(std::get<std::int32_t>(index)), LuaUtil::cast<std::int32_t>(value)
+        );
     }
 }
 
@@ -118,10 +127,12 @@ public:
             return sol::nil;
         }
 
-        return getValue(context, mObject, &setNpcValue, attributeId, "skillIncreasesForAttribute",
+        return getValue(
+            context, mObject, &setNpcValue, attributeId, "skillIncreasesForAttribute",
             [attributeId](const MWWorld::Ptr& ptr) {
                 return ptr.getClass().getNpcStats(ptr).getSkillIncreasesForAttribute(attributeId);
-            });
+            }
+        );
     }
 
     void set(const Context& context, ESM::RefId attributeId, const sol::object& value) const {
@@ -131,8 +142,10 @@ public:
         }
 
         SelfObject* obj = mObject.asSelfObject();
-        obj->cacheStat(*context.mLuaManager,
-            SelfObject::CachedStat{ &setNpcValue, attributeId, "skillIncreasesForAttribute" }, value);
+        obj->cacheStat(
+            *context.mLuaManager, SelfObject::CachedStat{ &setNpcValue, attributeId, "skillIncreasesForAttribute" },
+            value
+        );
     }
 };
 
@@ -149,11 +162,14 @@ public:
             return sol::nil;
         }
 
-        return getValue(context, mObject, &setNpcValue, specialization, "skillIncreasesForSpecialization",
+        return getValue(
+            context, mObject, &setNpcValue, specialization, "skillIncreasesForSpecialization",
             [specialization](const MWWorld::Ptr& ptr) {
                 return ptr.getClass().getNpcStats(ptr).getSkillIncreasesForSpecialization(
-                    static_cast<ESM::Class::Specialization>(specialization));
-            });
+                    static_cast<ESM::Class::Specialization>(specialization)
+                );
+            }
+        );
     }
 
     void set(const Context& context, std::int32_t specialization, const sol::object& value) const {
@@ -163,8 +179,10 @@ public:
         }
 
         SelfObject* obj = mObject.asSelfObject();
-        obj->cacheStat(*context.mLuaManager,
-            SelfObject::CachedStat{ &setNpcValue, specialization, "skillIncreasesForSpecialization" }, value);
+        obj->cacheStat(
+            *context.mLuaManager,
+            SelfObject::CachedStat{ &setNpcValue, specialization, "skillIncreasesForSpecialization" }, value
+        );
     }
 };
 
@@ -177,14 +195,16 @@ class LevelStat
 
 public:
     sol::object getCurrent(const Context& context) const {
-        return getValue(context, mObject, &setCreatureValue, std::monostate{}, "current",
-            [](const MWWorld::Ptr& ptr) { return ptr.getClass().getCreatureStats(ptr).getLevel(); });
+        return getValue(context, mObject, &setCreatureValue, std::monostate{}, "current", [](const MWWorld::Ptr& ptr) {
+            return ptr.getClass().getCreatureStats(ptr).getLevel();
+        });
     }
 
     void setCurrent(const Context& context, const sol::object& value) const {
         SelfObject* obj = mObject.asSelfObject();
         obj->cacheStat(
-            *context.mLuaManager, SelfObject::CachedStat{ &setCreatureValue, std::monostate{}, "current" }, value);
+            *context.mLuaManager, SelfObject::CachedStat{ &setCreatureValue, std::monostate{}, "current" }, value
+        );
     }
 
     sol::object getProgress(const Context& context) const {
@@ -192,8 +212,9 @@ public:
             return sol::nil;
         }
 
-        return getValue(context, mObject, &setNpcValue, std::monostate{}, "progress",
-            [](const MWWorld::Ptr& ptr) { return ptr.getClass().getNpcStats(ptr).getLevelProgress(); });
+        return getValue(context, mObject, &setNpcValue, std::monostate{}, "progress", [](const MWWorld::Ptr& ptr) {
+            return ptr.getClass().getNpcStats(ptr).getLevelProgress();
+        });
     }
 
     void setProgress(const Context& context, const sol::object& value) const {
@@ -204,7 +225,8 @@ public:
 
         SelfObject* obj = mObject.asSelfObject();
         obj->cacheStat(
-            *context.mLuaManager, SelfObject::CachedStat{ &setNpcValue, std::monostate{}, "progress" }, value);
+            *context.mLuaManager, SelfObject::CachedStat{ &setNpcValue, std::monostate{}, "progress" }, value
+        );
     }
 
     SkillIncreasesForAttributeStats getSkillIncreasesForAttributeStats() const {
@@ -238,7 +260,8 @@ public:
         return getValue(
             context, mObject, &DynamicStat::setValue, mIndex, prop, [this, getter](const MWWorld::Ptr& ptr) {
                 return (ptr.getClass().getCreatureStats(ptr).getDynamic(mIndex).*getter)();
-            });
+            }
+        );
     }
 
     static std::optional<DynamicStat> create(ObjectVariant object, Index i) {
@@ -412,10 +435,12 @@ class AIStat
 public:
     template <class G>
     sol::object get(const Context& context, std::string_view prop, G getter) const {
-        return getValue(context, mObject, &AIStat::setValue, static_cast<std::int32_t>(mIndex), prop,
+        return getValue(
+            context, mObject, &AIStat::setValue, static_cast<std::int32_t>(mIndex), prop,
             [this, getter](const MWWorld::Ptr& ptr) {
                 return (ptr.getClass().getCreatureStats(ptr).getAiSetting(mIndex).*getter)();
-            });
+            }
+        );
     }
 
     std::int32_t getModified(const Context& context) const {
@@ -434,8 +459,10 @@ public:
 
     void cache(const Context& context, std::string_view prop, const sol::object& value) const {
         SelfObject* obj = mObject.asSelfObject();
-        obj->cacheStat(*context.mLuaManager,
-            SelfObject::CachedStat{ &AIStat::setValue, static_cast<std::int32_t>(mIndex), prop }, value);
+        obj->cacheStat(
+            *context.mLuaManager, SelfObject::CachedStat{ &AIStat::setValue, static_cast<std::int32_t>(mIndex), prop },
+            value
+        );
     }
 
     static void setValue(Index i, std::string_view prop, const MWWorld::Ptr& ptr, const sol::object& value) {
@@ -461,8 +488,10 @@ class ReputationStat
 
 public:
     sol::object get(const Context& context, const std::string_view prop) const {
-        return getValue(context, mObject, &ReputationStat::setValue, std::monostate{}, prop,
-            [](const MWWorld::Ptr& ptr) { return ptr.getClass().getNpcStats(ptr).getReputation(); });
+        return getValue(
+            context, mObject, &ReputationStat::setValue, std::monostate{}, prop,
+            [](const MWWorld::Ptr& ptr) { return ptr.getClass().getNpcStats(ptr).getReputation(); }
+        );
     }
 
     static std::optional<ReputationStat> create(ObjectVariant object) {
@@ -476,7 +505,8 @@ public:
     void cache(const Context& context, const std::string_view prop, const sol::object& value) const {
         SelfObject* obj = mObject.asSelfObject();
         obj->cacheStat(
-            *context.mLuaManager, SelfObject::CachedStat{ &ReputationStat::setValue, std::monostate{}, prop }, value);
+            *context.mLuaManager, SelfObject::CachedStat{ &ReputationStat::setValue, std::monostate{}, prop }, value
+        );
     }
 
     static void setValue(Index i, std::string_view prop, const MWWorld::Ptr& ptr, const sol::object& value) {
@@ -580,12 +610,14 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
         record["specialization"] = sol::property(
             [](const MutableRecord<ESM::Skill>& rec) -> std::string_view {
                 return ESM::Class::specializationIndexToLuaId.at(
-                    static_cast<std::size_t>(rec.find().mData.mSpecialization));
+                    static_cast<std::size_t>(rec.find().mData.mSpecialization)
+                );
             },
             [](MutableRecord<ESM::Skill>& rec, std::string_view value) {
                 ESM::Skill& skill = rec.find();
                 skill.mData.mSpecialization = getSpecialization(value);
-            });
+            }
+        );
         record["school"] = sol::property(
             [](const MutableRecord<ESM::Skill>& rec) -> std::optional<MutableMagicSchool> {
                 const ESM::Skill& skill = rec.find();
@@ -594,10 +626,12 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
                 }
                 return {};
             },
-            [](MutableRecord<ESM::Skill>& rec, const sol::object& value) { setSchoolFromTable(rec.find(), value); });
+            [](MutableRecord<ESM::Skill>& rec, const sol::object& value) { setSchoolFromTable(rec.find(), value); }
+        );
         record["skillGain"] = sol::property(
             [](const MutableRecord<ESM::Skill>& rec) { return MutableSkillGain{ rec }; },
-            [](MutableRecord<ESM::Skill>& rec, const sol::object& value) { setSkillGainFromTable(rec.find(), value); });
+            [](MutableRecord<ESM::Skill>& rec, const sol::object& value) { setSkillGainFromTable(rec.find(), value); }
+        );
         addSchoolType<MutableMagicSchool>(lua, "ESM3_MutableMagicSchool");
 
         auto gainT = lua.new_usertype<MutableSkillGain>("ESM3_MutableSkillGain");
@@ -702,30 +736,37 @@ void addActorStatsBindings(sol::table& actor, const Context& context) {
     auto skillIncreasesForAttributeStatsT
         = lua.new_usertype<SkillIncreasesForAttributeStats>("SkillIncreasesForAttributeStats");
     for (const auto& attribute : MWBase::Environment::get().getESMStore()->get<ESM::Attribute>()) {
-        skillIncreasesForAttributeStatsT[attribute.mId.serializeText()]
-            = sol::property([context, id = attribute.mId](
-                                const SkillIncreasesForAttributeStats& stat) { return stat.get(context, id); },
-                [context, id = attribute.mId](const SkillIncreasesForAttributeStats& stat, const sol::object& value) {
-                    stat.set(context, id, value);
-                });
+        skillIncreasesForAttributeStatsT[attribute.mId.serializeText()] = sol::property(
+            [context, id = attribute.mId](const SkillIncreasesForAttributeStats& stat) {
+                return stat.get(context, id);
+            },
+            [context, id = attribute.mId](const SkillIncreasesForAttributeStats& stat, const sol::object& value) {
+                stat.set(context, id, value);
+            }
+        );
     }
     // ESM::Class::specializationIndexToLuaId.at(rec.mData.mSpecialization)
     auto skillIncreasesForSpecializationStatsT
         = lua.new_usertype<SkillIncreasesForSpecializationStats>("skillIncreasesForSpecializationStats");
     for (std::int32_t i = 0; i < 3; i++) {
         std::string_view index = ESM::Class::specializationIndexToLuaId.at(static_cast<std::size_t>(i));
-        skillIncreasesForSpecializationStatsT[index]
-            = sol::property([=](const SkillIncreasesForSpecializationStats& stat) { return stat.get(context, i); },
-                [=](const SkillIncreasesForSpecializationStats& stat, const sol::object& value) {
-                    stat.set(context, i, value);
-                });
+        skillIncreasesForSpecializationStatsT[index] = sol::property(
+            [=](const SkillIncreasesForSpecializationStats& stat) { return stat.get(context, i); },
+            [=](const SkillIncreasesForSpecializationStats& stat, const sol::object& value) {
+                stat.set(context, i, value);
+            }
+        );
     }
 
     auto levelStatT = lua.new_usertype<LevelStat>("LevelStat");
-    levelStatT["current"] = sol::property([context](const LevelStat& stat) { return stat.getCurrent(context); },
-        [context](const LevelStat& stat, const sol::object& value) { stat.setCurrent(context, value); });
-    levelStatT["progress"] = sol::property([context](const LevelStat& stat) { return stat.getProgress(context); },
-        [context](const LevelStat& stat, const sol::object& value) { stat.setProgress(context, value); });
+    levelStatT["current"] = sol::property(
+        [context](const LevelStat& stat) { return stat.getCurrent(context); },
+        [context](const LevelStat& stat, const sol::object& value) { stat.setCurrent(context, value); }
+    );
+    levelStatT["progress"] = sol::property(
+        [context](const LevelStat& stat) { return stat.getProgress(context); },
+        [context](const LevelStat& stat, const sol::object& value) { stat.setProgress(context, value); }
+    );
     levelStatT["skillIncreasesForAttribute"]
         = sol::readonly_property([](const LevelStat& stat) { return stat.getSkillIncreasesForAttributeStats(); });
     levelStatT["skillIncreasesForSpecialization"]
@@ -779,8 +820,10 @@ void addNpcStatsBindings(sol::table& npc, const Context& context) {
     addProp(context, skillStatT, "damage", &MWMechanics::SkillValue::getDamage);
     skillStatT["modified"] = sol::readonly_property([=](const SkillStat& stat) { return stat.getModified(context); });
     addProp(context, skillStatT, "modifier", &MWMechanics::SkillValue::getModifier);
-    skillStatT["progress"] = sol::property([context](const SkillStat& stat) { return stat.getProgress(context); },
-        [context](const SkillStat& stat, const sol::object& value) { stat.cache(context, "progress", value); });
+    skillStatT["progress"] = sol::property(
+        [context](const SkillStat& stat) { return stat.getProgress(context); },
+        [context](const SkillStat& stat, const sol::object& value) { stat.cache(context, "progress", value); }
+    );
     sol::table skills(lua, sol::create);
     npcStats["skills"] = LuaUtil::makeReadOnly(skills);
     for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>()) {
@@ -788,8 +831,10 @@ void addNpcStatsBindings(sol::table& npc, const Context& context) {
     }
 
     auto reputationStatT = lua.new_usertype<ReputationStat>("ReputationStat");
-    reputationStatT["current"] = sol::property([=](const ReputationStat& stat) { return stat.get(context, "current"); },
-        [=](const ReputationStat& stat, const sol::object& value) { stat.cache(context, "current", value); });
+    reputationStatT["current"] = sol::property(
+        [=](const ReputationStat& stat) { return stat.get(context, "current"); },
+        [=](const ReputationStat& stat, const sol::object& value) { stat.cache(context, "current", value); }
+    );
 
     npcStats["reputation"] = [](const sol::object& o) { return ReputationStat::create(ObjectVariant(o)); };
 }

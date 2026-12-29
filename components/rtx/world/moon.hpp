@@ -137,7 +137,13 @@ using MoonSizes = std::array<float, sMoonCount>;
 /// @param alpha the daylight fade, with the weather's `Glare_View` on it —
 ///        `Sky::MoonState::mDaylightFade`. Whether the moon is up at all is `alongArc`.
 MoonPlacement placeMoon(
-    const MoonFaces& faces, Moon moon, float alongArc, float axisOffset, float phaseEighths, float alpha);
+    const MoonFaces& faces,
+    Moon moon,
+    float alongArc,
+    float axisOffset,
+    float phaseEighths,
+    float alpha
+);
 
 /// A placement as the shader takes it — one conversion, so a moon read off the weather system
 /// and one worked out from a date reach the shader the same way. What the phase and the sun

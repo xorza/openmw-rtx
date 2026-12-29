@@ -36,7 +36,10 @@ void RecordFile::seal(Misc::ByteBuffer& into, const RecordFileKind& kind) {
 }
 
 std::optional<std::span<const std::byte>> RecordFile::bodyOf(
-    const std::span<const std::byte> file, const RecordFileKind& kind, const std::uint64_t signature) {
+    const std::span<const std::byte> file,
+    const RecordFileKind& kind,
+    const std::uint64_t signature
+) {
     if (file.size() < sDigestBytes) {
         return std::nullopt;
     }
@@ -55,16 +58,24 @@ std::optional<std::span<const std::byte>> RecordFile::bodyOf(
     return body;
 }
 
-std::optional<std::span<const std::byte>> RecordFile::read(const std::filesystem::path& path,
-    const RecordFileKind& kind, const std::uint64_t signature, Misc::ByteBuffer& bytes) {
+std::optional<std::span<const std::byte>> RecordFile::read(
+    const std::filesystem::path& path,
+    const RecordFileKind& kind,
+    const std::uint64_t signature,
+    Misc::ByteBuffer& bytes
+) {
     if (!Platform::readWhole(path, bytes, sBytesMost).isOk()) {
         return std::nullopt;
     }
     return bodyOf(bytes, kind, signature);
 }
 
-RecordWrites::RecordWrites(ContentStore::Store& store, const std::string_view name,
-    const std::chrono::steady_clock::time_point started, const std::chrono::steady_clock::duration every)
+RecordWrites::RecordWrites(
+    ContentStore::Store& store,
+    const std::string_view name,
+    const std::chrono::steady_clock::time_point started,
+    const std::chrono::steady_clock::duration every
+)
     : mStore(store)
     , mName(name)
     , mEvery(every)

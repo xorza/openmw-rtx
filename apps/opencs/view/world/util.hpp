@@ -58,7 +58,10 @@ public:
     virtual ~CommandDelegateFactory() = default;
 
     virtual CommandDelegate* makeDelegate(
-        CSMWorld::CommandDispatcher* dispatcher, CSMDoc::Document& document, QObject* parent) const = 0;
+        CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document,
+        QObject* parent
+    ) const = 0;
     ///< The ownership of the returned CommandDelegate is transferred to the caller.
 };
 
@@ -82,8 +85,12 @@ public:
     ///
     /// This function must not be called more than once per value of \a display.
 
-    CommandDelegate* makeDelegate(CSMWorld::ColumnBase::Display display, CSMWorld::CommandDispatcher* dispatcher,
-        CSMDoc::Document& document, QObject* parent) const;
+    CommandDelegate* makeDelegate(
+        CSMWorld::ColumnBase::Display display,
+        CSMWorld::CommandDispatcher* dispatcher,
+        CSMDoc::Document& document,
+        QObject* parent
+    ) const;
     ///< The ownership of the returned CommandDelegate is transferred to the caller.
     ///
     /// If no factory is registered for \a display, a CommandDelegate will be returned.
@@ -120,8 +127,12 @@ public:
 
     QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index) const override;
 
-    virtual QWidget* createEditor(QWidget* parent, const QStyleOptionViewItem& option, const QModelIndex& index,
-        CSMWorld::ColumnBase::Display display) const;
+    virtual QWidget* createEditor(
+        QWidget* parent,
+        const QStyleOptionViewItem& option,
+        const QModelIndex& index,
+        CSMWorld::ColumnBase::Display display
+    ) const;
 
     void setEditLock(bool locked);
 

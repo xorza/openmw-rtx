@@ -51,8 +51,11 @@ public:
     /// Every file `attach` reads that the game may load ahead of the first cell, listed beside what reads
     /// them so the two cannot name different files. The second star sphere is an expansion's and is listed
     /// only where `vfs` holds it, because a missing model aborts the whole preload.
-    static void listAssets(const VFS::Manager& vfs, std::vector<VFS::Path::Normalized>& models,
-        std::vector<VFS::Path::Normalized>& textures);
+    static void listAssets(
+        const VFS::Manager& vfs,
+        std::vector<VFS::Path::Normalized>& models,
+        std::vector<VFS::Path::Normalized>& textures
+    );
 
     /// Adds the moons' portraits and the sky's sheets to `scene` and holds them for its life: a ray that
     /// reached nothing draws them, so no material speaks for the slots and the sweep would take them on
@@ -91,7 +94,12 @@ public:
     /// @param seconds the world's clock, which the sea is animated by.
     /// @param reach how far the world is built, in units, which the open air closes over.
     Rtx::WorldReading read(
-        const SkyState& sky, const WorldState& world, const Precipitation& falling, double seconds, float reach) const;
+        const SkyState& sky,
+        const WorldState& world,
+        const Precipitation& falling,
+        double seconds,
+        float reach
+    ) const;
 
 private:
     /// The sky's own meshes, as the settings name them, and each weather's sheet, as the

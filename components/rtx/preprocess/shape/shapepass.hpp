@@ -95,12 +95,18 @@ template <>
 struct ContentCodec<ShapePass::Output>
 {
     static void encode(const ShapePass::Output& shape, Misc::ByteBuffer& into) {
-        const std::uint32_t most = std::max(shape.mKept.empty() ? 0u : std::ranges::max(shape.mKept),
-            shape.mSources.empty() ? 0u : std::ranges::max(shape.mSources));
+        const std::uint32_t most = std::max(
+            shape.mKept.empty() ? 0u : std::ranges::max(shape.mKept),
+            shape.mSources.empty() ? 0u : std::ranges::max(shape.mSources)
+        );
         const bool narrow = most <= 0xffffu;
-        ContentBytes::put(into,
-            static_cast<std::uint8_t>((shape.mShape.mSheet ? 1u : 0u) | (shape.mShape.mFolded ? 2u : 0u)
-                | (shape.mShape.mPocketed ? 4u : 0u) | (narrow ? 8u : 0u)));
+        ContentBytes::put(
+            into,
+            static_cast<std::uint8_t>(
+                (shape.mShape.mSheet ? 1u : 0u) | (shape.mShape.mFolded ? 2u : 0u) | (shape.mShape.mPocketed ? 4u : 0u)
+                | (narrow ? 8u : 0u)
+            )
+        );
         const auto putIndices = [&](const std::vector<std::uint32_t>& indices) {
             if (!narrow) {
                 ContentBytes::putRun(into, std::span<const std::uint32_t>(indices));

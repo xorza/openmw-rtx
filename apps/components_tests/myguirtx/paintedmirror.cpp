@@ -50,8 +50,9 @@ TEST(RtxPaintedMirrorTest, thePictureGoesWholeAndThenThePaintedRectangle) {
     mirror.refresh();
     ASSERT_EQ(renderer.mLent.size(), 2u);
     EXPECT_EQ(cornersOf(renderer.mLent[1]), (std::array<std::uint32_t, 4>{ 1, 1, 2, 2 }));
-    EXPECT_EQ(renderer.mLending,
-        (std::vector<std::uint8_t>{ 20, 21, 22, 23, 24, 25, 26, 27, 36, 37, 38, 39, 40, 41, 42, 43 }));
+    EXPECT_EQ(
+        renderer.mLending, (std::vector<std::uint8_t>{ 20, 21, 22, 23, 24, 25, 26, 27, 36, 37, 38, 39, 40, 41, 42, 43 })
+    );
     EXPECT_EQ(renderer.mGuiSent, 2u);
 }
 

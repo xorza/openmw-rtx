@@ -116,8 +116,13 @@ private:
 class BookFormatter
 {
 public:
-    Paginator::Pages markupToWidget(MyGUI::Widget* parent, const std::string& markup, const std::int32_t pageWidth,
-        const std::int32_t pageHeight, bool shrinkTextAtLastTag);
+    Paginator::Pages markupToWidget(
+        MyGUI::Widget* parent,
+        const std::string& markup,
+        const std::int32_t pageWidth,
+        const std::int32_t pageHeight,
+        bool shrinkTextAtLastTag
+    );
     Paginator::Pages markupToWidget(MyGUI::Widget* parent, const std::string& markup, bool shrinkTextAtLastTag);
 
 private:
@@ -148,8 +153,13 @@ protected:
 class TextElement : public GraphicElement
 {
 public:
-    TextElement(MyGUI::Widget* parent, Paginator& pag, const BlockStyle& blockStyle, TextStyle textStyle,
-        const std::string& text);
+    TextElement(
+        MyGUI::Widget* parent,
+        Paginator& pag,
+        const BlockStyle& blockStyle,
+        TextStyle textStyle,
+        const std::string& text
+    );
     std::int32_t getHeight() override;
     std::int32_t pageSplit() override;
 
@@ -162,8 +172,14 @@ private:
 class ImageElement : public GraphicElement
 {
 public:
-    ImageElement(MyGUI::Widget* parent, Paginator& pag, const BlockStyle& blockStyle, const std::string& src,
-        std::int32_t width, std::int32_t height);
+    ImageElement(
+        MyGUI::Widget* parent,
+        Paginator& pag,
+        const BlockStyle& blockStyle,
+        const std::string& src,
+        std::int32_t width,
+        std::int32_t height
+    );
     std::int32_t getHeight() override;
     std::int32_t pageSplit() override;
 

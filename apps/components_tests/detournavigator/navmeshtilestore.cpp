@@ -70,15 +70,17 @@ CollisionShape collisionOf(const btCollisionShape& shape, std::string_view path,
 void addLand(TileCachedRecastMeshManager& manager, const TileInput& input) {
     manager.setWorldspace(input.mWorldspace, nullptr);
     const std::int32_t cellSize = 8192;
-    manager.addHeightfield(osg::Vec2i(0, 0), cellSize,
-        HeightfieldSurface{ .mHeights = input.mHeights.data(), .mSize = 2, .mMinHeight = 0, .mMaxHeight = 30 },
-        nullptr);
+    manager.addHeightfield(
+        osg::Vec2i(0, 0), cellSize,
+        HeightfieldSurface{ .mHeights = input.mHeights.data(), .mSize = 2, .mMinHeight = 0, .mMaxHeight = 30 }, nullptr
+    );
     manager.addWater(osg::Vec2i(0, 0), cellSize, input.mWaterLevel, nullptr);
 }
 
 ContentStore::Key keyOfMesh(const TileInput& input, const RecastMesh& mesh) {
     return NavMeshTileStore::keyOf(
-        input.mSettings.mRecast, input.mAgentBounds, input.mWorldspace, input.mTilePosition, mesh);
+        input.mSettings.mRecast, input.mAgentBounds, input.mWorldspace, input.mTilePosition, mesh
+    );
 }
 
 /// The recast mesh `input` makes, as the game's manager makes it: a heightfield surface, a cell's water and a
@@ -90,8 +92,10 @@ std::shared_ptr<RecastMesh> meshOf(const TileInput& input) {
     btBoxShape box(input.mBoxHalfExtents);
     box.setLocalScaling(btVector3(input.mScale, input.mScale, input.mScale));
     const CollisionShape collision = collisionOf(box, "meshes/box.nif", "box hash");
-    manager.addObject(ObjectId(&box), collision, btTransform(btMatrix3x3::getIdentity(), btVector3(input.mBoxX, 0, 0)),
-        input.mAreaType, ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&box), collision, btTransform(btMatrix3x3::getIdentity(), btVector3(input.mBoxX, 0, 0)),
+        input.mAreaType, ObjectPlacement::Placed, nullptr
+    );
     return manager.getMesh(input.mWorldspace, input.mTilePosition);
 }
 
@@ -139,8 +143,10 @@ TEST(DetourNavigatorTileStoreTest, aModelsFileIsNoPartOfTheKeyAndItsTrianglesAre
     const auto keyFrom = [&](std::string_view path, std::string_view hash) {
         TileCachedRecastMeshManager manager(input.mSettings.mRecast);
         addLand(manager, input);
-        manager.addObject(ObjectId(&box), collisionOf(box, path, hash), btTransform::getIdentity(), input.mAreaType,
-            ObjectPlacement::Placed, nullptr);
+        manager.addObject(
+            ObjectId(&box), collisionOf(box, path, hash), btTransform::getIdentity(), input.mAreaType,
+            ObjectPlacement::Placed, nullptr
+        );
         return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition));
     };
     const ContentStore::Key key = keyFrom("meshes/box.nif", "box hash");
@@ -160,9 +166,11 @@ TEST(DetourNavigatorTileStoreTest, theOrderObjectsWereAddedInIsNoPartOfTheKey) {
         manager.setWorldspace(input.mWorldspace, nullptr);
         const auto add = [&](const btBoxShape& box) {
             const float x = &box == &first ? 0.f : 300.f;
-            manager.addObject(ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"),
+            manager.addObject(
+                ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"),
                 btTransform(btMatrix3x3::getIdentity(), btVector3(x, 0, 0)), AreaType_ground, ObjectPlacement::Placed,
-                nullptr);
+                nullptr
+            );
         };
         add(a);
         add(b);
@@ -183,8 +191,10 @@ TEST(DetourNavigatorTileStoreTest, anAnimatedPartsPoseMovesTheKeyAndItsFormerPos
     TileCachedRecastMeshManager manager(input.mSettings.mRecast);
     addLand(manager, input);
     const ObjectId id(&compound);
-    manager.addObject(id, collisionOf(compound, "meshes/lift.nif", "lift hash"), btTransform::getIdentity(),
-        AreaType_ground, ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        id, collisionOf(compound, "meshes/lift.nif", "lift hash"), btTransform::getIdentity(), AreaType_ground,
+        ObjectPlacement::Placed, nullptr
+    );
     const auto key = [&] { return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition)); };
     const ContentStore::Key down = key();
 
@@ -209,14 +219,18 @@ TEST(DetourNavigatorTileStoreTest, anObjectAScriptAddsMovesTheKeyAndItsRemovalRe
     const btBoxShape house(btVector3(300, 300, 200));
     TileCachedRecastMeshManager manager(input.mSettings.mRecast);
     addLand(manager, input);
-    manager.addObject(ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"), btTransform::getIdentity(),
-        input.mAreaType, ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"), btTransform::getIdentity(), input.mAreaType,
+        ObjectPlacement::Placed, nullptr
+    );
     const auto key = [&] { return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition)); };
     const ContentStore::Key without = key();
 
-    ASSERT_TRUE(manager.addObject(ObjectId(&house), collisionOf(house, "meshes/house.nif", "house hash"),
+    ASSERT_TRUE(manager.addObject(
+        ObjectId(&house), collisionOf(house, "meshes/house.nif", "house hash"),
         btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 1000, 0)), AreaType_ground, ObjectPlacement::Placed,
-        nullptr));
+        nullptr
+    ));
     EXPECT_NE(key(), without);
 
     manager.removeObject(ObjectId(&house), nullptr);
@@ -230,7 +244,8 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
     const std::shared_ptr<RecastMesh> mesh = meshOf(input);
     ASSERT_NE(mesh, nullptr);
     const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
-        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast);
+        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast
+    );
     ASSERT_NE(made, nullptr);
     const ContentStore::Key key = keyOfMesh(input, *mesh);
 
@@ -256,11 +271,13 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
     {
         static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sFolderVersion };
         ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
-        raw.write(ContentStore::Filed{ .mKey = key,
-            .mKind = 0,
-            .mVersion = NavMeshTileStore::sTileVersion,
-            .mPayload = Misc::ByteBuffer(64, std::byte{ 7 }),
-            .mSegmentEnds = {} });
+        raw.write(
+            ContentStore::Filed{ .mKey = key,
+                .mKind = 0,
+                .mVersion = NavMeshTileStore::sTileVersion,
+                .mPayload = Misc::ByteBuffer(64, std::byte{ 7 }),
+                .mSegmentEnds = {} }
+        );
     }
     NavMeshTileStore refusing(spoilt);
     ASSERT_TRUE(refusing.holds(key));
@@ -277,7 +294,8 @@ TEST(DetourNavigatorTileStoreTest, aTileWithNoMeshReadsBackAndATileOfTheFolderBe
     const std::shared_ptr<RecastMesh> mesh = meshOf(input);
     ASSERT_NE(mesh, nullptr);
     const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
-        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast);
+        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast
+    );
     ASSERT_NE(made, nullptr);
     ASSERT_FALSE(isEmpty(*made));
     const ContentStore::Key key = keyOfMesh(input, *mesh);
@@ -290,11 +308,13 @@ TEST(DetourNavigatorTileStoreTest, aTileWithNoMeshReadsBackAndATileOfTheFolderBe
         static constexpr std::array<std::uint32_t, 1> sBefore{ NavMeshTileStore::sTileVersion };
         ContentStore::Store before(folder, ContentStore::Policy{ .mVersions = sBefore });
         const std::vector<std::byte> packed = Misc::compress(serialize(*made));
-        before.write(ContentStore::Filed{ .mKey = key,
-            .mKind = 0,
-            .mVersion = NavMeshTileStore::sTileVersion,
-            .mPayload = Misc::ByteBuffer(packed.begin(), packed.end()),
-            .mSegmentEnds = {} });
+        before.write(
+            ContentStore::Filed{ .mKey = key,
+                .mKind = 0,
+                .mVersion = NavMeshTileStore::sTileVersion,
+                .mPayload = Misc::ByteBuffer(packed.begin(), packed.end()),
+                .mSegmentEnds = {} }
+        );
     }
     {
         NavMeshTileStore store(folder);
@@ -368,13 +388,16 @@ TEST(DetourNavigatorGenerateNavMeshTileTest, aTileIsWrittenUnderItsMeshesKeyOnce
     TileCachedRecastMeshManager manager(input.mSettings.mRecast);
     addLand(manager, input);
     const ObjectId id(&compound);
-    manager.addObject(id, collisionOf(compound, "meshes/lift.nif", ""), btTransform::getIdentity(), AreaType_ground,
-        ObjectPlacement::Placed, nullptr);
+    manager.addObject(
+        id, collisionOf(compound, "meshes/lift.nif", ""), btTransform::getIdentity(), AreaType_ground,
+        ObjectPlacement::Placed, nullptr
+    );
     const auto meshes = std::make_shared<ManagerMeshes>(manager);
     const auto tiles = std::make_shared<HeldTiles>();
     const auto generate = [&] {
         GenerateNavMeshTile(
-            input.mWorldspace, input.mTilePosition, meshes, input.mAgentBounds, input.mSettings, false, tiles)
+            input.mWorldspace, input.mTilePosition, meshes, input.mAgentBounds, input.mSettings, false, tiles
+        )
             .doWork();
     };
 
@@ -399,12 +422,15 @@ TEST(DetourNavigatorGenerateNavMeshTileTest, aTileIsWrittenUnderItsMeshesKeyOnce
     TileCachedRecastMeshManager bare(input.mSettings.mRecast);
     bare.setWorldspace(input.mWorldspace, nullptr);
     const btBoxShape pebble(btVector3(10, 10, 10));
-    bare.addObject(ObjectId(&pebble), collisionOf(pebble, "meshes/pebble.nif", ""), btTransform::getIdentity(),
-        AreaType_ground, ObjectPlacement::Placed, nullptr);
+    bare.addObject(
+        ObjectId(&pebble), collisionOf(pebble, "meshes/pebble.nif", ""), btTransform::getIdentity(), AreaType_ground,
+        ObjectPlacement::Placed, nullptr
+    );
     const auto bareMeshes = std::make_shared<ManagerMeshes>(bare);
     for (const bool collectStats : { false, false, true }) {
-        GenerateNavMeshTile(input.mWorldspace, input.mTilePosition, bareMeshes, input.mAgentBounds, input.mSettings,
-            collectStats, tiles)
+        GenerateNavMeshTile(
+            input.mWorldspace, input.mTilePosition, bareMeshes, input.mAgentBounds, input.mSettings, collectStats, tiles
+        )
             .doWork();
     }
     EXPECT_EQ(tiles->mWrites, 3u);
@@ -422,7 +448,8 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     const std::shared_ptr<RecastMesh> mesh = meshOf(input);
     ASSERT_NE(mesh, nullptr);
     const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
-        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast);
+        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast
+    );
     ASSERT_NE(made, nullptr);
     const ContentStore::Key key = keyOfMesh(input, *mesh);
 

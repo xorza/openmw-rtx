@@ -22,7 +22,12 @@ class ModifierSetting final : public TypedSetting<std::string>
 
 public:
     explicit ModifierSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     SettingWidgets makeWidgets(QWidget* parent) override;
 

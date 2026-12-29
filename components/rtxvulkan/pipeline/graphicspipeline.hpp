@@ -83,7 +83,10 @@ struct GraphicsPipelineSpec
 ///
 /// @param code where the stages' files are read.
 Owned<VkPipeline, vkDestroyPipeline> makeGraphicsPipeline(
-    const Device& device, const ShaderCode& code, const GraphicsPipelineSpec& spec);
+    const Device& device,
+    const ShaderCode& code,
+    const GraphicsPipelineSpec& spec
+);
 
 /// The layout of a raster pipeline pushed a `Constants` in both stages: `bindings` its own set, the one
 /// set a raster pass reads.
@@ -102,7 +105,10 @@ public:
     ///        one pair of modules.
     GraphicsPipeline(const Device& device, const ShaderCode& code, const GraphicsPipelineSpec& spec)
         : TypedPipeline<Constants>(
-              spec.mLayout, makeGraphicsPipeline(device, code, spec), VK_PIPELINE_BIND_POINT_GRAPHICS) {}
+              spec.mLayout,
+              makeGraphicsPipeline(device, code, spec),
+              VK_PIPELINE_BIND_POINT_GRAPHICS
+          ) {}
 };
 
 /// Which way the clip space a pass writes has `+Y`: Vulkan's own, down as a picture is

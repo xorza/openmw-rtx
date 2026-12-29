@@ -12,8 +12,12 @@ namespace Settings
 class SettingsFileParser
 {
 public:
-    void loadSettingsFile(const std::filesystem::path& file, CategorySettingValueMap& settings,
-        bool base64Encoded = false, bool overrideExisting = false);
+    void loadSettingsFile(
+        const std::filesystem::path& file,
+        CategorySettingValueMap& settings,
+        bool base64Encoded = false,
+        bool overrideExisting = false
+    );
 
     void saveSettingsFile(const std::filesystem::path& file, const CategorySettingValueMap& settings);
 

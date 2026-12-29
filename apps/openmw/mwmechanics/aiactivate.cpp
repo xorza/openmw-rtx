@@ -17,7 +17,11 @@ AiActivate::AiActivate(const ESM::RefId& objectId, bool repeat)
     , mObjectId(objectId) {}
 
 bool AiActivate::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     const MWWorld::Ptr target
         = MWBase::Environment::get().getWorld()->searchPtr(mObjectId, false); // The target to follow
 

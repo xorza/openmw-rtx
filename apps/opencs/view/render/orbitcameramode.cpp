@@ -15,7 +15,11 @@ class SceneToolbar;
 namespace CSVRender
 {
 OrbitCameraMode::OrbitCameraMode(
-    WorldspaceWidget* worldspaceWidget, const QIcon& icon, const QString& tooltip, QWidget* parent)
+    WorldspaceWidget* worldspaceWidget,
+    const QIcon& icon,
+    const QString& tooltip,
+    QWidget* parent
+)
     : ModeButton(icon, tooltip, parent)
     , mWorldspaceWidget(worldspaceWidget)
     , mCenterOnSelection(nullptr) {

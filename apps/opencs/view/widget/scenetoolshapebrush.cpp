@@ -210,9 +210,11 @@ void CSVWidget::SceneToolShapeBrush::showPanel(const QPoint& position) {}
 void CSVWidget::SceneToolShapeBrush::activate() {
     QPoint position = QCursor::pos();
     mShapeBrushWindow->mSizeSliders->mBrushSizeSlider->setRange(
-        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
+        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt()
+    );
     mShapeBrushWindow->mSizeSliders->mBrushSizeSpinBox->setRange(
-        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt());
+        1, CSMPrefs::get()["3D Scene Editing"]["shapebrush-maximumsize"].toInt()
+    );
     mShapeBrushWindow->move(position);
     mShapeBrushWindow->show();
 }

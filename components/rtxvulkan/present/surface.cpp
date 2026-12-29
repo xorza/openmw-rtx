@@ -110,7 +110,8 @@ std::optional<std::vector<VkSurfaceFormatKHR>> Surface::getFormats(const VkPhysi
     std::vector<VkSurfaceFormatKHR> formats = enumerateChecked(
         SurfaceCheck{ lost }, "vkGetPhysicalDeviceSurfaceFormatsKHR",
         [&](std::uint32_t* count, VkSurfaceFormatKHR* into) { return mGetFormats(device, mHandle, count, into); },
-        VkSurfaceFormatKHR{});
+        VkSurfaceFormatKHR{}
+    );
     if (lost) {
         return std::nullopt;
     }
@@ -122,7 +123,8 @@ std::optional<std::vector<VkPresentModeKHR>> Surface::getPresentModes(const VkPh
     std::vector<VkPresentModeKHR> modes = enumerateChecked(
         SurfaceCheck{ lost }, "vkGetPhysicalDeviceSurfacePresentModesKHR",
         [&](std::uint32_t* count, VkPresentModeKHR* into) { return mGetPresentModes(device, mHandle, count, into); },
-        VkPresentModeKHR{});
+        VkPresentModeKHR{}
+    );
     if (lost) {
         return std::nullopt;
     }

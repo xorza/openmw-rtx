@@ -79,9 +79,15 @@ private:
     void fireEquipmentChangedEvent();
 
     void storeEquipmentState(
-        const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const override;
+        const MWWorld::LiveCellRefBase& ref,
+        std::size_t index,
+        ESM::InventoryState& inventory
+    ) const override;
     void readEquipmentState(
-        const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory) override;
+        const MWWorld::ContainerStoreIterator& iter,
+        std::size_t index,
+        const ESM::InventoryState& inventory
+    ) override;
 
     ContainerStoreIterator findSlot(std::int32_t slot) const;
 
@@ -101,7 +107,11 @@ public:
     }
 
     ContainerStoreIterator add(
-        const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip = true, bool resolve = true) override;
+        const ConstPtr& itemPtr,
+        std::int32_t count,
+        bool allowAutoEquip = true,
+        bool resolve = true
+    ) override;
     ///< Add the item pointed to by \a ptr to this container. (Stacks automatically if needed)
     /// Auto-equip items if specific conditions are fulfilled and allowAutoEquip is true (see the implementation).
     ///

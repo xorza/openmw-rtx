@@ -1244,8 +1244,11 @@ void addArraySize(const osg::Array* array, std::uint32_t& size) {
     }
 }
 
-void addArraySizes(const std::vector<osg::ref_ptr<osg::Array>>& dst, const std::vector<osg::ref_ptr<osg::Array>>& src,
-    std::vector<std::uint32_t>& sizes) {
+void addArraySizes(
+    const std::vector<osg::ref_ptr<osg::Array>>& dst,
+    const std::vector<osg::ref_ptr<osg::Array>>& src,
+    std::vector<std::uint32_t>& sizes
+) {
     assert(sizes.size() == dst.size());
 
     for (std::size_t i = 0, n = std::min(dst.size(), src.size()); i < n; ++i) {

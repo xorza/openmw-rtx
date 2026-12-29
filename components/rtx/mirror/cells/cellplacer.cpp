@@ -58,8 +58,10 @@ class RefNumName
 {
 public:
     explicit RefNumName(const ESM::RefNum refnum) {
-        const auto written = std::format_to_n(mText.data(), static_cast<std::ptrdiff_t>(mText.size()),
-            "reference {:#x} of content file {}", refnum.mIndex, refnum.mContentFile);
+        const auto written = std::format_to_n(
+            mText.data(), static_cast<std::ptrdiff_t>(mText.size()), "reference {:#x} of content file {}",
+            refnum.mIndex, refnum.mContentFile
+        );
         mLength = static_cast<std::size_t>(written.out - mText.data());
     }
 
@@ -77,10 +79,12 @@ constexpr ReferenceState sUnspoken{};
 template <class Held>
 void noteTurn(Held& held, const PreparedModel& model, const PreparedPart& part, const PreparedRef& ref) {
     if (part.mTurns.has_value()) {
-        held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
-            .mModel = &model,
-            .mPart = &part,
-            .mReference = ref.mTransform });
+        held.mTurned.push_back(
+            TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
+                .mModel = &model,
+                .mPart = &part,
+                .mReference = ref.mTransform }
+        );
     }
 }
 } // namespace
@@ -103,8 +107,10 @@ void CellPlacer::moveReference(const ESM::RefNum refnum, const ReferencePlace& p
     osg::Matrixf transform = transformOf(place);
     const bool finite = isFinite(transform);
     if (!finite) {
-        mScene.refusals().refuse(Refused::Model, RefNumName(refnum).get(),
-            "the game moved it to a position, a rotation or a scale that is not a number");
+        mScene.refusals().refuse(
+            Refused::Model, RefNumName(refnum).get(),
+            "the game moved it to a position, a rotation or a scale that is not a number"
+        );
         transform = osg::Matrixf();
     }
     const bool away = stands == ReferenceStands::Away || !finite;
@@ -138,8 +144,10 @@ void CellPlacer::setGate(const std::uint32_t gate, const Terrain::GateState stat
 
     // Nothing to restand of a lamp: `place` builds every lamp's light again on every walk, and reads the gate then.
     for (HeldCell& cell : mCells) {
-        const auto gated = std::ranges::equal_range(cell.mByGate, gate, std::less<>{},
-            [&](const std::uint32_t reference) { return cell.mReferences[reference].mState.mGate; });
+        const auto gated
+            = std::ranges::equal_range(cell.mByGate, gate, std::less<>{}, [&](const std::uint32_t reference) {
+                  return cell.mReferences[reference].mState.mGate;
+              });
         for (const std::uint32_t reference : gated) {
             restand(cell, cell.mReferences[reference]);
         }
@@ -173,8 +181,10 @@ void CellPlacer::setNightDay(const NightDayMode mode) {
 }
 
 std::span<const std::uint32_t> CellPlacer::referencesOf(const HeldCell& cell, const ESM::RefNum refnum) {
-    const auto found = std::ranges::equal_range(cell.mByRefNum, refnum, std::less<>{},
-        [&](const std::uint32_t reference) { return cell.mReferences[reference].mState.mRefNum; });
+    const auto found
+        = std::ranges::equal_range(cell.mByRefNum, refnum, std::less<>{}, [&](const std::uint32_t reference) {
+              return cell.mReferences[reference].mState.mRefNum;
+          });
     return std::span<const std::uint32_t>(found.begin(), found.end());
 }
 
@@ -211,11 +221,13 @@ void CellPlacer::forgetReferences() {
     }
     mWord.forget();
 
-    changeReferencesWhere([](const ReferenceState& state) { return state.mDisabled || state.mBlacklisted; },
+    changeReferencesWhere(
+        [](const ReferenceState& state) { return state.mDisabled || state.mBlacklisted; },
         [](ReferenceState& state) {
             state.mDisabled = false;
             state.mBlacklisted = false;
-        });
+        }
+    );
 }
 
 void CellPlacer::restand(Stood& stood, const bool wanted, std::uint32_t& standing) {
@@ -270,12 +282,18 @@ void CellPlacer::collectGateVerdicts(const HeldCell& cell, std::vector<GateVerdi
     }
 
     // By their numbers, where the references stand by the size rule's order.
-    std::sort(into.begin() + static_cast<std::ptrdiff_t>(first), into.end(),
-        [](const GateVerdict& left, const GateVerdict& right) { return left.mRefNum < right.mRefNum; });
+    std::sort(
+        into.begin() + static_cast<std::ptrdiff_t>(first), into.end(),
+        [](const GateVerdict& left, const GateVerdict& right) { return left.mRefNum < right.mRefNum; }
+    );
 }
 
 void CellPlacer::holdCell(
-    const PreparedCell& cell, const WorldAround& around, ExtractionStats& stats, CellHolds& holds) {
+    const PreparedCell& cell,
+    const WorldAround& around,
+    ExtractionStats& stats,
+    CellHolds& holds
+) {
     // A spare comes back through `reuse`, so what it holds is room and nothing else. Held once it is whole, so
     // nothing that walks the cells as it is filled meets it.
     HeldCell& held = mCells.spare();
@@ -290,7 +308,11 @@ void CellPlacer::holdCell(
 
 template <class Stand>
 void CellPlacer::forEachPartOf(
-    const PreparedModel& model, const CellHolds::HeldModel& adopted, const PreparedRef& ref, Stand stand) const {
+    const PreparedModel& model,
+    const CellHolds::HeldModel& adopted,
+    const PreparedRef& ref,
+    Stand stand
+) const {
     for (std::size_t at = 0; at < adopted.mParts.size(); ++at) {
         // **A part whose mesh the walk refused stands nowhere** (`MeshResolver::adopt`): it has no row to place,
         // and its hold goes back with its model's (`CellHolds::releaseParts`). Its key is its part's index, so
@@ -307,16 +329,22 @@ void CellPlacer::forEachPartOf(
                 .mTransform = standingOf(model, part, ref.mTransform),
                 .mLampBody = ref.mLampBody,
                 .mClockwise = part.mClockwise,
-                .mKey = placementKeyOf(PlacementKeyKind::Referenced,
+                .mKey = placementKeyOf(
+                    PlacementKeyKind::Referenced,
                     { ref.mRefNum.mIndex, std::bit_cast<std::uint32_t>(ref.mRefNum.mContentFile),
-                        static_cast<std::uint32_t>(at) }),
+                        static_cast<std::uint32_t>(at) }
+                ),
             },
-            at);
+            at
+        );
     }
 }
 
 WorldTransform CellPlacer::standingOf(
-    const PreparedModel& model, const PreparedPart& part, const osg::Matrixf& reference) const {
+    const PreparedModel& model,
+    const PreparedPart& part,
+    const osg::Matrixf& reference
+) const {
     // In doubles, as the frame's walk composes a node's place: a part's offset in its model is not rounded
     // against where a far land stands its reference.
     if (!part.mTurns.has_value()) {
@@ -369,29 +397,39 @@ void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellH
             const PreparedPart& part = model.mParts[at];
             noteTurn(held, model, part, ref);
             assert(at < PreparedModel::sPartsMost && "a model of more parts than a placement names");
-            held.mPlacements.push_back(Placement{ .mStood = stood,
-                .mReference = reference,
-                .mPart = static_cast<std::uint16_t>(at),
-                .mModes = part.mModes });
+            held.mPlacements.push_back(
+                Placement{ .mStood = stood,
+                    .mReference = reference,
+                    .mPart = static_cast<std::uint16_t>(at),
+                    .mModes = part.mModes }
+            );
         });
-        assert(held.mPlacements.size() - first <= PreparedModel::sPartsMost
-            && "a reference of more placements than its row counts");
-        held.mReferences.push_back(HeldReference{
-            .mState = mWord.heard(ref.mRefNum, ref.mGate),
-            .mRadius = ref.mRadius,
-            .mModel = &model,
-            .mFirst = first,
-            .mCount = static_cast<std::uint16_t>(held.mPlacements.size() - first),
-            .mContent = ref.mTransform,
-        });
+        assert(
+            held.mPlacements.size() - first <= PreparedModel::sPartsMost
+            && "a reference of more placements than its row counts"
+        );
+        held.mReferences.push_back(
+            HeldReference{
+                .mState = mWord.heard(ref.mRefNum, ref.mGate),
+                .mRadius = ref.mRadius,
+                .mModel = &model,
+                .mFirst = first,
+                .mCount = static_cast<std::uint16_t>(held.mPlacements.size() - first),
+                .mContent = ref.mTransform,
+            }
+        );
     }
 
     // Largest first, as the reader sorted the references, so the size rule's answer is a prefix on every walk.
-    assert(std::ranges::is_sorted(held.mReferences, std::ranges::greater{}, &HeldReference::mRadius)
-        && "a cell's references read out of the size rule's order");
+    assert(
+        std::ranges::is_sorted(held.mReferences, std::ranges::greater{}, &HeldReference::mRadius)
+        && "a cell's references read out of the size rule's order"
+    );
     held.show(0);
-    assert(std::ranges::is_sorted(held.mTurned, std::ranges::less{}, &TurnedPlacement::mAt)
-        && "a cell's turned placements out of their slots' order, which `standAt` searches");
+    assert(
+        std::ranges::is_sorted(held.mTurned, std::ranges::less{}, &TurnedPlacement::mAt)
+        && "a cell's turned placements out of their slots' order, which `standAt` searches"
+    );
 
     // By their numbers, the references that stand a model first: a lamp is found among them, or is a reference
     // of its own behind them, with no placement.
@@ -404,35 +442,43 @@ void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellH
         std::ranges::sort(held.mByRefNum, byRefNum);
     };
     index();
-    assert(std::ranges::adjacent_find(held.mByRefNum, std::ranges::equal_to{},
-               [&](const std::uint32_t reference) { return held.mReferences[reference].mState.mRefNum; })
-            == held.mByRefNum.end()
-        && "a cell read with one reference twice");
+    assert(
+        std::ranges::adjacent_find(
+            held.mByRefNum, std::ranges::equal_to{},
+            [&](const std::uint32_t reference) { return held.mReferences[reference].mState.mRefNum; }
+        ) == held.mByRefNum.end()
+        && "a cell read with one reference twice"
+    );
     const std::size_t modelled = held.mReferences.size();
     for (const PreparedLight& lamp : cell.mLights) {
         const std::span<const std::uint32_t> found = referencesOf(held, lamp.mRefNum);
         std::uint32_t reference = 0;
         if (!found.empty()) {
             reference = found.front();
-            assert(held.mReferences[reference].mContent == lamp.mTransform
-                && "a lamp read at another place than its model");
+            assert(
+                held.mReferences[reference].mContent == lamp.mTransform && "a lamp read at another place than its model"
+            );
         } else {
             reference = static_cast<std::uint32_t>(held.mReferences.size());
-            held.mReferences.push_back(HeldReference{
-                .mState = mWord.heard(lamp.mRefNum, lamp.mGate),
-                .mFirst = static_cast<std::uint32_t>(held.mPlacements.size()),
-                .mContent = lamp.mTransform,
-            });
+            held.mReferences.push_back(
+                HeldReference{
+                    .mState = mWord.heard(lamp.mRefNum, lamp.mGate),
+                    .mFirst = static_cast<std::uint32_t>(held.mPlacements.size()),
+                    .mContent = lamp.mTransform,
+                }
+            );
         }
         assert(!held.mReferences[reference].mLight.has_value() && "a reference with two lamps");
         held.mReferences[reference].mLight = static_cast<std::uint32_t>(held.mLights.size());
-        HeldLight& stood = held.mLights.emplace_back(HeldLight{
-            .mAnchor = lamp.mAnchor,
-            .mRecord = lamp.mRecord,
-            .mReference = reference,
-            .mBodiless = lamp.mBodiless,
-            .mGlowRadius = lamp.mGlowRadius,
-        });
+        HeldLight& stood = held.mLights.emplace_back(
+            HeldLight{
+                .mAnchor = lamp.mAnchor,
+                .mRecord = lamp.mRecord,
+                .mReference = reference,
+                .mBodiless = lamp.mBodiless,
+                .mGlowRadius = lamp.mGlowRadius,
+            }
+        );
         stood.standAt(lamp.mTransform);
     }
     if (held.mReferences.size() != modelled) {
@@ -445,8 +491,9 @@ void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellH
             held.mByGate.push_back(at);
         }
     }
-    std::ranges::sort(held.mByGate, std::ranges::less{},
-        [&](const std::uint32_t reference) { return held.mReferences[reference].mState.mGate; });
+    std::ranges::sort(held.mByGate, std::ranges::less{}, [&](const std::uint32_t reference) {
+        return held.mReferences[reference].mState.mGate;
+    });
 
     // Where the game moved one before this cell was held. Nothing stands yet, so this only
     // places it.
@@ -458,7 +505,11 @@ void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellH
 }
 
 bool CellPlacer::standAt(
-    HeldCell& cell, const ESM::RefNum refnum, const osg::Matrixf* const transform, const bool away) {
+    HeldCell& cell,
+    const ESM::RefNum refnum,
+    const osg::Matrixf* const transform,
+    const bool away
+) {
     const std::span<const std::uint32_t> found = referencesOf(cell, refnum);
     for (const std::uint32_t at : found) {
         HeldReference& reference = cell.mReferences[at];
@@ -490,15 +541,17 @@ bool CellPlacer::standAt(
 void CellPlacer::stand(Stood& stood, std::uint32_t& standing) {
     assert(!stood.isStanding() && "a thing stood twice");
 
-    stood.mSlot = mScene.addInstance(MeshInstance{
-        .mTransform = stood.mTransform,
-        .mMesh = stood.mMesh,
-        .mMaterial = stood.mMaterial,
-        .mClockwise = stood.mClockwise,
-        .mLampBody = stood.mLampBody,
-        .mStander = Stander::Ring,
-        .mKey = stood.mKey,
-    });
+    stood.mSlot = mScene.addInstance(
+        MeshInstance{
+            .mTransform = stood.mTransform,
+            .mMesh = stood.mMesh,
+            .mMaterial = stood.mMaterial,
+            .mClockwise = stood.mClockwise,
+            .mLampBody = stood.mLampBody,
+            .mStander = Stander::Ring,
+            .mKey = stood.mKey,
+        }
+    );
     ++standing;
 }
 
@@ -671,8 +724,9 @@ bool CellPlacer::standsAsHeld(const HeldCell& cell, const WorldAround& around) c
 
     for (std::size_t at = 0; at < cell.mPlacements.size(); ++at) {
         const Placement& placement = cell.mPlacements[at];
-        if (!standsAs(placement.mStood,
-                at < cell.mShown && mWord.stands(placement.mModes, cell.referenceOf(placement).mState))) {
+        if (!standsAs(
+                placement.mStood, at < cell.mShown && mWord.stands(placement.mModes, cell.referenceOf(placement).mState)
+            )) {
             return false;
         }
     }
@@ -699,7 +753,10 @@ bool CellPlacer::standsNoMore() const {
 }
 
 std::uint32_t CellPlacer::place(
-    const WorldAround& around, const std::span<const osg::Vec3f> predicted, const std::optional<ViewBasis>& eye) {
+    const WorldAround& around,
+    const std::span<const osg::Vec3f> predicted,
+    const std::optional<ViewBasis>& eye
+) {
     const bool sightMoved = around.mSight != mSight;
     mSight = around.mSight;
     mEye = eye;
@@ -778,7 +835,8 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
         wanted = cell.mHiddenAt < threshold2 && threshold2 <= cell.mShownAt
             ? cell.mShown
             : static_cast<std::size_t>(
-                  std::partition_point(placements.begin(), placements.end(), clears) - placements.begin());
+                  std::partition_point(placements.begin(), placements.end(), clears) - placements.begin()
+              );
     }
 
     if (wanted != cell.mShown) {
@@ -806,9 +864,10 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
             continue;
         }
 
-        const Result<std::optional<Light>, std::string_view> light
-            = makeLight(lamp.mRecord, mScene.getOrigin().about(lamp.mPosition), around.mSimulationTime,
-                static_cast<std::int32_t>(state.mRefNum.mIndex));
+        const Result<std::optional<Light>, std::string_view> light = makeLight(
+            lamp.mRecord, mScene.getOrigin().about(lamp.mPosition), around.mSimulationTime,
+            static_cast<std::int32_t>(state.mRefNum.mIndex)
+        );
         // The reader refused a record no light is made of; what is left to refuse is a place the game moved the
         // lamp to, finite and past what a float adds its anchor to.
         if (!light.isOk()) {
@@ -825,7 +884,8 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
             capShadow(stood, *lamp.mGlowRadius * lamp.mScale);
         }
         stood.mTraits = Shaders::lightTraits(
-            lamp.mBodiless ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS);
+            lamp.mBodiless ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS
+        );
         mScene.addLight(stood);
         ++lit;
     }

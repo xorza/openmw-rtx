@@ -101,14 +101,16 @@ TEST(RtxBuildRunTest, embedWritesTheModulesInNameOrderWithTheirSetsDigest) {
     }
 
     const std::filesystem::path source = root / "shipped.cpp";
-    const Ran ran = runLine({ "embed", Files::pathToUnicodeString(source), Files::pathToUnicodeString(root / "b.spv"),
-        Files::pathToUnicodeString(root / "a.spv") });
+    const Ran ran = runLine(
+        { "embed", Files::pathToUnicodeString(source), Files::pathToUnicodeString(root / "b.spv"),
+            Files::pathToUnicodeString(root / "a.spv") }
+    );
     ASSERT_EQ(ran.mStatus, 0) << ran.mErrors;
 
     const std::string text = readText(source);
     EXPECT_NE(
-        text.find("std::array<std::uint32_t, 2> sModule0{ {\n            0x07230203, 0x00000001,\n"), std::string::npos)
-        << text;
+        text.find("std::array<std::uint32_t, 2> sModule0{ {\n            0x07230203, 0x00000001,\n"), std::string::npos
+    ) << text;
     EXPECT_NE(text.find("{ \"a.spv\", sModule0 },\n            { \"b.spv\", sModule1 },"), std::string::npos) << text;
 
     const std::array<Rtx::ShaderModule, 2> modules{ { { "a.spv", first }, { "b.spv", second } } };

@@ -75,7 +75,8 @@ void prepareBindingsForDialogueRecordStores(sol::table& table, const MWLua::Cont
         },
         [](const StoreT& store, std::string_view id) -> const ESM::Dialogue* {
             return store.search(ESM::RefId::deserializeText(id));
-        });
+        }
+    );
     storeBindingsClass[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     storeBindingsClass[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
 
@@ -274,9 +275,11 @@ void prepareBindingsForDialogueRecordInfoListElement(sol::state_view& lua) {
 void prepareBindingsForDialogueConditions(sol::state_view& lua) {
     auto conditionBindingsClass = lua.new_usertype<ESM::DialogueCondition>("ESM3_Dialogue_Info_Condition");
     conditionBindingsClass["type"] = sol::readonly_property(
-        [](const ESM::DialogueCondition& condition) -> std::int32_t { return condition.mFunction; });
+        [](const ESM::DialogueCondition& condition) -> std::int32_t { return condition.mFunction; }
+    );
     conditionBindingsClass["operator"] = sol::readonly_property(
-        [](const ESM::DialogueCondition& condition) -> std::int32_t { return condition.mComparison; });
+        [](const ESM::DialogueCondition& condition) -> std::int32_t { return condition.mComparison; }
+    );
     conditionBindingsClass["value"] = sol::readonly_property([](const ESM::DialogueCondition& condition) -> double {
         return std::visit([](auto value) -> double { return value; }, condition.mValue);
     });
@@ -371,12 +374,14 @@ sol::table initCoreDialogueBindings(const Context& context) {
 
     prepareBindingsForDialogueRecords(lua);
 
-    api["CONDITION_OPERATOR"] = LuaUtil::makeStrictReadOnly(lua.create_table_with("Equal",
-        ESM::DialogueCondition::Comparison::Comp_Eq, "NotEqual", ESM::DialogueCondition::Comparison::Comp_Ne, "Greater",
-        ESM::DialogueCondition::Comparison::Comp_Gt, "GreaterEqual", ESM::DialogueCondition::Comparison::Comp_Ge,
-        "Less", ESM::DialogueCondition::Comparison::Comp_Ls, "LessEqual", ESM::DialogueCondition::Comparison::Comp_Le));
-    api["CONDITION_TYPE"] = LuaUtil::makeStrictReadOnly(lua.create_table_with("FacReactionLowest",
-        ESM::DialogueCondition::Function::Function_FacReactionLowest, "FacReactionHighest",
+    api["CONDITION_OPERATOR"] = LuaUtil::makeStrictReadOnly(lua.create_table_with(
+        "Equal", ESM::DialogueCondition::Comparison::Comp_Eq, "NotEqual", ESM::DialogueCondition::Comparison::Comp_Ne,
+        "Greater", ESM::DialogueCondition::Comparison::Comp_Gt, "GreaterEqual",
+        ESM::DialogueCondition::Comparison::Comp_Ge, "Less", ESM::DialogueCondition::Comparison::Comp_Ls, "LessEqual",
+        ESM::DialogueCondition::Comparison::Comp_Le
+    ));
+    api["CONDITION_TYPE"] = LuaUtil::makeStrictReadOnly(lua.create_table_with(
+        "FacReactionLowest", ESM::DialogueCondition::Function::Function_FacReactionLowest, "FacReactionHighest",
         ESM::DialogueCondition::Function::Function_FacReactionHighest, "RankRequirement",
         ESM::DialogueCondition::Function::Function_RankRequirement, "Reputation",
         ESM::DialogueCondition::Function::Function_Reputation, "HealthPercent",
@@ -453,7 +458,8 @@ sol::table initCoreDialogueBindings(const Context& context) {
         ESM::DialogueCondition::Function::Function_NotClass, "NotRace",
         ESM::DialogueCondition::Function::Function_NotRace, "NotCell",
         ESM::DialogueCondition::Function::Function_NotCell, "NotLocal",
-        ESM::DialogueCondition::Function::Function_NotLocal));
+        ESM::DialogueCondition::Function::Function_NotLocal
+    ));
 
     return LuaUtil::makeReadOnly(api);
 }

@@ -16,8 +16,13 @@ namespace
 using std::chrono::milliseconds;
 
 /// Runs `times` through a frame every `gap`, `count` of them, from `at` on.
-void run(SessionTimes& times, FrameLedger::Clock::time_point& at, const std::uint64_t count, const milliseconds gap,
-    const bool paused) {
+void run(
+    SessionTimes& times,
+    FrameLedger::Clock::time_point& at,
+    const std::uint64_t count,
+    const milliseconds gap,
+    const bool paused
+) {
     for (std::uint64_t frame = 0; frame < count; ++frame) {
         at += gap;
         const FrameLedger::Arrival arrival = times.arrive(at, AsideSpan{}, milliseconds(0), paused);

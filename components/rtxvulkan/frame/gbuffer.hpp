@@ -106,13 +106,25 @@ public:
     /// @param keeping which channels only some readers read are kept whole, and whether the frame
     ///        before's surfaces are kept (`getHeld`): a second image of each, or none.
     /// @param stages the stage images `declareStages` declared, placed in the chain's arena.
-    GBuffer(const Device& device, const SetLayout& layout, std::uint32_t width, std::uint32_t height,
-        RadianceWidth radiance, const ChannelKeeping& keeping, const ArenaRun& stages);
+    GBuffer(
+        const Device& device,
+        const SetLayout& layout,
+        std::uint32_t width,
+        std::uint32_t height,
+        RadianceWidth radiance,
+        const ChannelKeeping& keeping,
+        const ArenaRun& stages
+    );
 
     /// What a G-buffer of this extent and radiance width takes of the device's memory: its channels
     /// and its tile lists, all the frame's targets, and not the stage images its arena holds.
-    static VkDeviceSize bytesAt(const Device& device, std::uint32_t width, std::uint32_t height, RadianceWidth radiance,
-        const ChannelKeeping& keeping);
+    static VkDeviceSize bytesAt(
+        const Device& device,
+        std::uint32_t width,
+        std::uint32_t height,
+        RadianceWidth radiance,
+        const ChannelKeeping& keeping
+    );
 
     /// Whether `channel` stands at the frame's extent and holds what the trace wrote, and not a
     /// texel wide (`ChannelKeeping`): what a digest or a read-back of it may read.
@@ -122,7 +134,11 @@ public:
     /// binding order: in use from the trace's first stage to its last, and by no pass after
     /// (`FrameStep::Trace`).
     static void declareStages(
-        std::uint32_t width, std::uint32_t height, std::uint32_t bounceRays, std::vector<ArenaImage>& into);
+        std::uint32_t width,
+        std::uint32_t height,
+        std::uint32_t bounceRays,
+        std::vector<ArenaImage>& into
+    );
 
     /// Binds `stages`, the images `declareStages` declared as an arena placed them, in every set:
     /// for an arena made again, which a drained device lets the sets be written for.

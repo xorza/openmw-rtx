@@ -127,7 +127,9 @@ public:
     osg::ref_ptr<osg::Group> createSceneRoot() noexcept override;
 
     void listAssetsToPreload(
-        std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) noexcept override;
+        std::vector<VFS::Path::Normalized>& models,
+        std::vector<VFS::Path::Normalized>& textures
+    ) noexcept override;
 
     /// On the preload worker, and so with no word of the frame's phase: the ring's `MaterialsAhead` takes it
     /// under its own lock.
@@ -179,7 +181,10 @@ public:
     /// the content is read: `Rtx::Renderer::awaitKernels`; and the content's preparation beside it.
     void prepareContent(const MWWorld::ESMStore& store, Loading::Listener& listener) override;
     void standWhole(
-        const SceneFrame& frame, const WorldChanged& changed, Loading::Listener& listener) noexcept override;
+        const SceneFrame& frame,
+        const WorldChanged& changed,
+        Loading::Listener& listener
+    ) noexcept override;
 
     /// How long a wait for the world to stand whole goes on bringing it no nearer before the world is shown as it
     /// stands: the harness's own patience for a stop's world (`RtxTool::sStallMs`).
@@ -201,8 +206,11 @@ public:
     std::span<const Rtx::UpscalerChoice> getUpscalers() const noexcept override;
     bool offersHdr() const noexcept override;
 
-    std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(float scalingFactor,
-        VFS::Path::NormalizedView resourcePath, const std::filesystem::path& logPath) noexcept override;
+    std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
+        float scalingFactor,
+        VFS::Path::NormalizedView resourcePath,
+        const std::filesystem::path& logPath
+    ) noexcept override;
 
     osg::Timer_t getStartTick() const noexcept override { return mStartTick; }
 
@@ -220,7 +228,10 @@ public:
     /// `island-crossing` on. What is read from files is kept by the caches' budget instead, which a stepped
     /// run is held to as well: no run on the desk passes it, and one that does has no memory to keep more.
     static void setResourceExpiry(
-        Resource::ResourceSystem& resources, const std::optional<float>& step, SteppedExpiry expiry);
+        Resource::ResourceSystem& resources,
+        const std::optional<float>& step,
+        SteppedExpiry expiry
+    );
 
     /// Has `scene` look for every model's `_n` and `_spec` maps whatever `[Shaders] auto use object normal
     /// maps` and `specular maps` say: those are the rasterizer's, and a replacer's companion maps are what
@@ -249,7 +260,10 @@ protected:
     void configureResources(Resource::ResourceSystem& resources) noexcept override;
 
     void onAttachWorld(
-        RenderingManager& world, osg::Group& worldRoot, SceneUtil::UnrefQueue& released) noexcept override;
+        RenderingManager& world,
+        osg::Group& worldRoot,
+        SceneUtil::UnrefQueue& released
+    ) noexcept override;
     void onDetachWorld() noexcept override;
 
     void adoptTraversalRoot(osg::Group& root) noexcept override;

@@ -19,8 +19,13 @@ struct ActorTracer
 
     float mFraction{};
 
-    void doTrace(const btCollisionObject* actor, const osg::Vec3d& start, const osg::Vec3d& end,
-        const btCollisionWorld* world, bool attemptShortTrace = false);
+    void doTrace(
+        const btCollisionObject* actor,
+        const osg::Vec3d& start,
+        const osg::Vec3d& end,
+        const btCollisionWorld* world,
+        bool attemptShortTrace = false
+    );
     void findGround(const Actor* actor, const osg::Vec3d& start, const osg::Vec3d& end, const btCollisionWorld* world);
 };
 } // namespace MWPhysics

@@ -65,7 +65,11 @@ constexpr std::uint8_t sWallSamples = 2;
 /// The box triangle `t` stands in, grown by `reach` on every side: where a triangle that
 /// covers it within `reach` along its normal has to reach into.
 osg::BoundingBoxf reachOf(
-    std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t, float reach) {
+    std::span<const osg::Vec3f> positions,
+    std::span<const std::uint32_t> indices,
+    std::uint32_t t,
+    float reach
+) {
     osg::BoundingBoxf box;
     for (std::uint32_t which = 0; which < 3; ++which) {
         box.expandBy(positions[indices[3 * t + which]]);
@@ -86,8 +90,10 @@ void compactTriangles(std::vector<std::uint32_t>& indices, Dropped&& dropped) {
             continue;
         }
         if (kept != t) {
-            std::copy_n(indices.begin() + static_cast<std::ptrdiff_t>(3 * t), 3,
-                indices.begin() + static_cast<std::ptrdiff_t>(3 * kept));
+            std::copy_n(
+                indices.begin() + static_cast<std::ptrdiff_t>(3 * t), 3,
+                indices.begin() + static_cast<std::ptrdiff_t>(3 * kept)
+            );
         }
         ++kept;
     }
@@ -207,8 +213,12 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
     return dropped;
 }
 
-bool ShapeFold::sheathed(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices,
-    const std::uint32_t t, const float reach) {
+bool ShapeFold::sheathed(
+    std::span<const osg::Vec3f> positions,
+    std::span<const std::uint32_t> indices,
+    const std::uint32_t t,
+    const float reach
+) {
     if (mSheathed[t] == Sheathed::Unasked) {
         mTree.touching(reachOf(positions, indices, t, reach), mNear);
         mCovers.clear();
@@ -222,8 +232,12 @@ bool ShapeFold::sheathed(std::span<const osg::Vec3f> positions, std::span<const 
     return mSheathed[t] == Sheathed::Yes;
 }
 
-bool ShapeFold::coveredByWhatStays(std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices,
-    const std::uint32_t t, const float reach) {
+bool ShapeFold::coveredByWhatStays(
+    std::span<const osg::Vec3f> positions,
+    std::span<const std::uint32_t> indices,
+    const std::uint32_t t,
+    const float reach
+) {
     mTree.touching(reachOf(positions, indices, t, reach), mNear);
     mCovers.clear();
     for (const std::uint32_t near : mNear) {

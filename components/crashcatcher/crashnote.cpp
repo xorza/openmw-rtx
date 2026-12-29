@@ -176,8 +176,10 @@ NoteScope::~NoteScope() {
         return;
     }
 
-    assert(Thread(mSlot->mThread).load(std::memory_order_relaxed) == Platform::Process::currentThreadId()
-        && "a note scope ended on a thread other than the one it began on");
+    assert(
+        Thread(mSlot->mThread).load(std::memory_order_relaxed) == Platform::Process::currentThreadId()
+        && "a note scope ended on a thread other than the one it began on"
+    );
     rewrite(*mSlot, [&](char (&text)[sNoteCapacity]) {
         std::memcpy(text, mFound, mFoundLength);
         return mFoundLength;

@@ -105,8 +105,12 @@ private:
     void alterColour(CSMWorld::LandColoursColumn::DataType& landColorsNew, std::int32_t inCellX, std::int32_t inCellY);
 
     /// Push terrain vertex colour edits to command macro
-    void pushEditToCommand(const CSMWorld::LandColoursColumn::DataType& newLandColours, CSMDoc::Document& document,
-        CSMWorld::IdTable& landTable, const std::string& cellId);
+    void pushEditToCommand(
+        const CSMWorld::LandColoursColumn::DataType& newLandColours,
+        CSMDoc::Document& document,
+        CSMWorld::IdTable& landTable,
+        const std::string& cellId
+    );
 
     /// Create new cell and land if needed, only user tools may ask for opening new cells (useTool == false is for
     /// automated land changes)

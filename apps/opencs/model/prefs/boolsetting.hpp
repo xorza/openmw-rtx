@@ -21,7 +21,12 @@ class BoolSetting final : public TypedSetting<bool>
 
 public:
     explicit BoolSetting(
-        Category* parent, QMutex* mutex, std::string_view key, const QString& label, Settings::Index& index);
+        Category* parent,
+        QMutex* mutex,
+        std::string_view key,
+        const QString& label,
+        Settings::Index& index
+    );
 
     BoolSetting& setTooltip(const std::string& tooltip);
 

@@ -42,10 +42,19 @@ public:
     void removeNestedRows(std::int32_t row, std::int32_t column, std::int32_t subRow) override;
 
     QVariant getNestedData(
-        std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const override;
+        std::int32_t row,
+        std::int32_t column,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) const override;
 
-    void setNestedData(std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow,
-        std::int32_t subColumn) override;
+    void setNestedData(
+        std::int32_t row,
+        std::int32_t column,
+        const QVariant& data,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) override;
 
     NestedTableWrapperBase* nestedTable(std::int32_t row, std::int32_t column) const override;
 
@@ -73,7 +82,8 @@ NestedIdCollection<ESXRecordT>::~NestedIdCollection() {
 
 template <typename ESXRecordT>
 void NestedIdCollection<ESXRecordT>::addAdapter(
-    std::pair<const ColumnBase*, NestedColumnAdapter<ESXRecordT>*> adapter) {
+    std::pair<const ColumnBase*, NestedColumnAdapter<ESXRecordT>*> adapter
+) {
     mAdapters.insert(adapter);
 }
 
@@ -110,14 +120,23 @@ void NestedIdCollection<ESXRecordT>::removeNestedRows(std::int32_t row, std::int
 
 template <typename ESXRecordT>
 QVariant NestedIdCollection<ESXRecordT>::getNestedData(
-    std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const {
+    std::int32_t row,
+    std::int32_t column,
+    std::int32_t subRow,
+    std::int32_t subColumn
+) const {
     return getAdapter(Collection<ESXRecordT>::getColumn(column))
         .getData(Collection<ESXRecordT>::getRecord(row), subRow, subColumn);
 }
 
 template <typename ESXRecordT>
 void NestedIdCollection<ESXRecordT>::setNestedData(
-    std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow, std::int32_t subColumn) {
+    std::int32_t row,
+    std::int32_t column,
+    const QVariant& data,
+    std::int32_t subRow,
+    std::int32_t subColumn
+) {
     auto record = std::make_unique<Record<ESXRecordT>>();
     record->assign(Collection<ESXRecordT>::getRecord(row));
 
@@ -128,13 +147,18 @@ void NestedIdCollection<ESXRecordT>::setNestedData(
 
 template <typename ESXRecordT>
 CSMWorld::NestedTableWrapperBase* NestedIdCollection<ESXRecordT>::nestedTable(
-    std::int32_t row, std::int32_t column) const {
+    std::int32_t row,
+    std::int32_t column
+) const {
     return getAdapter(Collection<ESXRecordT>::getColumn(column)).table(Collection<ESXRecordT>::getRecord(row));
 }
 
 template <typename ESXRecordT>
 void NestedIdCollection<ESXRecordT>::setNestedTable(
-    std::int32_t row, std::int32_t column, const CSMWorld::NestedTableWrapperBase& nestedTable) {
+    std::int32_t row,
+    std::int32_t column,
+    const CSMWorld::NestedTableWrapperBase& nestedTable
+) {
     auto record = std::make_unique<Record<ESXRecordT>>();
     record->assign(Collection<ESXRecordT>::getRecord(row));
 

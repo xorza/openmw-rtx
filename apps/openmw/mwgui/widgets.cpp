@@ -174,7 +174,11 @@ void MWSpell::setSpellId(const ESM::RefId& spellId) {
 }
 
 void MWSpell::createEffectWidgets(
-    std::vector<MyGUI::Widget*>& effects, MyGUI::Widget* creator, MyGUI::IntCoord& coord, std::int32_t flags) {
+    std::vector<MyGUI::Widget*>& effects,
+    MyGUI::Widget* creator,
+    MyGUI::IntCoord& coord,
+    std::int32_t flags
+) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
     const ESM::Spell* spell = store.get<ESM::Spell>().search(mId);
@@ -236,8 +240,13 @@ void MWEffectList::setEffectList(const SpellEffectList& list) {
     updateWidgets();
 }
 
-void MWEffectList::createEffectWidgets(std::vector<MyGUI::Widget*>& effects, MyGUI::Widget* creator,
-    MyGUI::IntCoord& coord, bool center, std::int32_t flags) {
+void MWEffectList::createEffectWidgets(
+    std::vector<MyGUI::Widget*>& effects,
+    MyGUI::Widget* creator,
+    MyGUI::IntCoord& coord,
+    bool center,
+    std::int32_t flags
+) {
     // We don't know the width of all the elements beforehand, so we do it in
     // 2 steps: first, create all widgets and check their width....
     MWSpellEffectPtr effect = nullptr;
@@ -311,8 +320,10 @@ void MWSpellEffect::setSpellEffect(const SpellEffectParams& params) {
 void MWSpellEffect::updateWidgets() {
     if (!mEffectParams.mKnown) {
         mTextWidget->setCaption("?");
-        mTextWidget->setCoord(sIconOffset / 2, mTextWidget->getCoord().top, mTextWidget->getCoord().width,
-            mTextWidget->getCoord().height); // Compensates for the missing image when effect is not known
+        mTextWidget->setCoord(
+            sIconOffset / 2, mTextWidget->getCoord().top, mTextWidget->getCoord().width,
+            mTextWidget->getCoord().height
+        ); // Compensates for the missing image when effect is not known
         mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
         mImageWidget->setImageTexture({});
         return;
@@ -417,8 +428,11 @@ void MWSpellEffect::updateWidgets() {
     mTextWidget->setCaptionWithReplacing(spellLine);
     mRequestedWidth = mTextWidget->getTextSize().width + sIconOffset;
 
-    mImageWidget->setImageTexture(Misc::ResourceHelpers::correctIconPath(
-        magicEffect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()));
+    mImageWidget->setImageTexture(
+        Misc::ResourceHelpers::correctIconPath(
+            magicEffect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS()
+        )
+    );
 }
 
 MWSpellEffect::~MWSpellEffect() {}

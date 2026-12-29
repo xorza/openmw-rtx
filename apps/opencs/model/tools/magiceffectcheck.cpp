@@ -21,7 +21,10 @@ struct Sound;
 }
 
 std::string CSMTools::MagicEffectCheckStage::checkObject(
-    const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const {
+    const ESM::RefId& id,
+    const CSMWorld::UniversalId& type,
+    const std::string& column
+) const {
     CSMWorld::RefIdData::LocalIndex index = mObjects.getDataSet().searchId(id);
     if (index.first == -1) {
         return (column + " '" + id.getRefIdString() + "' does not exist");
@@ -31,9 +34,13 @@ std::string CSMTools::MagicEffectCheckStage::checkObject(
     return std::string();
 }
 
-CSMTools::MagicEffectCheckStage::MagicEffectCheckStage(const CSMWorld::IdCollection<ESM::MagicEffect>& effects,
-    const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects,
-    const CSMWorld::Resources& icons, const CSMWorld::Resources& textures)
+CSMTools::MagicEffectCheckStage::MagicEffectCheckStage(
+    const CSMWorld::IdCollection<ESM::MagicEffect>& effects,
+    const CSMWorld::IdCollection<ESM::Sound>& sounds,
+    const CSMWorld::RefIdCollection& objects,
+    const CSMWorld::Resources& icons,
+    const CSMWorld::Resources& textures
+)
     : mMagicEffects(effects)
     , mSounds(sounds)
     , mObjects(objects)
@@ -77,8 +84,10 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
         if (mIcons.searchId(effect.mIcon.getOriginal()) == -1) {
             std::string ddsIcon = effect.mIcon.getOriginal();
             if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsIcon) && mIcons.searchId(ddsIcon) != -1)) {
-                messages.add(id, std::format("Icon '{}' does not exist", effect.mIcon.getOriginal()), "",
-                    CSMDoc::Message::Severity_Error);
+                messages.add(
+                    id, std::format("Icon '{}' does not exist", effect.mIcon.getOriginal()), "",
+                    CSMDoc::Message::Severity_Error
+                );
             }
         }
     }
@@ -87,8 +96,10 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
         if (mTextures.searchId(effect.mParticle.getOriginal()) == -1) {
             std::string ddsParticle = effect.mParticle.getOriginal();
             if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsParticle) && mTextures.searchId(ddsParticle) != -1)) {
-                messages.add(id, std::format("Particle texture '{}' does not exist", effect.mParticle.getOriginal()),
-                    "", CSMDoc::Message::Severity_Error);
+                messages.add(
+                    id, std::format("Particle texture '{}' does not exist", effect.mParticle.getOriginal()), "",
+                    CSMDoc::Message::Severity_Error
+                );
             }
         }
     }
@@ -122,19 +133,27 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
     }
 
     if (!effect.mCastSound.empty() && mSounds.searchId(effect.mCastSound) == -1) {
-        messages.add(id, "Casting sound '" + effect.mCastSound.getRefIdString() + "' does not exist", "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, "Casting sound '" + effect.mCastSound.getRefIdString() + "' does not exist", "",
+            CSMDoc::Message::Severity_Error
+        );
     }
     if (!effect.mHitSound.empty() && mSounds.searchId(effect.mHitSound) == -1) {
-        messages.add(id, "Hit sound '" + effect.mHitSound.getRefIdString() + "' does not exist", "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, "Hit sound '" + effect.mHitSound.getRefIdString() + "' does not exist", "",
+            CSMDoc::Message::Severity_Error
+        );
     }
     if (!effect.mAreaSound.empty() && mSounds.searchId(effect.mAreaSound) == -1) {
-        messages.add(id, "Area sound '" + effect.mAreaSound.getRefIdString() + "' does not exist", "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, "Area sound '" + effect.mAreaSound.getRefIdString() + "' does not exist", "",
+            CSMDoc::Message::Severity_Error
+        );
     }
     if (!effect.mBoltSound.empty() && mSounds.searchId(effect.mBoltSound) == -1) {
-        messages.add(id, "Bolt sound '" + effect.mBoltSound.getRefIdString() + "' does not exist", "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, "Bolt sound '" + effect.mBoltSound.getRefIdString() + "' does not exist", "",
+            CSMDoc::Message::Severity_Error
+        );
     }
 }

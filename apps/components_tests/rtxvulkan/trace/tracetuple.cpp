@@ -160,7 +160,8 @@ TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
     const std::vector<StageStep> lit{ { Stage::Paint, 0 }, { Stage::Direct, 0 }, { Stage::LampLists, 0 } };
     {
         SCOPED_TRACE("a sea under the sun, two bounce rays");
-        expectRuns(StageFrame{ .mTuple = { .mSea = true }, .mSunUp = true, .mBounceRays = 2 },
+        expectRuns(
+            StageFrame{ .mTuple = { .mSea = true }, .mSunUp = true, .mBounceRays = 2 },
             {
                 { FrameZone::Trace, { { Stage::Visibility, 0 } } },
                 { FrameZone::Water, { { Stage::Water, 0 } } },
@@ -171,24 +172,28 @@ TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
                 { FrameZone::Landing, { { Stage::Landing, 0 } } },
                 { FrameZone::Bounce, { { Stage::Bounce, 1 } } },
                 { FrameZone::Landing, { { Stage::Landing, 1 } } },
-            });
+            }
+        );
     }
     {
         SCOPED_TRACE("dry, no bounce ray");
-        expectRuns(StageFrame{ .mTuple = { .mSea = false }, .mSunUp = true, .mBounceRays = 0 },
+        expectRuns(
+            StageFrame{ .mTuple = { .mSea = false }, .mSunUp = true, .mBounceRays = 0 },
             {
                 { FrameZone::Trace, { { Stage::Visibility, 0 } } },
                 { FrameZone::Direct, lit },
                 { FrameZone::Panes, { { Stage::Panes, 0 } } },
                 { FrameZone::Bounce, { { Stage::Unbounced, 0 } } },
-            });
+            }
+        );
     }
 
     EXPECT_EQ(StageSteps::sMax, 8u + 2u * Shaders::MAX_BOUNCE_RAYS)
         << "eight rows a frame records once and two it records a bounce ray";
-    EXPECT_EQ(stepsOf(StageFrame{ .mTuple = {}, .mSunUp = true, .mBounceRays = Shaders::MAX_BOUNCE_RAYS }).get().size(),
-        7u + 2u * Shaders::MAX_BOUNCE_RAYS)
-        << "the fullest frame: every row but the ambient's";
+    EXPECT_EQ(
+        stepsOf(StageFrame{ .mTuple = {}, .mSunUp = true, .mBounceRays = Shaders::MAX_BOUNCE_RAYS }).get().size(),
+        7u + 2u * Shaders::MAX_BOUNCE_RAYS
+    ) << "the fullest frame: every row but the ambient's";
 }
 } // namespace
 } // namespace Rtx

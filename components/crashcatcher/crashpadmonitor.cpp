@@ -248,7 +248,8 @@ void watch(MonitorState& monitor, SummarySource& summary) {
 
         if (const HangEnded* const ended = std::get_if<HangEnded>(&answer)) {
             monitor.mLog.write(
-                Debug::Warning, { "Hang: frames again after " + std::to_string(ended->mSeconds) + " seconds" });
+                Debug::Warning, { "Hang: frames again after " + std::to_string(ended->mSeconds) + " seconds" }
+            );
         }
 
         const HangFound* const found = std::get_if<HangFound>(&answer);
@@ -258,17 +259,22 @@ void watch(MonitorState& monitor, SummarySource& summary) {
 
         const bool dumped = dumpHang(monitor, summary, found->mSeconds);
         if (!dumped) {
-            monitor.mLog.write(Debug::Error,
+            monitor.mLog.write(
+                Debug::Error,
                 { "Hang: no frame for " + std::to_string(found->mSeconds)
-                    + " seconds, and no dump of it could be written" });
+                    + " seconds, and no dump of it could be written" }
+            );
         }
         // The dump held the game still, which is no stall of the game's own.
-        hangs.wake(HangWake{
-            .mNow = std::chrono::steady_clock::now(), .mFrames = frames, .mLimitSeconds = limit, .mHeld = true });
+        hangs.wake(
+            HangWake{
+                .mNow = std::chrono::steady_clock::now(), .mFrames = frames, .mLimitSeconds = limit, .mHeld = true }
+        );
 
         if (!std::holds_alternative<AskNobody>(monitor.mAnswering)) {
             monitor.mRequests.post(
-                AskToEnd{ .mSeconds = found->mSeconds, .mStalledAt = found->mStalledAt, .mDumped = dumped });
+                AskToEnd{ .mSeconds = found->mSeconds, .mStalledAt = found->mStalledAt, .mDumped = dumped }
+            );
         }
     }
 }
@@ -281,14 +287,17 @@ std::filesystem::path packageSession(MonitorState& monitor, std::span<const std:
     const std::filesystem::path folder = monitor.getReportFolder();
     std::error_code made;
     std::filesystem::create_directories(folder, made);
-    const SessionPackage package = writeSessionPackage(folder, monitor.mApplication, monitor.mLog.path(), dumps,
-        Platform::localTime(std::time(nullptr)).value_or(std::tm{}));
+    const SessionPackage package = writeSessionPackage(
+        folder, monitor.mApplication, monitor.mLog.path(), dumps,
+        Platform::localTime(std::time(nullptr)).value_or(std::tm{})
+    );
 
     std::vector<std::string> missing;
     missing.reserve(package.mMissing.size());
     for (const std::filesystem::path& file : package.mMissing) {
         missing.push_back(
-            "Crash package: " + Files::pathToUnicodeString(file) + " is not on disk, and the package goes without it");
+            "Crash package: " + Files::pathToUnicodeString(file) + " is not on disk, and the package goes without it"
+        );
     }
     if (!missing.empty()) {
         monitor.mLog.write(Debug::Warning, missing);
@@ -320,8 +329,13 @@ enum class Told
 /// reporting: it opens a new issue filled in with the report, then the folder, which opens
 /// over the browser, so the file is there to be dragged in. A message box closes on any
 /// button, so one that does it all needs no second showing.
-void tellPlayer(const MonitorState& monitor, Told told, std::span<const std::filesystem::path> dumps,
-    const std::filesystem::path& package, const LastReport& report) {
+void tellPlayer(
+    const MonitorState& monitor,
+    Told told,
+    std::span<const std::filesystem::path> dumps,
+    const std::filesystem::path& package,
+    const LastReport& report
+) {
     const bool crashed = told != Told::Ended;
     const std::string title = monitor.mApplication + (crashed ? " has crashed" : " was ended");
     std::string message = crashed ? monitor.mApplication + " has crashed.\n\n"
@@ -448,7 +462,8 @@ bool logCrashpad(logging::LogSeverity severity, const char*, std::int32_t, std::
         said.remove_suffix(1);
     }
     sCrashpadLog->write(
-        severity == logging::LOG_WARNING ? Debug::Warning : Debug::Error, { "Crashpad: " + std::string(said) });
+        severity == logging::LOG_WARNING ? Debug::Warning : Debug::Error, { "Crashpad: " + std::string(said) }
+    );
     return false;
 }
 
@@ -475,12 +490,14 @@ SessionEnd describeEnd(MonitorState& monitor, std::size_t reports, bool reported
     const std::optional<std::int32_t> reachedEnd = monitor.mPage.getEnd();
     // Asked only where the game never reached its end, which says the rest.
     const std::optional<std::uint32_t> code = reachedEnd.has_value() ? std::nullopt : Monitor::exitCode(monitor.mGame);
-    return describeSessionEnd({
-        .mReachedEnd = reachedEnd,
-        .mExit = code.has_value() ? std::optional(Monitor::describeExitCode(*code)) : std::nullopt,
-        .mReports = reports,
-        .mReported = reported,
-    });
+    return describeSessionEnd(
+        {
+            .mReachedEnd = reachedEnd,
+            .mExit = code.has_value() ? std::optional(Monitor::describeExitCode(*code)) : std::nullopt,
+            .mReports = reports,
+            .mReported = reported,
+        }
+    );
 }
 } // namespace
 
@@ -513,9 +530,10 @@ std::int32_t runMonitor(std::int32_t argc, char** argv) {
     // The watch ends the moment the game is gone, so a question still standing then ends
     // nothing (`endIfStillStalled`).
     std::thread handlerThread([&] {
-        const std::int32_t returned = Monitor::runHandler(handler,
-            Monitor::HandlerParts{
-                .mSources = sources, .mReading = monitor.mReading, .mUnwritten = monitor.mUnwritten });
+        const std::int32_t returned = Monitor::runHandler(
+            handler,
+            Monitor::HandlerParts{ .mSources = sources, .mReading = monitor.mReading, .mUnwritten = monitor.mUnwritten }
+        );
         {
             const std::scoped_lock lock(monitor.mWatchMutex);
             monitor.mWatchEnds = true;
@@ -534,9 +552,11 @@ std::int32_t runMonitor(std::int32_t argc, char** argv) {
         }
         if (std::holds_alternative<HandlerOverdue>(request)) {
             overdue = true;
-            monitor.mLog.write(Debug::Error,
+            monitor.mLog.write(
+                Debug::Error,
                 { "Crash: Crashpad's handler did not end within " + std::to_string(sLastResort.count())
-                    + " seconds of the game, and the monitor ends without it" });
+                    + " seconds of the game, and the monitor ends without it" }
+            );
             break;
         }
         const auto& asked = std::get<AskToEnd>(request);
@@ -600,11 +620,13 @@ std::int32_t runMonitor(std::int32_t argc, char** argv) {
         const LastReport last = session.mLast.mTitle.empty() && unwritten
             ? LastReport{ "Crash: no dump could be written", {} }
             : session.mLast;
-        tellPlayer(monitor,
+        tellPlayer(
+            monitor,
             unwritten              ? Told::CrashedUnwritten
                 : session.mCrashed ? Told::Crashed
                                    : Told::Ended,
-            dumps, package, last);
+            dumps, package, last
+        );
     }
 
     // **Ended here where the handler is stuck**: it still reads what this function's locals

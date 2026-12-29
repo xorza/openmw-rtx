@@ -42,7 +42,11 @@ std::string refusal(const std::string& text) {
 }
 
 FilmKey keyAt(
-    std::string name, const std::string& cell, Misc::WorldPosition eye, osg::Vec3d look = osg::Vec3d(0, 1e4, 0)) {
+    std::string name,
+    const std::string& cell,
+    Misc::WorldPosition eye,
+    osg::Vec3d look = osg::Vec3d(0, 1e4, 0)
+) {
     return FilmKey{ .mPlace = Place{ .mName = std::move(name),
                         .mStand = { .mCell = CellAddress(cell), .mEye = eye, .mLook = eye + look },
                         .mSky = { .mHour = sDefaultHour, .mWeather = sDefaultWeather } } };
@@ -119,21 +123,26 @@ TEST(RtxFilmTest, aMalformedKeyIsRefusedByItsLine) {
     const std::string place = "[a]\ncell = 0,0\npos = 1,2,3\nlook = 4,5,6\n";
     EXPECT_EQ(refusal(place + "speed = 3\n"), "tour.keys:5: a key has no field called \"speed\"");
     EXPECT_EQ(refusal(place + "hour = 24\n"), "tour.keys:5: hour \"24\" is not from 0 up to but not including 24");
-    EXPECT_EQ(refusal(place + "weather = Drizzle\n"),
-        "tour.keys:5: weather \"Drizzle\" is none of the weathers the content files name");
+    EXPECT_EQ(
+        refusal(place + "weather = Drizzle\n"),
+        "tour.keys:5: weather \"Drizzle\" is none of the weathers the content files name"
+    );
     EXPECT_EQ(refusal(place + "seconds = 0\n"), "tour.keys:5: seconds \"0\" is not a length of time");
     EXPECT_EQ(refusal(place + "cut = yes\n"), "tour.keys:5: cut \"yes\" is not true or false");
     EXPECT_EQ(refusal(place + "day = -1\n"), "tour.keys:5: day \"-1\" is before the first day");
     EXPECT_EQ(refusal("cell = 0,0\n"), "tour.keys:1: a field comes before the first [section]");
     EXPECT_EQ(
-        refusal("# a comment\n\n[a]\ncell = 0,0\npos = 1,2,3\n[b]\n"), "tour.keys:3: key \"a\" names no pos and look");
+        refusal("# a comment\n\n[a]\ncell = 0,0\npos = 1,2,3\n[b]\n"), "tour.keys:3: key \"a\" names no pos and look"
+    );
     EXPECT_EQ(refusal(place + "[b\n"), "tour.keys:5: a section's name is not closed by ]");
-    EXPECT_EQ(refusal("[a]\ncell = 0,0\nlook = 4,5,6\npos = 1,2\n"),
-        "tour.keys:4: pos \"1,2\" is not three numbers separated by commas")
-        << "quoted whole, and not from where the reading stopped";
-    EXPECT_EQ(refusal("[a]\ncell = 0,0\npos =\nlook = 1,2,3\n"),
-        "tour.keys:3: pos \"\" is not three numbers separated by commas")
-        << "an empty point is no point, and not one left unsaid";
+    EXPECT_EQ(
+        refusal("[a]\ncell = 0,0\nlook = 4,5,6\npos = 1,2\n"),
+        "tour.keys:4: pos \"1,2\" is not three numbers separated by commas"
+    ) << "quoted whole, and not from where the reading stopped";
+    EXPECT_EQ(
+        refusal("[a]\ncell = 0,0\npos =\nlook = 1,2,3\n"),
+        "tour.keys:3: pos \"\" is not three numbers separated by commas"
+    ) << "an empty point is no point, and not one left unsaid";
     EXPECT_EQ(refusal("# nothing\n"), "tour.keys states no keys");
 }
 
@@ -397,10 +406,12 @@ TEST(RtxFilmTest, aKeysTimeClosesASpan) {
     EXPECT_EQ(refusal(back), "key \"d\" on line 0 is at 5 s, no later than key \"c\" on line 0 at 5 s");
     std::vector<FilmKey> full = keys;
     full[1].mHold = 6.0f;
-    EXPECT_EQ(refusal(full),
+    EXPECT_EQ(
+        refusal(full),
         "key \"c\" on line 0 is at 5 s, 5.0 s after key \"a\", and the holds, the stills, what stands on the "
         "spot, the keys' own seconds and each take's first frame between them take 6.0 s of it, leaving less "
-        "than a frame for each of the 1 takes that fly");
+        "than a frame for each of the 1 takes that fly"
+    );
 }
 
 /// **A length sets the speed: the path's length over the frames the rest leaves.** Five seconds at
@@ -464,9 +475,11 @@ TEST(RtxFilmTest, aLengthSetsTheSpeed) {
         return std::string("nothing was refused");
     };
     EXPECT_EQ(refusal({ keys[0] }, 5.0f), "--length has nothing to set: no key of the film is flown to, where 5 s are");
-    EXPECT_EQ(refusal(keys, 1.0f),
+    EXPECT_EQ(
+        refusal(keys, 1.0f),
         "--length is 1 s, and the holds, the stills, what stands on the spot, the keys' own seconds and each "
-        "take's first frame take 1.2 s of it, leaving less than a frame for each of the 2 takes that fly");
+        "take's first frame take 1.2 s of it, leaving less than a frame for each of the 2 takes that fly"
+    );
 
     std::vector<FilmKey> given{ keys[0], keys[1] };
     given[1].mSeconds = 3.0f;
@@ -491,8 +504,8 @@ TEST(RtxFilmTest, aLengthSetsTheSpeed) {
         "film: 5 keys, 2 takes, 362 frames, 36.2 s at 10 frames a second\n"
         "the 1 s a film is when neither --length nor --speed is named leave no frame to fly after the holds, "
         "the stills, what stands on the spot, the keys' own seconds and each take's first frame, so every "
-        "flight is at --speed, 100 units a second\n"))
-        << describePlan(paced);
+        "flight is at --speed, 100 units a second\n"
+    )) << describePlan(paced);
 
     const FilmPlan filled = byDefault(keys, 5.0f);
     EXPECT_EQ(filled.getFrames(), 50u) << "a default with room is the length";
@@ -568,7 +581,8 @@ TEST(RtxFilmTest, thePlanSaysEveryLengthAndWhy) {
     keys[1].mPlace.mSky.mHour = 18.0f;
     keys[1].mPlace.mSky.mWeather = Rtx::Weather::Rain;
 
-    EXPECT_EQ(describePlan(planFilm(keys, pacingForTests())),
+    EXPECT_EQ(
+        describePlan(planFilm(keys, pacingForTests())),
         "film: 3 keys, 2 takes, 142 frames, 14.2 s at 10 frames a second\n"
         "\n"
         "take 1, from frame 0: 10.1 s, cut in: the first key\n"
@@ -577,7 +591,8 @@ TEST(RtxFilmTest, thePlanSaysEveryLengthAndWhy) {
         "of clock asks 12.0 s)\n"
         "\n"
         "take 2, from frame 101: 4.1 s, cut in: outside to inside\n"
-        "  room                         Vivec, Arena 12:00, Clear\n");
+        "  room                         Vivec, Arena 12:00, Clear\n"
+    );
 }
 
 /// **A film under its own sky flies at the camera's pace**: the clock at `×512` and the weather
@@ -635,18 +650,27 @@ TEST(RtxFilmTest, aFilmUnderItsOwnSkyFliesAtTheCamerasPace) {
         << "the keys' own clock, without --clock";
 
     const std::string text = describePlan(plan);
-    EXPECT_NE(text.find("the clock at ×512 of the game's own over the whole film, the hours below as the first "
-                        "key's and the seconds the clock ran since\n"),
-        std::string::npos)
-        << text;
-    EXPECT_NE(text.find("the weather through Clear, Rain and round again, each standing 1.0 s and crossing "
-                        "in 8.0 s\n"),
-        std::string::npos)
-        << text;
-    EXPECT_NE(text.find("  -> shore                       10.0 s  12:00 +5120 s Rain → Clear, -2,-9  (1000 units "
-                        "at 100 a second)\n"),
-        std::string::npos)
-        << text;
+    EXPECT_NE(
+        text.find(
+            "the clock at ×512 of the game's own over the whole film, the hours below as the first "
+            "key's and the seconds the clock ran since\n"
+        ),
+        std::string::npos
+    ) << text;
+    EXPECT_NE(
+        text.find(
+            "the weather through Clear, Rain and round again, each standing 1.0 s and crossing "
+            "in 8.0 s\n"
+        ),
+        std::string::npos
+    ) << text;
+    EXPECT_NE(
+        text.find(
+            "  -> shore                       10.0 s  12:00 +5120 s Rain → Clear, -2,-9  (1000 units "
+            "at 100 a second)\n"
+        ),
+        std::string::npos
+    ) << text;
     EXPECT_NE(text.find("  room                         Vivec, Arena 12:00 +5171 s, Rain → Clear\n"), std::string::npos)
         << text;
 }
@@ -672,8 +696,10 @@ TEST(RtxFilmTest, clearingTheFramesLeavesEverythingElse) {
     EXPECT_EQ(clearFrames(frames / "nowhere"), 0u);
     EXPECT_FALSE(std::filesystem::exists(frames / "nowhere"));
     const std::filesystem::path unlisted = frames / "notes.txt";
-    EXPECT_EQ(Rtx::Testing::refusalOf([&] { clearFrames(unlisted); }),
-        "the frames in " + Files::pathToUnicodeString(unlisted) + " could not be listed");
+    EXPECT_EQ(
+        Rtx::Testing::refusalOf([&] { clearFrames(unlisted); }),
+        "the frames in " + Files::pathToUnicodeString(unlisted) + " could not be listed"
+    );
     EXPECT_EQ(frameName(42), "000042.png");
 }
 

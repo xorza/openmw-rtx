@@ -125,8 +125,12 @@ std::int32_t CSMWorld::Data::count(RecordBase::State state, const CollectionBase
     return number;
 }
 
-CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
-    const std::vector<std::string>& archives, const std::filesystem::path& resDir)
+CSMWorld::Data::Data(
+    ToUTF8::FromType encoding,
+    Files::PathContainer dataPaths,
+    const std::vector<std::string>& archives,
+    const std::filesystem::path& resDir
+)
     : mEncoder(encoding)
     , mPathgrids(mCells)
     , mReferenceables(mMagicEffects)
@@ -137,7 +141,8 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     , mArchives(archives)
     , mVFS(std::make_unique<VFS::Manager>()) {
     VFS::registerArchives(
-        mVFS.get(), Files::Collections(mDataPaths), mArchives, true, {}, &mEncoder.getStatelessEncoder());
+        mVFS.get(), Files::Collections(mDataPaths), mArchives, true, {}, &mEncoder.getStatelessEncoder()
+    );
 
     mResourcesManager.setVFS(mVFS.get());
 
@@ -220,26 +225,34 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     index = mFactions.getColumns() - 1;
     mFactions.addAdapter(std::make_pair(&mFactions.getColumn(index), new FactionReactionsAdapter()));
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Faction, ColumnBase::Display_Faction));
+        new NestedChildColumn(Columns::ColumnId_Faction, ColumnBase::Display_Faction)
+    );
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FactionReaction, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_FactionReaction, ColumnBase::Display_Integer)
+    );
 
     // Faction Ranks
     mFactions.addColumn(new NestedParentColumn<ESM::Faction>(Columns::ColumnId_FactionRanks));
     index = mFactions.getColumns() - 1;
     mFactions.addAdapter(std::make_pair(&mFactions.getColumn(index), new FactionRanksAdapter()));
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_RankName, ColumnBase::Display_Rank));
+        new NestedChildColumn(Columns::ColumnId_RankName, ColumnBase::Display_Rank)
+    );
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FactionAttrib1, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_FactionAttrib1, ColumnBase::Display_Integer)
+    );
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FactionAttrib2, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_FactionAttrib2, ColumnBase::Display_Integer)
+    );
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FactionPrimSkill, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_FactionPrimSkill, ColumnBase::Display_Integer)
+    );
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FactionFavSkill, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_FactionFavSkill, ColumnBase::Display_Integer)
+    );
     mFactions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FactionRep, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_FactionRep, ColumnBase::Display_Integer)
+    );
 
     mRaces.addColumn(new StringIdColumn<ESM::Race>);
     mRaces.addColumn(new RecordStateColumn<ESM::Race>);
@@ -257,27 +270,35 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     index = mRaces.getColumns() - 1;
     mRaces.addAdapter(std::make_pair(&mRaces.getColumn(index), new SpellListAdapter<ESM::Race>()));
     mRaces.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_SpellId, ColumnBase::Display_Spell));
+        new NestedChildColumn(Columns::ColumnId_SpellId, ColumnBase::Display_Spell)
+    );
     // Race attributes
-    mRaces.addColumn(new NestedParentColumn<ESM::Race>(
-        Columns::ColumnId_RaceAttributes, ColumnBase::Flag_Dialogue, true)); // fixed rows table
+    mRaces.addColumn(
+        new NestedParentColumn<ESM::Race>(Columns::ColumnId_RaceAttributes, ColumnBase::Flag_Dialogue, true)
+    ); // fixed rows table
     index = mRaces.getColumns() - 1;
     mRaces.addAdapter(std::make_pair(&mRaces.getColumn(index), new RaceAttributeAdapter()));
     mRaces.getNestableColumn(index)->addColumn(new NestedChildColumn(
-        Columns::ColumnId_Attribute, ColumnBase::Display_Attribute, ColumnBase::Flag_Dialogue, false));
+        Columns::ColumnId_Attribute, ColumnBase::Display_Attribute, ColumnBase::Flag_Dialogue, false
+    ));
     mRaces.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Male, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_Male, ColumnBase::Display_Integer)
+    );
     mRaces.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Female, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_Female, ColumnBase::Display_Integer)
+    );
     // Race skill bonus
-    mRaces.addColumn(new NestedParentColumn<ESM::Race>(
-        Columns::ColumnId_RaceSkillBonus, ColumnBase::Flag_Dialogue, true)); // fixed rows table
+    mRaces.addColumn(
+        new NestedParentColumn<ESM::Race>(Columns::ColumnId_RaceSkillBonus, ColumnBase::Flag_Dialogue, true)
+    ); // fixed rows table
     index = mRaces.getColumns() - 1;
     mRaces.addAdapter(std::make_pair(&mRaces.getColumn(index), new RaceSkillsBonusAdapter()));
     mRaces.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Skill, ColumnBase::Display_SkillId));
+        new NestedChildColumn(Columns::ColumnId_Skill, ColumnBase::Display_SkillId)
+    );
     mRaces.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_RaceBonus, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_RaceBonus, ColumnBase::Display_Integer)
+    );
 
     mSounds.addColumn(new StringIdColumn<ESM::Sound>);
     mSounds.addColumn(new RecordStateColumn<ESM::Sound>);
@@ -303,19 +324,24 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     index = mRegions.getColumns() - 1;
     mRegions.addAdapter(std::make_pair(&mRegions.getColumn(index), new RegionWeatherAdapter()));
     mRegions.getNestableColumn(index)->addColumn(new NestedChildColumn(
-        Columns::ColumnId_WeatherName, ColumnBase::Display_String, ColumnBase::Flag_Dialogue, false));
+        Columns::ColumnId_WeatherName, ColumnBase::Display_String, ColumnBase::Flag_Dialogue, false
+    ));
     mRegions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_WeatherChance, ColumnBase::Display_UnsignedInteger8));
+        new NestedChildColumn(Columns::ColumnId_WeatherChance, ColumnBase::Display_UnsignedInteger8)
+    );
     // Region Sounds
     mRegions.addColumn(new NestedParentColumn<ESM::Region>(Columns::ColumnId_RegionSounds));
     index = mRegions.getColumns() - 1;
     mRegions.addAdapter(std::make_pair(&mRegions.getColumn(index), new RegionSoundListAdapter()));
     mRegions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_SoundName, ColumnBase::Display_Sound));
+        new NestedChildColumn(Columns::ColumnId_SoundName, ColumnBase::Display_Sound)
+    );
     mRegions.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_SoundChance, ColumnBase::Display_UnsignedInteger8));
+        new NestedChildColumn(Columns::ColumnId_SoundChance, ColumnBase::Display_UnsignedInteger8)
+    );
     mRegions.getNestableColumn(index)->addColumn(new NestedChildColumn(
-        Columns::ColumnId_SoundProbability, ColumnBase::Display_String, ColumnBase::Flag_Dialogue, false));
+        Columns::ColumnId_SoundProbability, ColumnBase::Display_String, ColumnBase::Flag_Dialogue, false
+    ));
 
     mBirthsigns.addColumn(new StringIdColumn<ESM::BirthSign>);
     mBirthsigns.addColumn(new RecordStateColumn<ESM::BirthSign>);
@@ -328,7 +354,8 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     index = mBirthsigns.getColumns() - 1;
     mBirthsigns.addAdapter(std::make_pair(&mBirthsigns.getColumn(index), new SpellListAdapter<ESM::BirthSign>()));
     mBirthsigns.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_SpellId, ColumnBase::Display_Spell));
+        new NestedChildColumn(Columns::ColumnId_SpellId, ColumnBase::Display_Spell)
+    );
 
     mSpells.addColumn(new StringIdColumn<ESM::Spell>);
     mSpells.addColumn(new RecordStateColumn<ESM::Spell>);
@@ -344,21 +371,29 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     index = mSpells.getColumns() - 1;
     mSpells.addAdapter(std::make_pair(&mSpells.getColumn(index), new EffectsListAdapter<ESM::Spell>(mMagicEffects)));
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_EffectId, ColumnBase::Display_EffectId));
+        new NestedChildColumn(Columns::ColumnId_EffectId, ColumnBase::Display_EffectId)
+    );
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Skill, ColumnBase::Display_EffectSkill));
+        new NestedChildColumn(Columns::ColumnId_Skill, ColumnBase::Display_EffectSkill)
+    );
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Attribute, ColumnBase::Display_EffectAttribute));
+        new NestedChildColumn(Columns::ColumnId_Attribute, ColumnBase::Display_EffectAttribute)
+    );
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_EffectRange, ColumnBase::Display_EffectRange));
+        new NestedChildColumn(Columns::ColumnId_EffectRange, ColumnBase::Display_EffectRange)
+    );
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_EffectArea, ColumnBase::Display_String));
+        new NestedChildColumn(Columns::ColumnId_EffectArea, ColumnBase::Display_String)
+    );
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Duration, ColumnBase::Display_Integer)); // reuse from light
+        new NestedChildColumn(Columns::ColumnId_Duration, ColumnBase::Display_Integer)
+    ); // reuse from light
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_MinMagnitude, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_MinMagnitude, ColumnBase::Display_Integer)
+    );
     mSpells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_MaxMagnitude, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_MaxMagnitude, ColumnBase::Display_Integer)
+    );
 
     mTopics.addColumn(new StringIdColumn<ESM::Dialogue>);
     mTopics.addColumn(new RecordStateColumn<ESM::Dialogue>);
@@ -388,24 +423,30 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mTopicInfos.addColumn(new SoundFileColumn<Info>);
     // Result script
     mTopicInfos.addColumn(new NestedParentColumn<Info>(
-        Columns::ColumnId_InfoList, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List));
+        Columns::ColumnId_InfoList, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List
+    ));
     index = mTopicInfos.getColumns() - 1;
     mTopicInfos.addAdapter(std::make_pair(&mTopicInfos.getColumn(index), new InfoListAdapter()));
     mTopicInfos.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_ScriptText, ColumnBase::Display_ScriptLines));
+        new NestedChildColumn(Columns::ColumnId_ScriptText, ColumnBase::Display_ScriptLines)
+    );
     // Special conditions
     mTopicInfos.addColumn(new NestedParentColumn<Info>(Columns::ColumnId_InfoCondition));
     index = mTopicInfos.getColumns() - 1;
     mTopicInfos.addAdapter(std::make_pair(&mTopicInfos.getColumn(index), new InfoConditionAdapter()));
     mTopicInfos.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_InfoCondFunc, ColumnBase::Display_InfoCondFunc));
+        new NestedChildColumn(Columns::ColumnId_InfoCondFunc, ColumnBase::Display_InfoCondFunc)
+    );
     // FIXME: don't have dynamic value enum delegate, use Display_String for now
     mTopicInfos.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_InfoCondVar, ColumnBase::Display_InfoCondVar));
+        new NestedChildColumn(Columns::ColumnId_InfoCondVar, ColumnBase::Display_InfoCondVar)
+    );
     mTopicInfos.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_InfoCondComp, ColumnBase::Display_InfoCondComp));
+        new NestedChildColumn(Columns::ColumnId_InfoCondComp, ColumnBase::Display_InfoCondComp)
+    );
     mTopicInfos.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Value, ColumnBase::Display_Var));
+        new NestedChildColumn(Columns::ColumnId_Value, ColumnBase::Display_Var)
+    );
 
     mJournalInfos.addColumn(new StringIdColumn<Info>(true));
     mJournalInfos.addColumn(new RecordStateColumn<Info>);
@@ -420,32 +461,44 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mCells.addColumn(new FixedRecordTypeColumn<Cell>(UniversalId::Type_Cell));
     mCells.addColumn(new NameColumn<Cell>(ColumnBase::Display_String64));
     mCells.addColumn(new FlagColumn<Cell>(Columns::ColumnId_SleepForbidden, ESM::Cell::NoSleep));
-    mCells.addColumn(new FlagColumn<Cell>(Columns::ColumnId_InteriorWater, ESM::Cell::HasWater,
-        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh));
-    mCells.addColumn(new FlagColumn<Cell>(Columns::ColumnId_InteriorSky, ESM::Cell::QuasiEx,
-        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh));
+    mCells.addColumn(new FlagColumn<Cell>(
+        Columns::ColumnId_InteriorWater, ESM::Cell::HasWater,
+        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+    ));
+    mCells.addColumn(new FlagColumn<Cell>(
+        Columns::ColumnId_InteriorSky, ESM::Cell::QuasiEx,
+        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+    ));
     mCells.addColumn(new RegionColumn<Cell>);
     mCells.addColumn(new RefNumCounterColumn<Cell>);
     // Misc Cell data
-    mCells.addColumn(new NestedParentColumn<Cell>(
-        Columns::ColumnId_Cell, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List));
+    mCells.addColumn(
+        new NestedParentColumn<Cell>(Columns::ColumnId_Cell, ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_List)
+    );
     index = mCells.getColumns() - 1;
     mCells.addAdapter(std::make_pair(&mCells.getColumn(index), new CellListAdapter()));
+    mCells.getNestableColumn(index)->addColumn(new NestedChildColumn(
+        Columns::ColumnId_Interior, ColumnBase::Display_Boolean,
+        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+    ));
     mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Interior, ColumnBase::Display_Boolean,
-            ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh));
+        new NestedChildColumn(Columns::ColumnId_Ambient, ColumnBase::Display_Colour)
+    );
     mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Ambient, ColumnBase::Display_Colour));
+        new NestedChildColumn(Columns::ColumnId_Sunlight, ColumnBase::Display_Colour)
+    );
     mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Sunlight, ColumnBase::Display_Colour));
+        new NestedChildColumn(Columns::ColumnId_Fog, ColumnBase::Display_Colour)
+    );
     mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Fog, ColumnBase::Display_Colour));
+        new NestedChildColumn(Columns::ColumnId_FogDensity, ColumnBase::Display_Float)
+    );
     mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_FogDensity, ColumnBase::Display_Float));
+        new NestedChildColumn(Columns::ColumnId_WaterLevel, ColumnBase::Display_Float)
+    );
     mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_WaterLevel, ColumnBase::Display_Float));
-    mCells.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_MapColor, ColumnBase::Display_Colour));
+        new NestedChildColumn(Columns::ColumnId_MapColor, ColumnBase::Display_Colour)
+    );
 
     mEnchantments.addColumn(new StringIdColumn<ESM::Enchantment>);
     mEnchantments.addColumn(new RecordStateColumn<ESM::Enchantment>);
@@ -458,23 +511,32 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mEnchantments.addColumn(new NestedParentColumn<ESM::Enchantment>(Columns::ColumnId_EffectList));
     index = mEnchantments.getColumns() - 1;
     mEnchantments.addAdapter(
-        std::make_pair(&mEnchantments.getColumn(index), new EffectsListAdapter<ESM::Enchantment>(mMagicEffects)));
+        std::make_pair(&mEnchantments.getColumn(index), new EffectsListAdapter<ESM::Enchantment>(mMagicEffects))
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_EffectId, ColumnBase::Display_EffectId));
+        new NestedChildColumn(Columns::ColumnId_EffectId, ColumnBase::Display_EffectId)
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Skill, ColumnBase::Display_EffectSkill));
+        new NestedChildColumn(Columns::ColumnId_Skill, ColumnBase::Display_EffectSkill)
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Attribute, ColumnBase::Display_EffectAttribute));
+        new NestedChildColumn(Columns::ColumnId_Attribute, ColumnBase::Display_EffectAttribute)
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_EffectRange, ColumnBase::Display_EffectRange));
+        new NestedChildColumn(Columns::ColumnId_EffectRange, ColumnBase::Display_EffectRange)
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_EffectArea, ColumnBase::Display_String));
+        new NestedChildColumn(Columns::ColumnId_EffectArea, ColumnBase::Display_String)
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_Duration, ColumnBase::Display_Integer)); // reuse from light
+        new NestedChildColumn(Columns::ColumnId_Duration, ColumnBase::Display_Integer)
+    ); // reuse from light
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_MinMagnitude, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_MinMagnitude, ColumnBase::Display_Integer)
+    );
     mEnchantments.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_MaxMagnitude, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_MaxMagnitude, ColumnBase::Display_Integer)
+    );
 
     mBodyParts.addColumn(new StringIdColumn<ESM::BodyPart>);
     mBodyParts.addColumn(new RecordStateColumn<ESM::BodyPart>);
@@ -482,8 +544,10 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mBodyParts.addColumn(new BodyPartTypeColumn<ESM::BodyPart>);
     mBodyParts.addColumn(new VampireColumn<ESM::BodyPart>);
     mBodyParts.addColumn(new GenderNpcColumn<ESM::BodyPart>);
-    mBodyParts.addColumn(new FlagColumn<ESM::BodyPart>(Columns::ColumnId_Playable, ESM::BodyPart::BPF_NotPlayable,
-        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue, true));
+    mBodyParts.addColumn(new FlagColumn<ESM::BodyPart>(
+        Columns::ColumnId_Playable, ESM::BodyPart::BPF_NotPlayable, ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue,
+        true
+    ));
 
     std::int32_t meshTypeFlags = ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh;
     auto* meshTypeColumn = new MeshTypeColumn<ESM::BodyPart>(meshTypeFlags);
@@ -516,11 +580,14 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mMagicEffects.addColumn(new EffectSoundColumn<ESM::MagicEffect>(Columns::ColumnId_BoltSound));
 
     mMagicEffects.addColumn(
-        new FlagColumn<ESM::MagicEffect>(Columns::ColumnId_AllowSpellmaking, ESM::MagicEffect::AllowSpellmaking));
+        new FlagColumn<ESM::MagicEffect>(Columns::ColumnId_AllowSpellmaking, ESM::MagicEffect::AllowSpellmaking)
+    );
     mMagicEffects.addColumn(
-        new FlagColumn<ESM::MagicEffect>(Columns::ColumnId_AllowEnchanting, ESM::MagicEffect::AllowEnchanting));
+        new FlagColumn<ESM::MagicEffect>(Columns::ColumnId_AllowEnchanting, ESM::MagicEffect::AllowEnchanting)
+    );
     mMagicEffects.addColumn(
-        new FlagColumn<ESM::MagicEffect>(Columns::ColumnId_NegativeLight, ESM::MagicEffect::NegativeLight));
+        new FlagColumn<ESM::MagicEffect>(Columns::ColumnId_NegativeLight, ESM::MagicEffect::NegativeLight)
+    );
     mMagicEffects.addColumn(new DescriptionColumn<ESM::MagicEffect>);
 
     mLand.addColumn(new StringIdColumn<Land>);
@@ -550,23 +617,30 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     // new objects deleted in dtor of NestableColumn
     // WARNING: The order of the columns below are assumed in PathgridPointListAdapter
     mPathgrids.getNestableColumn(index)->addColumn(new NestedChildColumn(
-        Columns::ColumnId_PathgridIndex, ColumnBase::Display_Integer, ColumnBase::Flag_Dialogue, false));
+        Columns::ColumnId_PathgridIndex, ColumnBase::Display_Integer, ColumnBase::Flag_Dialogue, false
+    ));
     mPathgrids.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_PathgridPosX, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_PathgridPosX, ColumnBase::Display_Integer)
+    );
     mPathgrids.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_PathgridPosY, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_PathgridPosY, ColumnBase::Display_Integer)
+    );
     mPathgrids.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_PathgridPosZ, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_PathgridPosZ, ColumnBase::Display_Integer)
+    );
 
     mPathgrids.addColumn(new NestedParentColumn<Pathgrid>(Columns::ColumnId_PathgridEdges));
     index = mPathgrids.getColumns() - 1;
     mPathgrids.addAdapter(std::make_pair(&mPathgrids.getColumn(index), new PathgridEdgeListAdapter()));
     mPathgrids.getNestableColumn(index)->addColumn(new NestedChildColumn(
-        Columns::ColumnId_PathgridEdgeIndex, ColumnBase::Display_Integer, ColumnBase::Flag_Dialogue, false));
+        Columns::ColumnId_PathgridEdgeIndex, ColumnBase::Display_Integer, ColumnBase::Flag_Dialogue, false
+    ));
     mPathgrids.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_PathgridEdge0, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_PathgridEdge0, ColumnBase::Display_Integer)
+    );
     mPathgrids.getNestableColumn(index)->addColumn(
-        new NestedChildColumn(Columns::ColumnId_PathgridEdge1, ColumnBase::Display_Integer));
+        new NestedChildColumn(Columns::ColumnId_PathgridEdge1, ColumnBase::Display_Integer)
+    );
 
     mStartScripts.addColumn(new StringIdColumn<ESM::StartScript>);
     mStartScripts.addColumn(new RecordStateColumn<ESM::StartScript>);
@@ -593,7 +667,8 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mRefs.addColumn(new EnchantmentChargesColumn<CellRef>);
     mRefs.addColumn(new StackSizeColumn<CellRef>);
     mRefs.addColumn(new TeleportColumn<CellRef>(
-        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh));
+        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+    ));
     mRefs.addColumn(new TeleportCellColumn<CellRef>);
     mRefs.addColumn(new PosColumn<CellRef>(&CellRef::mDoorDest, 0, true));
     mRefs.addColumn(new PosColumn<CellRef>(&CellRef::mDoorDest, 1, true));
@@ -602,7 +677,8 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mRefs.addColumn(new RotColumn<CellRef>(&CellRef::mDoorDest, 1, true));
     mRefs.addColumn(new RotColumn<CellRef>(&CellRef::mDoorDest, 2, true));
     mRefs.addColumn(new IsLockedColumn<CellRef>(
-        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh));
+        ColumnBase::Flag_Table | ColumnBase::Flag_Dialogue | ColumnBase::Flag_Dialogue_Refresh
+    ));
     mRefs.addColumn(new LockLevelColumn<CellRef>);
     mRefs.addColumn(new KeyColumn<CellRef>);
     mRefs.addColumn(new TrapColumn<CellRef>);
@@ -619,11 +695,14 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mDebugProfiles.addColumn(new RecordStateColumn<ESM::DebugProfile>);
     mDebugProfiles.addColumn(new FixedRecordTypeColumn<ESM::DebugProfile>(UniversalId::Type_DebugProfile));
     mDebugProfiles.addColumn(
-        new FlagColumn2<ESM::DebugProfile>(Columns::ColumnId_DefaultProfile, ESM::DebugProfile::Flag_Default));
+        new FlagColumn2<ESM::DebugProfile>(Columns::ColumnId_DefaultProfile, ESM::DebugProfile::Flag_Default)
+    );
     mDebugProfiles.addColumn(
-        new FlagColumn2<ESM::DebugProfile>(Columns::ColumnId_BypassNewGame, ESM::DebugProfile::Flag_BypassNewGame));
+        new FlagColumn2<ESM::DebugProfile>(Columns::ColumnId_BypassNewGame, ESM::DebugProfile::Flag_BypassNewGame)
+    );
     mDebugProfiles.addColumn(
-        new FlagColumn2<ESM::DebugProfile>(Columns::ColumnId_GlobalProfile, ESM::DebugProfile::Flag_Global));
+        new FlagColumn2<ESM::DebugProfile>(Columns::ColumnId_GlobalProfile, ESM::DebugProfile::Flag_Global)
+    );
     mDebugProfiles.addColumn(new DescriptionColumn<ESM::DebugProfile>);
     mDebugProfiles.addColumn(new ScriptColumn<ESM::DebugProfile>(ScriptColumn<ESM::DebugProfile>::Type_Lines));
 
@@ -939,7 +1018,8 @@ const CSMWorld::MetaData& CSMWorld::Data::getMetaData() const {
 
 void CSMWorld::Data::setMetaData(const MetaData& metaData) {
     mMetaData.setRecord(
-        0, std::make_unique<Record<MetaData>>(Record<MetaData>(RecordBase::State_ModifiedOnly, nullptr, &metaData)));
+        0, std::make_unique<Record<MetaData>>(Record<MetaData>(RecordBase::State_ModifiedOnly, nullptr, &metaData))
+    );
 }
 
 QAbstractItemModel* CSMWorld::Data::getTableModel(const CSMWorld::UniversalId& id) {
@@ -1008,8 +1088,9 @@ std::int32_t CSMWorld::Data::startLoading(const std::filesystem::path& path, boo
         metaData.mId = ESM::RefId::stringRefId("sys::meta");
         metaData.load(*reader);
 
-        mMetaData.setRecord(0,
-            std::make_unique<Record<MetaData>>(Record<MetaData>(RecordBase::State_ModifiedOnly, nullptr, &metaData)));
+        mMetaData.setRecord(
+            0, std::make_unique<Record<MetaData>>(Record<MetaData>(RecordBase::State_ModifiedOnly, nullptr, &metaData))
+        );
     }
 
     return reader->getRecordCount();
@@ -1231,9 +1312,11 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages) {
                 } else if (mTopics.tryDelete(record.mId)) {
                     removeDialogueInfos(record.mId, mTopicInfoOrder, mTopicInfos);
                 } else {
-                    messages.add(UniversalId::Type_None,
+                    messages.add(
+                        UniversalId::Type_None,
                         "Trying to delete dialogue record " + record.mId.getRefIdString() + " which does not exist", "",
-                        CSMDoc::Message::Severity_Warning);
+                        CSMDoc::Message::Severity_Warning
+                    );
                 }
             } else {
                 if (record.mType == ESM::Dialogue::Journal) {
@@ -1250,8 +1333,10 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages) {
 
         case ESM::REC_INFO: {
             if (!mDialogue) {
-                messages.add(UniversalId::Type_None, "Found info record not following a dialogue record", "",
-                    CSMDoc::Message::Severity_Error);
+                messages.add(
+                    UniversalId::Type_None, "Found info record not following a dialogue record", "",
+                    CSMDoc::Message::Severity_Error
+                );
 
                 reader->skipRecord();
                 break;
@@ -1303,7 +1388,8 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages) {
 
     if (unhandledRecord) {
         messages.add(
-            UniversalId::Type_None, "Unsupported record type: " + n.toString(), "", CSMDoc::Message::Severity_Error);
+            UniversalId::Type_None, "Unsupported record type: " + n.toString(), "", CSMDoc::Message::Severity_Error
+        );
 
         reader->skipRecord();
     }
@@ -1370,7 +1456,8 @@ std::vector<ESM::RefId> CSMWorld::Data::getIds(bool listDeleted) const {
 void CSMWorld::Data::assetsChanged() {
     mVFS.get()->reset();
     VFS::registerArchives(
-        mVFS.get(), Files::Collections(mDataPaths), mArchives, true, {}, &mEncoder.getStatelessEncoder());
+        mVFS.get(), Files::Collections(mDataPaths), mArchives, true, {}, &mEncoder.getStatelessEncoder()
+    );
 
     const UniversalId assetTableIds[] = { UniversalId::Type_Meshes, UniversalId::Type_Icons, UniversalId::Type_Musics,
         UniversalId::Type_SoundsRes, UniversalId::Type_Textures, UniversalId::Type_Videos };

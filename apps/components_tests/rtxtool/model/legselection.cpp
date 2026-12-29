@@ -81,14 +81,20 @@ TEST(RtxLegSelectionTest, everyNthLandLegAndRoomFliesTheFirstOfEachAndTheClosing
 /// **What names no leg is refused, saying why**: a word that is no kind, a leg nought, a run backwards, a
 /// leg past the plan's last, an empty item, and every nought.
 TEST(RtxLegSelectionTest, whatNamesNoLegIsRefusedSayingWhy) {
-    EXPECT_EQ(refusalOf("room"),
-        "--legs names \"room\", which is no land, rooms or closing, no leg's number and no run of them");
-    EXPECT_EQ(refusalOf("land,,rooms"),
-        "--legs names \"\", which is no land, rooms or closing, no leg's number and no run of them");
     EXPECT_EQ(
-        refusalOf("-3"), "--legs names \"-3\", which is no land, rooms or closing, no leg's number and no run of them");
-    EXPECT_EQ(refusalOf("2-x"),
-        "--legs names \"2-x\", which is no land, rooms or closing, no leg's number and no run of them");
+        refusalOf("room"),
+        "--legs names \"room\", which is no land, rooms or closing, no leg's number and no run of them"
+    );
+    EXPECT_EQ(
+        refusalOf("land,,rooms"),
+        "--legs names \"\", which is no land, rooms or closing, no leg's number and no run of them"
+    );
+    EXPECT_EQ(
+        refusalOf("-3"), "--legs names \"-3\", which is no land, rooms or closing, no leg's number and no run of them"
+    );
+    EXPECT_EQ(
+        refusalOf("2-x"), "--legs names \"2-x\", which is no land, rooms or closing, no leg's number and no run of them"
+    );
     EXPECT_EQ(refusalOf("0"), "--legs names leg 0 in \"0\": a tour's legs are counted from one");
     EXPECT_EQ(refusalOf("4-2"), "--legs names \"4-2\", a run that ends before it begins");
     EXPECT_EQ(refusalOf("7"), "--legs names leg 7, past the tour's last, 6");

@@ -46,7 +46,8 @@ void addModesOfThisSystem(std::vector<Mode>& into, std::string_view crashed) {
     into.push_back({ "abort", "Crash: abort()", {}, {}, true, crashed });
     into.push_back({ "pure-call", "Crash: a pure virtual function was called", {}, {}, true, crashed });
     into.push_back(
-        { "invalid-parameter", "Crash: the C runtime was given an invalid parameter", {}, {}, true, crashed });
+        { "invalid-parameter", "Crash: the C runtime was given an invalid parameter", {}, {}, true, crashed }
+    );
 
     // **A fail-fast ends the process past every filter inside it**, and WER hands it to the
     // module the catcher listed, which asks the monitor for the dump: raised as the code

@@ -64,7 +64,10 @@ struct TexelReads
 /// that holds its own texels is no ask of anyone's. Why not, where the file's texels are not the header's: what
 /// was planned and laid out by the header is then made of nothing.
 Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> readTexels(
-    const osg::Image& image, TexelRead why, TexelReads& reads);
+    const osg::Image& image,
+    TexelRead why,
+    TexelReads& reads
+);
 
 /// Why a texture stands nothing, as a refusal says it of a file whose texels were not read.
 std::string_view describe(Resource::TexelsUnread unread);

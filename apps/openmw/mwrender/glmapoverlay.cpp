@@ -45,7 +45,11 @@ namespace
 // Create a screen-aligned quad with given texture coordinates.
 // Assumes a top-left origin of the sampled image.
 osg::ref_ptr<osg::Geometry> createTexturedQuad(
-    float leftTexCoord, float topTexCoord, float rightTexCoord, float bottomTexCoord) {
+    float leftTexCoord,
+    float topTexCoord,
+    float rightTexCoord,
+    float bottomTexCoord
+) {
     osg::ref_ptr<osg::Geometry> geom = new osg::Geometry;
 
     osg::ref_ptr<osg::Vec3Array> verts = new osg::Vec3Array;
@@ -115,7 +119,11 @@ osg::ref_ptr<osg::Texture2D> textureOver(const osg::ref_ptr<osg::Image>& image) 
 namespace MWRender
 {
 GlMapOverlay::GlMapOverlay(
-    const MapOverlaySpec& spec, osg::Group& root, Resource::ResourceSystem& resources, GlRenderer& renderer)
+    const MapOverlaySpec& spec,
+    osg::Group& root,
+    Resource::ResourceSystem& resources,
+    GlRenderer& renderer
+)
     : mRenderer(renderer)
     , mResources(resources)
     , mWidth(spec.mWidth)
@@ -178,9 +186,19 @@ GlMapOverlay::~GlMapOverlay() {
     mRoot->getParent(0)->removeChild(mRoot);
 }
 
-void GlMapOverlay::requestOverlayTextureUpdate(std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height,
-    const osg::ref_ptr<osg::Texture2D>& texture, bool clear, bool cpuCopy, float srcLeft, float srcTop, float srcRight,
-    float srcBottom) {
+void GlMapOverlay::requestOverlayTextureUpdate(
+    std::int32_t x,
+    std::int32_t y,
+    std::int32_t width,
+    std::int32_t height,
+    const osg::ref_ptr<osg::Texture2D>& texture,
+    bool clear,
+    bool cpuCopy,
+    float srcLeft,
+    float srcTop,
+    float srcRight,
+    float srcBottom
+) {
     osg::ref_ptr<osg::Camera> camera(new osg::Camera);
     camera->setNodeMask(Mask_RenderToTexture);
     camera->setReferenceFrame(osg::Camera::ABSOLUTE_RF);
@@ -270,7 +288,10 @@ void GlMapOverlay::paintTile(const SceneUtil::ImageRegion& destination, std::sha
 }
 
 void GlMapOverlay::paintImage(
-    const SceneUtil::ImageRegion& destination, osg::ref_ptr<osg::Image> image, const SceneUtil::ImageRegion& source) {
+    const SceneUtil::ImageRegion& destination,
+    osg::ref_ptr<osg::Image> image,
+    const SceneUtil::ImageRegion& source
+) {
     // Upstream's GlobalMap::read, where the save's size or region differs: a camera draws the
     // image onto the overlay on the next frame, filtered, and the result is copied back.
     const auto imageWidth = static_cast<float>(image->s());
@@ -279,9 +300,11 @@ void GlMapOverlay::paintImage(
     const float srcTop = (imageHeight - static_cast<float>(source.mY + source.mHeight)) / imageHeight;
     const float srcBottom = (imageHeight - static_cast<float>(source.mY)) / imageHeight;
 
-    requestOverlayTextureUpdate(destination.mX, top, destination.mWidth, destination.mHeight, textureOver(image), true,
-        true, static_cast<float>(source.mX) / imageWidth, srcTop,
-        static_cast<float>(source.mX + source.mWidth) / imageWidth, srcBottom);
+    requestOverlayTextureUpdate(
+        destination.mX, top, destination.mWidth, destination.mHeight, textureOver(image), true, true,
+        static_cast<float>(source.mX) / imageWidth, srcTop, static_cast<float>(source.mX + source.mWidth) / imageWidth,
+        srcBottom
+    );
 }
 
 void GlMapOverlay::replace(osg::ref_ptr<osg::Image> image) {

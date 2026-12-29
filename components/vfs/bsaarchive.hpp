@@ -115,7 +115,9 @@ private:
 };
 
 inline std::unique_ptr<VFS::Archive> makeBsaArchive(
-    const std::filesystem::path& path, const ToUTF8::StatelessUtf8Encoder* encoder) {
+    const std::filesystem::path& path,
+    const ToUTF8::StatelessUtf8Encoder* encoder
+) {
     switch (Bsa::BSAFile::detectVersion(path)) {
         case Bsa::BsaVersion::Unknown:
             break;

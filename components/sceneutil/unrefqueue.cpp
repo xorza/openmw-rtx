@@ -23,8 +23,11 @@ void UnrefQueue::flush(SceneUtil::WorkQueue& workQueue) {
     }
 
     // Move only objects to keep allocated storage in mObjects
-    workQueue.addWorkItem(std::make_shared<ClearVector>(
-        std::vector<std::shared_ptr<void>>(std::move_iterator(mObjects.begin()), std::move_iterator(mObjects.end()))));
+    workQueue.addWorkItem(
+        std::make_shared<ClearVector>(
+            std::vector<std::shared_ptr<void>>(std::move_iterator(mObjects.begin()), std::move_iterator(mObjects.end()))
+        )
+    );
     mObjects.clear();
 }
 } // namespace SceneUtil

@@ -53,13 +53,15 @@ struct RtxExposurePassTest : Testing::DeviceTest
         EXPECT_EQ(pixels.size(), std::size_t{ extent.width } * extent.height * 4);
         Image image = Testing::makeTestImage(getDevice(), extent, VK_FORMAT_R32G32B32A32_SFLOAT, name);
         const Buffer staging = Buffer::staging(
-            getDevice().getMakers(), pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test-exposure-staging");
+            getDevice().getMakers(), pixels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test-exposure-staging"
+        );
         staging.writeAt(0, pixels);
         getPool().submitAndWait([&](VkCommandBuffer commands) {
             image.transition(commands, Use::sUndefined, Use::sCopyWrite);
             const VkBufferImageCopy region = wholeLevel(0, 0, VkExtent3D{ extent.width, extent.height, 1 });
             vkCmdCopyBufferToImage(
-                commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+                commands, staging.getHandle(), image.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region
+            );
             image.transition(commands, Use::sCopyWrite, Use::sComputeRead);
         });
         return image;
@@ -72,7 +74,8 @@ struct RtxExposurePassTest : Testing::DeviceTest
         Device& device = getDevice();
         const ExposurePass pass(device);
         const Buffer read = Buffer::readBack(
-            device.getMakers(), sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
+            device.getMakers(), sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read"
+        );
         const auto metering = [&](float elapsed, ExposurePass::EyePast past) {
             return ExposurePass::Metering{ .mFrame = frame,
                 .mLift = lift,
@@ -137,7 +140,8 @@ struct RtxExposurePassTest : Testing::DeviceTest
         Device& device = getDevice();
         const ExposurePass pass(device);
         const Buffer read = Buffer::readBack(
-            device.getMakers(), sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read");
+            device.getMakers(), sizeof(float), VK_BUFFER_USAGE_TRANSFER_DST_BIT, "test-exposure-read"
+        );
         const Image lift = filled(sSide, sSide, 0.0f, "test-exposure-lift");
 
         for (const Metered& metered : frames) {
@@ -149,7 +153,8 @@ struct RtxExposurePassTest : Testing::DeviceTest
             const Image frame = uploaded(VkExtent2D{ sSide, sSide }, pixels, "test-exposure-frame");
 
             getPool().submitAndWait([&](VkCommandBuffer commands) {
-                pass.record(commands,
+                pass.record(
+                    commands,
                     ExposurePass::Metering{ .mFrame = frame,
                         .mLift = lift,
                         .mTracedWidth = sSide,
@@ -158,7 +163,8 @@ struct RtxExposurePassTest : Testing::DeviceTest
                         .mElapsedSeconds = metered.mElapsed,
                         .mPast = metered.mReset ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept,
                         .mBias = 1.0f },
-                    nullptr);
+                    nullptr
+                );
 
                 pass.getExposure().transition(commands, Use::sBufferComputeWrite, Use::sBufferCopyRead);
                 pass.getExposure().copyTo(commands, read, sizeof(float));
@@ -199,15 +205,18 @@ TEST_F(RtxExposurePassTest, theMeterLeavesOutTheBrightestTenthAndAdaptsInStops) 
 
     const float half = Shaders::EXPOSURE_RISE_SECONDS * std::numbers::ln2_v<float>;
     const std::array<Metered, 2> settled = settledOn(even(0.18f));
-    const float adapted = meterAll(std::array{
-        settled[0], settled[1], Metered{ .mLuminances = even(0.018f), .mElapsed = half, .mReset = false } });
+    const float adapted = meterAll(
+        std::array{ settled[0], settled[1], Metered{ .mLuminances = even(0.018f), .mElapsed = half, .mReset = false } }
+    );
     EXPECT_NEAR(adapted, std::sqrt(keyed * dark), std::sqrt(keyed * dark) * 1e-5f) << "half the gap in stops";
 
     const std::array<Metered, 2> opened = settledOn(even(0.018f));
-    const float closed = meterAll(std::array{ opened[0], opened[1],
-        Metered{ .mLuminances = even(0.18f),
-            .mElapsed = Shaders::EXPOSURE_FALL_SECONDS * std::numbers::ln2_v<float>,
-            .mReset = false } });
+    const float closed = meterAll(
+        std::array{ opened[0], opened[1],
+            Metered{ .mLuminances = even(0.18f),
+                .mElapsed = Shaders::EXPOSURE_FALL_SECONDS * std::numbers::ln2_v<float>,
+                .mReset = false } }
+    );
     EXPECT_NEAR(closed, std::sqrt(keyed * dark), std::sqrt(keyed * dark) * 1e-5f) << "half the gap in stops, closing";
 }
 
@@ -220,9 +229,11 @@ TEST_F(RtxExposurePassTest, theMeterLeavesOutTheBrightestTenthAndAdaptsInStops) 
 /// 0.1257. A black frame, every pixel under `EXPOSURE_BLACK`, leaves an eye settled on the key where it was,
 /// to the bit, where a target of one opened it by stops on the frames a load begins with.
 TEST_F(RtxExposurePassTest, anEyeWithNoPastTakesWhatItMetersAndABlackFrameHoldsIt) {
-    EXPECT_NEAR(Shaders::EXPOSURE_DAY,
+    EXPECT_NEAR(
+        Shaders::EXPOSURE_DAY,
         std::pow(1.0f / Shaders::DAYLIGHT_GAIN, Shaders::EXPOSURE_ADAPTATION) * std::exp2(Shaders::EXPOSURE_LIT_STOPS),
-        1e-7f);
+        1e-7f
+    );
 
     const std::vector<float> room = even(0.018f);
     const float roomed = meterAll(settledOn(room));
@@ -236,10 +247,12 @@ TEST_F(RtxExposurePassTest, anEyeWithNoPastTakesWhatItMetersAndABlackFrameHoldsI
     EXPECT_EQ(meterAll(std::array{ keyed[0], keyed[1], Metered{ .mLuminances = room } }), atOnce)
         << "a frame with no past moved from the eye before it";
 
-    EXPECT_EQ(meterAll(std::array{
-                  keyed[0], keyed[1], Metered{ .mLuminances = even(0.0f), .mElapsed = 1.0f, .mReset = false } }),
-        settled)
-        << "a black frame moved the eye";
+    EXPECT_EQ(
+        meterAll(
+            std::array{ keyed[0], keyed[1], Metered{ .mLuminances = even(0.0f), .mElapsed = 1.0f, .mReset = false } }
+        ),
+        settled
+    ) << "a black frame moved the eye";
     EXPECT_EQ(meterAll(std::array{ Metered{ .mLuminances = even(0.0f) } }), Shaders::EXPOSURE_DAY)
         << "a black frame with no past";
 }

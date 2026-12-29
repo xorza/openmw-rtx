@@ -142,6 +142,7 @@ constexpr bool recordsIn(const StageWhen when, const StageFrame& frame) {
 /// a sun, with a bounce ray or with none, as the stage asks.
 constexpr bool madeFor(const StageWhen when, const TraceTuple tuple) {
     return recordsIn(
-        when, StageFrame{ .mTuple = tuple, .mSunUp = true, .mBounceRays = when == StageWhen::NoBounceRay ? 0u : 1u });
+        when, StageFrame{ .mTuple = tuple, .mSunUp = true, .mBounceRays = when == StageWhen::NoBounceRay ? 0u : 1u }
+    );
 }
 } // namespace Rtx

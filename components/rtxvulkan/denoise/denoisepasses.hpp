@@ -75,27 +75,49 @@ public:
     /// the light ended up, which the composite composes: a frame that sums.
     ///
     /// @param timer null where the run is not being timed, which a picture is not.
-    Denoised record(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer, const Request& request,
-        GpuTimer* timer) const;
+    Denoised record(
+        VkCommandBuffer commands,
+        DenoiseHistory& history,
+        const GBuffer& buffer,
+        const Request& request,
+        GpuTimer* timer
+    ) const;
 
     /// `record`, composing the frame into `composed` in the wavelet's last level, from
     /// `CHANNEL_DIRECT` and the filters' answers: the composite's work, done where the cascade
     /// ends, for a frame nothing sums, and a split water pixel blended with its neighbours behind it
     /// (`SplitBlendPass`). `composed`, writable by compute, is then left as `Use::sComputeWrite`, for
     /// the caller to order for what reads it next.
-    void recordComposing(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer,
-        const Request& request, const Image& composed, GpuTimer* timer) const;
+    void recordComposing(
+        VkCommandBuffer commands,
+        DenoiseHistory& history,
+        const GBuffer& buffer,
+        const Request& request,
+        const Image& composed,
+        GpuTimer* timer
+    ) const;
 
 private:
     /// The passes of `record` and of `recordComposing`, which hands `composed`; the answer where
     /// nothing composed.
-    std::optional<Denoised> recordAll(VkCommandBuffer commands, DenoiseHistory& history, const GBuffer& buffer,
-        const Request& request, const Image* composed, GpuTimer* timer) const;
+    std::optional<Denoised> recordAll(
+        VkCommandBuffer commands,
+        DenoiseHistory& history,
+        const GBuffer& buffer,
+        const Request& request,
+        const Image* composed,
+        GpuTimer* timer
+    ) const;
 
     /// Holds `layer`'s mean to its fast means by the history clamp, behind a dependency on the
     /// layer's dispatch the caller records, and hands back the filtered light as the clamp left it.
-    const Image& clampLayer(VkCommandBuffer commands, const TemporalLayerPass& layer,
-        const DenoiseHistory::LayerImages& images, const GBuffer& buffer, const DenoiseFrame& frame) const;
+    const Image& clampLayer(
+        VkCommandBuffer commands,
+        const TemporalLayerPass& layer,
+        const DenoiseHistory::LayerImages& images,
+        const GBuffer& buffer,
+        const DenoiseFrame& frame
+    ) const;
 
     AccumulatePass mAccumulate;
     ShadowPass mShadow;

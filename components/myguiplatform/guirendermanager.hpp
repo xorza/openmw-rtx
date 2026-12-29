@@ -75,8 +75,10 @@ public:
 protected:
     /// `width` × `height` device pixels in GUI pixels, which `setViewSize` makes the view.
     MyGUI::IntSize scaledView(std::int32_t width, std::int32_t height) const {
-        return MyGUI::IntSize(static_cast<std::int32_t>(static_cast<float>(width) / mScalingFactor),
-            static_cast<std::int32_t>(static_cast<float>(height) / mScalingFactor));
+        return MyGUI::IntSize(
+            static_cast<std::int32_t>(static_cast<float>(width) / mScalingFactor),
+            static_cast<std::int32_t>(static_cast<float>(height) / mScalingFactor)
+        );
     }
 
 private:

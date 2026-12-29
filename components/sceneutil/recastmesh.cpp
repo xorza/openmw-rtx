@@ -39,8 +39,11 @@ std::vector<float> calculateNormals(const std::vector<float>& vertices, const st
 
 namespace SceneUtil
 {
-osg::ref_ptr<osg::Group> createRecastMeshGroup(const DetourNavigator::RecastMesh& recastMesh,
-    const DetourNavigator::RecastSettings& settings, const osg::ref_ptr<osg::StateSet>& debugDrawStateSet) {
+osg::ref_ptr<osg::Group> createRecastMeshGroup(
+    const DetourNavigator::RecastMesh& recastMesh,
+    const DetourNavigator::RecastSettings& settings,
+    const osg::ref_ptr<osg::StateSet>& debugDrawStateSet
+) {
     using namespace DetourNavigator;
 
     const osg::ref_ptr<osg::Group> group(new osg::Group);
@@ -54,9 +57,12 @@ osg::ref_ptr<osg::Group> createRecastMeshGroup(const DetourNavigator::RecastMesh
         const Mesh heightfieldMesh = makeMesh(heightfield);
         const auto indexShift = static_cast<std::int32_t>(vertices.size() / 3);
         std::copy(
-            heightfieldMesh.getVertices().begin(), heightfieldMesh.getVertices().end(), std::back_inserter(vertices));
-        std::transform(heightfieldMesh.getIndices().begin(), heightfieldMesh.getIndices().end(),
-            std::back_inserter(indices), [&](std::int32_t index) { return index + indexShift; });
+            heightfieldMesh.getVertices().begin(), heightfieldMesh.getVertices().end(), std::back_inserter(vertices)
+        );
+        std::transform(
+            heightfieldMesh.getIndices().begin(), heightfieldMesh.getIndices().end(), std::back_inserter(indices),
+            [&](std::int32_t index) { return index + indexShift; }
+        );
     }
 
     for (std::size_t i = 0; i < vertices.size(); i += 3) {
@@ -65,8 +71,10 @@ osg::ref_ptr<osg::Group> createRecastMeshGroup(const DetourNavigator::RecastMesh
 
     const auto normals = calculateNormals(vertices, indices);
     const auto texScale = 1.0f / (settings.mCellSize * 10.0f);
-    duDebugDrawTriMeshSlope(&debugDraw, vertices.data(), static_cast<std::int32_t>(vertices.size() / 3), indices.data(),
-        normals.data(), static_cast<std::int32_t>(indices.size() / 3), settings.mMaxSlope, texScale);
+    duDebugDrawTriMeshSlope(
+        &debugDraw, vertices.data(), static_cast<std::int32_t>(vertices.size() / 3), indices.data(), normals.data(),
+        static_cast<std::int32_t>(indices.size() / 3), settings.mMaxSlope, texScale
+    );
 
     return group;
 }

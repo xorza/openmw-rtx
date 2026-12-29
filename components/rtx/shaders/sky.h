@@ -138,8 +138,10 @@ RTX_SHADER vec2 skyPatchAt(SkyPatch sheet, vec2 overhead, float azimuth, float e
 
     const float x = sheet.mOverhead != 0u ? overhead[0] : turned;
     const float y = sheet.mOverhead != 0u ? overhead[1] : elevation;
-    return vec2(sheet.mAcross[0] * x + sheet.mAcross[1] * y + sheet.mAcross[2],
-        sheet.mDown[0] * x + sheet.mDown[1] * y + sheet.mDown[2]);
+    return vec2(
+        sheet.mAcross[0] * x + sheet.mAcross[1] * y + sheet.mAcross[2],
+        sheet.mDown[0] * x + sheet.mDown[1] * y + sheet.mDown[2]
+    );
 }
 
 /// The star field. **Stars are on a sphere and clouds are on a plane**: a cloud layer converges

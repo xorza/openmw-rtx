@@ -40,24 +40,30 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
     const CacheBudgetRead budget{ .mHeld = 9 * 1024 * 1024, .mBytes = 64 * 1024 * 1024, .mStarvedLooks = 2 };
 
     const GameCaches caches = gameCachesOf(resources, updater, budget);
-    EXPECT_EQ(caches.mHeld,
+    EXPECT_EQ(
+        caches.mHeld,
         (CachesHeld{ .mResources = { { .mName = "Node", .mEntries = 9, .mBytes = 3 * 1024 * 1024 + 512 * 1024 },
                          { .mName = "Image", .mEntries = 0, .mBytes = 0 } },
             .mNavigatorBytes = 5 * 1024 * 1024 + 512 * 1024,
             .mNavigatorUsedTiles = 12,
             .mNavigatorKeptTiles = 340,
             .mBudgetHeld = 9 * 1024 * 1024,
-            .mBudgetBytes = 64 * 1024 * 1024 }));
-    EXPECT_EQ(describeCaches(caches.mHeld, caches.mAsked),
+            .mBudgetBytes = 64 * 1024 * 1024 })
+    );
+    EXPECT_EQ(
+        describeCaches(caches.mHeld, caches.mAsked),
         "Node loaded 40 (12 again) of 120 asks, 3 waited on a load in flight, holds 3.5 MiB; "
         "Image loaded 7 (0 again) of 7 asks, 0 waited on a load in flight, holds 0.0 MiB; "
         "the navigator's tiles 70 found of 90 asks, 15 read from their store and 5 handed to it, holds 5.5 MiB "
         "in 12 used and 340 kept; together 9.0 MiB of a budget of 64.0 MiB, 2 looks for room finding all in "
-        "use");
-    EXPECT_EQ(describeCaches(CachesHeld{}, CacheAsks{}),
+        "use"
+    );
+    EXPECT_EQ(
+        describeCaches(CachesHeld{}, CacheAsks{}),
         "no cache loaded anything; the navigator's tiles 0 found of 0 asks, 0 read from their store and 0 "
         "handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of 0.0 MiB, 0 looks "
-        "for room finding all in use");
+        "for room finding all in use"
+    );
 
     const CacheAsks earlier{ .mResources = { { .mName = "Node",
                                  .mAsks = 100,
@@ -71,7 +77,8 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
         .mNavigatorStoreReads = 5,
         .mNavigatorStoreWrites = 5,
         .mStarvedLooks = 2 };
-    EXPECT_EQ(caches.mAsked.since(earlier),
+    EXPECT_EQ(
+        caches.mAsked.since(earlier),
         (CacheAsks{ .mResources = { { .mName = "Node",
                                         .mAsks = 20,
                                         .mHits = 10,
@@ -84,7 +91,8 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
             .mNavigatorHits = 30,
             .mNavigatorStoreReads = 10,
             .mNavigatorStoreWrites = 0,
-            .mStarvedLooks = 0 }));
+            .mStarvedLooks = 0 })
+    );
 }
 } // namespace
 } // namespace RtxTool

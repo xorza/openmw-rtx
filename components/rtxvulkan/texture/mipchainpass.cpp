@@ -31,9 +31,14 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::MIPCHAIN_BINDINGS> s
 MipChainPass::MipChainPass(const Device& device)
     : mLayout(computeLayout<Shaders::MipChainConstants>(device, sBindings))
     , mPipeline(device, { .mLayout = mLayout, .mModule = "mipchain.comp.spv", .mName = "mip chain" })
-    , mCounters(Buffer::deviceLocal(device.getMakers(),
-          static_cast<VkDeviceSize>(Shaders::MIPCHAIN_CHAINS_MOST) * Shaders::MIPCHAIN_COUNTER_STRIDE,
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "mip chain counters")) {
+    , mCounters(
+          Buffer::deviceLocal(
+              device.getMakers(),
+              static_cast<VkDeviceSize>(Shaders::MIPCHAIN_CHAINS_MOST) * Shaders::MIPCHAIN_COUNTER_STRIDE,
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "mip chain counters"
+          )
+      ) {
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
         mCounters.clear(commands);
         mCounters.transition(commands, Use::sBufferClearWrite, Use::sBufferComputeReadWrite);
@@ -59,8 +64,10 @@ void MipChainPass::record(const VkCommandBuffer commands, const std::span<const 
         assert(image.getDepthAt(0) == 1 && "a volume's chain is uploaded rather than built");
         assert(image.getHeight() == side && "a chain of an image that is not square");
         assert(std::has_single_bit(side) && "a chain of a side that does not halve exactly");
-        assert(image.getMipLevels() == static_cast<std::uint32_t>(std::bit_width(side))
-            && "a chain that does not end at one texel");
+        assert(
+            image.getMipLevels() == static_cast<std::uint32_t>(std::bit_width(side))
+            && "a chain that does not end at one texel"
+        );
         assert(image.getMipLevels() - 1 <= Shaders::MIPCHAIN_LEVELS_MOST && "a chain past the downsampler's");
         assert((image.getUsage() & VK_IMAGE_USAGE_STORAGE_BIT) != 0 && "a chain written through no storage view");
 
@@ -71,12 +78,15 @@ void MipChainPass::record(const VkCommandBuffer commands, const std::span<const 
 
         DescriptorWrites writes(mPipeline);
         writes.image(Shaders::MIPCHAIN_BIND_SOURCE, image.describeStorage(0));
-        writes.buffer(Shaders::MIPCHAIN_BIND_COUNTER,
-            mCounters.describe(VkDeviceSize{ chain } * Shaders::MIPCHAIN_COUNTER_STRIDE, sizeof(std::uint32_t)));
+        writes.buffer(
+            Shaders::MIPCHAIN_BIND_COUNTER,
+            mCounters.describe(VkDeviceSize{ chain } * Shaders::MIPCHAIN_COUNTER_STRIDE, sizeof(std::uint32_t))
+        );
         // A binding past the chain's last level names that level, which the shader never reaches.
         for (std::uint32_t written = 0; written < Shaders::MIPCHAIN_LEVELS_MOST; ++written) {
             writes.image(
-                Shaders::MIPCHAIN_BIND_LEVEL_0 + written, image.describeStorage(std::min(written + 1, levels)));
+                Shaders::MIPCHAIN_BIND_LEVEL_0 + written, image.describeStorage(std::min(written + 1, levels))
+            );
         }
 
         const Groups groups = Groups::covering(side, side, Shaders::MIPCHAIN_TILE);

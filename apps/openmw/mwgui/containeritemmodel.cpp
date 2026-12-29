@@ -43,7 +43,9 @@ bool stacks(const MWWorld::Ptr& left, const MWWorld::Ptr& right) {
 namespace MWGui
 {
 ContainerItemModel::ContainerItemModel(
-    const std::vector<MWWorld::Ptr>& itemSources, const std::vector<MWWorld::Ptr>& worldItems)
+    const std::vector<MWWorld::Ptr>& itemSources,
+    const std::vector<MWWorld::Ptr>& worldItems
+)
     : mWorldItems(worldItems)
     , mTrading(true) {
     assert(!itemSources.empty());

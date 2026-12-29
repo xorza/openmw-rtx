@@ -106,7 +106,10 @@ void NullDevice::give(const Slot slot, const DeviceEpoch at) {
 }
 
 DeviceEpoch NullDevice::handOver(
-    const SceneSlot slot, const SceneDesc& /*scene*/, const std::span<const ResidencyOp> ops) {
+    const SceneSlot slot,
+    const SceneDesc& /*scene*/,
+    const std::span<const ResidencyOp> ops
+) {
     const DeviceEpoch epoch{ .mValue = ++mEpoch };
     mLastOps.assign(ops.begin(), ops.end());
     for (const ResidencyOp& op : ops) {
@@ -123,17 +126,20 @@ DeviceEpoch NullDevice::handOver(
                     stand(doing.mLoose, slot);
                     // A refitted structure is never made tight, and answers nothing.
                     if (doing.mBytes > 0) {
-                        mBuilt.push_back(TightSize{ .mScene = slot,
-                            .mMesh = doing.mMesh,
-                            .mGeneration = doing.mGeneration,
-                            .mBytes = tightOf(doing.mBytes) });
+                        mBuilt.push_back(
+                            TightSize{ .mScene = slot,
+                                .mMesh = doing.mMesh,
+                                .mGeneration = doing.mGeneration,
+                                .mBytes = tightOf(doing.mBytes) }
+                        );
                     }
                 } else if constexpr (std::is_same_v<Op, CopyStructure>) {
                     stand(doing.mTo, slot);
                     give(doing.mFrom, epoch);
                 }
             },
-            op);
+            op
+        );
     }
     return epoch;
 }
@@ -148,7 +154,8 @@ void NullDevice::acquireBlock(const BlockIndex block, const ArenaIndex arena, co
     assert(!mBlocks.contains(block.at()) && "a block asked twice");
     mBlocks.emplace(block.at(), BlockRecord{ .mBytes = bytes });
     mAsked.push_back(
-        BlockAsked{ .mBlock = block, .mOpeningsLeft = mAnswerAfter, .mRefused = std::exchange(mRefuseNext, false) });
+        BlockAsked{ .mBlock = block, .mOpeningsLeft = mAnswerAfter, .mRefused = std::exchange(mRefuseNext, false) }
+    );
     ++mBlocksAsked;
 }
 

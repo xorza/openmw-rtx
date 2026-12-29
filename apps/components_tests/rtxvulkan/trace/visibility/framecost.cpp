@@ -91,7 +91,8 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     SceneDesc scene = makeWall(identities);
     const MeshIndex body = addOneBoneBody(scene, MeshArrays{ .mPositions = sWallQuad, .mIndices = sQuadIndices }).mMesh;
     scene.addInstance(
-        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 100.0f, 0.0f)), .mMesh = body });
+        MeshInstance{ .mTransform = WorldTransform(osg::Matrixf::translate(0.0f, 100.0f, 0.0f)), .mMesh = body }
+    );
     poseByOneBone(scene, body, sWallQuad, osg::Matrixf::identity());
     const TextureIndex puff = scene.textures().add(VFS::Path::NormalizedView("puff.dds"));
 
@@ -99,7 +100,8 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     Testing::standerOf(renderer).setScene(renderer, Rtx::SceneSlot::world(), scene, {});
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSun.mIrradiance = osg::Vec3f(2.0f, 2.0f, 2.0f);
 
     // The sampler's own frame, which advances across every leg: two legs handed the same one
@@ -129,10 +131,12 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     const auto rain = [&](std::uint32_t count) {
         sprites.clear();
         for (std::uint32_t at = 0; at < count; ++at) {
-            sprites.push_back(Sprite{ .mPosition = osg::Vec3f(static_cast<float>(at) - 32.0f, 50.0f, 0.0f),
-                .mRadius = 2.0f,
-                .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
-                .mAlpha = 0.5f });
+            sprites.push_back(
+                Sprite{ .mPosition = osg::Vec3f(static_cast<float>(at) - 32.0f, 50.0f, 0.0f),
+                    .mRadius = 2.0f,
+                    .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
+                    .mAlpha = 0.5f }
+            );
         }
 
         scene.clearPlacement();
@@ -168,11 +172,15 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
 
     measure("a plain frame", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = false } }, still);
     measure("a filtered frame", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, still);
-    measure("an accumulating frame",
-        FrameOptions{ .mAccumulate = 1, .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, still);
+    measure(
+        "an accumulating frame",
+        FrameOptions{ .mAccumulate = 1, .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, still
+    );
     measure("a body walking", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, walk);
-    measure("a storm thickening and thinning",
-        FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } }, thicken);
+    measure(
+        "a storm thickening and thinning", FrameOptions{ .mReconstruction = ReconstructionRequest{ .mDenoise = true } },
+        thicken
+    );
 
     // **And one that keeps thickening, a new high every frame.** Past sixty-four every table
     // a frame writes doubles its room at the first new high, so the thirty-two highs from
@@ -188,13 +196,14 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     for (std::int32_t i = 0; i < 32; ++i) {
         rise();
     }
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        for (std::int32_t i = 0; i < 32; ++i) {
-            rise();
-        }
-    }),
-        0u)
-        << "a new high inside the room a doubling made";
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            for (std::int32_t i = 0; i < 32; ++i) {
+                rise();
+            }
+        }),
+        0u
+    ) << "a new high inside the room a doubling made";
     EXPECT_EQ(rising, 2 * mostSprites);
 
     // **And the read back, which the harness does every frame and the window does never.**
@@ -250,7 +259,8 @@ public:
                     ++sRecorded.mTracePushes;
                 }
                 sPush(commands, point, layout, set, count, writes);
-            });
+            }
+        );
         sBindSets = std::exchange(
             vkCmdBindDescriptorSets,
             +[](VkCommandBuffer commands, VkPipelineBindPoint point, VkPipelineLayout layout, std::uint32_t first,
@@ -260,7 +270,8 @@ public:
                     ++sRecorded.mTraceBinds;
                 }
                 sBindSets(commands, point, layout, first, count, sets, offsets, dynamic);
-            });
+            }
+        );
         sBarrier = std::exchange(
             vkCmdPipelineBarrier2, +[](VkCommandBuffer commands, const VkDependencyInfo* dependency) {
                 for (const VkImageMemoryBarrier2& barrier :
@@ -270,13 +281,15 @@ public:
                     }
                 }
                 sBarrier(commands, dependency);
-            });
+            }
+        );
         sResetQueries = std::exchange(
             vkCmdResetQueryPool,
             +[](VkCommandBuffer commands, VkQueryPool pool, std::uint32_t first, std::uint32_t count) {
                 ++sRecorded.mQueryResets;
                 sResetQueries(commands, pool, first, count);
-            });
+            }
+        );
     }
 
     CountingCommands(const CountingCommands&) = delete;
@@ -309,7 +322,8 @@ TEST_F(RtxFrameCostTest, aWarmFrameStatesItsInputsTwiceAndBarriersNoChannel) {
     Testing::standerOf(renderer).setScene(renderer, Rtx::SceneSlot::world(), scene, {});
 
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
+        osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f
+    );
     camera.mSun.mIrradiance = osg::Vec3f(2.0f, 2.0f, 2.0f);
     std::uint32_t index = 0;
     const auto frame = [&](const FrameOptions& options) {
@@ -397,7 +411,8 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
         array.execute(
             TextureArray::Executing{
                 .mBatch = batch, .mPasses = passes, .mArrival = rooms, .mArena = device.getContent() },
-            stander.operationsFor(arena, SceneSlot::world(), std::span(&described, 1)));
+            stander.operationsFor(arena, SceneSlot::world(), std::span(&described, 1))
+        );
         stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
     };
 

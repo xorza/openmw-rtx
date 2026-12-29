@@ -44,8 +44,10 @@ void CountDialog::openCountDialog(const std::string& item, const std::string& me
     mItemText->setCaptionWithReplacing(item);
 
     std::int32_t width = std::max(mItemText->getTextSize().width + 160, 320);
-    setCoord(viewSize.width / 2 - width / 2, viewSize.height / 2 - mMainWidget->getHeight() / 2, width,
-        mMainWidget->getHeight());
+    setCoord(
+        viewSize.width / 2 - width / 2, viewSize.height / 2 - mMainWidget->getHeight() / 2, width,
+        mMainWidget->getHeight()
+    );
 
     // by default, the text edit field has the focus of the keyboard
     MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mItemEdit);

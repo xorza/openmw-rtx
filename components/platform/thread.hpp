@@ -47,8 +47,8 @@ std::error_code lowerThisThreadToIdle();
 /// its own on every thread the loader starts.
 template <class Work>
 std::jthread startThread(std::string_view name, Work work) {
-    return std::jthread([name = std::string(name), onTerminate = std::get_terminate(), work = std::move(work)](
-                            const std::stop_token& stop) mutable {
+    return std::jthread([name = std::string(name), onTerminate = std::get_terminate(),
+                            work = std::move(work)](const std::stop_token& stop) mutable {
         std::set_terminate(onTerminate);
         nameThisThread(name);
         if constexpr (std::is_invocable_v<Work&, std::stop_token>) {

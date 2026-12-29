@@ -45,8 +45,12 @@ public:
     ///        cache instead of rejecting the old one on every run.
     /// @param shaders the digest of the compiled shaders the pipelines are built from
     ///        (`ShaderSet::mDigest`), which names the file.
-    PipelineCache(VkDevice device, const VkPhysicalDeviceProperties& properties, const PipelineCacheSpec& spec,
-        const Misc::DigestWords& shaders);
+    PipelineCache(
+        VkDevice device,
+        const VkPhysicalDeviceProperties& properties,
+        const PipelineCacheSpec& spec,
+        const Misc::DigestWords& shaders
+    );
     ~PipelineCache();
 
     /// Null where the spec keeps no cache or the cache could not be created, which every
@@ -82,7 +86,9 @@ public:
     /// Public because an offset off by four would reject every blob with no symptom but a cache
     /// that never hit.
     static Result<void, std::string_view> accepts(
-        std::span<const std::byte> blob, const VkPhysicalDeviceProperties& properties);
+        std::span<const std::byte> blob,
+        const VkPhysicalDeviceProperties& properties
+    );
 
     /// A cache file as `read` took it: its bytes, the blob all of them past the header, and the blob's
     /// digest, which the read checked against the header's.
@@ -99,7 +105,9 @@ public:
     /// and digest this run has and `accepts` takes it; nothing where there is no file; and why it
     /// was set aside otherwise. Public for the reason `accepts` is.
     static Result<Stored, std::string_view> read(
-        const std::filesystem::path& path, const VkPhysicalDeviceProperties& properties);
+        const std::filesystem::path& path,
+        const VkPhysicalDeviceProperties& properties
+    );
 
 private:
     /// Removes the oldest of this renderer's other caches in the directory, past the few it

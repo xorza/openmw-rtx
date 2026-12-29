@@ -178,8 +178,10 @@ void ContainerWindow::setPtr(const MWWorld::Ptr& container) {
     if (mPtr.getClass().hasInventoryStore(mPtr)) {
         if (mPtr.getClass().isNpc() && !loot && !lootAnyway) {
             // we are stealing stuff
-            model = std::make_unique<PickpocketItemModel>(mPtr, std::make_unique<InventoryItemModel>(container),
-                !mPtr.getClass().getCreatureStats(mPtr).getKnockedDown());
+            model = std::make_unique<PickpocketItemModel>(
+                mPtr, std::make_unique<InventoryItemModel>(container),
+                !mPtr.getClass().getCreatureStats(mPtr).getKnockedDown()
+            );
         } else {
             model = std::make_unique<InventoryItemModel>(container);
         }
@@ -321,8 +323,9 @@ void ContainerWindow::onDisposeCorpseButtonClicked(MyGUI::Widget* /*sender*/) {
                     if (package->followTargetThroughDoors() && !package->getTarget().isEmpty()) {
                         const auto& summoner = package->getTarget();
                         auto& summons = summoner.getClass().getCreatureStats(summoner).getSummonedCreatureMap();
-                        auto it = std::find_if(summons.begin(), summons.end(),
-                            [&](const auto& entry) { return entry.second == ptr.getCellRef().getRefNum(); });
+                        auto it = std::find_if(summons.begin(), summons.end(), [&](const auto& entry) {
+                            return entry.second == ptr.getCellRef().getRefNum();
+                        });
                         if (it != summons.end()) {
                             auto summon = *it;
                             summons.erase(it);

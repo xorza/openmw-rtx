@@ -27,7 +27,10 @@ Probe::Probe()
     : MWWorld::RegisteredClass<Probe>(ESM::Probe::sRecordId) {}
 
 void Probe::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -122,7 +125,9 @@ MWWorld::Ptr Probe::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellSt
 }
 
 std::pair<std::int32_t, std::string_view> Probe::canBeEquipped(
-    const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
+    const MWWorld::ConstPtr& ptr,
+    const MWWorld::Ptr& npc
+) const {
     // Do not allow equip tools from inventory during attack
     if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(npc)
         && !MWBase::Environment::get().getMechanicsManager()->isCastingSpell(npc)

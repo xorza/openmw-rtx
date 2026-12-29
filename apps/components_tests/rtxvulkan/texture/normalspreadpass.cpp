@@ -69,19 +69,23 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest
         for (const SpreadMap& map : maps) {
             const std::uint32_t across = std::max(map.mWidth / 2, 1u);
             const std::uint32_t down = std::max(map.mHeight / 2, 1u);
-            const Image& spread = spreads.emplace_back(MemoryUse::Essential, device.getMakers(),
+            const Image& spread = spreads.emplace_back(
+                MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = across,
                     .mHeight = down,
                     .mFormat = VK_FORMAT_R8_UNORM,
                     .mUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT,
                     .mMipLevels = levelsTo1x1(across, down) },
-                "normal spread test spread");
-            const Image& image = images.emplace_back(MemoryUse::Essential, device.getMakers(),
+                "normal spread test spread"
+            );
+            const Image& image = images.emplace_back(
+                MemoryUse::Essential, device.getMakers(),
                 ImageDescription{ .mWidth = map.mWidth,
                     .mHeight = map.mHeight,
                     .mFormat = map.mFormat,
                     .mUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT },
-                "normal spread test map");
+                "normal spread test map"
+            );
             const std::array regions{ wholeLevel(0, 0, VkExtent3D{ map.mWidth, map.mHeight, 1 }) };
             arrival.upload(upload.stage(std::as_bytes(map.mTexels), StagedFor::Image), image, regions);
             arrival.spread(image, spread);
@@ -94,7 +98,8 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest
             std::vector<std::vector<std::uint8_t>>& levels = read.mLevels.emplace_back(spread.getMipLevels());
             for (std::uint32_t level = 0; level < spread.getMipLevels(); ++level) {
                 readImage(
-                    getDevice().getPool(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+                    getDevice().getPool(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level
+                );
             }
         }
 
@@ -112,8 +117,13 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest
     }
 
     /// One map's spread, and the first level's means into `firstMeans` where one is given.
-    std::vector<std::vector<std::uint8_t>> spreadOf(std::span<const std::uint8_t> texels, std::uint32_t width,
-        std::uint32_t height, VkFormat format = VK_FORMAT_R8G8B8A8_UNORM, std::vector<float>* firstMeans = nullptr) {
+    std::vector<std::vector<std::uint8_t>> spreadOf(
+        std::span<const std::uint8_t> texels,
+        std::uint32_t width,
+        std::uint32_t height,
+        VkFormat format = VK_FORMAT_R8G8B8A8_UNORM,
+        std::vector<float>* firstMeans = nullptr
+    ) {
         const std::array maps{ SpreadMap{ .mTexels = texels, .mWidth = width, .mHeight = height, .mFormat = format } };
         Spreads read = spreadsOf(maps);
         if (firstMeans != nullptr) {

@@ -39,7 +39,10 @@ public:
     ScriptIdsWithInitializationData getPlayerConf() const { return getConfByFlag(ESM::LuaScriptCfg::sPlayer); }
     ScriptIdsWithInitializationData getLoadConf() const { return getConfByFlag(ESM::LuaScriptCfg::sLoad); }
     ScriptIdsWithInitializationData getLocalConf(
-        std::uint32_t type, const ESM::RefId& recordId, ESM::RefNum refnum) const;
+        std::uint32_t type,
+        const ESM::RefId& recordId,
+        ESM::RefNum refnum
+    ) const;
 
     void read(ESM::ESMReader&);
     void write(ESM::ESMWriter&) const;

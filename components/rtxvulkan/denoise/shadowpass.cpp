@@ -33,31 +33,45 @@ constexpr std::array<std::array<std::string_view, 3>, 3> sFilterNames{ {
 
 /// The level's module over the fields `fields`' bits name, `SHADOW_SPEC_FIELDS`.
 ComputePipeline<Shaders::ShadowFilterConstants> makeFilter(
-    const Device& device, const PipelineLayout& layout, const std::uint32_t level, const std::uint32_t fields) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const std::uint32_t level,
+    const std::uint32_t fields
+) {
     std::array<std::uint32_t, Shaders::SHADOW_SPEC_COUNT> specialization{};
     specialization[Shaders::SHADOW_SPEC_LEVEL] = level;
     specialization[Shaders::SHADOW_SPEC_FIELDS] = fields;
-    return ComputePipeline<Shaders::ShadowFilterConstants>(device,
+    return ComputePipeline<Shaders::ShadowFilterConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "shadowfilter.comp.spv",
             .mName = sFilterNames[level][fields - 1],
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 
 /// The temporal pass, over a field of fractions where `fraction`.
 ComputePipeline<Shaders::ShadowTilesConstants> makeTiles(
-    const Device& device, const PipelineLayout& layout, const bool fraction) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const bool fraction
+) {
     std::array<std::uint32_t, Shaders::SHADOW_TILES_SPEC_COUNT> specialization{};
     specialization[Shaders::SHADOW_TILES_SPEC_FRACTION] = fraction ? VK_TRUE : VK_FALSE;
-    return ComputePipeline<Shaders::ShadowTilesConstants>(device,
+    return ComputePipeline<Shaders::ShadowTilesConstants>(
+        device,
         { .mLayout = layout,
             .mModule = "shadowtiles.comp.spv",
             .mName = fraction ? "shadow-tiles-fraction" : "shadow-tiles",
-            .mSpecialization = specialization });
+            .mSpecialization = specialization }
+    );
 }
 
 std::array<ComputePipeline<Shaders::ShadowFilterConstants>, (1u << Shaders::SHADOW_FIELD_COUNT) - 1u> makeFilters(
-    const Device& device, const PipelineLayout& layout, const std::uint32_t level) {
+    const Device& device,
+    const PipelineLayout& layout,
+    const std::uint32_t level
+) {
     return { makeFilter(device, layout, level, 1u), makeFilter(device, layout, level, 2u),
         makeFilter(device, layout, level, 3u) };
 }
@@ -73,8 +87,12 @@ ShadowPass::ShadowPass(const Device& device)
     , mFilters{ makeFilters(device, mFilterLayout, 0), makeFilters(device, mFilterLayout, 1),
         makeFilters(device, mFilterLayout, 2) } {}
 
-void ShadowPass::recordMask(VkCommandBuffer commands, const DenoiseHistory::ShadowImages& images, const GBuffer& buffer,
-    const DenoiseFrame& frame) const {
+void ShadowPass::recordMask(
+    VkCommandBuffer commands,
+    const DenoiseHistory::ShadowImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
     assert(images.mVisibility.getWidth() >= camera.mWidth);
     assert(images.mVisibility.getHeight() >= camera.mHeight);
@@ -90,16 +108,22 @@ void ShadowPass::recordMask(VkCommandBuffer commands, const DenoiseHistory::Shad
     writes.image(Shaders::SHADOW_MASK_BIND_PENUMBRA_TILES, images.mPenumbra.describeStorage());
     writes.image(Shaders::SHADOW_MASK_BIND_SHARE, buffer.get(Channel::LampedShare).describeStorage());
 
-    dispatch(commands, mMask, writes,
+    dispatch(
+        commands, mMask, writes,
         Shaders::ShadowMaskConstants{ .mWidth = camera.mWidth,
             .mHeight = camera.mHeight,
             .mFrame = frame.mSampled.mFrame,
             .mFraction = images.mField == ShadowField::Sky ? 0u : 1u },
-        Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_MASK_WIDTH, 2 * Shaders::SHADOW_MASK_HEIGHT));
+        Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_MASK_WIDTH, 2 * Shaders::SHADOW_MASK_HEIGHT)
+    );
 }
 
-void ShadowPass::recordTiles(VkCommandBuffer commands, const DenoiseHistory::ShadowImages& images,
-    const GBuffer& buffer, const DenoiseFrame& frame) const {
+void ShadowPass::recordTiles(
+    VkCommandBuffer commands,
+    const DenoiseHistory::ShadowImages& images,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
 
     // The sky's value is its rays' bit, and the lamps' the share of their light (`CHANNEL_LAMPED_SHARE`).
@@ -127,12 +151,18 @@ void ShadowPass::recordTiles(VkCommandBuffer commands, const DenoiseHistory::Sha
     };
 
     dispatch(
-        commands, tiles, writes, constants, Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_WORKGROUP));
+        commands, tiles, writes, constants, Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_WORKGROUP)
+    );
 }
 
-void ShadowPass::recordLevel(VkCommandBuffer commands, const std::uint32_t level,
-    const std::array<const DenoiseHistory::ShadowImages*, sShadowFields>& fields, const std::uint32_t filtering,
-    const GBuffer& buffer, const DenoiseFrame& frame) const {
+void ShadowPass::recordLevel(
+    VkCommandBuffer commands,
+    const std::uint32_t level,
+    const std::array<const DenoiseHistory::ShadowImages*, sShadowFields>& fields,
+    const std::uint32_t filtering,
+    const GBuffer& buffer,
+    const DenoiseFrame& frame
+) const {
     assert(level < Shaders::SHADOW_FILTER_LEVELS);
     assert(filtering != 0u && filtering < (1u << sShadowFields) && "a level over no field, or one there is none of");
     const Shaders::Camera& camera = frame.mSampled.mEyes.mWorld;
@@ -163,8 +193,10 @@ void ShadowPass::recordLevel(VkCommandBuffer commands, const std::uint32_t level
         writes.image(Shaders::SHADOW_FILTER_BIND_FILTERED + field, target(*fields[field]).describeStorage());
     }
 
-    dispatch(commands, filter, writes,
+    dispatch(
+        commands, filter, writes,
         Shaders::ShadowFilterConstants{ .mEyes = frame.mSampled.mEyes, .mFrame = frame.mSampled.mFrame },
-        Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_WORKGROUP));
+        Groups::covering(camera.mWidth, camera.mHeight, Shaders::SHADOW_WORKGROUP)
+    );
 }
 } // namespace Rtx

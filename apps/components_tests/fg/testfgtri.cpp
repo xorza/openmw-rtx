@@ -13,10 +13,18 @@ namespace
 {
 struct TriWriter : Writer
 {
-    void writeHeader(std::uint32_t numVertices, std::uint32_t numTriangles, std::uint32_t numQuads,
-        std::uint32_t numTextureCoordinates, std::uint32_t extensionInfo, std::uint32_t numLabelledDiffMorphs,
-        std::uint32_t numLabelledStatMorphs, std::uint32_t numTotalStatMorphVertices,
-        std::uint32_t numLabelledVertices = 0, std::uint32_t numLabelledSurfacePoints = 0) {
+    void writeHeader(
+        std::uint32_t numVertices,
+        std::uint32_t numTriangles,
+        std::uint32_t numQuads,
+        std::uint32_t numTextureCoordinates,
+        std::uint32_t extensionInfo,
+        std::uint32_t numLabelledDiffMorphs,
+        std::uint32_t numLabelledStatMorphs,
+        std::uint32_t numTotalStatMorphVertices,
+        std::uint32_t numLabelledVertices = 0,
+        std::uint32_t numLabelledSurfacePoints = 0
+    ) {
         mData.append("FRTRI003");
         write(numVertices);
         write(numTriangles);

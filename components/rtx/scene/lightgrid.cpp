@@ -60,8 +60,9 @@ void forEachCell(const CellBox& box, const osg::Vec3ui& size, Visit visit) {
     for (std::uint32_t z = box.mLow.z(); z < box.mHigh.z(); ++z) {
         for (std::uint32_t y = box.mLow.y(); y < box.mHigh.y(); ++y) {
             for (std::uint32_t x = box.mLow.x(); x < box.mHigh.x(); ++x) {
-                visit(Rtx::LightCellIndex(Rtx::Shaders::lightGridCell(x, y, z, size.x(), size.y())),
-                    osg::Vec3ui(x, y, z));
+                visit(
+                    Rtx::LightCellIndex(Rtx::Shaders::lightGridCell(x, y, z, size.x(), size.y())), osg::Vec3ui(x, y, z)
+                );
             }
         }
     }
@@ -70,7 +71,12 @@ void forEachCell(const CellBox& box, const osg::Vec3ui& size, Visit visit) {
 /// In double, as the bounds are: a lamp's numbers are finite, and in float the distance from
 /// one placed near the end of the range to the grid's origin is not.
 CellBox boxAround(
-    const osg::Vec3f& centre, float reach, const osg::Vec3f& origin, float inverseCell, const osg::Vec3ui& size) {
+    const osg::Vec3f& centre,
+    float reach,
+    const osg::Vec3f& origin,
+    float inverseCell,
+    const osg::Vec3ui& size
+) {
     CellBox box;
     for (std::int32_t axis = 0; axis < 3; ++axis) {
         // Clamped rather than rejected: a lamp standing outside the grid still reaches into it,
@@ -211,7 +217,8 @@ void LightGrid::build(std::span<const Light> lights) {
             // from past it is undefined. Such a lamp reaches out of the grid on that side, and is
             // binned into the cells it reaches inside it.
             mOrigin[axis] = static_cast<float>(
-                std::max(low[axis] - spare * cell, double{ std::numeric_limits<float>::lowest() }));
+                std::max(low[axis] - spare * cell, double{ std::numeric_limits<float>::lowest() })
+            );
         }
 
         if (reachedCells > sMaxCells) {
@@ -244,8 +251,9 @@ void LightGrid::fill() {
     mCells.assign(cells, Shaders::GpuLightCell{});
     for (std::size_t index = 0; index < mBoxes.size(); ++index) {
         const std::uint32_t key = keyOf(mBinnedOn[index]);
-        forEachCell(mBoxes[index], mSize,
-            [&](LightCellIndex cell, const osg::Vec3ui&) { ++mCells[cell].mCount[static_cast<std::int32_t>(key)]; });
+        forEachCell(mBoxes[index], mSize, [&](LightCellIndex cell, const osg::Vec3ui&) {
+            ++mCells[cell].mCount[static_cast<std::int32_t>(key)];
+        });
     }
 
     // Every run's block, packed in cell order; then room past them for every run to move to a
@@ -297,8 +305,10 @@ bool LightGrid::enter(const LightCellIndex cell, std::uint32_t key, std::uint32_
             return false;
         }
 
-        std::copy_n(mList.begin() + held.mFirst[static_cast<std::int32_t>(key)],
-            held.mCount[static_cast<std::int32_t>(key)], mList.begin() + mEnd);
+        std::copy_n(
+            mList.begin() + held.mFirst[static_cast<std::int32_t>(key)], held.mCount[static_cast<std::int32_t>(key)],
+            mList.begin() + mEnd
+        );
         held.mFirst[static_cast<std::int32_t>(key)] = mEnd;
         room = grown;
         mEnd += grown;

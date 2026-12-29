@@ -169,13 +169,24 @@ Shaders::GpuMaterial sentinelMaterial() {
 }
 } // namespace
 
-SceneBuffers::SceneBuffers(const Device& device, Batch& batch, const SceneDesc& scene,
-    std::span<const MeshIndex> everyMesh, RowSpan<const InstanceRecord, PlacementIndex> records,
-    const std::uint32_t slots, const SceneRoom& room)
+SceneBuffers::SceneBuffers(
+    const Device& device,
+    Batch& batch,
+    const SceneDesc& scene,
+    std::span<const MeshIndex> everyMesh,
+    RowSpan<const InstanceRecord, PlacementIndex> records,
+    const std::uint32_t slots,
+    const SceneRoom& room
+)
     : mTexCoords(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "uvs")
     , mExtraTexCoords(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec2f), sTableUsage, "extra uvs")
     , mColours(
-          device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(Shaders::GpuVertexColour), sTableUsage, "vertex colours")
+          device.getMakers(),
+          Shaders::VERTEX_BLOCK,
+          sizeof(Shaders::GpuVertexColour),
+          sTableUsage,
+          "vertex colours"
+      )
     , mPositions(device.getMakers(), Shaders::VERTEX_BLOCK, sizeof(osg::Vec3f), sBuildInputUsage, "positions")
     , mLayers(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "layers")
     , mMasks(device.getMakers(), BufferKind::DeviceLocal, sTableKeptUsage, "masks")
@@ -185,10 +196,24 @@ SceneBuffers::SceneBuffers(const Device& device, Batch& batch, const SceneDesc& 
     , mMaterialTable(device.getMakers(), slots, sTableUsage, "materials")
     , mMaterialMapTable(device.getMakers(), slots, sTableUsage, "material maps")
     , mUnitTransformTable(device.getMakers(), slots, sTableUsage, "unit transforms")
-    , mNormals(device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK,
-          sTableUsage, "normals")
-    , mTangents(device.getMakers(), 1, Shaders::VERTEX_BLOCK, sizeof(std::uint32_t), Shaders::POSED_FIRST_BLOCK,
-          sTableUsage, "tangents") {
+    , mNormals(
+          device.getMakers(),
+          1,
+          Shaders::VERTEX_BLOCK,
+          sizeof(std::uint32_t),
+          Shaders::POSED_FIRST_BLOCK,
+          sTableUsage,
+          "normals"
+      )
+    , mTangents(
+          device.getMakers(),
+          1,
+          Shaders::VERTEX_BLOCK,
+          sizeof(std::uint32_t),
+          Shaders::POSED_FIRST_BLOCK,
+          sTableUsage,
+          "tangents"
+      ) {
     mInstanceTable.reserve(room.mPlacements);
     mMeshTable.ensure(VkDeviceSize{ room.mMeshes } * sizeof(Shaders::GpuMesh));
     mMeshRows.reserve(room.mMeshes);
@@ -203,7 +228,8 @@ SceneBuffers::SceneBuffers(const Device& device, Batch& batch, const SceneDesc& 
 
     // At the room or what the scene reaches, so the first stage copies nothing.
     mLayers.ensure(
-        std::max<VkDeviceSize>(room.mLayers, scene.materials().getLayers().size()) * sizeof(Shaders::GpuLayer));
+        std::max<VkDeviceSize>(room.mLayers, scene.materials().getLayers().size()) * sizeof(Shaders::GpuLayer)
+    );
     mMasks.ensure(std::max<VkDeviceSize>(room.mMasks, scene.materials().getMaskRuns().getEnd()) * sizeof(float));
     {
         Uploads arrived(batch);
@@ -305,8 +331,10 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
         while (last + 1 < meshes.size() && meshes[last + 1].at() == meshes[last].at() + 1) {
             ++last;
         }
-        uploads.write(mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Shaders::GpuMesh),
-            std::as_bytes(rows.subspan(meshes[first].at(), last - first + 1)));
+        uploads.write(
+            mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Shaders::GpuMesh),
+            std::as_bytes(rows.subspan(meshes[first].at(), last - first + 1))
+        );
         first = last + 1;
     }
 }
@@ -328,7 +356,9 @@ SpriteSource SceneBuffers::describeSprites(const FrameSlot slot) const {
 }
 
 std::optional<UnitTransformIndex> SceneBuffers::transformsOf(
-    const MaterialRecordIndex material, const Material& written) {
+    const MaterialRecordIndex material,
+    const Material& written
+) {
     mTransformsOf.growTo(material, UnitTransformIndex());
     UnitTransformIndex& held = mTransformsOf[material];
     if (!written.readsUnitTransforms()) {
@@ -384,8 +414,10 @@ void SceneBuffers::shade(const SceneDesc& scene, const FrameSlot slot, Uploads& 
     mMaterialMapTable.sync(slot, uploads);
     mUnitTransformTable.sync(slot, uploads);
 
-    assert(mStagedRuns == scene.materials().getRunRevision()
-        && "layer or mask runs arrived without an extend to stage them");
+    assert(
+        mStagedRuns == scene.materials().getRunRevision()
+        && "layer or mask runs arrived without an extend to stage them"
+    );
 }
 
 void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, const Runs runs) {
@@ -417,8 +449,13 @@ void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, c
     mStagedRuns = scene.materials().getRunRevision();
 }
 
-void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
-    std::span<const PlacementIndex> changed, const FrameSlot slot, Uploads& uploads) {
+void SceneBuffers::place(
+    const SceneDesc& scene,
+    RowSpan<const InstanceRecord, PlacementIndex> records,
+    std::span<const PlacementIndex> changed,
+    const FrameSlot slot,
+    Uploads& uploads
+) {
     shade(scene, slot, uploads);
 
     Tables& tables = mTables.at(slot);
@@ -446,7 +483,8 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
 
         const auto rowOf = [](const Transform3x4& transform, const std::size_t r) {
             return osg::Vec4f(
-                transform.mRows[r][0], transform.mRows[r][1], transform.mRows[r][2], transform.mRows[r][3]);
+                transform.mRows[r][0], transform.mRows[r][1], transform.mRows[r][2], transform.mRows[r][3]
+            );
         };
         for (std::size_t r = 0; r < 3; ++r) {
             row.mMotion[r] = rowOf(record.mMotion, r);
@@ -520,10 +558,12 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
             for (std::uint32_t key = 0; key < 2; ++key) {
                 const VkDeviceSize at
                     = VkDeviceSize{ held.mFirst[static_cast<std::int32_t>(key)] } * sizeof(std::uint32_t);
-                appendRun(mListRuns,
+                appendRun(
+                    mListRuns,
                     CopyRun{ .mFrom = at,
                         .mTo = at,
-                        .mSize = VkDeviceSize{ held.mCount[static_cast<std::int32_t>(key)] } * sizeof(std::uint32_t) });
+                        .mSize = VkDeviceSize{ held.mCount[static_cast<std::int32_t>(key)] } * sizeof(std::uint32_t) }
+                );
             }
         }
         uploads.writeRuns(tables.mLightCells.get(), std::as_bytes(lightCells), mCellRuns);

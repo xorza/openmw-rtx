@@ -43,7 +43,11 @@ std::uint64_t PlanCounts::chunkBytesOf(const ArenaTotal& arena) const {
 }
 
 void PlanCounts::move(
-    const SlotLedger& classes, const ClassIndex of, const std::uint32_t was, const std::uint32_t now) {
+    const SlotLedger& classes,
+    const ClassIndex of,
+    const std::uint32_t was,
+    const std::uint32_t now
+) {
     ArenaTotal& arena = mArenas[mLayout.placeOf(classes.getArena(of))];
     mTotal -= chunkBytesOf(arena) + arena.mLargeBytes;
     if (classes.isLarge(of)) {
@@ -87,7 +91,11 @@ ResidencyPlan::ResidencyPlan(const SlotLayout& layout)
     : mCounts(layout) {}
 
 void ResidencyPlan::addUnit(
-    const Planning& planning, const PlanScene& scene, const TextureIndex row, const std::uint8_t level) {
+    const Planning& planning,
+    const PlanScene& scene,
+    const TextureIndex row,
+    const std::uint8_t level
+) {
     mCounts.add(planning.mClasses, classAt(scene, row, level));
     if (const TextureIndex bake = scene.mTextures[row].mBake; bake != sNoRow) {
         if (const ClassIndex of = classAt(scene, bake, level); !of.isNone()) {
@@ -97,7 +105,11 @@ void ResidencyPlan::addUnit(
 }
 
 void ResidencyPlan::removeUnit(
-    const Planning& planning, const PlanScene& scene, const TextureIndex row, const std::uint8_t level) {
+    const Planning& planning,
+    const PlanScene& scene,
+    const TextureIndex row,
+    const std::uint8_t level
+) {
     mCounts.remove(planning.mClasses, classAt(scene, row, level));
     if (const TextureIndex bake = scene.mTextures[row].mBake; bake != sNoRow) {
         if (const ClassIndex of = classAt(scene, bake, level); !of.isNone()) {
@@ -107,7 +119,11 @@ void ResidencyPlan::removeUnit(
 }
 
 std::uint64_t ResidencyPlan::unitStride(
-    const Planning& planning, const PlanScene& scene, const TextureIndex row, const std::uint8_t level) {
+    const Planning& planning,
+    const PlanScene& scene,
+    const TextureIndex row,
+    const std::uint8_t level
+) {
     std::uint64_t stride = planning.mClasses.getStrideBytes(classAt(scene, row, level));
     if (const TextureIndex bake = scene.mTextures[row].mBake; bake != sNoRow) {
         if (const ClassIndex of = classAt(scene, bake, level); !of.isNone()) {
@@ -118,7 +134,10 @@ std::uint64_t ResidencyPlan::unitStride(
 }
 
 PlanResult ResidencyPlan::run(
-    const SlotLedger& classes, const std::span<const PlanScene> scenes, const std::uint64_t capBytes) {
+    const SlotLedger& classes,
+    const std::span<const PlanScene> scenes,
+    const std::uint64_t capBytes
+) {
     const Planning planning{ .mClasses = classes, .mScenes = scenes };
     mCounts.clear();
     PlanResult result;
@@ -224,10 +243,12 @@ void ResidencyPlan::offerLowering(const Planning& planning, const std::uint8_t s
     if (!texture.mPlanned.has_value() || *texture.mPlanned >= texture.mFloor) {
         return;
     }
-    mLowering.push_back(Weighed{ .mTier = texture.mTier,
-        .mKey = unitStride(planning, scene, row, *texture.mPlanned),
-        .mScene = sceneAt,
-        .mRow = row.at() });
+    mLowering.push_back(
+        Weighed{ .mTier = texture.mTier,
+            .mKey = unitStride(planning, scene, row, *texture.mPlanned),
+            .mScene = sceneAt,
+            .mRow = row.at() }
+    );
     std::ranges::push_heap(mLowering, sLessLowered);
 }
 
@@ -261,7 +282,10 @@ void ResidencyPlan::lowerTo(const Planning& planning, const std::uint64_t limitB
 }
 
 void ResidencyPlan::settleBetweenWatermarks(
-    const Planning& planning, const std::uint64_t capBytes, const std::uint64_t raiseBytes) {
+    const Planning& planning,
+    const std::uint64_t capBytes,
+    const std::uint64_t raiseBytes
+) {
     mKeep.clear();
     for (const PlanScene& scene : planning.mScenes) {
         for (const TexturePlanRow& texture : scene.mTextures) {
@@ -313,19 +337,23 @@ void ResidencyPlan::starve(const Planning& planning, const std::uint64_t capByte
         for (const TextureIndex row : everyRow<TextureIndex>(scene.mTextures.size())) {
             if (const TexturePlanRow& texture = scene.mTextures[row];
                 texture.mPlanned.has_value() && texture.mBakedFrom == sNoRow) {
-                mWeighed.push_back(Weighed{ .mTier = texture.mTier,
-                    .mKey = unitStride(planning, scene, row, *texture.mPlanned),
-                    .mScene = at,
-                    .mRow = row.at() });
+                mWeighed.push_back(
+                    Weighed{ .mTier = texture.mTier,
+                        .mKey = unitStride(planning, scene, row, *texture.mPlanned),
+                        .mScene = at,
+                        .mRow = row.at() }
+                );
             }
         }
         for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
             if (const StructurePlanRow& structure = scene.mStructures[row]; structure.mPlanned) {
-                mWeighed.push_back(Weighed{ .mTier = structure.mTier,
-                    .mKey = planning.mClasses.getStrideBytes(structure.mClass),
-                    .mScene = at,
-                    .mStructure = true,
-                    .mRow = row.at() });
+                mWeighed.push_back(
+                    Weighed{ .mTier = structure.mTier,
+                        .mKey = planning.mClasses.getStrideBytes(structure.mClass),
+                        .mScene = at,
+                        .mStructure = true,
+                        .mRow = row.at() }
+                );
             }
         }
     }
@@ -381,16 +409,19 @@ void ResidencyPlan::keepCache(const Planning& planning, const std::uint64_t capB
                 continue;
             }
             mWeighed.push_back(
-                Weighed{ .mTier = texture.mTier, .mKey = texture.mLastHeld, .mScene = at, .mRow = row.at() });
+                Weighed{ .mTier = texture.mTier, .mKey = texture.mLastHeld, .mScene = at, .mRow = row.at() }
+            );
         }
         for (const MeshIndex row : everyRow<MeshIndex>(scene.mStructures.size())) {
             if (const StructurePlanRow& structure = scene.mStructures[row];
                 structure.mKind != PlanRowKind::Empty && !isDemanded(structure.mTier) && structure.mStands) {
-                mWeighed.push_back(Weighed{ .mTier = structure.mTier,
-                    .mKey = structure.mLastHeld,
-                    .mScene = at,
-                    .mStructure = true,
-                    .mRow = row.at() });
+                mWeighed.push_back(
+                    Weighed{ .mTier = structure.mTier,
+                        .mKey = structure.mLastHeld,
+                        .mScene = at,
+                        .mStructure = true,
+                        .mRow = row.at() }
+                );
             }
         }
     }

@@ -18,7 +18,11 @@ public:
     AiCast(const ESM::RefId& targetId, const ESM::RefId& spellId, bool scriptedSpell = false);
 
     bool execute(
-        const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) override;
+        const MWWorld::Ptr& actor,
+        CharacterController& characterController,
+        AiState& state,
+        float duration
+    ) override;
 
     static constexpr AiPackageTypeId getTypeId() { return AiPackageTypeId::Cast; }
 

@@ -240,7 +240,9 @@ class CharacterController : public MWRender::Animation::TextKeyListener
     bool updateCarriedLeftVisible(ESM::RefId weaptype) const;
 
     std::string fallbackShortWeaponGroup(
-        const std::string& baseGroupName, MWRender::Animation::BlendMask* blendMask = nullptr) const;
+        const std::string& baseGroupName,
+        MWRender::Animation::BlendMask* blendMask = nullptr
+    ) const;
 
     std::string_view getWeaponAnimation(ESM::RefId weaponType) const;
     std::string_view getWeaponShortGroup(ESM::RefId weaponType) const;
@@ -254,9 +256,18 @@ class CharacterController : public MWRender::Animation::TextKeyListener
 
     void unpersistAnimationState();
 
-    void playBlendedAnimation(const std::string& groupname, const MWRender::AnimPriority& priority,
-        std::int32_t blendMask, bool autodisable, float speedmult, std::string_view start, std::string_view stop,
-        float startpoint, std::uint32_t loops, bool loopfallback = false) const;
+    void playBlendedAnimation(
+        const std::string& groupname,
+        const MWRender::AnimPriority& priority,
+        std::int32_t blendMask,
+        bool autodisable,
+        float speedmult,
+        std::string_view start,
+        std::string_view stop,
+        float startpoint,
+        std::uint32_t loops,
+        bool loopfallback = false
+    ) const;
 
 public:
     CharacterController(const MWWorld::Ptr& ptr, MWRender::Animation& anim);
@@ -269,8 +280,11 @@ public:
 
     const MWWorld::Ptr& getPtr() const { return mPtr; }
 
-    void handleTextKey(std::string_view groupname, SceneUtil::TextKeyMap::ConstIterator key,
-        const SceneUtil::TextKeyMap& map) override;
+    void handleTextKey(
+        std::string_view groupname,
+        SceneUtil::TextKeyMap::ConstIterator key,
+        const SceneUtil::TextKeyMap& map
+    ) override;
 
     // Be careful when to call this, see comment in Actors
     void updateContinuousVfx() const;
@@ -284,8 +298,14 @@ public:
 
     void persistAnimationState() const;
     bool playGroup(std::string_view groupname, std::int32_t mode, std::uint32_t count, bool scripted = false);
-    bool playGroupLua(std::string_view groupname, float speed, std::string_view startKey, std::string_view stopKey,
-        std::uint32_t loops, bool forceLoop);
+    bool playGroupLua(
+        std::string_view groupname,
+        float speed,
+        std::string_view startKey,
+        std::string_view stopKey,
+        std::uint32_t loops,
+        bool forceLoop
+    );
     void enableLuaAnimations(bool enable);
     void skipAnim();
     bool isAnimPlaying(std::string_view groupName) const;

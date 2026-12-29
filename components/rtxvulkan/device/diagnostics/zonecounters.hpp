@@ -42,7 +42,11 @@ public:
     /// @param passesOf the passes a query of the counters it is handed takes.
     template <class Readable, class PassesOf>
     static void pickOnePass(
-        std::uint32_t offered, Readable&& readable, PassesOf&& passesOf, std::vector<std::uint32_t>& into) {
+        std::uint32_t offered,
+        Readable&& readable,
+        PassesOf&& passesOf,
+        std::vector<std::uint32_t>& into
+    ) {
         into.clear();
         for (std::uint32_t counter = 0; counter < offered && into.size() < sMaxZoneCounters; ++counter) {
             if (!readable(counter)) {

@@ -47,8 +47,10 @@ std::string describe(const RunSetup& setup) {
         describeIndirectLight(sampling.mIndirect, sampling.mBounceRays), describeReach(mirror.mReach),
         mirror.mDistantStatics ? std::format("on, min size {}", mirror.mMinSize) : std::string("off"),
         mirror.mGroundcoverReach > 0.0f
-            ? std::format("to {} units at density {}, {}", mirror.mGroundcoverReach, mirror.mGroundcoverDensity,
-                  mirror.mGroundcoverLampLit ? "lamp-lit" : "not lamp-lit")
+            ? std::format(
+                  "to {} units at density {}, {}", mirror.mGroundcoverReach, mirror.mGroundcoverDensity,
+                  mirror.mGroundcoverLampLit ? "lamp-lit" : "not lamp-lit"
+              )
             : std::string("off"),
         describeAnisotropy(run.mProfile.mAnisotropy), describeGamma(run.mProfile.mGamma),
         describeHdr(run.mProfile.mHdr), run.mProfile.mLitEnvironmentMaps ? "lit" : "unlit",
@@ -57,7 +59,8 @@ std::string describe(const RunSetup& setup) {
                                       : std::string("as the device states it"),
         setup.mCacheBudget.has_value() ? std::format("held to {} bytes", *setup.mCacheBudget)
                                        : std::string("as the system's memory leaves them"),
-        Rtx::sValidationByDefault ? "" : "never ");
+        Rtx::sValidationByDefault ? "" : "never "
+    );
 }
 
 std::string describeIndirectLight(const bool indirect, const std::uint32_t bounceRays) {

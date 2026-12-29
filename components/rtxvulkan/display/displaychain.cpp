@@ -37,9 +37,15 @@ namespace
 ///
 /// @param look the frame's, or null for a picture inside the interface, which takes no glare,
 ///        no gamma and no dither: the interface draws it as it draws its own.
-Shaders::ToneConstants toneFor(const Shaders::VisibilityConstants& frame, const FrameLook* look,
-    const SpriteTables& sprites, const VkDeviceAddress textureTexels, const VkDeviceAddress blueNoise,
-    std::uint32_t width, std::uint32_t height) {
+Shaders::ToneConstants toneFor(
+    const Shaders::VisibilityConstants& frame,
+    const FrameLook* look,
+    const SpriteTables& sprites,
+    const VkDeviceAddress textureTexels,
+    const VkDeviceAddress blueNoise,
+    std::uint32_t width,
+    std::uint32_t height
+) {
     const SunGlare fader = look != nullptr ? look->mGlare : SunGlare{};
 
     assert(sprites.mTileList != 0 && "a curve told no tiles to test the puffs by");
@@ -70,7 +76,11 @@ Shaders::ToneConstants toneFor(const Shaders::VisibilityConstants& frame, const 
 } // namespace
 
 DisplayChain::DisplayChain(
-    const Device& device, const TraceKernels& kernels, const TraceInputs& inputs, const SetLayout& textureLayout)
+    const Device& device,
+    const TraceKernels& kernels,
+    const TraceInputs& inputs,
+    const SetLayout& textureLayout
+)
     : mDevice(device)
     , mKernels(kernels)
     , mInputs(inputs)
@@ -91,7 +101,10 @@ void DisplayChain::beginGlare(const VkCommandBuffer commands) const {
 }
 
 void DisplayChain::recordFixedExposure(
-    const VkCommandBuffer commands, const ExposureRule& exposure, GpuTimer* const timer) const {
+    const VkCommandBuffer commands,
+    const ExposureRule& exposure,
+    GpuTimer* const timer
+) const {
     if (const auto* fixed = std::get_if<FixedExposure>(&exposure); fixed != nullptr) {
         mExposure.recordFixed(commands, fixed->mScale, timer);
     }
@@ -100,7 +113,8 @@ void DisplayChain::recordFixedExposure(
 const Image& DisplayChain::record(const VkCommandBuffer commands, const Display& what) {
     const VisibilityInputs& inputs = what.mTrace.mInputs;
     assert(
-        what.mShown.mImage.getWidth() >= what.mExtent.width && what.mShown.mImage.getHeight() >= what.mExtent.height);
+        what.mShown.mImage.getWidth() >= what.mExtent.width && what.mShown.mImage.getHeight() >= what.mExtent.height
+    );
 
     const FrameLook* const look = what.mFrame.has_value() ? &*what.mFrame : nullptr;
     GpuTimer* const timer = look != nullptr ? &look->mTimer : nullptr;
@@ -132,26 +146,30 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
             canvas.addTransition(opened, what.mTrace.mCanvas.mLeftAs, Use::sCopyWrite);
         } else {
             shownImage->addTransition(
-                opened, what.mShown.mLeftAs, puffs ? Use::sTraceReadWrite : Use::sComputeReadOrSample);
+                opened, what.mShown.mLeftAs, puffs ? Use::sTraceReadWrite : Use::sComputeReadOrSample
+            );
         }
         opened.flush();
     }
     if (puffs) {
         if (ontoCanvas) {
             shownImage->copyTo(
-                commands, VK_IMAGE_LAYOUT_GENERAL, canvas, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, what.mExtent);
+                commands, VK_IMAGE_LAYOUT_GENERAL, canvas, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, what.mExtent
+            );
             canvas.transition(commands, Use::sCopyWrite, Use::sTraceReadWrite);
             shownImage = &canvas;
         }
 
-        recordSpriteComposite(commands,
+        recordSpriteComposite(
+            commands,
             PuffComposite{ .mKernels = mKernels,
                 .mInputs = mInputs,
                 .mTrace = inputs,
                 .mShown = *shownImage,
                 .mEyes = what.mSampled.mEyes,
                 .mExtent = what.mExtent,
-                .mTimer = timer });
+                .mTimer = timer }
+        );
         shownImage->transition(commands, Use::sTraceReadWrite, Use::sComputeReadOrSample);
     }
     const Image& shown = *shownImage;
@@ -163,7 +181,8 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
     const Buffer* exposure = &mExposure.getPictureExposure();
     if (look != nullptr) {
         if (std::holds_alternative<MeasuredExposure>(look->mExposure)) {
-            mExposure.record(commands,
+            mExposure.record(
+                commands,
                 ExposurePass::Metering{ .mFrame = shown,
                     .mLift = channels.get(Channel::Lift),
                     .mTracedWidth = what.mSampled.mEyes.mWorld.mWidth,
@@ -172,7 +191,8 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
                     .mElapsedSeconds = look->mSeconds,
                     .mPast = mExposureStale ? ExposurePass::EyePast::Lost : ExposurePass::EyePast::Kept,
                     .mBias = look->mExposureBias },
-                timer);
+                timer
+            );
             mExposureStale = false;
         }
         // A fixed one was written ahead of the trace (`recordFixedExposure`), and a held one is what the last
@@ -198,10 +218,13 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
         share = &mSunGlare.getShare();
     }
 
-    const Shaders::ToneConstants constants = toneFor(what.mSampled, look, inputs.mSprites,
-        inputs.mSubject.mScene.getTextureTexels(), mInputs.getBlueNoise(), what.mExtent.width, what.mExtent.height);
+    const Shaders::ToneConstants constants = toneFor(
+        what.mSampled, look, inputs.mSprites, inputs.mSubject.mScene.getTextureTexels(), mInputs.getBlueNoise(),
+        what.mExtent.width, what.mExtent.height
+    );
     const auto toneInto = [&](const Image& target, const Shaders::ToneConstants& into) {
-        mTone.record(commands,
+        mTone.record(
+            commands,
             Tone{
                 .mColour = shown,
                 .mExposure = *exposure,
@@ -213,7 +236,8 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
                 .mTarget = target,
                 .mConstants = into,
             },
-            timer);
+            timer
+        );
     };
 
     toneInto(what.mTarget, constants);
@@ -255,8 +279,10 @@ void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Displa
     const std::span<std::byte> lent = look.mUploads.lend(look.mDebugVertices.get(), 0, count * sizeof(DebugVertex));
     const std::span<DebugVertex> written(reinterpret_cast<DebugVertex*>(lent.data()), count);
     std::copy(debug.mLines.begin(), debug.mLines.end(), written.begin());
-    std::copy(debug.mTriangles.begin(), debug.mTriangles.end(),
-        written.begin() + static_cast<std::ptrdiff_t>(debug.mLines.size()));
+    std::copy(
+        debug.mTriangles.begin(), debug.mTriangles.end(),
+        written.begin() + static_cast<std::ptrdiff_t>(debug.mLines.size())
+    );
 
     // Drawn over what the curve wrote, and left where the curve left it, for the chain's last
     // transition to take it from.

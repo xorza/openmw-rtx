@@ -23,13 +23,22 @@ osg::Matrix getReversedZProjectionMatrixAsPerspectiveInf(double fov, double aspe
 osg::Matrix getReversedZProjectionMatrixAsPerspective(double fov, double aspect, double near, double far) {
     const double a = 1.0 / std::tan(osg::DegreesToRadians(fov) / 2.0);
     return osg::Matrix(
-        a / aspect, 0, 0, 0, 0, a, 0, 0, 0, 0, near / (far - near), -1, 0, 0, (far * near) / (far - near), 0);
+        a / aspect, 0, 0, 0, 0, a, 0, 0, 0, 0, near / (far - near), -1, 0, 0, (far * near) / (far - near), 0
+    );
 }
 
 osg::Matrix getReversedZProjectionMatrixAsOrtho(
-    double left, double right, double bottom, double top, double near, double far) {
-    return osg::Matrix(2 / (right - left), 0, 0, 0, 0, 2 / (top - bottom), 0, 0, 0, 0, 1 / (far - near), 0,
-        (right + left) / (left - right), (top + bottom) / (bottom - top), far / (far - near), 1);
+    double left,
+    double right,
+    double bottom,
+    double top,
+    double near,
+    double far
+) {
+    return osg::Matrix(
+        2 / (right - left), 0, 0, 0, 0, 2 / (top - bottom), 0, 0, 0, 0, 1 / (far - near), 0,
+        (right + left) / (left - right), (top + bottom) / (bottom - top), far / (far - near), 1
+    );
 }
 
 bool isDepthFormat(GLenum format) {

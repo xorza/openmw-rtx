@@ -24,7 +24,10 @@ void CSVWorld::ReferenceableCreator::configureCreateCommand(CSMWorld::CreateComm
 }
 
 CSVWorld::ReferenceableCreator::ReferenceableCreator(
-    CSMWorld::Data& worldData, QUndoStack& undoStack, const CSMWorld::UniversalId& id)
+    CSMWorld::Data& worldData,
+    QUndoStack& undoStack,
+    const CSMWorld::UniversalId& id
+)
     : GenericCreator(worldData, undoStack, id)
     , mFixedType(false) {
     mTypeLabel = new QLabel("Type", this);
@@ -38,8 +41,10 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
     for (const auto& type : types) {
         CSMWorld::UniversalId id2(type, "");
 
-        mType->addItem(Misc::ScalableIcon::load(id2.getIcon().c_str()), id2.getTypeName().c_str(),
-            static_cast<std::int32_t>(id2.getType()));
+        mType->addItem(
+            Misc::ScalableIcon::load(id2.getIcon().c_str()), id2.getTypeName().c_str(),
+            static_cast<std::int32_t>(id2.getType())
+        );
     }
 
     mType->model()->sort(0);

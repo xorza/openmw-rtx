@@ -23,7 +23,8 @@ namespace
 /// A list of `items` items, 200 high, with the shipped list skin.
 MyGUI::ListBox* makeList(std::string_view skin, std::size_t items) {
     auto* const list = MyGUI::Gui::getInstance().createWidget<MyGUI::ListBox>(
-        skin, MyGUI::IntCoord(10, 10, 300, 200), MyGUI::Align::Default, "Windows");
+        skin, MyGUI::IntCoord(10, 10, 300, 200), MyGUI::Align::Default, "Windows"
+    );
     for (std::size_t at = 0; at < items; ++at) {
         list->addItem("Item " + std::to_string(at));
     }
@@ -66,8 +67,10 @@ TEST(ListBoxTest, aListsLinesStandALineOfTextHighAndFollowAFitToAnotherSize) {
                     </Widget>
                 </Resource>
             </MyGUI>)");
-    Rtx::Testing::GuiInstance gui({ .mFontSize = 16,
-        .mOverrides = { { VFS::Path::Normalized("mygui/openmw_stated_list.skin.xml"), &statedSkin } } });
+    Rtx::Testing::GuiInstance gui(
+        { .mFontSize = 16,
+            .mOverrides = { { VFS::Path::Normalized("mygui/openmw_stated_list.skin.xml"), &statedSkin } } }
+    );
     MyGUI::ResourceManager::getInstance().load("openmw_list.skin.xml");
     MyGUI::ResourceManager::getInstance().load("openmw_stated_list.skin.xml");
 

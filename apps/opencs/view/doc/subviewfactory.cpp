@@ -19,7 +19,9 @@ void CSVDoc::SubViewFactoryManager::add(const CSMWorld::UniversalId::Type& id, S
 }
 
 CSVDoc::SubView* CSVDoc::SubViewFactoryManager::makeSubView(
-    const CSMWorld::UniversalId& id, CSMDoc::Document& document) {
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Document& document
+) {
     auto iter = mSubViewFactories.find(id.getType());
 
     if (iter == mSubViewFactories.end()) {

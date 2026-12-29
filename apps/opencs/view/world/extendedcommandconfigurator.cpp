@@ -16,7 +16,10 @@
 #include <apps/opencs/model/world/universalid.hpp>
 
 CSVWorld::ExtendedCommandConfigurator::ExtendedCommandConfigurator(
-    CSMDoc::Document& document, const CSMWorld::UniversalId& id, QWidget* parent)
+    CSMDoc::Document& document,
+    const CSMWorld::UniversalId& id,
+    QWidget* parent
+)
     : QWidget(parent)
     , mNumUsedCheckBoxes(0)
     , mNumChecked(0)
@@ -51,7 +54,9 @@ CSVWorld::ExtendedCommandConfigurator::ExtendedCommandConfigurator(
 }
 
 void CSVWorld::ExtendedCommandConfigurator::configure(
-    CSVWorld::ExtendedCommandConfigurator::Mode mode, const std::vector<std::string>& selectedIds) {
+    CSVWorld::ExtendedCommandConfigurator::Mode mode,
+    const std::vector<std::string>& selectedIds
+) {
     mMode = mode;
     if (mMode != Mode_None) {
         mPerformButton->setText((mMode == Mode_Delete) ? "Extended Delete" : "Extended Revert");

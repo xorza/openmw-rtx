@@ -40,7 +40,11 @@ class TracedGround final : public Ground, public StandingGround
 {
 public:
     TracedGround(
-        const GroundSpec& spec, Resource::SceneManager& scenes, std::uint32_t nodeMask, Rtx::CellStreamer& ring);
+        const GroundSpec& spec,
+        Resource::SceneManager& scenes,
+        std::uint32_t nodeMask,
+        Rtx::CellStreamer& ring
+    );
 
     Terrain::World& getTerrain() override { return mTerrain; }
 

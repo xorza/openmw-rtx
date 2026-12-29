@@ -63,8 +63,13 @@ class SoundOutput
     virtual void startUpdate() = 0;
     virtual void finishUpdate() = 0;
 
-    virtual void updateListener(const glm::vec3& pos, const glm::vec3& atdir, const glm::vec3& updir,
-        const glm::vec3& vel, Environment env) = 0;
+    virtual void updateListener(
+        const glm::vec3& pos,
+        const glm::vec3& atdir,
+        const glm::vec3& updir,
+        const glm::vec3& vel,
+        Environment env
+    ) = 0;
 
     virtual void pauseSounds(std::int32_t types) = 0;
     virtual void resumeSounds(std::int32_t types) = 0;

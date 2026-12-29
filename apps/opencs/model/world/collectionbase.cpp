@@ -8,7 +8,10 @@
 #include "universalid.hpp"
 
 std::int32_t CSMWorld::CollectionBase::getInsertIndex(
-    const ESM::RefId& id, UniversalId::Type type, RecordBase* record) const {
+    const ESM::RefId& id,
+    UniversalId::Type type,
+    RecordBase* record
+) const {
     return getAppendIndex(id, type);
 }
 

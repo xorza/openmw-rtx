@@ -18,24 +18,32 @@ ZoneCounters::ZoneCounters(const LogicalDevice& device)
     std::uint32_t offered = 0;
     checkVkWithoutDevice(
         vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR(physical, family, &offered, nullptr, nullptr),
-        "vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR");
-    std::vector<VkPerformanceCounterKHR> counters(offered,
+        "vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR"
+    );
+    std::vector<VkPerformanceCounterKHR> counters(
+        offered,
         VkPerformanceCounterKHR{ .sType = VK_STRUCTURE_TYPE_PERFORMANCE_COUNTER_KHR,
             .pNext = nullptr,
             .unit = VK_PERFORMANCE_COUNTER_UNIT_GENERIC_KHR,
             .scope = VK_PERFORMANCE_COUNTER_SCOPE_COMMAND_KHR,
             .storage = VK_PERFORMANCE_COUNTER_STORAGE_FLOAT64_KHR,
-            .uuid = {} });
-    std::vector<VkPerformanceCounterDescriptionKHR> descriptions(offered,
+            .uuid = {} }
+    );
+    std::vector<VkPerformanceCounterDescriptionKHR> descriptions(
+        offered,
         VkPerformanceCounterDescriptionKHR{ .sType = VK_STRUCTURE_TYPE_PERFORMANCE_COUNTER_DESCRIPTION_KHR,
             .pNext = nullptr,
             .flags = 0,
             .name = {},
             .category = {},
-            .description = {} });
-    checkVkWithoutDevice(vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR(
-                             physical, family, &offered, counters.data(), descriptions.data()),
-        "vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR");
+            .description = {} }
+    );
+    checkVkWithoutDevice(
+        vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR(
+            physical, family, &offered, counters.data(), descriptions.data()
+        ),
+        "vkEnumeratePhysicalDeviceQueueFamilyPerformanceQueryCountersKHR"
+    );
 
     pickOnePass(
         offered,
@@ -52,7 +60,8 @@ ZoneCounters::ZoneCounters(const LogicalDevice& device)
             vkGetPhysicalDeviceQueueFamilyPerformanceQueryPassesKHR(physical, &asked, &passes);
             return passes;
         },
-        mIndices);
+        mIndices
+    );
 
     mNameText.reserve(mIndices.size());
     for (const std::uint32_t index : mIndices) {

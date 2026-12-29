@@ -118,8 +118,9 @@ const ESM::RefId& Spells::getSelectedSpell() const {
 }
 
 bool Spells::hasSpellType(const ESM::Spell::SpellType type) const {
-    auto it = std::find_if(
-        std::begin(mSpells), std::end(mSpells), [=](const ESM::Spell* spell) { return spell->mData.mType == type; });
+    auto it = std::find_if(std::begin(mSpells), std::end(mSpells), [=](const ESM::Spell* spell) {
+        return spell->mData.mType == type;
+    });
     return it != std::end(mSpells);
 }
 

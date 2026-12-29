@@ -26,7 +26,8 @@ constexpr float sEpsilon = 1e-6f;
 /// Khronos' perceived brightness: `sqrt(0.299 r² + 0.587 g² + 0.114 b²)`.
 float perceivedBrightness(const osg::Vec3f& colour) {
     return std::sqrt(
-        0.299f * colour.x() * colour.x() + 0.587f * colour.y() * colour.y() + 0.114f * colour.z() * colour.z());
+        0.299f * colour.x() * colour.x() + 0.587f * colour.y() * colour.y() + 0.114f * colour.z() * colour.z()
+    );
 }
 
 /// Khronos' `solveMetallic`: the root of the quadratic the brightness of the base colour that
@@ -167,7 +168,8 @@ void ConversionPass::run(const Input& input, Output& output) {
                 osg::Vec3f light;
                 for (std::int32_t channel = 0; channel < 3; ++channel) {
                     light[channel] = curve.toLinear(
-                        std::to_integer<std::uint8_t>(painted[from + static_cast<std::size_t>(channel)]));
+                        std::to_integer<std::uint8_t>(painted[from + static_cast<std::size_t>(channel)])
+                    );
                 }
                 const osg::Vec3f highlight = toLinear(mHighlights[std::size_t{ sy } * shine.mWidth + sx]);
                 const ConvertedTexel converted = convertTexel(light, highlight);

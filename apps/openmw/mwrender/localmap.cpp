@@ -94,8 +94,10 @@ LocalMap::LocalMap(Renderer& renderer, osg::Node& sceneRoot, Terrain::Storage& s
     , mInterior(false) {}
 
 std::int32_t LocalMap::mapResolution() const {
-    return static_cast<std::int32_t>(static_cast<float>(Settings::map().mLocalMapResolution)
-        * MWBase::Environment::get().getWindowManager()->getRasterScale());
+    return static_cast<std::int32_t>(
+        static_cast<float>(Settings::map().mLocalMapResolution)
+        * MWBase::Environment::get().getWindowManager()->getRasterScale()
+    );
 }
 
 LocalMap::~LocalMap() = default;
@@ -103,7 +105,8 @@ LocalMap::~LocalMap() = default;
 osg::Vec2f LocalMap::rotatePoint(const osg::Vec2f& point, const osg::Vec2f& center, const float angle) const {
     return osg::Vec2f(
         std::cos(angle) * (point.x() - center.x()) - std::sin(angle) * (point.y() - center.y()) + center.x(),
-        std::sin(angle) * (point.x() - center.x()) + std::cos(angle) * (point.y() - center.y()) + center.y());
+        std::sin(angle) * (point.x() - center.x()) + std::cos(angle) * (point.y() - center.y()) + center.y()
+    );
 }
 
 void LocalMap::clear() {
@@ -164,8 +167,14 @@ void LocalMap::saveFogOfWar(MWWorld::CellStore* cell) const {
     }
 }
 
-void LocalMap::draw(std::int32_t segmentX, std::int32_t segmentY, float left, float top, const osg::Vec3d& upVector,
-    const DepthRange& range) {
+void LocalMap::draw(
+    std::int32_t segmentX,
+    std::int32_t segmentY,
+    float left,
+    float top,
+    const osg::Vec3d& upVector,
+    const DepthRange& range
+) {
     MapSegment& segment = mInterior ? mInteriorSegments[std::make_pair(segmentX, segmentY)]
                                     : mExteriorSegments[std::make_pair(segmentX, segmentY)];
 
@@ -196,8 +205,11 @@ void LocalMap::draw(std::int32_t segmentX, std::int32_t segmentY, float left, fl
         segment.mResolution = resolution;
     }
 
-    segment.mView->setView(osg::Matrixd::lookAt(
-        osg::Vec3d(left, top, range.mMax + 5), osg::Vec3d(left, top, range.mMin), osg::Vec3d(upVector)));
+    segment.mView->setView(
+        osg::Matrixd::lookAt(
+            osg::Vec3d(left, top, range.mMax + 5), osg::Vec3d(left, top, range.mMin), osg::Vec3d(upVector)
+        )
+    );
     segment.mView->redraw();
 }
 
@@ -228,7 +240,8 @@ void LocalMap::requestMap(const MWWorld::CellStore* cell) {
 void LocalMap::addCell(MWWorld::CellStore* cell) {
     if (cell->isExterior()) {
         mExteriorSegments.emplace(
-            std::make_pair(cell->getCell()->getGridX(), cell->getCell()->getGridY()), MapSegment{});
+            std::make_pair(cell->getCell()->getGridX(), cell->getCell()->getGridY()), MapSegment{}
+        );
     }
 }
 
@@ -275,15 +288,19 @@ void LocalMap::requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& se
 
     std::optional<DepthRange> land;
     DepthRange heights;
-    if (mStorage.getMinMaxHeights(1.f, osg::Vec2f(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f),
-            cell->getCell()->getWorldSpace(), heights.mMin, heights.mMax)) {
+    if (mStorage.getMinMaxHeights(
+            1.f, osg::Vec2f(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f),
+            cell->getCell()->getWorldSpace(), heights.mMin, heights.mMax
+        )) {
         land = heights;
     }
 
     const DepthRange range = mapDepthRange(mSceneRoot->getBound(), land);
 
-    draw(x, y, static_cast<float>(x * mMapWorldSize) + static_cast<float>(mMapWorldSize) / 2.f,
-        static_cast<float>(y * mMapWorldSize) + static_cast<float>(mMapWorldSize) / 2.f, osg::Vec3d(0, 1, 0), range);
+    draw(
+        x, y, static_cast<float>(x * mMapWorldSize) + static_cast<float>(mMapWorldSize) / 2.f,
+        static_cast<float>(y * mMapWorldSize) + static_cast<float>(mMapWorldSize) / 2.f, osg::Vec3d(0, 1, 0), range
+    );
 
     if (segment.mFogOfWarImage != nullptr) {
         return;
@@ -423,7 +440,8 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
                     auto match = std::find_if(
                         fog->mFogTextures.begin(), fog->mFogTextures.end(), [&](const ESM::FogTexture& texture) {
                             return texture.mX == x - xOffset && texture.mY == y - yOffset;
-                        });
+                        }
+                    );
                     if (match != fog->mFogTextures.end()) {
                         segment.loadFogOfWar(*match);
                         loaded = true;
@@ -438,7 +456,12 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
 }
 
 void LocalMap::worldToInteriorMapPosition(
-    osg::Vec2f pos, float& nX, float& nY, std::int32_t& x, std::int32_t& y) const {
+    osg::Vec2f pos,
+    float& nX,
+    float& nY,
+    std::int32_t& x,
+    std::int32_t& y
+) const {
     pos = rotatePoint(pos, mCenter, mAngle);
 
     osg::Vec2f min(mBounds.xMin(), mBounds.yMin());
@@ -452,8 +475,10 @@ void LocalMap::worldToInteriorMapPosition(
 
 osg::Vec2f LocalMap::interiorMapToWorldPosition(float nX, float nY, std::int32_t x, std::int32_t y) const {
     osg::Vec2f min(mBounds.xMin(), mBounds.yMin());
-    osg::Vec2f pos(static_cast<float>(mMapWorldSize) * (nX + static_cast<float>(x)) + min.x(),
-        static_cast<float>(mMapWorldSize) * (1.0f - nY + static_cast<float>(y)) + min.y());
+    osg::Vec2f pos(
+        static_cast<float>(mMapWorldSize) * (nX + static_cast<float>(x)) + min.x(),
+        static_cast<float>(mMapWorldSize) * (1.0f - nY + static_cast<float>(y)) + min.y()
+    );
 
     pos = rotatePoint(pos, mCenter, -mAngle);
     return pos;
@@ -478,8 +503,15 @@ bool LocalMap::isPositionExplored(float nX, float nY, std::int32_t x, std::int32
     return alpha < 200;
 }
 
-void LocalMap::updatePlayer(const osg::Vec3f& position, const osg::Quat& orientation, float& u, float& v,
-    std::int32_t& x, std::int32_t& y, osg::Vec3f& direction) {
+void LocalMap::updatePlayer(
+    const osg::Vec3f& position,
+    const osg::Quat& orientation,
+    float& u,
+    float& v,
+    std::int32_t& x,
+    std::int32_t& y,
+    osg::Vec3f& direction
+) {
     // retrieve the x,y grid coordinates the player is in
     osg::Vec2f pos(position.x(), position.y());
 
@@ -537,13 +569,17 @@ void LocalMap::updatePlayer(const osg::Vec3f& position, const osg::Quat& orienta
             SceneUtil::ImageRegion changed;
             for (std::int32_t texV = 0; texV < sFogOfWarResolution; ++texV) {
                 for (std::int32_t texU = 0; texU < sFogOfWarResolution; ++texU) {
-                    float sqrDist = square(static_cast<float>((texU + mx * (sFogOfWarResolution - 1)))
-                                        - u * (sFogOfWarResolution - 1))
-                        + square(static_cast<float>((texV + my * (sFogOfWarResolution - 1)))
-                            - v * (sFogOfWarResolution - 1));
+                    float sqrDist = square(
+                                        static_cast<float>((texU + mx * (sFogOfWarResolution - 1)))
+                                        - u * (sFogOfWarResolution - 1)
+                                    )
+                        + square(
+                            static_cast<float>((texV + my * (sFogOfWarResolution - 1))) - v * (sFogOfWarResolution - 1)
+                        );
 
                     const std::uint8_t alpha = std::min<std::uint8_t>(
-                        *data >> 24, static_cast<std::uint8_t>(std::clamp(sqrDist / sqrExploreRadius, 0.f, 1.f) * 255));
+                        *data >> 24, static_cast<std::uint8_t>(std::clamp(sqrDist / sqrExploreRadius, 0.f, 1.f) * 255)
+                    );
                     auto val = static_cast<std::uint32_t>(alpha << 24);
                     if (*data != val) {
                         *data = val;

@@ -32,8 +32,11 @@ class SoundGenCheckStage : public CSMDoc::Stage
     bool mIgnoreBaseRecords;
 
 public:
-    SoundGenCheckStage(const CSMWorld::IdCollection<ESM::SoundGenerator>& soundGens,
-        const CSMWorld::IdCollection<ESM::Sound>& sounds, const CSMWorld::RefIdCollection& objects);
+    SoundGenCheckStage(
+        const CSMWorld::IdCollection<ESM::SoundGenerator>& soundGens,
+        const CSMWorld::IdCollection<ESM::Sound>& sounds,
+        const CSMWorld::RefIdCollection& objects
+    );
 
     std::int32_t setup() override;
     ///< \return number of steps

@@ -61,8 +61,12 @@ std::optional<float> highestOf(const ESM::Land& land, ESM::ReadersCache& readers
 
 /// How many references `cell` holds once every file that names it is read, a later file's deletion taking
 /// one away; and the interior each door among them leads into, into `entered`, lower case.
-std::uint32_t referencesIn(const ESM::Cell& cell, ESM::ReadersCache& readers, std::set<ESM::RefNum>& held,
-    std::unordered_set<std::string>& entered) {
+std::uint32_t referencesIn(
+    const ESM::Cell& cell,
+    ESM::ReadersCache& readers,
+    std::set<ESM::RefNum>& held,
+    std::unordered_set<std::string>& entered
+) {
     held.clear();
     for (std::size_t at = 0; at < cell.mContextList.size(); ++at) {
         const ESM::ReadersCache::BusyItem reader = readers.get(static_cast<std::size_t>(cell.mContextList[at].index));
@@ -113,9 +117,11 @@ WorldMap readWorldMap() {
         if (cell->mContextList.empty()) {
             continue;
         }
-        rooms.push_back(Room{ .mName = cell->mName,
-            .mFile = static_cast<std::uint32_t>(cell->mContextList.front().index),
-            .mReferences = referencesIn(*cell, readers, held, entered) });
+        rooms.push_back(
+            Room{ .mName = cell->mName,
+                .mFile = static_cast<std::uint32_t>(cell->mContextList.front().index),
+                .mReferences = referencesIn(*cell, readers, held, entered) }
+        );
     }
     for (Room& room : rooms) {
         if (entered.contains(Misc::StringUtils::lowerCase(room.mName))) {

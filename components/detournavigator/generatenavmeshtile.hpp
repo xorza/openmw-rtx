@@ -51,9 +51,15 @@ struct NavMeshTileConsumer
 class GenerateNavMeshTile final : public SceneUtil::WorkItem
 {
 public:
-    GenerateNavMeshTile(ESM::RefId worldspace, const TilePosition& tilePosition,
-        std::weak_ptr<const RecastMeshProvider> recastMeshProvider, const AgentBounds& agentBounds,
-        const Settings& settings, bool collectStats, std::weak_ptr<NavMeshTileConsumer> consumer);
+    GenerateNavMeshTile(
+        ESM::RefId worldspace,
+        const TilePosition& tilePosition,
+        std::weak_ptr<const RecastMeshProvider> recastMeshProvider,
+        const AgentBounds& agentBounds,
+        const Settings& settings,
+        bool collectStats,
+        std::weak_ptr<NavMeshTileConsumer> consumer
+    );
 
     void doWork() final;
 

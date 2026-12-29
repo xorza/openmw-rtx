@@ -154,7 +154,8 @@ void RipplesSurface::updateState(const osg::FrameStamp& frameStamp, State& state
     const ESM::Position& playerPos = player.getRefData().getPosition();
 
     mCurrentPlayerPos = osg::Vec2f(
-        std::floor(playerPos.pos[0] / sWorldScaleFactor), std::floor(playerPos.pos[1] / sWorldScaleFactor));
+        std::floor(playerPos.pos[0] / sWorldScaleFactor), std::floor(playerPos.pos[1] / sWorldScaleFactor)
+    );
     const osg::Vec2f offset = mCurrentPlayerPos - mLastPlayerPos;
     mLastPlayerPos = mCurrentPlayerPos;
 

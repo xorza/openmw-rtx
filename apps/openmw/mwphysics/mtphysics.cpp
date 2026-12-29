@@ -84,7 +84,9 @@ private:
 
 template <class Mutex>
 std::variant<std::monostate, std::unique_lock<Mutex>, std::shared_lock<Mutex>> makeLock(
-    Mutex& mutex, LockingPolicy lockingPolicy) {
+    Mutex& mutex,
+    LockingPolicy lockingPolicy
+) {
     switch (lockingPolicy) {
         case LockingPolicy::NoLocks:
             return std::monostate{};
@@ -94,8 +96,10 @@ std::variant<std::monostate, std::unique_lock<Mutex>, std::shared_lock<Mutex>> m
             return std::shared_lock(mutex);
     };
 
-    throw std::runtime_error("Unsupported LockingPolicy: "
-        + std::to_string(static_cast<std::underlying_type_t<LockingPolicy>>(lockingPolicy)));
+    throw std::runtime_error(
+        "Unsupported LockingPolicy: "
+        + std::to_string(static_cast<std::underlying_type_t<LockingPolicy>>(lockingPolicy))
+    );
 }
 
 /// @brief A scoped lock that is either shared, exclusive or inexistent depending on configuration
@@ -324,11 +328,14 @@ std::uint32_t getNumThreads(LockingPolicy lockingPolicy) {
             return 1;
         case LockingPolicy::AllowSharedLocks:
             return static_cast<std::uint32_t>(std::clamp<std::int32_t>(
-                Settings::physics().mAsyncNumThreads, 0, static_cast<std::int32_t>(getMaxBulletSupportedThreads())));
+                Settings::physics().mAsyncNumThreads, 0, static_cast<std::int32_t>(getMaxBulletSupportedThreads())
+            ));
     }
 
-    throw std::runtime_error("Unsupported LockingPolicy: "
-        + std::to_string(static_cast<std::underlying_type_t<LockingPolicy>>(lockingPolicy)));
+    throw std::runtime_error(
+        "Unsupported LockingPolicy: "
+        + std::to_string(static_cast<std::underlying_type_t<LockingPolicy>>(lockingPolicy))
+    );
 }
 } // namespace
 
@@ -390,7 +397,8 @@ Misc::WorldPosition interpolateMovements(const PtrHolder& ptr, float timeAccum, 
     // The step scaled and added, not two weighted places: a float's two weights fall short of one by up to
     // 2^-25, a thirty-second of a unit a million units from the origin.
     return Misc::WorldPosition(
-        ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor);
+        ptr.getPreviousPosition() + (ptr.getPosition() - ptr.getPreviousPosition()) * interpolationFactor
+    );
 }
 
 PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* collisionWorld)
@@ -489,8 +497,13 @@ std::tuple<std::uint32_t, float> PhysicsTaskScheduler::calculateStepConfig(float
     return std::make_tuple(numSteps, actualDelta);
 }
 
-void PhysicsTaskScheduler::applyQueuedMovements(float& timeAccum, std::vector<Simulation>& simulations,
-    Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
+void PhysicsTaskScheduler::applyQueuedMovements(
+    float& timeAccum,
+    std::vector<Simulation>& simulations,
+    Misc::FrameClock::time_point statsEpoch,
+    std::uint32_t frameNumber,
+    Misc::FrameStats& stats
+) {
     assert(mSimulations != &simulations);
 
     waitForWorkers();
@@ -500,8 +513,13 @@ void PhysicsTaskScheduler::applyQueuedMovements(float& timeAccum, std::vector<Si
     }
 }
 
-void PhysicsTaskScheduler::prepareWork(float& timeAccum, std::vector<Simulation>& simulations,
-    Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
+void PhysicsTaskScheduler::prepareWork(
+    float& timeAccum,
+    std::vector<Simulation>& simulations,
+    Misc::FrameClock::time_point statsEpoch,
+    std::uint32_t frameNumber,
+    Misc::FrameStats& stats
+) {
     // This function run in the main thread.
     // While the mSimulationMutex is held, background physics threads can't run.
 
@@ -575,20 +593,29 @@ void PhysicsTaskScheduler::resetSimulation(const ActorMap& actors) {
     }
 }
 
-void PhysicsTaskScheduler::rayTest(const btVector3& rayFromWorld, const btVector3& rayToWorld,
-    btCollisionWorld::RayResultCallback& resultCallback) const {
+void PhysicsTaskScheduler::rayTest(
+    const btVector3& rayFromWorld,
+    const btVector3& rayToWorld,
+    btCollisionWorld::RayResultCallback& resultCallback
+) const {
     MaybeLock lock(mCollisionWorldMutex, mLockingPolicy);
     mCollisionWorld->rayTest(rayFromWorld, rayToWorld, resultCallback);
 }
 
-void PhysicsTaskScheduler::convexSweepTest(const btConvexShape* castShape, const btTransform& from,
-    const btTransform& to, btCollisionWorld::ConvexResultCallback& resultCallback) const {
+void PhysicsTaskScheduler::convexSweepTest(
+    const btConvexShape* castShape,
+    const btTransform& from,
+    const btTransform& to,
+    btCollisionWorld::ConvexResultCallback& resultCallback
+) const {
     MaybeLock lock(mCollisionWorldMutex, mLockingPolicy);
     mCollisionWorld->convexSweepTest(castShape, from, to, resultCallback);
 }
 
 void PhysicsTaskScheduler::contactTest(
-    btCollisionObject* colObj, btCollisionWorld::ContactResultCallback& resultCallback) {
+    btCollisionObject* colObj,
+    btCollisionWorld::ContactResultCallback& resultCallback
+) {
     MaybeSharedLock lock(mCollisionWorldMutex, mLockingPolicy);
     ContactTestWrapper::contactTest(mCollisionWorld, colObj, resultCallback);
 }
@@ -611,7 +638,10 @@ std::optional<btVector3> PhysicsTaskScheduler::getHitPoint(const btTransform& fr
 }
 
 void PhysicsTaskScheduler::aabbTest(
-    const btVector3& aabbMin, const btVector3& aabbMax, btBroadphaseAabbCallback& callback) {
+    const btVector3& aabbMin,
+    const btVector3& aabbMax,
+    btBroadphaseAabbCallback& callback
+) {
     MaybeSharedLock lock(mCollisionWorldMutex, mLockingPolicy);
     mCollisionWorld->getBroadphase()->aabbTest(aabbMin, aabbMax, callback);
 }
@@ -622,13 +652,18 @@ void PhysicsTaskScheduler::getAabb(const btCollisionObject* obj, btVector3& min,
 }
 
 void PhysicsTaskScheduler::setCollisionFilterMask(
-    btCollisionObject* collisionObject, std::int32_t collisionFilterMask) {
+    btCollisionObject* collisionObject,
+    std::int32_t collisionFilterMask
+) {
     MaybeExclusiveLock lock(mCollisionWorldMutex, mLockingPolicy);
     collisionObject->getBroadphaseHandle()->m_collisionFilterMask = collisionFilterMask;
 }
 
 void PhysicsTaskScheduler::addCollisionObject(
-    btCollisionObject* collisionObject, std::int32_t collisionFilterGroup, std::int32_t collisionFilterMask) {
+    btCollisionObject* collisionObject,
+    std::int32_t collisionFilterGroup,
+    std::int32_t collisionFilterMask
+) {
     MaybeExclusiveLock lock(mCollisionWorldMutex, mLockingPolicy);
     mCollisionObjects.insert(collisionObject);
     mCollisionWorld->addCollisionObject(collisionObject, collisionFilterGroup, collisionFilterMask);
@@ -726,9 +761,11 @@ void PhysicsTaskScheduler::updateActorsPositions() {
 
 bool PhysicsTaskScheduler::hasLineOfSight(const Actor* actor1, const Actor* actor2) {
     btVector3 pos1 = Misc::Convert::toBullet(
-        actor1->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor1->getHalfExtents().z() * 0.9f)); // eye level
+        actor1->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor1->getHalfExtents().z() * 0.9f)
+    ); // eye level
     btVector3 pos2 = Misc::Convert::toBullet(
-        actor2->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor2->getHalfExtents().z() * 0.9f));
+        actor2->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor2->getHalfExtents().z() * 0.9f)
+    );
 
     if ((pos2 - pos1).fuzzyZero()) {
         return true;
@@ -762,7 +799,10 @@ void PhysicsTaskScheduler::doSimulation() {
 }
 
 void PhysicsTaskScheduler::updateStats(
-    Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
+    Misc::FrameClock::time_point statsEpoch,
+    std::uint32_t frameNumber,
+    Misc::FrameStats& stats
+) {
     if (!stats.collectStats("engine")) {
         return;
     }
@@ -828,7 +868,8 @@ void PhysicsTaskScheduler::afterPostSim() {
         MaybeExclusiveLock lock(mLOSCacheMutex, mLockingPolicy);
         mLOSCache.erase(
             std::remove_if(mLOSCache.begin(), mLOSCache.end(), [](const LOSRequest& req) { return req.mStale; }),
-            mLOSCache.end());
+            mLOSCache.end()
+        );
     }
     mTimeEnd = Misc::FrameClock::now();
     if (mWorkersSync != nullptr) {

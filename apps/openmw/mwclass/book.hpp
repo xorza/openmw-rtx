@@ -15,8 +15,11 @@ class Book : public MWWorld::RegisteredClass<Book>
     MWWorld::Ptr copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const override;
 
 public:
-    void insertObjectRendering(const MWWorld::Ptr& ptr, const std::string& model,
-        MWRender::RenderingInterface& renderingInterface) const override;
+    void insertObjectRendering(
+        const MWWorld::Ptr& ptr,
+        const std::string& model,
+        MWRender::RenderingInterface& renderingInterface
+    ) const override;
     ///< Add reference into a cell for rendering
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
@@ -50,8 +53,12 @@ public:
     ESM::RefId getEnchantment(const MWWorld::ConstPtr& ptr) const override;
     ///< @return the enchantment ID if the object is enchanted, otherwise an empty string
 
-    const ESM::RefId& applyEnchantment(const MWWorld::ConstPtr& ptr, const ESM::RefId& enchId, std::int32_t enchCharge,
-        const std::string& newName) const override;
+    const ESM::RefId& applyEnchantment(
+        const MWWorld::ConstPtr& ptr,
+        const ESM::RefId& enchId,
+        std::int32_t enchCharge,
+        const std::string& newName
+    ) const override;
     ///< Creates a new record using \a ptr as template, with the given name and the given enchantment applied to it.
 
     std::unique_ptr<MWWorld::Action> use(const MWWorld::Ptr& ptr, bool force = false) const override;

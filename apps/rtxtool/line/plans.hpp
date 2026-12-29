@@ -127,7 +127,9 @@ struct ShotPlan
 /// Of the pictures a shot `asked`, those of the stops the run stood at, in the order asked: a stop `passedOver`
 /// wrote none, in this run or in the one it is compared against, so its pictures are no part of what moved.
 std::vector<WrittenPicture> picturesStood(
-    std::span<const ShotPlan::Asked> asked, std::span<const std::string> passedOver);
+    std::span<const ShotPlan::Asked> asked,
+    std::span<const std::string> passedOver
+);
 
 /// What `shot` runs. The frame is judged by its hashes where they can judge it, and by its picture where the
 /// wavelet composed it and nothing upscaled it; a doll and a tile are always denoised.

@@ -39,7 +39,8 @@ std::uint32_t BenchSpan::getFrames(const float step) const {
     const double frames = std::round(static_cast<double>(seconds / step));
     if (!(frames < static_cast<double>(sUntilClosed))) {
         throw std::range_error(
-            std::format("{} seconds at {} seconds a frame is more frames than a run counts", seconds, step));
+            std::format("{} seconds at {} seconds a frame is more frames than a run counts", seconds, step)
+        );
     }
     return std::max(1u, static_cast<std::uint32_t>(frames));
 }

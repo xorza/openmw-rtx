@@ -20,7 +20,9 @@
 namespace MWClass
 {
 void CreatureLevList::getModelsToPreload(
-    const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const {
+    const MWWorld::ConstPtr& ptr,
+    std::vector<VFS::Path::NormalizedView>& models
+) const {
     const MWWorld::LiveCellRef<ESM::CreatureLevList>* ref = ptr.get<ESM::CreatureLevList>();
     appendLevelledCreatureModels(*MWBase::Environment::get().getESMStore(), *ref->mBase, models);
 }
@@ -101,7 +103,10 @@ void CreatureLevList::respawn(const MWWorld::Ptr& ptr) const {
 }
 
 void CreatureLevList::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     ensureCustomData(ptr);
 
     CreatureLevListCustomData& customData = ptr.getRefData().getCustomData()->asCreatureLevListCustomData();
@@ -125,7 +130,8 @@ void CreatureLevList::insertObjectRendering(
         manualRef.getPtr().getCellRef().setPosition(ptr.getCellRef().getPosition());
         manualRef.getPtr().getCellRef().setScale(ptr.getCellRef().getScale());
         MWWorld::Ptr placed = MWBase::Environment::get().getWorld()->placeObject(
-            manualRef.getPtr(), ptr.getCell(), ptr.getRefData().getPosition());
+            manualRef.getPtr(), ptr.getCell(), ptr.getRefData().getPosition()
+        );
         MWBase::Environment::get().getWorldModel()->registerPtr(placed);
         customData.mSpawnedActor = placed.getCellRef().getRefNum();
         customData.mSpawn = false;
@@ -152,7 +158,8 @@ void CreatureLevList::readAdditionalState(const MWWorld::Ptr& ptr, const ESM::Ob
     customData.mSpawn = levListState.mSpawn;
     if (state.mActorIdConverter) {
         state.mActorIdConverter->convert(
-            customData.mSpawnedActor, static_cast<std::int32_t>(customData.mSpawnedActor.mIndex));
+            customData.mSpawnedActor, static_cast<std::int32_t>(customData.mSpawnedActor.mIndex)
+        );
     }
 }
 

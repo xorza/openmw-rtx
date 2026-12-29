@@ -176,9 +176,10 @@ void HeadAnimationTime::update(float dt) {
         // FIXME: would be nice to hold on to the SoundPtr so we don't have to retrieve it every frame
         mValue = mTalkStart
             + (mTalkStop - mTalkStart)
-                * std::min(1.f,
-                    MWBase::Environment::get().getSoundManager()->getSaySoundLoudness(mReference)
-                        * 2); // Rescale a bit (most voices are not very loud)
+                * std::min(
+                    1.f,
+                    MWBase::Environment::get().getSoundManager()->getSaySoundLoudness(mReference) * 2
+                ); // Rescale a bit (most voices are not very loud)
     }
 }
 
@@ -251,8 +252,14 @@ NpcAnimation::~NpcAnimation() {
     mAmmunition.reset();
 }
 
-NpcAnimation::NpcAnimation(const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> parentNode,
-    Resource::ResourceSystem* resourceSystem, bool disableSounds, ViewMode viewMode, float firstPersonFieldOfView)
+NpcAnimation::NpcAnimation(
+    const MWWorld::Ptr& ptr,
+    osg::ref_ptr<osg::Group> parentNode,
+    Resource::ResourceSystem* resourceSystem,
+    bool disableSounds,
+    ViewMode viewMode,
+    float firstPersonFieldOfView
+)
     : ActorAnimation(ptr, std::move(parentNode), resourceSystem)
     , mViewMode(viewMode)
     , mShowWeapons(false)
@@ -287,7 +294,8 @@ void NpcAnimation::setViewMode(NpcAnimation::ViewMode viewMode) {
     bool viewChange = mViewMode == VM_FirstPerson || viewMode == VM_FirstPerson;
     mViewMode = viewMode;
     MWBase::Environment::get().getWorld()->scaleObject(
-        mPtr, mPtr.getCellRef().getScale(), true); // apply race height after view change
+        mPtr, mPtr.getCellRef().getScale(), true
+    ); // apply race height after view change
 
     mAmmunition.reset();
     rebuild();
@@ -318,7 +326,10 @@ public:
     }
 
     void drawImplementation(
-        osgUtil::RenderBin* bin, osg::RenderInfo& renderInfo, osgUtil::RenderLeaf*& previous) override {
+        osgUtil::RenderBin* bin,
+        osg::RenderInfo& renderInfo,
+        osgUtil::RenderLeaf*& previous
+    ) override {
         osg::State* state = renderInfo.getState();
 
         auto* postProcessor = static_cast<PostProcessor*>(renderInfo.getCurrentCamera()->getUserData());
@@ -406,7 +417,8 @@ void NpcAnimation::setRenderBin() {
             return true;
         }();
         mObjectRoot->getOrCreateStateSet()->setRenderBinDetails(
-            RenderBin_FirstPerson, "DepthClear", osg::StateSet::OVERRIDE_RENDERBIN_DETAILS);
+            RenderBin_FirstPerson, "DepthClear", osg::StateSet::OVERRIDE_RENDERBIN_DETAILS
+        );
     } else if (osg::StateSet* stateset = mObjectRoot->getStateSet()) {
         stateset->setRenderBinToInherit();
     }
@@ -489,8 +501,8 @@ void NpcAnimation::updateNpcBase() {
     }
 
     const std::string defaultSkeleton = Misc::ResourceHelpers::correctActorModelPath(
-        VFS::Path::toNormalized(getActorSkeleton(is1stPerson, isFemale, isBeast, isWerewolf)),
-        mResourceSystem->getVFS());
+        VFS::Path::toNormalized(getActorSkeleton(is1stPerson, isFemale, isBeast, isWerewolf)), mResourceSystem->getVFS()
+    );
 
     std::string smodel = defaultSkeleton;
     bool isCustomModel = false;
@@ -524,7 +536,8 @@ void NpcAnimation::updateNpcBase() {
     if (is1stPerson) {
         mObjectRoot->setNodeMask(Mask_FirstPerson);
         mObjectRoot->addCullCallback(new OverrideFieldOfViewCallback(
-            mFirstPersonFieldOfView, MWBase::Environment::get().getWorld()->getRenderingManager()));
+            mFirstPersonFieldOfView, MWBase::Environment::get().getWorld()->getRenderingManager()
+        ));
     }
 
     mWeaponAnimationTime->updateStartTime();
@@ -639,8 +652,10 @@ void NpcAnimation::updateParts() {
         if (store != inv.end() && store->getType() == ESM::Light::sRecordId) {
             const MWWorld::ConstPtr part = *store;
             const ESM::Light* light = part.get<ESM::Light>()->mBase;
-            addOrReplaceIndividualPart(ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1,
-                Misc::ResourceHelpers::correctMeshPath(light->mModel.getNormalized()), false, nullptr, true);
+            addOrReplaceIndividualPart(
+                ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1,
+                Misc::ResourceHelpers::correctMeshPath(light->mModel.getNormalized()), false, nullptr, true
+            );
             if (mObjectParts[ESM::PRT_Shield]) {
                 addExtraLight(mObjectParts[ESM::PRT_Shield]->getNode()->asGroup(), SceneUtil::LightCommon(*light));
             }
@@ -658,8 +673,10 @@ void NpcAnimation::updateParts() {
     for (std::int32_t part = ESM::PRT_Neck; part < ESM::PRT_Count; ++part) {
         if (mPartPriorities[part] < 1) {
             if (const ESM::BodyPart* bodypart = parts[static_cast<std::size_t>(part)]) {
-                addOrReplaceIndividualPart(static_cast<ESM::PartReferenceType>(part), -1, 1,
-                    Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized()));
+                addOrReplaceIndividualPart(
+                    static_cast<ESM::PartReferenceType>(part), -1, 1,
+                    Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized())
+                );
             }
         }
     }
@@ -669,8 +686,14 @@ void NpcAnimation::updateParts() {
     }
 }
 
-PartHolderPtr NpcAnimation::insertBoundedPart(VFS::Path::NormalizedView model, std::string_view bonename,
-    std::string_view bonefilter, bool enchantedGlow, osg::Vec4f* glowColor, bool isLight) {
+PartHolderPtr NpcAnimation::insertBoundedPart(
+    VFS::Path::NormalizedView model,
+    std::string_view bonename,
+    std::string_view bonefilter,
+    bool enchantedGlow,
+    osg::Vec4f* glowColor,
+    bool isLight
+) {
     osg::ref_ptr<osg::Node> attached = attach(model, bonename, bonefilter, isLight);
     if (enchantedGlow) {
         mGlowUpdater = SceneUtil::addEnchantedGlow(attached, mResourceSystem, *glowColor);
@@ -694,7 +717,8 @@ osg::Vec3f NpcAnimation::runAnimation(float timepassed) {
         float rotateFactor = 0.75f + 0.25f * mAimingFactor;
 
         mFirstPersonNeckController->setRotate(
-            osg::Quat(mPtr.getRefData().getPosition().rot[0] * rotateFactor, osg::Vec3f(-1, 0, 0)));
+            osg::Quat(mPtr.getRefData().getPosition().rot[0] * rotateFactor, osg::Vec3f(-1, 0, 0))
+        );
         mFirstPersonNeckController->setOffset(mFirstPersonOffset);
     }
 
@@ -734,8 +758,15 @@ bool NpcAnimation::isFemalePart(const ESM::BodyPart* bodypart) {
     return bodypart->mData.mFlags & ESM::BodyPart::BPF_Female;
 }
 
-bool NpcAnimation::addOrReplaceIndividualPart(ESM::PartReferenceType type, std::int32_t group, std::int32_t priority,
-    VFS::Path::NormalizedView mesh, bool enchantedGlow, osg::Vec4f* glowColor, bool isLight) {
+bool NpcAnimation::addOrReplaceIndividualPart(
+    ESM::PartReferenceType type,
+    std::int32_t group,
+    std::int32_t priority,
+    VFS::Path::NormalizedView mesh,
+    bool enchantedGlow,
+    osg::Vec4f* glowColor,
+    bool isLight
+) {
     if (priority <= mPartPriorities[type]) {
         return false;
     }
@@ -778,7 +809,8 @@ bool NpcAnimation::addOrReplaceIndividualPart(ESM::PartReferenceType type, std::
             const auto soundId = csi->getClass().getSound(*csi);
             if (!soundId.empty()) {
                 mSounds[type] = MWBase::Environment::get().getSoundManager()->playSound3D(
-                    mPtr, soundId, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+                    mPtr, soundId, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop
+                );
             }
         }
     }
@@ -821,8 +853,13 @@ bool NpcAnimation::addOrReplaceIndividualPart(ESM::PartReferenceType type, std::
     return true;
 }
 
-void NpcAnimation::addPartGroup(std::int32_t group, std::int32_t priority, const std::vector<ESM::PartReference>& parts,
-    bool enchantedGlow, osg::Vec4f* glowColor) {
+void NpcAnimation::addPartGroup(
+    std::int32_t group,
+    std::int32_t priority,
+    const std::vector<ESM::PartReference>& parts,
+    bool enchantedGlow,
+    osg::Vec4f* glowColor
+) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const MWWorld::Store<ESM::BodyPart>& partStore = store.get<ESM::BodyPart>();
 
@@ -834,10 +871,12 @@ void NpcAnimation::addPartGroup(std::int32_t group, std::int32_t priority, const
             if (!bodypart && mViewMode == VM_FirstPerson) {
                 bodypart = partStore.search(part.mFemale);
                 if (bodypart
-                    && !(bodypart->mData.mPart == ESM::BodyPart::MP_Hand
+                    && !(
+                        bodypart->mData.mPart == ESM::BodyPart::MP_Hand
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Wrist
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Forearm
-                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm)) {
+                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm
+                    )) {
                     bodypart = nullptr;
                 }
             } else if (!bodypart) {
@@ -849,10 +888,12 @@ void NpcAnimation::addPartGroup(std::int32_t group, std::int32_t priority, const
             if (!bodypart && mViewMode == VM_FirstPerson) {
                 bodypart = partStore.search(part.mMale);
                 if (bodypart
-                    && !(bodypart->mData.mPart == ESM::BodyPart::MP_Hand
+                    && !(
+                        bodypart->mData.mPart == ESM::BodyPart::MP_Hand
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Wrist
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Forearm
-                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm)) {
+                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm
+                    )) {
                     bodypart = nullptr;
                 }
             } else if (!bodypart) {
@@ -861,8 +902,10 @@ void NpcAnimation::addPartGroup(std::int32_t group, std::int32_t priority, const
         }
 
         if (bodypart) {
-            addOrReplaceIndividualPart(static_cast<ESM::PartReferenceType>(part.mPart), group, priority,
-                Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized()), enchantedGlow, glowColor);
+            addOrReplaceIndividualPart(
+                static_cast<ESM::PartReferenceType>(part.mPart), group, priority,
+                Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized()), enchantedGlow, glowColor
+            );
         } else {
             reserveIndividualPart(static_cast<ESM::PartReferenceType>(part.mPart), group, priority);
         }
@@ -901,8 +944,10 @@ void NpcAnimation::showWeapons(bool showWeapon) {
         if (weapon != inv.end()) {
             osg::Vec4f glowColor = weapon->getClass().getEnchantmentColor(*weapon);
             const VFS::Path::Normalized mesh = weapon->getClass().getCorrectedModel(*weapon);
-            addOrReplaceIndividualPart(ESM::PRT_Weapon, MWWorld::InventoryStore::Slot_CarriedRight, 1, mesh,
-                !weapon->getClass().getEnchantment(*weapon).empty(), &glowColor);
+            addOrReplaceIndividualPart(
+                ESM::PRT_Weapon, MWWorld::InventoryStore::Slot_CarriedRight, 1, mesh,
+                !weapon->getClass().getEnchantment(*weapon).empty(), &glowColor
+            );
 
             // Crossbows start out with a bolt attached
             if (weapon->getType() == ESM::Weapon::sRecordId
@@ -960,15 +1005,18 @@ void NpcAnimation::showCarriedLeft(bool show) {
             mesh = getShieldMesh(*iter, !mNpc->isMale());
         }
         if (mesh.empty()
-            || addOrReplaceIndividualPart(ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1, mesh,
-                !iter->getClass().getEnchantment(*iter).empty(), &glowColor,
-                iter->getType() == ESM::Light::sRecordId)) {
+            || addOrReplaceIndividualPart(
+                ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1, mesh,
+                !iter->getClass().getEnchantment(*iter).empty(), &glowColor, iter->getType() == ESM::Light::sRecordId
+            )) {
             if (mesh.empty()) {
                 reserveIndividualPart(ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1);
             }
             if (iter->getType() == ESM::Light::sRecordId && mObjectParts[ESM::PRT_Shield]) {
-                addExtraLight(mObjectParts[ESM::PRT_Shield]->getNode()->asGroup(),
-                    SceneUtil::LightCommon(*iter->get<ESM::Light>()->mBase));
+                addExtraLight(
+                    mObjectParts[ESM::PRT_Shield]->getNode()->asGroup(),
+                    SceneUtil::LightCommon(*iter->get<ESM::Light>()->mBase)
+                );
             }
         }
     } else {
@@ -987,7 +1035,8 @@ void NpcAnimation::attachArrow() {
         osg::Group* bone = getArrowBone();
         if (bone != nullptr && bone->getNumChildren()) {
             SceneUtil::addEnchantedGlow(
-                bone->getChild(0), mResourceSystem, ammo->getClass().getEnchantmentColor(*ammo));
+                bone->getChild(0), mResourceSystem, ammo->getClass().getEnchantmentColor(*ammo)
+            );
         }
     }
 
@@ -1092,7 +1141,11 @@ RaceMapping sRaceMapping;
 }
 
 const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
-    const ESM::RefId& race, bool female, bool firstPerson, bool werewolf) {
+    const ESM::RefId& race,
+    bool female,
+    bool firstPerson,
+    bool werewolf
+) {
     constexpr std::int32_t flagFirstPerson = 1 << 1;
     constexpr std::int32_t flagFemale = 1 << 0;
 

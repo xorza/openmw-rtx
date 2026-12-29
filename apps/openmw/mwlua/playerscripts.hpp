@@ -19,8 +19,10 @@ public:
     PlayerScripts(LuaUtil::LuaState* lua, const LObject& obj)
         : LocalScripts(lua, obj)
         , mInputProcessor(this) {
-        registerEngineHandlers({ &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mViewportResizedHandlers,
-            &mFontSizeChanged, &mUiModeChanged });
+        registerEngineHandlers(
+            { &mConsoleCommandHandlers, &mOnFrameHandlers, &mQuestUpdate, &mViewportResizedHandlers, &mFontSizeChanged,
+                &mUiModeChanged }
+        );
     }
 
     void processInputEvent(const MWBase::LuaManager::InputEvent& event) { mInputProcessor.processInputEvent(event); }

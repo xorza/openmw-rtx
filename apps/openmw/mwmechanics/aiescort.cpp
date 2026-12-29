@@ -23,7 +23,14 @@
 namespace MWMechanics
 {
 AiEscort::AiEscort(
-    ESM::RefNum actor, std::string_view cellId, std::int32_t duration, float x, float y, float z, bool repeat)
+    ESM::RefNum actor,
+    std::string_view cellId,
+    std::int32_t duration,
+    float x,
+    float y,
+    float z,
+    bool repeat
+)
     : TypedAiPackage<AiEscort>(repeat)
     , mCellId(cellId)
     , mX(x)
@@ -35,7 +42,14 @@ AiEscort::AiEscort(
 }
 
 AiEscort::AiEscort(
-    const ESM::RefId& actorId, std::string_view cellId, std::int32_t duration, float x, float y, float z, bool repeat)
+    const ESM::RefId& actorId,
+    std::string_view cellId,
+    std::int32_t duration,
+    float x,
+    float y,
+    float z,
+    bool repeat
+)
     : TypedAiPackage<AiEscort>(repeat)
     , mCellId(cellId)
     , mX(x)
@@ -71,7 +85,11 @@ bool isInEscortRange(const MWWorld::Ptr& follower, const MWWorld::Ptr& actor, fl
 } // namespace
 
 bool AiEscort::execute(
-    const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
+    const MWWorld::Ptr& actor,
+    CharacterController& characterController,
+    AiState& state,
+    float duration
+) {
     // If AiEscort has ran for as long or longer then the duration specified
     // and the duration is not infinite, the package is complete.
     if (mDuration > 0) {

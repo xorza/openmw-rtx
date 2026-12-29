@@ -32,7 +32,8 @@ inline float skyStep(const float seconds, const float timeScale) {
 inline float starRoll(const double gameSeconds) {
     constexpr double fourDays = 3600.0 * 96.0;
     return static_cast<float>(
-        std::remainder(gameSeconds * (-2.0 * std::numbers::pi) / fourDays, 2.0 * std::numbers::pi));
+        std::remainder(gameSeconds * (-2.0 * std::numbers::pi) / fourDays, 2.0 * std::numbers::pi)
+    );
 }
 
 /// How far a cloud deck scrolls over `seconds` of its renderer's clock, in texture units:
@@ -41,7 +42,11 @@ inline float starRoll(const double gameSeconds) {
 /// their decks by this one function** (`SkyManager::update` and `SkyClock`), each on its own clock:
 /// an upstream change to the rule conflicts at the rasterizer's call and is made here for both.
 inline float cloudScrollStep(
-    const float seconds, const float cloudSpeed, const float timeScale, const bool timescaleClouds) {
+    const float seconds,
+    const float cloudSpeed,
+    const float timeScale,
+    const bool timescaleClouds
+) {
     float delta = seconds * cloudSpeed / 400.f;
     if (timescaleClouds) {
         delta *= timeScale / 60.f;
@@ -75,8 +80,10 @@ struct SkyClock
     void step(const float seconds, const float timeScale, const float cloudSpeed, const bool timescaleClouds) {
         const float skySeconds = skyStep(seconds, timeScale);
         mSeconds += static_cast<double>(skySeconds);
-        mCloudScroll = scrollClouds(mCloudScroll,
-            cloudScrollStep(timescaleClouds ? seconds : skySeconds, cloudSpeed, timeScale, timescaleClouds));
+        mCloudScroll = scrollClouds(
+            mCloudScroll,
+            cloudScrollStep(timescaleClouds ? seconds : skySeconds, cloudSpeed, timeScale, timescaleClouds)
+        );
     }
 };
 } // namespace Sky

@@ -23,7 +23,11 @@ struct FactionRank : ESM::RankData
     std::size_t mRankIndex;
 
     FactionRank(
-        const ESM::RefId& factionId, const ESM::RankData& data, std::string_view rankName, std::size_t rankIndex)
+        const ESM::RefId& factionId,
+        const ESM::RankData& data,
+        std::string_view rankName,
+        std::size_t rankIndex
+    )
         : ESM::RankData(data)
         , mRankName(rankName)
         , mFactionId(factionId)
@@ -146,7 +150,10 @@ void setFromTable(std::string& rank, ESM::RankData& rankData, const sol::lua_tab
 }
 
 void setFromTable(
-    std::array<std::string, 10>& ranks, std::array<ESM::RankData, 10>& rankData, const sol::lua_table& table) {
+    std::array<std::string, 10>& ranks,
+    std::array<ESM::RankData, 10>& rankData,
+    const sol::lua_table& table
+) {
     const std::size_t length = table.size();
     for (std::size_t i = 0; i < ranks.size(); ++i) {
         if (i >= length) {
@@ -210,34 +217,39 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
     auto rankT = lua.new_usertype<MutableFactionRank>("ESM3_MutableFactionRank");
     rankT["name"] = sol::property(
         [](const MutableFactionRank& rec) -> std::string_view { return rec.mFaction.find().mRanks[rec.mIndex]; },
-        [](MutableFactionRank& rec, std::string_view value) { rec.mFaction.find().mRanks[rec.mIndex] = value; });
+        [](MutableFactionRank& rec, std::string_view value) { rec.mFaction.find().mRanks[rec.mIndex] = value; }
+    );
     rankT["primarySkillValue"] = sol::property(
         [](const MutableFactionRank& rec) -> std::int32_t {
             return rec.mFaction.find().mData.mRankData[rec.mIndex].mPrimarySkill;
         },
         [](MutableFactionRank& rec, std::int32_t value) {
             rec.mFaction.find().mData.mRankData[rec.mIndex].mPrimarySkill = value;
-        });
+        }
+    );
     rankT["favouredSkillValue"] = sol::property(
         [](const MutableFactionRank& rec) -> std::int32_t {
             return rec.mFaction.find().mData.mRankData[rec.mIndex].mFavouredSkill;
         },
         [](MutableFactionRank& rec, std::int32_t value) {
             rec.mFaction.find().mData.mRankData[rec.mIndex].mFavouredSkill = value;
-        });
+        }
+    );
     rankT["factionReputation"] = sol::property(
         [](const MutableFactionRank& rec) -> std::int32_t {
             return rec.mFaction.find().mData.mRankData[rec.mIndex].mFactReputation;
         },
         [](MutableFactionRank& rec, std::int32_t value) {
             rec.mFaction.find().mData.mRankData[rec.mIndex].mFactReputation = value;
-        });
+        }
+    );
     rankT["attributeValues"] = sol::property(
         [](const MutableFactionRank& rec) { return MutableFactionRankAttributes{ rec.mFaction, rec.mIndex }; },
         [](MutableFactionRank& rec, const sol::object& value) {
             ESM::RankData& data = rec.mFaction.find().mData.mRankData[rec.mIndex];
             setFromTable(data.mAttribute1, data.mAttribute2, value);
-        });
+        }
+    );
 
     auto ranksT = lua.new_usertype<MutableFactionRanks>("ESM3_MutableFactionRanks");
     ranksT[sol::meta_function::length]
@@ -271,7 +283,8 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
     ranksT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     ranksT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
 
-    return sol::property([](const MutableRecord<ESM::Faction>& rec) { return MutableFactionRanks{ rec }; },
+    return sol::property(
+        [](const MutableRecord<ESM::Faction>& rec) { return MutableFactionRanks{ rec }; },
         [](MutableRecord<ESM::Faction>& rec, const sol::object& value) {
             ESM::Faction& faction = rec.find();
             if (value == sol::nil) {
@@ -289,7 +302,8 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
             } else {
                 setFromTable(faction.mRanks, faction.mData.mRankData, value.as<sol::lua_table>());
             }
-        });
+        }
+    );
 }
 
 auto addMutableFactionReactionsType(sol::state_view& lua) {
@@ -332,11 +346,14 @@ auto addMutableFactionReactionsType(sol::state_view& lua) {
                         return {};
                     }
                     return std::make_tuple(it->first, it->second);
-                }),
-            obj, sol::nil);
+                }
+            ),
+            obj, sol::nil
+        );
     };
 
-    return sol::property([](const MutableRecord<ESM::Faction>& rec) { return MutableFactionReactions{ rec }; },
+    return sol::property(
+        [](const MutableRecord<ESM::Faction>& rec) { return MutableFactionReactions{ rec }; },
         [](MutableRecord<ESM::Faction>& rec, const sol::object& value) {
             auto& reactions = rec.find().mReactions;
             if (value == sol::nil) {
@@ -346,7 +363,8 @@ auto addMutableFactionReactionsType(sol::state_view& lua) {
             } else {
                 setFromTable(reactions, value.as<sol::lua_table>());
             }
-        });
+        }
+    );
 }
 
 template <std::size_t N>
@@ -376,7 +394,8 @@ auto addMutableRefIdArrayType(sol::state_view& lua, std::string_view name, RefId
     arrayT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     arrayT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
 
-    return sol::property([=](const MutableRecord<ESM::Faction>& rec) { return Array{ rec, accessor }; },
+    return sol::property(
+        [=](const MutableRecord<ESM::Faction>& rec) { return Array{ rec, accessor }; },
         [=](MutableRecord<ESM::Faction>& rec, const sol::object& value) {
             std::array<ESM::RefId, N>& ids = rec.find().mData.*accessor;
             if (value == sol::nil) {
@@ -389,7 +408,8 @@ auto addMutableRefIdArrayType(sol::state_view& lua, std::string_view name, RefId
             } else {
                 setFromTable(ids, value.as<sol::lua_table>());
             }
-        });
+        }
+    );
 }
 
 template <class T>
@@ -400,7 +420,8 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     record["id"] = sol::readonly_property([](const T& rec) -> ESM::RefId { return rec.mId; });
     Types::addProperty(record, "name", &ESM::Faction::mName);
     Types::addFlagProperty(
-        record, "hidden", ESM::Faction::Hidden, &ESM::Faction::mData, &ESM::Faction::FADTstruct::mFlags);
+        record, "hidden", ESM::Faction::Hidden, &ESM::Faction::mData, &ESM::Faction::FADTstruct::mFlags
+    );
 
     if constexpr (Types::RecordType<T>::isMutable) {
         record["ranks"] = addMutableFactionRanksType(lua);

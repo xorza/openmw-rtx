@@ -57,8 +57,11 @@ struct DoorShapes : ObjectShapes
     osg::Vec3f mConnectionStart;
     osg::Vec3f mConnectionEnd;
 
-    DoorShapes(const std::shared_ptr<const Resource::BulletShapeInstance>& shapeInstance,
-        const osg::Vec3f& connectionStart, const osg::Vec3f& connectionEnd)
+    DoorShapes(
+        const std::shared_ptr<const Resource::BulletShapeInstance>& shapeInstance,
+        const osg::Vec3f& connectionStart,
+        const osg::Vec3f& connectionEnd
+    )
         : ObjectShapes(shapeInstance)
         , mConnectionStart(connectionStart)
         , mConnectionEnd(connectionEnd) {}
@@ -92,8 +95,12 @@ struct Navigator
     virtual void removeAgent(const AgentBounds& agentBounds) = 0;
 
     // Updates bounds for recast mesh and navmesh tiles, removes tiles outside the range.
-    virtual void updateBounds(ESM::RefId worldspace, const std::optional<CellGridBounds>& cellGridBounds,
-        const osg::Vec3f& playerPosition, const UpdateGuard* guard) = 0;
+    virtual void updateBounds(
+        ESM::RefId worldspace,
+        const std::optional<CellGridBounds>& cellGridBounds,
+        const osg::Vec3f& playerPosition,
+        const UpdateGuard* guard
+    ) = 0;
 
     /**
      * @brief addObject is used to add complex object with allowed to walk and avoided to walk shapes
@@ -102,8 +109,13 @@ struct Navigator
      * @param transform allows to setup objects geometry according to its world state
      * @param placement whether that is where the content placed the object
      */
-    virtual void addObject(const ObjectId id, const ObjectShapes& shapes, const btTransform& transform,
-        ObjectPlacement placement, const UpdateGuard* guard) = 0;
+    virtual void addObject(
+        const ObjectId id,
+        const ObjectShapes& shapes,
+        const btTransform& transform,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    ) = 0;
 
     /**
      * @brief addObject is used to add doors.
@@ -112,8 +124,13 @@ struct Navigator
      * @param transform allows to setup objects geometry according to its world state.
      * @param placement whether that is where the content placed the door.
      */
-    virtual void addObject(const ObjectId id, const DoorShapes& shapes, const btTransform& transform,
-        ObjectPlacement placement, const UpdateGuard* guard) = 0;
+    virtual void addObject(
+        const ObjectId id,
+        const DoorShapes& shapes,
+        const btTransform& transform,
+        ObjectPlacement placement,
+        const UpdateGuard* guard
+    ) = 0;
 
     /**
      * @brief updateObject tells where an object stands now. The navmesh holds it where it last rested until
@@ -123,7 +140,11 @@ struct Navigator
      * @param transform allows to setup objects geometry according to its world state.
      */
     virtual void updateObject(
-        const ObjectId id, const ObjectShapes& shapes, const btTransform& transform, const UpdateGuard* guard) = 0;
+        const ObjectId id,
+        const ObjectShapes& shapes,
+        const btTransform& transform,
+        const UpdateGuard* guard
+    ) = 0;
 
     /**
      * @brief updateObject replace object geometry by given data.
@@ -132,7 +153,11 @@ struct Navigator
      * @param transform allows to setup objects geometry according to its world state.
      */
     virtual void updateObject(
-        const ObjectId id, const DoorShapes& shapes, const btTransform& transform, const UpdateGuard* guard) = 0;
+        const ObjectId id,
+        const DoorShapes& shapes,
+        const btTransform& transform,
+        const UpdateGuard* guard
+    ) = 0;
 
     /**
      * @brief settle lets every object told elsewhere that has gone the min update interval of the world's time
@@ -163,8 +188,12 @@ struct Navigator
      */
     virtual void removeWater(const osg::Vec2i& cellPosition, const UpdateGuard* guard) = 0;
 
-    virtual void addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, const HeightfieldShape& shape,
-        const UpdateGuard* guard) = 0;
+    virtual void addHeightfield(
+        const osg::Vec2i& cellPosition,
+        std::int32_t cellSize,
+        const HeightfieldShape& shape,
+        const UpdateGuard* guard
+    ) = 0;
 
     virtual void removeHeightfield(const osg::Vec2i& cellPosition, const UpdateGuard* guard) = 0;
 
@@ -209,7 +238,10 @@ struct Navigator
 /// A navigator whose tiles are kept under `cachePath` where `settings` ask for the disk cache, and in memory as
 /// `budget`, which outlives it, holds the caches of the process.
 std::unique_ptr<Navigator> makeNavigator(
-    const Settings& settings, const std::filesystem::path& cachePath, Resource::CacheBudget& budget);
+    const Settings& settings,
+    const std::filesystem::path& cachePath,
+    Resource::CacheBudget& budget
+);
 
 std::unique_ptr<Navigator> makeNavigatorStub();
 } // namespace DetourNavigator

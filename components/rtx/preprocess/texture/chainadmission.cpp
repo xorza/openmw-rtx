@@ -69,7 +69,8 @@ std::optional<ChainAdmission::Ticket> ChainAdmission::admit(const ChainScratch& 
                         << std::format(
                                "{:.1f} MiB, and the system has {:.1f} MiB left, {:.1f} MiB of it held by "
                                "the chains being made",
-                               mebibytes(bytes), mebibytes(*available), mebibytes(held));
+                               mebibytes(bytes), mebibytes(*available), mebibytes(held)
+                           );
     return std::nullopt;
 }
 

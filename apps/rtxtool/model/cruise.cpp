@@ -109,15 +109,21 @@ double Cruise::speedFor(const std::span<const CruiseLeg> legs, const double time
 double Cruise::coveredAt(const CruiseLeg& leg, const double time, const double at) const {
     const auto rests = static_cast<double>(leg.getRests());
     const double ease = rests == 0.0 || mEase <= 0.0 ? 0.0 : time >= rests * mEase ? mEase : time / rests;
-    return coveredBetween(leg.mLength, time, at, LegEnd{ .mEase = leg.mFromRest ? ease : 0.0 },
-        LegEnd{ .mEase = leg.mToRest ? ease : 0.0 });
+    return coveredBetween(
+        leg.mLength, time, at, LegEnd{ .mEase = leg.mFromRest ? ease : 0.0 },
+        LegEnd{ .mEase = leg.mToRest ? ease : 0.0 }
+    );
 }
 
 double Cruise::coveredAt(const CruiseLeg& leg, const double time, const double at, const CruiseJoins& joins) const {
-    Crash::contract(!(leg.mFromRest && joins.mFrom != 0.0) && !(leg.mToRest && joins.mTo != 0.0),
-        "a leg joined at speed where it rests");
+    Crash::contract(
+        !(leg.mFromRest && joins.mFrom != 0.0) && !(leg.mToRest && joins.mTo != 0.0),
+        "a leg joined at speed where it rests"
+    );
     const double ease = mEase <= 0.0 ? 0.0 : std::min(mEase, time / 2.0);
-    return coveredBetween(leg.mLength, time, at, LegEnd{ .mSpeed = joins.mFrom, .mEase = ease },
-        LegEnd{ .mSpeed = joins.mTo, .mEase = ease });
+    return coveredBetween(
+        leg.mLength, time, at, LegEnd{ .mSpeed = joins.mFrom, .mEase = ease },
+        LegEnd{ .mSpeed = joins.mTo, .mEase = ease }
+    );
 }
 } // namespace RtxTool

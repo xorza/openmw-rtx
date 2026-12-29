@@ -143,8 +143,13 @@ struct SkyBudget
 /// `zenithShare` is how much of the zenith colour the atmosphere shows a surface facing the sky,
 /// `Atmosphere::mZenithShare`, and `sheets` is what the night sky's own layers add:
 /// `Shaders::StarField::mGlow`.
-SkyBudget skyBudget(const osg::Vec3f& horizon, const osg::Vec3f& zenith, float zenithShare, const osg::Vec3f& sheets,
-    const osg::Vec3f& ambient);
+SkyBudget skyBudget(
+    const osg::Vec3f& horizon,
+    const osg::Vec3f& zenith,
+    float zenithShare,
+    const osg::Vec3f& sheets,
+    const osg::Vec3f& ambient
+);
 
 /// The sun, the sky and the air of one cell, in the renderer's own units, so nothing downstream
 /// reads a content file again.

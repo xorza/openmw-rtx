@@ -42,14 +42,16 @@ TEST(RtxTraceClocksTest, aClockThatRanBackAsserts) {
             clocks.trace(1.0, 1.0);
             clocks.trace(1.0, 0.5);
         },
-        "world >= last->mWorld");
+        "world >= last->mWorld"
+    );
     Rtx::Testing::expectAssertDies(
         [] {
             TraceClocks clocks;
             clocks.trace(1.0, 1.0);
             clocks.trace(0.5, 1.0);
         },
-        "host >= last->mHost");
+        "host >= last->mHost"
+    );
 }
 } // namespace
 } // namespace MWRender

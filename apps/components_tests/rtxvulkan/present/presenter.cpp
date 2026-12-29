@@ -65,8 +65,8 @@ public:
     SurfaceProbe& operator=(const SurfaceProbe&) = delete;
 
 private:
-    static VKAPI_ATTR VkResult VKAPI_CALL offeredWithoutHdr10(
-        VkPhysicalDevice device, VkSurfaceKHR surface, std::uint32_t* count, VkSurfaceFormatKHR* into) {
+    static VKAPI_ATTR VkResult VKAPI_CALL
+    offeredWithoutHdr10(VkPhysicalDevice device, VkSurfaceKHR surface, std::uint32_t* count, VkSurfaceFormatKHR* into) {
         std::uint32_t offered = 0;
         if (const VkResult asked = sOffered(device, surface, &offered, nullptr); asked != VK_SUCCESS) {
             return asked;
@@ -75,8 +75,9 @@ private:
         if (const VkResult asked = sOffered(device, surface, &offered, formats.data()); asked != VK_SUCCESS) {
             return asked;
         }
-        std::erase_if(formats,
-            [](const VkSurfaceFormatKHR& format) { return format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT; });
+        std::erase_if(formats, [](const VkSurfaceFormatKHR& format) {
+            return format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT;
+        });
 
         if (into != nullptr) {
             std::copy_n(formats.begin(), std::min<std::size_t>(*count, formats.size()), into);
@@ -132,15 +133,27 @@ struct HiddenWindow
 struct PresentingDevice
 {
     explicit PresentingDevice(SDL_Window* window)
-        : mInstance(std::make_unique<Instance>(
-              Testing::describeValidation(Testing::Validation::Validated), Surface::getInstanceExtensions()))
+        : mInstance(
+              std::make_unique<Instance>(
+                  Testing::describeValidation(Testing::Validation::Validated),
+                  Surface::getInstanceExtensions()
+              )
+          )
         , mSurface(std::make_unique<Surface>(*mInstance, window))
-        , mDevice(std::make_unique<Device>(*mInstance,
-              PhysicalDevice::select(mInstance->getHandle(),
-                  [&](VkPhysicalDevice physical, std::uint32_t family) {
-                      return mSurface->supports(physical, family).value_or(false);
-                  }),
-              Testing::getCensusShaders(), Testing::getPipelineCacheSpec(), DeviceReport{})) {}
+        , mDevice(
+              std::make_unique<Device>(
+                  *mInstance,
+                  PhysicalDevice::select(
+                      mInstance->getHandle(),
+                      [&](VkPhysicalDevice physical, std::uint32_t family) {
+                          return mSurface->supports(physical, family).value_or(false);
+                      }
+                  ),
+                  Testing::getCensusShaders(),
+                  Testing::getPipelineCacheSpec(),
+                  DeviceReport{}
+              )
+          ) {}
 
     PresentingDevice(const PresentingDevice&) = delete;
     PresentingDevice& operator=(const PresentingDevice&) = delete;
@@ -210,7 +223,8 @@ TEST_F(RtxPresenterTest, aLostSurfaceIsMadeAgainAndTheFramesGoOn) {
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
-        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
+        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false
+    );
     const auto show
         = [&] { return presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {}); };
 
@@ -282,12 +296,14 @@ TEST_F(RtxPresenterDeathTest, aSurfaceLostAgainBeforeAFrameShowedEndsTheProcess)
         [&] {
             PresentingDevice presenting(mVideo.mWindow);
             Presenter presenter(
-                *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, VerticalSync::Off, false);
+                *presenting.mDevice, std::move(presenting.mSurface), mVideo.mWindow, VerticalSync::Off, false
+            );
             presenter.surfaceLost();
             presenter.rebuild(VkExtent2D{ 64, 32 });
             presenter.surfaceLost();
         },
-        "the window's surface was lost again before a frame was shown on the one made after it");
+        "the window's surface was lost again before a frame was shown on the one made after it"
+    );
 }
 
 /// **A suboptimal present rebuilds once an extent, and is shown as it is after that**: a
@@ -299,7 +315,8 @@ TEST_F(RtxPresenterTest, aSuboptimalPresentRebuildsOnceAnExtent) {
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
-        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false);
+        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::Off, false
+    );
     std::ignore = presenter.present(target.getShown(), PresentTarget::sResting, [](VkCommandBuffer) {});
     EXPECT_FALSE(presenter.wantsResize(extent));
 
@@ -327,7 +344,8 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
     PresentTarget target;
     target.resize(*mPresenting->mDevice, extent, PictureRange::Sdr);
     Presenter presenter(
-        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::On, false);
+        *mPresenting->mDevice, std::move(mPresenting->mSurface), mVideo.mWindow, VerticalSync::On, false
+    );
 
     constexpr std::int32_t frames = 4;
     // Every other frame left where the blit reads it, as the interface leaves it, which the
@@ -338,8 +356,9 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
         if (frame % 2 == 0) {
             std::ignore = presenter.present(shown, PresentTarget::sResting, [](VkCommandBuffer) {});
         } else {
-            std::ignore = presenter.present(shown, Use::sBlitRead,
-                [&](VkCommandBuffer commands) { shown.transition(commands, PresentTarget::sResting, Use::sBlitRead); });
+            std::ignore = presenter.present(shown, Use::sBlitRead, [&](VkCommandBuffer commands) {
+                shown.transition(commands, PresentTarget::sResting, Use::sBlitRead);
+            });
         }
     }
     presenter.awaitLatency();
@@ -433,13 +452,17 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
     SceneIdentities identities;
     SceneDesc scene(identities);
     const MeshIndex wall = Testing::addMesh(
-        scene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices });
-    scene.addInstance(MeshInstance{ .mMesh = wall,
-        .mMaterial
-        = scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = true }) });
+        scene, MeshArrays{ .mPositions = Testing::wallAt(200.0f), .mIndices = Testing::sQuadIndices }
+    );
+    scene.addInstance(
+        MeshInstance{ .mMesh = wall,
+            .mMaterial
+            = scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mTwoSided = true }) }
+    );
     stander.setScene(renderer, SceneSlot::world(), scene, {});
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, extent.width, extent.height, 100000.0f);
+        osg::Vec3f(), osg::Vec3f(0.0f, 100.0f, 0.0f), 60.0f, extent.width, extent.height, 100000.0f
+    );
 
     std::vector<std::vector<std::uint8_t>> read;
     for (const bool hdr : { false, true }) {

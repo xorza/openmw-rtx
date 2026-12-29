@@ -157,8 +157,10 @@ float flame(double simulationTime, float top, float phase) {
 osg::Vec3f decodeSigned(const osg::Vec4f& encoded) {
     const osg::Vec3f magnitude
         = decodeColour(osg::Vec4f(std::abs(encoded.x()), std::abs(encoded.y()), std::abs(encoded.z()), encoded.w()));
-    return osg::Vec3f(std::copysign(magnitude.x(), encoded.x()), std::copysign(magnitude.y(), encoded.y()),
-        std::copysign(magnitude.z(), encoded.z()));
+    return osg::Vec3f(
+        std::copysign(magnitude.x(), encoded.x()), std::copysign(magnitude.y(), encoded.y()),
+        std::copysign(magnitude.z(), encoded.z())
+    );
 }
 
 /// The lamp, where every number in it is finite. What it was built from came off a file or
@@ -177,7 +179,10 @@ Result<std::optional<Light>, std::string_view> finiteOnly(const Light& lamp) {
 } // namespace
 
 Result<std::optional<Light>, std::string_view> makeLight(
-    const osg::Vec3f& colour, float radius, const osg::Vec3f& position) {
+    const osg::Vec3f& colour,
+    float radius,
+    const osg::Vec3f& position
+) {
     // A light of no size lights nothing in the game either. One that is not a number at all
     // goes on to be refused with the rest of what is not finite.
     if (std::isfinite(radius) && radius <= 0.0f) {
@@ -193,26 +198,31 @@ Result<std::optional<Light>, std::string_view> makeLight(
         return Err{ "it gives light in one colour and takes it away in another" };
     }
 
-    return finiteOnly(Light{
-        .mPosition = position,
-        .mIntensity = colour * (radius * radius * sIntensity),
-        .mReach = radius * sReachScale + sReachBonus,
+    return finiteOnly(
+        Light{
+            .mPosition = position,
+            .mIntensity = colour * (radius * radius * sIntensity),
+            .mReach = radius * sReachScale + sReachBonus,
 
-        // A sixteenth is an estimate, and the paragraph above argues it is a good one — a
-        // lamp that casts no penumbra at all is the worse answer.
-        .mSourceRadius = radius * sSourceFraction,
-        .mShadowRadius = radius * sSourceFraction,
+            // A sixteenth is an estimate, and the paragraph above argues it is a good one — a
+            // lamp that casts no penumbra at all is the worse answer.
+            .mSourceRadius = radius * sSourceFraction,
+            .mShadowRadius = radius * sSourceFraction,
 
-        // **No clearance: a lamp's shadow ray runs to the flame.** A quarter of the radius kept clear, so a ray
-        // would not end among a lantern's own cage, cost every shadow a lamp stands on: `light_com_lantern_01` on a
-        // crate hangs its flame ten units over the crate's top, and the crate threw no shadow at all, at a quarter
-        // or at an eighth.
-        .mClearance = 0.0f,
-    });
+            // **No clearance: a lamp's shadow ray runs to the flame.** A quarter of the radius kept clear, so a ray
+            // would not end among a lantern's own cage, cost every shadow a lamp stands on: `light_com_lantern_01` on a
+            // crate hangs its flame ten units over the crate's top, and the crate threw no shadow at all, at a quarter
+            // or at an eighth.
+            .mClearance = 0.0f,
+        }
+    );
 }
 
 Result<std::optional<Light>, std::string_view> makeSpellLight(
-    const osg::Vec3f& colour, const float radius, const osg::Vec3f& position) {
+    const osg::Vec3f& colour,
+    const float radius,
+    const osg::Vec3f& position
+) {
     const osg::Vec3f clamped(std::min(colour.x(), 1.0f), std::min(colour.y(), 1.0f), std::min(colour.z(), 1.0f));
     Result<std::optional<Light>, std::string_view> made
         = makeLight(clamped, radius, position + osg::Vec3f(0.0f, 0.0f, sSpellLightLift));
@@ -342,15 +352,17 @@ Result<std::optional<Light>, std::string_view> Glow::makeLight() const {
     // clearance too, so the ray stops at the ball and nothing inside it casts a shadow;
     // `weighLamps` reads the fill to light what is inside from every side.
     const float radius = mBall.radius();
-    return finiteOnly(Light{
-        .mPosition = mBall.center(),
-        .mIntensity = intensity * sGlowGain,
-        .mReach = radius * sGlowReachScale,
-        .mSourceRadius = radius,
-        .mShadowRadius = radius,
-        .mClearance = radius,
-        .mTraits = Shaders::lightTraits(Shaders::LIGHT_FILL, mClasses),
-    });
+    return finiteOnly(
+        Light{
+            .mPosition = mBall.center(),
+            .mIntensity = intensity * sGlowGain,
+            .mReach = radius * sGlowReachScale,
+            .mSourceRadius = radius,
+            .mShadowRadius = radius,
+            .mClearance = radius,
+            .mTraits = Shaders::lightTraits(Shaders::LIGHT_FILL, mClasses),
+        }
+    );
 }
 
 osg::Vec3f lightColour(const SceneUtil::LightSource& source, double simulationTime) {
@@ -394,8 +406,12 @@ SceneUtil::LightController::LightType animationOf(const SceneUtil::LightCommon& 
     return type;
 }
 
-Result<std::optional<Light>, std::string_view> makeLight(const SceneUtil::LightCommon& record,
-    const osg::Vec3f& position, const double simulationTime, const std::int32_t id) {
+Result<std::optional<Light>, std::string_view> makeLight(
+    const SceneUtil::LightCommon& record,
+    const osg::Vec3f& position,
+    const double simulationTime,
+    const std::int32_t id
+) {
     if (!castsWherePlaced(record)) {
         return std::nullopt;
     }

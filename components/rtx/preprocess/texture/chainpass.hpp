@@ -66,7 +66,10 @@ bool fillsLayout(const std::optional<MadeLayout>& layout, ChainForm form, std::s
 /// Where a made chain laid at `layout` ends each level and then its form's byte, as its codec lays the payload,
 /// into `ends` (`ChainPass::segmentEndsOf`); nothing where it stands, or its bytes do not fill the layout.
 void segmentEndsOfLayout(
-    const std::optional<MadeLayout>& layout, const MadeChain& chain, std::vector<std::uint64_t>& ends);
+    const std::optional<MadeLayout>& layout,
+    const MadeChain& chain,
+    std::vector<std::uint64_t>& ends
+);
 
 /// A file's chain made again from its finest level (`ChainBuild`), as a pass: what the store keeps
 /// for every normal and data map, since the replacers' own chains are made with filters that are

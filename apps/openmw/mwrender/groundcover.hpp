@@ -24,12 +24,23 @@ class Groundcover : public Resource::NodeResourceManager<GroundcoverChunkId>,
                     public Terrain::QuadTreeWorld::ChunkManager
 {
 public:
-    Groundcover(Resource::SceneManager* sceneManager, float density, float viewDistance,
-        const MWWorld::GroundcoverStore& store);
+    Groundcover(
+        Resource::SceneManager* sceneManager,
+        float density,
+        float viewDistance,
+        const MWWorld::GroundcoverStore& store
+    );
     ~Groundcover() override;
 
-    osg::ref_ptr<osg::Node> getChunk(float size, const osg::Vec2f& center, std::uint8_t lod, std::uint32_t lodFlags,
-        bool activeGrid, const osg::Vec3f& viewPoint, bool compile) override;
+    osg::ref_ptr<osg::Node> getChunk(
+        float size,
+        const osg::Vec2f& center,
+        std::uint8_t lod,
+        std::uint32_t lodFlags,
+        bool activeGrid,
+        const osg::Vec3f& viewPoint,
+        bool compile
+    ) override;
 
     std::uint32_t getNodeMask() override;
 

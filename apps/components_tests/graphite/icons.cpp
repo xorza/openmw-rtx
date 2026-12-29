@@ -50,9 +50,10 @@ std::string hexOf(QRgb colour) {
 /// as it is: a copy of `mText` the test holds to the table.
 TEST(GraphiteIconsTest, theFallbackGlyphsAreDrawnInThePalettesInk) {
     for (const char* name : { "document-new", "edit-clear", "edit-copy", "edit-delete", "view-refresh" }) {
-        EXPECT_EQ(coloursOf(contentOf(sIcons / "fallback/16x16" / (std::string(name) + ".svg"))),
-            std::vector<std::string>{ hexOf(sDark.mText) })
-            << name;
+        EXPECT_EQ(
+            coloursOf(contentOf(sIcons / "fallback/16x16" / (std::string(name) + ".svg"))),
+            std::vector<std::string>{ hexOf(sDark.mText) }
+        ) << name;
     }
 }
 

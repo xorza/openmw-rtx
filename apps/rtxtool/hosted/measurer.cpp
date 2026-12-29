@@ -112,8 +112,10 @@ void Measurer::begin(const Stop& stop, const WorldStands stands) {
     assert(!stop.mSchedule.mHeld.has_value() && "a stop begun before the session settled its length");
 
     const float step = worldStep(mRequest.mStep);
-    mProgress.mWindow = MeasureWindow(stop.mSchedule.mSpec.getWarmup(step),
-        BenchSpan::seconds(sPauseSeconds).getFrames(step), mRequest.mPlayed, stands);
+    mProgress.mWindow = MeasureWindow(
+        stop.mSchedule.mSpec.getWarmup(step), BenchSpan::seconds(sPauseSeconds).getFrames(step), mRequest.mPlayed,
+        stands
+    );
     // A failure ended the run before a stop could follow it, where it still does (`WhenAStopFails`).
     mFailure.clear();
     mProgress.mPlace.mView = stop.mPlace.mName;
@@ -125,7 +127,11 @@ void Measurer::begin(const Stop& stop, const WorldStands stands) {
 }
 
 Measurer::Verdict Measurer::frame(
-    const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report, const bool arrived) {
+    const Stop& stop,
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    const bool arrived
+) {
     Rtx::Renderer& renderer = context.mBackend;
     const double frameMs = report.mSpend.at(Rtx::Timing::Frame);
     const float step = worldStep(mRequest.mStep);
@@ -135,15 +141,17 @@ Measurer::Verdict Measurer::frame(
     // Counted at the frame the run traced and never at the frame the device answered for it: a result comes back
     // one frame later or two, so counting results would put two runs of one build at different points of the
     // sequence and pair one frame's scene with another's picture. What the device answered is taken in below.
-    const MeasureWindow::Taken taken = mProgress.mWindow.take(WindowFrame{
-        // The stager's own hold is the wait, which the window counts as one; a pause is anything else.
-        .mPaused = report.mPaused && Staging::pausedBeyondHold(),
-        .mLack = report.lack(),
-        .mArrivedMeshes = report.mUpload.mArrivedMeshes,
-        .mCell = MWBase::Environment::get().getWorld()->getPlayerPtr().getCell(),
-        .mRebuilt = report.mUpload.mKind == Rtx::SceneUpload::Kind::Rebuilt,
-        .mSpend = report.mSpend,
-    });
+    const MeasureWindow::Taken taken = mProgress.mWindow.take(
+        WindowFrame{
+            // The stager's own hold is the wait, which the window counts as one; a pause is anything else.
+            .mPaused = report.mPaused && Staging::pausedBeyondHold(),
+            .mLack = report.lack(),
+            .mArrivedMeshes = report.mUpload.mArrivedMeshes,
+            .mCell = MWBase::Environment::get().getWorld()->getPlayerPtr().getCell(),
+            .mRebuilt = report.mUpload.mKind == Rtx::SceneUpload::Kind::Rebuilt,
+            .mSpend = report.mSpend,
+        }
+    );
     const MeasureWindow& window = mProgress.mWindow;
     // Every frame of the stop, its wait among them, which is where a residency's most stands.
     mProgress.mPlace.mPeak.mResidency.take(report.mResidency, report.mUpload.mLack);
@@ -152,12 +160,20 @@ Measurer::Verdict Measurer::frame(
         // Said where it happened, so a run that took longer to arrive than it was asked to
         // says why. Nothing for a world that stood whole on its first frame.
         if (window.getWaited() > 1) {
-            mRecord.note(std::format("{}: the world stood whole on its frame {}, and the warm-up ran {} after it\n",
-                stop.mPlace.mName, window.getWaited(), window.getWarmup()));
+            mRecord.note(
+                std::format(
+                    "{}: the world stood whole on its frame {}, and the warm-up ran {} after it\n", stop.mPlace.mName,
+                    window.getWaited(), window.getWarmup()
+                )
+            );
         }
         if (window.getWarmedPaused() > 0) {
-            mRecord.note(std::format("{}: the world stood paused on {} frames ahead of the measurement, held by {}\n",
-                stop.mPlace.mName, window.getWarmedPaused(), mProgress.mPausedBy));
+            mRecord.note(
+                std::format(
+                    "{}: the world stood paused on {} frames ahead of the measurement, held by {}\n", stop.mPlace.mName,
+                    window.getWarmedPaused(), mProgress.mPausedBy
+                )
+            );
         }
 
         // Sampled through the measured frames and not at their ends: the ends of a place agree to within a
@@ -196,11 +212,14 @@ Measurer::Verdict Measurer::frame(
                 "the world of {} did not stand whole through {} frames: {}, and the last {:.1f} s brought it no "
                 "nearer",
                 stop.mPlace.mName, window.getWaited(), describeUnstood(window.getUnstood()),
-                window.getStalledMs() / 1000.0);
+                window.getStalledMs() / 1000.0
+            );
             return Verdict::Failed;
         case MeasureWindow::Outcome::PausedTooLong:
-            mFailure = std::format("the world stood paused through {} frames ahead of {}, held by {}",
-                window.getWarmedPaused(), stop.mPlace.mName, mProgress.mPausedBy);
+            mFailure = std::format(
+                "the world stood paused through {} frames ahead of {}, held by {}", window.getWarmedPaused(),
+                stop.mPlace.mName, mProgress.mPausedBy
+            );
             return Verdict::Failed;
     }
 
@@ -233,8 +252,10 @@ Measurer::Verdict Measurer::frame(
     // Numbered here, where the frame is traced, for `writeFilmFrame` to find when its picture
     // comes back.
     if (const std::optional<Actions::Film>& film = stop.mActions.mFilm; film.has_value()) {
-        Crash::contract(mProgress.mFilmPending < mProgress.mFilmFrames.size(),
-            "more of a film's frames in flight than the ring holds");
+        Crash::contract(
+            mProgress.mFilmPending < mProgress.mFilmFrames.size(),
+            "more of a film's frames in flight than the ring holds"
+        );
         mProgress.mFilmFrames[mProgress.mFilmPending++]
             = Progress::FilmFrame{ .mFrame = report.mFrame, .mNumber = film->mFirst + drawn - 1 };
     }
@@ -243,7 +264,8 @@ Measurer::Verdict Measurer::frame(
     // picture finds its row by when it comes back. A frame ahead of the measurement has no row.
     if (stop.mActions.mHash) {
         mRecord.getHashes().note(
-            stop.mPlace.mName, drawn, report.mFrame, mDigester.digest(context.mMirror.getScene(), &report.mConstants));
+            stop.mPlace.mName, drawn, report.mFrame, mDigester.digest(context.mMirror.getScene(), &report.mConstants)
+        );
     }
 
     return drawn < measured && !arrived ? Verdict::Going : Verdict::Ended;
@@ -316,8 +338,9 @@ void Measurer::writeNotFiniteFrame(Rtx::Renderer& renderer) {
 void Measurer::writeFilmFrame(const Stop& stop, const Rtx::FrameResult& finished, const Rtx::FrameExtents& extents) {
     Progress::FilmFrames& pending = mProgress.mFilmFrames;
     const auto end = pending.begin() + static_cast<std::ptrdiff_t>(mProgress.mFilmPending);
-    const auto found = std::find_if(
-        pending.begin(), end, [&](const Progress::FilmFrame& one) { return one.mFrame == finished.mFrame; });
+    const auto found = std::find_if(pending.begin(), end, [&](const Progress::FilmFrame& one) {
+        return one.mFrame == finished.mFrame;
+    });
     Crash::contract(found != end, "a film's measured frame came back that `frame` never numbered");
 
     const std::uint32_t number = found->mNumber;
@@ -331,8 +354,10 @@ void Measurer::writeFilmFrame(const Stop& stop, const Rtx::FrameResult& finished
         return;
     }
 
-    const Result<void, std::string> written = writePng(stop.mActions.mFilm->mDirectory / frameName(number),
-        extents.mOutputWidth, extents.mOutputHeight, finished.mPixels);
+    const Result<void, std::string> written = writePng(
+        stop.mActions.mFilm->mDirectory / frameName(number), extents.mOutputWidth, extents.mOutputHeight,
+        finished.mPixels
+    );
     if (!written.isOk()) {
         mFailure = std::format("frame {} of the film: {}", number, written.error());
     }
@@ -348,9 +373,10 @@ void Measurer::keepPicture(const Rtx::FrameResult& finished, const Rtx::FrameExt
         return;
     }
 
-    const Result<void, std::string> written
-        = writePng(mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
-            extents.mOutputHeight, finished.mPixels);
+    const Result<void, std::string> written = writePng(
+        mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
+        extents.mOutputHeight, finished.mPixels
+    );
     if (!written.isOk() && mFailure.empty()) {
         mFailure = written.error();
     }
@@ -386,7 +412,8 @@ void Measurer::probe(const Stop& stop, Rtx::Renderer& renderer, const std::uint6
         Crash::contract(moved.has_value(), "a still's probe with no first frame of its stop to hold it against");
         if (*moved) {
             const std::string why = std::format(
-                "the driver's code changed during {}: its probe's depth or motion moved", stop.mPlace.mName);
+                "the driver's code changed during {}: its probe's depth or motion moved", stop.mPlace.mName
+            );
             Log(Debug::Error) << "Ray tracing session: " << why;
             mRecord.note(why + '\n');
             mRecord.fail();
@@ -410,8 +437,13 @@ void Measurer::leave(const MWRender::FrameContext& context) {
     mTexturesRefused = context.mMirror.getScene().refusals().count(Rtx::Refused::Texture);
 }
 
-BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& context,
-    const MWRender::FrameReport& report, const float travelled, StopWriter& writer) {
+BenchPlace Measurer::finish(
+    const Stop& stop,
+    const MWRender::FrameContext& context,
+    const MWRender::FrameReport& report,
+    const float travelled,
+    StopWriter& writer
+) {
     Rtx::Renderer& renderer = context.mBackend;
     const float step = worldStep(mRequest.mStep);
 
@@ -455,8 +487,10 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
     if (mProgress.mPausedFrames > 0) {
         // The same guard over the measured frames, where a pause is no longer the world
         // arriving but the figures of a world standing still.
-        const std::string why = std::format("the world stood paused on {} of {} measured frames of {}, held by {}",
-            mProgress.mPausedFrames, mProgress.mSamples.size(), stop.mPlace.mName, mProgress.mPausedBy);
+        const std::string why = std::format(
+            "the world stood paused on {} of {} measured frames of {}, held by {}", mProgress.mPausedFrames,
+            mProgress.mSamples.size(), stop.mPlace.mName, mProgress.mPausedBy
+        );
         Log(Debug::Error) << "Ray tracing session: " << why;
         mRecord.note(why + '\n');
         mRecord.fail();
@@ -479,7 +513,8 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
     // Summarised ahead of the writer, whose checks read the zones, and kept for the place.
     const std::span<const GpuZone> zones = mProgress.mGpu.summariseZones();
 
-    writer.write(context, report, stop.mActions,
+    writer.write(
+        context, report, stop.mActions,
         StopFacts{
             .mSamples = mProgress.mSamples,
             .mCrossings = place.mCrossings,
@@ -492,7 +527,8 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
             .mNotFinite = mProgress.mNotFinite,
             .mTexturesRefusedBefore = mTexturesRefused,
         },
-        mRecord, mRecord.getShelf());
+        mRecord, mRecord.getShelf()
+    );
     mTexturesRefused = context.mMirror.getScene().refusals().count(Rtx::Refused::Texture);
 
     // The hour and the sky of one moment, the stop's last frame, so a stop the sky turned over is not reported
@@ -512,7 +548,8 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
     // pays the reading ahead of its first frame.
     const std::chrono::steady_clock::time_point sampling = std::chrono::steady_clock::now();
     const GameCaches caches = readGameCaches(
-        context.mResources, MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater);
+        context.mResources, MWBase::Environment::get().getWorld()->getNavigator()->getStats().mUpdater
+    );
     Resource::MemoryArbiter& arbiter = context.mResources.getMemoryArbiter();
     PlaceHeld& held = place.mHeld;
     held.mScene = renderer.getSceneStats();

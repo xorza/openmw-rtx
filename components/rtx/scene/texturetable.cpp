@@ -44,10 +44,17 @@ TextureIndex TextureTable::takeSlot(TextureRow row) {
     return index;
 }
 
-TextureIndex TextureTable::add(const VFS::Path::NormalizedView path, const osg::Image* const image,
-    const TextureWrap wrap, const TextureEncoding encoding, const osg::Image* const partner) {
-    assert((partner != nullptr) == (isConverted(encoding) && image != nullptr)
-        && "a converted slot is two files, and no other slot is");
+TextureIndex TextureTable::add(
+    const VFS::Path::NormalizedView path,
+    const osg::Image* const image,
+    const TextureWrap wrap,
+    const TextureEncoding encoding,
+    const osg::Image* const partner
+) {
+    assert(
+        (partner != nullptr) == (isConverted(encoding) && image != nullptr)
+        && "a converted slot is two files, and no other slot is"
+    );
     const auto as = static_cast<std::size_t>(encoding);
     const auto at = static_cast<std::size_t>(wrap);
 
@@ -78,11 +85,13 @@ TextureIndex TextureTable::add(const VFS::Path::NormalizedView path, const osg::
     }
 
     const TextureFormat format = image != nullptr ? readFormat(*image, encoding) : TextureFormat::Unnamed;
-    const TextureIndex index = takeSlot(TextureRow{
-        .mSource = FileTexture{ .mPath = held->first, .mImage = image, .mPartner = partner, .mFormat = format },
-        .mWrap = wrap,
-        .mEncoding = encoding,
-    });
+    const TextureIndex index = takeSlot(
+        TextureRow{
+            .mSource = FileTexture{ .mPath = held->first, .mImage = image, .mPartner = partner, .mFormat = format },
+            .mWrap = wrap,
+            .mEncoding = encoding,
+        }
+    );
     held->second.mSlots[as][at] = index;
 
     if (image != nullptr) {
@@ -92,8 +101,14 @@ TextureIndex TextureTable::add(const VFS::Path::NormalizedView path, const osg::
     return index;
 }
 
-TextureIndex TextureTable::take(const HoldTier tier, const VFS::Path::NormalizedView path, const osg::Image& image,
-    const TextureWrap wrap, const TextureEncoding encoding, const osg::Image* const partner) {
+TextureIndex TextureTable::take(
+    const HoldTier tier,
+    const VFS::Path::NormalizedView path,
+    const osg::Image& image,
+    const TextureWrap wrap,
+    const TextureEncoding encoding,
+    const osg::Image* const partner
+) {
     const TextureIndex slot = add(path, &image, wrap, encoding, partner);
     hold(slot, tier);
     return slot;
@@ -119,10 +134,12 @@ TextureIndex TextureTable::addSpriteLight(const TextureIndex source) {
         return known;
     }
 
-    const TextureIndex index = takeBaked(TextureRow{
-        .mSource = SpriteLightTexture{ .mPath = path, .mBakedFrom = source },
-        .mEncoding = TextureEncoding::Colour,
-    });
+    const TextureIndex index = takeBaked(
+        TextureRow{
+            .mSource = SpriteLightTexture{ .mPath = path, .mBakedFrom = source },
+            .mEncoding = TextureEncoding::Colour,
+        }
+    );
     if (index == sNoRow) {
         return sNoRow;
     }
@@ -144,10 +161,12 @@ TextureIndex TextureTable::addGround(const MaterialIndex material, const GroundM
         return mGroundIndex[material][side];
     }
 
-    const TextureIndex index = takeBaked(TextureRow{
-        .mSource = GroundTexture{ .mGroundOf = material, .mMap = map },
-        .mEncoding = map == GroundMap::Gloss ? TextureEncoding::Data : TextureEncoding::Colour,
-    });
+    const TextureIndex index = takeBaked(
+        TextureRow{
+            .mSource = GroundTexture{ .mGroundOf = material, .mMap = map },
+            .mEncoding = map == GroundMap::Gloss ? TextureEncoding::Data : TextureEncoding::Colour,
+        }
+    );
     if (index == sNoRow) {
         return sNoRow;
     }
@@ -296,12 +315,15 @@ void TextureTable::release(const TextureIndex texture) {
             } else {
                 static_assert(std::is_same_v<Source, GroundTexture>);
                 const auto side = static_cast<std::size_t>(source.mMap);
-                Crash::contract(mGroundIndex.holds(source.mGroundOf) && mGroundIndex[source.mGroundOf][side] == texture,
-                    "a ground slot the ground index does not know");
+                Crash::contract(
+                    mGroundIndex.holds(source.mGroundOf) && mGroundIndex[source.mGroundOf][side] == texture,
+                    "a ground slot the ground index does not know"
+                );
                 mGroundIndex[source.mGroundOf][side] = sNoRow;
             }
         },
-        row.mSource);
+        row.mSource
+    );
 
     row = TextureRow{};
     freeRow(texture);
@@ -333,6 +355,7 @@ std::string nameOf(const TextureRow& row) {
     }
     const auto& ground = std::get<GroundTexture>(row.mSource);
     return std::format(
-        "the ground{} of material {}", ground.mMap == GroundMap::Gloss ? " gloss" : "", ground.mGroundOf.at());
+        "the ground{} of material {}", ground.mMap == GroundMap::Gloss ? " gloss" : "", ground.mGroundOf.at()
+    );
 }
 } // namespace Rtx

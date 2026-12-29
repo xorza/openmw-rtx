@@ -12,7 +12,11 @@
 #include "tabletoolbar.hpp"
 
 CSVWorld::TableSubView::TableSubView(
-    const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory, bool sorting)
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Document& document,
+    const CreatorFactoryBase& creatorFactory,
+    bool sorting
+)
     : TableSubViewBase(id, document) {
     QVBoxLayout* layout = getLayout();
 

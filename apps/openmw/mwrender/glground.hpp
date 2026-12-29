@@ -26,8 +26,11 @@ class ObjectPaging;
 class GlGround final : public Ground
 {
 public:
-    GlGround(std::unique_ptr<Terrain::World> terrain, std::unique_ptr<ObjectPaging> paging,
-        std::unique_ptr<Groundcover> groundcover);
+    GlGround(
+        std::unique_ptr<Terrain::World> terrain,
+        std::unique_ptr<ObjectPaging> paging,
+        std::unique_ptr<Groundcover> groundcover
+    );
 
     /// Out of line, where the three are complete.
     ~GlGround() override;

@@ -44,7 +44,10 @@ SpriteBin::SpriteBin(const Device& device, const SpriteShadePass& shading, const
 }
 
 SpriteTables SpriteBin::take(
-    const VkCommandBuffer commands, const SpriteSource& source, const Shaders::Camera& camera) {
+    const VkCommandBuffer commands,
+    const SpriteSource& source,
+    const Shaders::Camera& camera
+) {
     const Timeline& timeline = mDevice.getTimeline();
     const std::uint32_t count = source.mSpriteCount;
     const VkDeviceSize bytes = VkDeviceSize{ count } * sizeof(Shaders::GpuSprite);
@@ -63,8 +66,10 @@ SpriteTables SpriteBin::take(
     // waited for keeps its capacity. Here with the rest, because the frame block carries this table's address too.
     const std::optional<SpriteListSize::Report> reported
         = mRecordedSprites.has_value() && timeline.hasFinished(mReport.getNamedUntil())
-        ? std::optional(SpriteListSize::Report{
-              .mEntries = *static_cast<const std::uint32_t*>(mReport.map()), .mSprites = *mRecordedSprites })
+        ? std::optional(
+              SpriteListSize::Report{
+                  .mEntries = *static_cast<const std::uint32_t*>(mReport.map()), .mSprites = *mRecordedSprites }
+          )
         : std::nullopt;
     mListSize.sizeFor(Shaders::spriteTilesIn(camera.mWidth, camera.mHeight), count, reported);
 
@@ -99,10 +104,13 @@ void SpriteBin::record(VkCommandBuffer commands, const Binning& what) {
     GpuTimer* const timer = what.mTimer;
 
     const std::uint32_t count = source.mSpriteCount;
-    assert(mSprites.get().getSize() >= VkDeviceSize{ source.mSpriteCount } * sizeof(Shaders::GpuSprite)
-        && "a bin recorded over sprites it never took");
+    assert(
+        mSprites.get().getSize() >= VkDeviceSize{ source.mSpriteCount } * sizeof(Shaders::GpuSprite)
+        && "a bin recorded over sprites it never took"
+    );
 
-    mShading.record(commands,
+    mShading.record(
+        commands,
         Shaders::SpriteShadeConstants{
             .mSprites = mSprites.get().addressFor(),
             .mEmitters = source.mEmitters,
@@ -112,9 +120,11 @@ void SpriteBin::record(VkCommandBuffer commands, const Binning& what) {
             .mCount = count,
             .mLights = toSun.has_value() ? Shaders::SPRITE_SHADE_LIGHTS : 1u,
         },
-        timer);
+        timer
+    );
 
-    mPass.record(commands,
+    mPass.record(
+        commands,
         Shaders::SpriteBinConstants{
             .mSprites = mSprites.get().addressFor(),
             .mEmitters = source.mEmitters,
@@ -131,7 +141,8 @@ void SpriteBin::record(VkCommandBuffer commands, const Binning& what) {
             .mPresenceCount = source.mPresenceCount,
             .mRayMask = rayMask,
         },
-        mTileList.get(), mPresence.get(), timer);
+        mTileList.get(), mPresence.get(), timer
+    );
 
     // What the next bin here sizes its list from. A fence's access scope is the device's, so
     // without this the figure is whatever the caches held.

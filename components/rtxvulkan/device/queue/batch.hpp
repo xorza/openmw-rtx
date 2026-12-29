@@ -133,7 +133,11 @@ public:
 private:
     friend class Uploads;
     friend Buffer uploadBuffer(
-        Batch& batch, std::span<const std::byte> bytes, VkBufferUsageFlags usage, std::string_view name);
+        Batch& batch,
+        std::span<const std::byte> bytes,
+        VkBufferUsageFlags usage,
+        std::string_view name
+    );
 
     /// Stages `bytes` and copies them into `into` at `offset`; nothing where there are none. Nothing is ordered
     /// here: a run of these is made readable together by `Uploads::order`. **No caller's but `Uploads::write`**,

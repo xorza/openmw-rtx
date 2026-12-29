@@ -139,7 +139,8 @@ bool ProcessHold::waitForEnd(std::chrono::milliseconds most) const {
     pollfd polled{ .fd = static_cast<std::int32_t>(native()), .events = POLLIN, .revents = 0 };
     for (;;) {
         const std::int32_t wait = static_cast<std::int32_t>(
-            std::clamp<std::int64_t>(left().count(), 0, std::numeric_limits<std::int32_t>::max()));
+            std::clamp<std::int64_t>(left().count(), 0, std::numeric_limits<std::int32_t>::max())
+        );
         const std::int32_t ready = poll(&polled, 1, wait);
         if (ready >= 0) {
             return ready != 0;

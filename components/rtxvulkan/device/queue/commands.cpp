@@ -46,8 +46,10 @@ void watchToItsEnd(const std::string& what, Poll poll, Where where) {
         // **A watch that failed is a device that failed**, as every other wait on it is: a batch counted as run
         // here would be given back while the queue may still read it.
         if (status != VK_NOT_READY) {
-            deviceFailed(what + ": " + std::string(resultName(status)) + " after " + std::to_string(ran.count()) + " ms"
-                + where());
+            deviceFailed(
+                what + ": " + std::string(resultName(status)) + " after " + std::to_string(ran.count()) + " ms"
+                + where()
+            );
         }
         if (ran >= std::chrono::nanoseconds(sPatience)) {
             deviceFailed(timedOut(what.c_str(), sPatience) + where());
@@ -74,7 +76,8 @@ CommandPool::CommandPool(const DeviceMakers makers, Timeline& timeline)
         .queueFamilyIndex = mDevice.getQueueFamily(),
     };
     mHandle = Owned<VkCommandPool, vkDestroyCommandPool>::make(
-        mMakers.getGraveyard(), vkCreateCommandPool, create, "vkCreateCommandPool");
+        mMakers.getGraveyard(), vkCreateCommandPool, create, "vkCreateCommandPool"
+    );
 }
 
 void CommandPool::defer(VkCommandBuffer commands) {
@@ -117,7 +120,8 @@ void CommandPool::submitDeferredWatched() {
 
         watchToItsEnd(
             "deferred batch " + std::to_string(at + 1),
-            [&] { return vkGetFenceStatus(mDevice.getHandle(), fence.get()); }, [] { return std::string(); });
+            [&] { return vkGetFenceStatus(mDevice.getHandle(), fence.get()); }, [] { return std::string(); }
+        );
 
         // **Run, and so given back here, one at a time**: the submit after this one carries
         // none of those that ran, and a throw at a later batch leaves only the batches that did
@@ -130,8 +134,11 @@ void CommandPool::submitDeferredWatched() {
     }
 }
 
-std::uint64_t CommandPool::submitWithDeferred(VkCommandBuffer commands,
-    const std::span<const VkSemaphoreSubmitInfo> waits, const std::span<const VkSemaphoreSubmitInfo> signals) {
+std::uint64_t CommandPool::submitWithDeferred(
+    VkCommandBuffer commands,
+    const std::span<const VkSemaphoreSubmitInfo> waits,
+    const std::span<const VkSemaphoreSubmitInfo> signals
+) {
     assert(mOpen.empty() && "a submit while a frame's recording is open, which would take the value it named for");
 
     // Watched, each deferred batch goes alone ahead of this submit, which then carries none.
@@ -143,19 +150,23 @@ std::uint64_t CommandPool::submitWithDeferred(VkCommandBuffer commands,
     mSubmitScratch.clear();
     mSubmitScratch.reserve(mDeferred.size() + 1);
     for (const VkCommandBuffer deferred : mDeferred) {
-        mSubmitScratch.push_back(VkCommandBufferSubmitInfo{
+        mSubmitScratch.push_back(
+            VkCommandBufferSubmitInfo{
+                .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
+                .pNext = nullptr,
+                .commandBuffer = deferred,
+                .deviceMask = 0,
+            }
+        );
+    }
+    mSubmitScratch.push_back(
+        VkCommandBufferSubmitInfo{
             .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
             .pNext = nullptr,
-            .commandBuffer = deferred,
+            .commandBuffer = commands,
             .deviceMask = 0,
-        });
-    }
-    mSubmitScratch.push_back(VkCommandBufferSubmitInfo{
-        .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
-        .pNext = nullptr,
-        .commandBuffer = commands,
-        .deviceMask = 0,
-    });
+        }
+    );
 
     // The timeline's signal and then whatever the caller adds, which is a present's. **The value
     // is taken once the submit is made**: a submit refused for room counted on the clock
@@ -210,7 +221,8 @@ void CommandPool::watch(const std::uint64_t value) const {
             const VkResult read = vkGetSemaphoreCounterValue(mDevice.getHandle(), mTimeline.getHandle(), &reached);
             return read != VK_SUCCESS ? read : reached >= value ? VK_SUCCESS : VK_NOT_READY;
         },
-        [&] { return ", the queue at " + std::to_string(reached); });
+        [&] { return ", the queue at " + std::to_string(reached); }
+    );
 }
 
 void CommandPool::finishDeferred() {
@@ -221,8 +233,11 @@ void CommandPool::finishDeferred() {
     submitAndWait([](VkCommandBuffer) {});
 }
 
-std::uint64_t CommandPool::submit(VkCommandBuffer commands, const std::span<const VkSemaphoreSubmitInfo> waits,
-    const std::span<const VkSemaphoreSubmitInfo> signals) {
+std::uint64_t CommandPool::submit(
+    VkCommandBuffer commands,
+    const std::span<const VkSemaphoreSubmitInfo> waits,
+    const std::span<const VkSemaphoreSubmitInfo> signals
+) {
     mThread.check();
     close(commands);
     checkVk(mDevice, vkEndCommandBuffer(commands), "vkEndCommandBuffer");
@@ -376,8 +391,10 @@ std::size_t CommandPool::takeHold() {
 
 void CommandPool::giveHold(const std::size_t hold) {
     [[maybe_unused]] const BatchHold& given = mHolds[hold];
-    assert(given.mBuffers.empty() && given.mImages.empty() && given.mBlocks.empty()
-        && "a hold given back still holding what its batch never released");
+    assert(
+        given.mBuffers.empty() && given.mImages.empty() && given.mBlocks.empty()
+        && "a hold given back still holding what its batch never released"
+    );
     mFreeHolds.push_back(hold);
 }
 
@@ -419,7 +436,9 @@ Recording::~Recording() {
 }
 
 std::uint64_t Recording::submit(
-    std::span<const VkSemaphoreSubmitInfo> waits, std::span<const VkSemaphoreSubmitInfo> signals) && {
+    std::span<const VkSemaphoreSubmitInfo> waits,
+    std::span<const VkSemaphoreSubmitInfo> signals
+) && {
     const std::uint64_t submitted = mPool.submit(mCommands, waits, signals);
     mCommands = VK_NULL_HANDLE;
     return submitted;

@@ -95,8 +95,13 @@ void addMesh(ContentStore::Digest& digest, const RecastMesh& recastMesh) {
 NavMeshTileStore::NavMeshTileStore(const std::filesystem::path& directory)
     : mStore(directory, sTilePolicy) {}
 
-ContentStore::Key NavMeshTileStore::keyOf(const RecastSettings& settings, const AgentBounds& agentBounds,
-    const ESM::RefId worldspace, const TilePosition& tilePosition, const RecastMesh& recastMesh) {
+ContentStore::Key NavMeshTileStore::keyOf(
+    const RecastSettings& settings,
+    const AgentBounds& agentBounds,
+    const ESM::RefId worldspace,
+    const TilePosition& tilePosition,
+    const RecastMesh& recastMesh
+) {
     ContentStore::Digest digest("navmesh tile", sTileVersion);
     addSettings(digest, settings);
     digest.add(agentBounds.mShapeType);
@@ -147,11 +152,13 @@ bool NavMeshTileStore::holds(const ContentStore::Key& key) {
 
 void NavMeshTileStore::write(const ContentStore::Key& key, const PreparedNavMeshData& data) {
     const std::vector<std::byte> packed = Misc::compress(serialize(data));
-    mStore.write(ContentStore::Filed{ .mKey = key,
-        .mKind = sTileKind,
-        .mVersion = sTileVersion,
-        .mPayload = Misc::ByteBuffer(packed.begin(), packed.end()),
-        .mSegmentEnds = {} });
+    mStore.write(
+        ContentStore::Filed{ .mKey = key,
+            .mKind = sTileKind,
+            .mVersion = sTileVersion,
+            .mPayload = Misc::ByteBuffer(packed.begin(), packed.end()),
+            .mSegmentEnds = {} }
+    );
 }
 
 void NavMeshTileStore::flush() {

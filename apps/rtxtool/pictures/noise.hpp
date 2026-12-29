@@ -26,8 +26,10 @@ namespace RtxTool
 /// longest history's, `(1 - 1/N)^4N`: 39 at a history of 0.9 and an `N` of 32, against 128.
 inline const std::uint32_t sAirFrames = static_cast<std::uint32_t>(std::ceil(
     std::log(
-        std::pow(1.0 - 1.0 / static_cast<double>(Rtx::Shaders::ACCUMULATE_FRAMES), static_cast<double>(sHistoryFrames)))
-    / std::log(static_cast<double>(Rtx::Shaders::FOG_VOLUME_HISTORY))));
+        std::pow(1.0 - 1.0 / static_cast<double>(Rtx::Shaders::ACCUMULATE_FRAMES), static_cast<double>(sHistoryFrames))
+    )
+    / std::log(static_cast<double>(Rtx::Shaders::FOG_VOLUME_HISTORY))
+));
 
 /// How many frames `noise` averages into the reference, and into the bar. The reference at 256: a second
 /// reference drawn from another sequence stood 5 levels from it at the 99th percentile at the Seyda Neen pier,
@@ -149,8 +151,13 @@ inline constexpr std::string_view sNoiseVersusSuffix = "-versus";
 ///
 /// @param barFrames how many frames the bars averaged, which the report names.
 /// @param measured where each place measured is appended, for `writeNoiseRecord`.
-ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wrote, std::span<const NoiseSide> places,
-    std::uint32_t barFrames, std::vector<NoiseFigures>& measured);
+ExitStatus judgeNoise(
+    const PictureShelf& drawn,
+    const std::filesystem::path& wrote,
+    std::span<const NoiseSide> places,
+    std::uint32_t barFrames,
+    std::vector<NoiseFigures>& measured
+);
 
 /// Of `sides`, those whose frame the run stood at, in their order: a place whose stops are among `passedOver`
 /// wrote none of its pictures, so it is no frame to measure.
@@ -160,7 +167,9 @@ std::vector<NoiseSide> sidesStood(std::span<const NoiseSide> sides, std::span<co
 /// a side a list of its places' figures, the first side first — for a reader that is no person:
 /// `omw noise --ab` reads it, and never the report's sentences.
 Result<void, std::string> writeNoiseRecord(
-    const std::filesystem::path& path, std::span<const std::vector<NoiseFigures>> sides);
+    const std::filesystem::path& path,
+    std::span<const std::vector<NoiseFigures>> sides
+);
 
 /// What `planNoise` plans from: the places, the folder the pictures go to, and what the line
 /// asked of the frame.

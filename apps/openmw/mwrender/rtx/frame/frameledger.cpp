@@ -14,7 +14,10 @@ double millisecondsOf(const FrameLedger::Clock::duration span) {
 } // namespace
 
 FrameLedger::Arrival FrameLedger::arrive(
-    const Clock::time_point now, const AsideSpan& aside, const Clock::duration held) {
+    const Clock::time_point now,
+    const AsideSpan& aside,
+    const Clock::duration held
+) {
     assert(!mArrived.has_value() && "a frame of the world arrived inside another");
     mArrived = now;
 

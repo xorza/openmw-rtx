@@ -130,7 +130,10 @@ std::int32_t CSMWorld::NestableColumn::nestedColumnCount() const {
 }
 
 CSMWorld::NestableColumn::NestableColumn(
-    std::int32_t columnId, CSMWorld::ColumnBase::Display displayType, std::int32_t flag)
+    std::int32_t columnId,
+    CSMWorld::ColumnBase::Display displayType,
+    std::int32_t flag
+)
     : CSMWorld::ColumnBase(columnId, displayType, flag) {}
 
 CSMWorld::NestableColumn::~NestableColumn() {
@@ -144,7 +147,11 @@ bool CSMWorld::NestableColumn::hasChildren() const {
 }
 
 CSMWorld::NestedChildColumn::NestedChildColumn(
-    std::int32_t id, CSMWorld::ColumnBase::Display display, std::int32_t flags, bool isEditable)
+    std::int32_t id,
+    CSMWorld::ColumnBase::Display display,
+    std::int32_t flags,
+    bool isEditable
+)
     : NestableColumn(id, display, flags)
     , mIsEditable(isEditable) {}
 

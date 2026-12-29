@@ -14,7 +14,11 @@
 #include <components/platform/wholefile.hpp>
 
 void Settings::SettingsFileParser::loadSettingsFile(
-    const std::filesystem::path& file, CategorySettingValueMap& settings, bool base64Encoded, bool overrideExisting) {
+    const std::filesystem::path& file,
+    CategorySettingValueMap& settings,
+    bool base64Encoded,
+    bool overrideExisting
+) {
     mFile = file;
     std::ifstream fstream;
     fstream.open(file);
@@ -90,7 +94,9 @@ void Settings::SettingsFileParser::loadSettingsFile(
 }
 
 void Settings::SettingsFileParser::saveSettingsFile(
-    const std::filesystem::path& file, const CategorySettingValueMap& settings) {
+    const std::filesystem::path& file,
+    const CategorySettingValueMap& settings
+) {
     using CategorySettingStatusMap = std::map<CategorySetting, bool>;
 
     // No options have been written to the file yet.

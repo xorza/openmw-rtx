@@ -13,8 +13,13 @@ namespace Rtx
 namespace
 {
 /// Fills an arrival of `vertices` vertices, every position at `x`, its indices counting up.
-void arrive(MeshArrivals& arrivals, const MeshIndex mesh, const std::uint32_t vertices, const float x,
-    const std::uint32_t indices = 3) {
+void arrive(
+    MeshArrivals& arrivals,
+    const MeshIndex mesh,
+    const std::uint32_t vertices,
+    const float x,
+    const std::uint32_t indices = 3
+) {
     const MeshArrivals::Filling into
         = arrivals.add(mesh, MeshArrivals::Lengths{ .mVertices = vertices, .mIndices = indices });
     for (osg::Vec3f& position : into.mPositions) {
@@ -76,12 +81,13 @@ TEST(RtxMeshArrivalsTest, aClearKeepsTheRoomUpToItsBound) {
     EXPECT_FALSE(arrivals.holds(MeshIndex(1)));
     EXPECT_EQ(arrivals.getBytes(), held) << "a clear under the bound gave the room back";
 
-    EXPECT_EQ(Testing::allocationsIn([&] {
-        arrive(arrivals, MeshIndex(1), 1000, 3.0f);
-        arrive(arrivals, MeshIndex(0), 1000, 4.0f);
-    }),
-        0u)
-        << "a second hand-over of the same size allocated";
+    EXPECT_EQ(
+        Testing::allocationsIn([&] {
+            arrive(arrivals, MeshIndex(1), 1000, 3.0f);
+            arrive(arrivals, MeshIndex(0), 1000, 4.0f);
+        }),
+        0u
+    ) << "a second hand-over of the same size allocated";
     EXPECT_EQ(arrivals.of(MeshIndex(0)).mPositions[0].x(), 4.0f);
 
     arrivals.clear();

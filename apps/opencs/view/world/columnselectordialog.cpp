@@ -81,7 +81,8 @@ protected:
 
         // The viewport margin is outside the viewport; cover it with the same background.
         mRowRemainder->setGeometry(
-            viewport()->x(), viewport()->geometry().bottom() + 1, viewport()->width(), remainder);
+            viewport()->x(), viewport()->geometry().bottom() + 1, viewport()->width(), remainder
+        );
         mRowRemainder->setVisible(remainder > 0);
     }
 
@@ -103,7 +104,8 @@ QString columnTypeName(const QAbstractItemModel& model, std::int32_t column) {
     const auto display
         = static_cast<ColumnBase::Display>(model.headerData(column, Qt::Horizontal, ColumnBase::Role_Display).toInt());
     const auto columnId = static_cast<CSMWorld::Columns::ColumnId>(
-        model.headerData(column, Qt::Horizontal, ColumnBase::Role_ColumnId).toInt());
+        model.headerData(column, Qt::Horizontal, ColumnBase::Role_ColumnId).toInt()
+    );
 
     if (display != Display_None && CSMWorld::Columns::hasEnums(columnId)) {
         return QStringLiteral("Enum");
@@ -167,7 +169,8 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
     mColumns->setSelectionBehavior(QAbstractItemView::SelectRows);
 
     auto* columnsHeader = new CheckableHeaderView(
-        mColumns, QStringLiteral("selectAllColumnsCheckBox"), tr("Select or clear all columns"));
+        mColumns, QStringLiteral("selectAllColumnsCheckBox"), tr("Select or clear all columns")
+    );
     mColumns->setHeader(columnsHeader);
     mSelectAllCheckBox = columnsHeader->checkBox();
     columnsHeader->setSectionsClickable(false);
@@ -182,7 +185,8 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
         }
 
         const auto display = static_cast<CSMWorld::ColumnBase::Display>(
-            table.model()->headerData(columnIndex, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt());
+            table.model()->headerData(columnIndex, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt()
+        );
 
         if (display == CSMWorld::ColumnBase::Display_NestedHeader) {
             continue;
@@ -194,8 +198,9 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
 
     QCollator collator;
     collator.setCaseSensitivity(Qt::CaseInsensitive);
-    std::stable_sort(columns.begin(), columns.end(),
-        [&collator](const auto& left, const auto& right) { return collator.compare(left.first, right.first) < 0; });
+    std::stable_sort(columns.begin(), columns.end(), [&collator](const auto& left, const auto& right) {
+        return collator.compare(left.first, right.first) < 0;
+    });
 
     for (const auto& [columnName, columnIndex] : columns) {
         auto* item = new QTreeWidgetItem(mColumns);
@@ -227,7 +232,8 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
     layout->addLayout(buttons);
 
     setMinimumWidth(
-        buttons->minimumSize().width() + layout->contentsMargins().left() + layout->contentsMargins().right());
+        buttons->minimumSize().width() + layout->contentsMargins().left() + layout->contentsMargins().right()
+    );
 
     updateSelection();
 
@@ -244,10 +250,12 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
     QAction* checkSelected = contextMenu->addAction(checkedIcon, tr("Check Selected"));
     QAction* uncheckSelected = contextMenu->addAction(uncheckedIcon, tr("Uncheck Selected"));
 
-    connect(
-        checkSelected, &QAction::triggered, this, [this]() { setCheckStateForSelectedItems(*mColumns, Qt::Checked); });
-    connect(uncheckSelected, &QAction::triggered, this,
-        [this]() { setCheckStateForSelectedItems(*mColumns, Qt::Unchecked); });
+    connect(checkSelected, &QAction::triggered, this, [this]() {
+        setCheckStateForSelectedItems(*mColumns, Qt::Checked);
+    });
+    connect(uncheckSelected, &QAction::triggered, this, [this]() {
+        setCheckStateForSelectedItems(*mColumns, Qt::Unchecked);
+    });
 
     mColumns->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(mColumns, &QWidget::customContextMenuRequested, this, [this, contextMenu](const QPoint& position) {

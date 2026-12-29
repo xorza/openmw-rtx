@@ -88,14 +88,16 @@ void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
         }
     }
 
-    std::stable_sort(items.begin(), items.end(),
-        [](const auto& a, const auto& b) { return Misc::StringUtils::ciLess(std::get<0>(a), std::get<0>(b)); });
+    std::stable_sort(items.begin(), items.end(), [](const auto& a, const auto& b) {
+        return Misc::StringUtils::ciLess(std::get<0>(a), std::get<0>(b));
+    });
 
     for (const auto& [name, price, ptr] : items) {
-        auto* button = mList->createWidget<MyGUI::Button>(price <= playerGold
-                ? "SandTextButton"
-                : "SandTextButtonDisabled", // can't use setEnabled since that removes tooltip
-            0, currentY, 0, lineHeight, MyGUI::Align::Default);
+        auto* button = mList->createWidget<MyGUI::Button>(
+            price <= playerGold ? "SandTextButton"
+                                : "SandTextButtonDisabled", // can't use setEnabled since that removes tooltip
+            0, currentY, 0, lineHeight, MyGUI::Align::Default
+        );
 
         currentY += lineHeight;
 
@@ -131,9 +133,14 @@ void MerchantRepair::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
     if (static_cast<float>(mList->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mList->setViewOffset(MyGUI::IntPoint(0, 0));
     } else {
-        mList->setViewOffset(MyGUI::IntPoint(0,
-            static_cast<std::int32_t>(
-                static_cast<float>(mList->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+        mList->setViewOffset(
+            MyGUI::IntPoint(
+                0,
+                static_cast<std::int32_t>(
+                    static_cast<float>(mList->getViewOffset().top) + static_cast<float>(rel) * 0.3f
+                )
+            )
+        );
     }
 }
 

@@ -16,6 +16,11 @@ void clearGameInterface();
 void clearMenuInterface();
 void updateAllElementCoords();
 
-bool warnUnused(std::vector<std::string>& warnings, const sol::object& object, const std::string& tableName,
-    const std::vector<std::string_view>& usedKeys, bool generateWarningStrings);
+bool warnUnused(
+    std::vector<std::string>& warnings,
+    const sol::object& object,
+    const std::string& tableName,
+    const std::vector<std::string_view>& usedKeys,
+    bool generateWarningStrings
+);
 } // namespace LuaUi

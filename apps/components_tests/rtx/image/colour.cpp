@@ -180,9 +180,11 @@ TEST(RtxSaturationTest, oneKeepsTheChannelNoughtIsTheLuminanceAndTheLuminanceHol
     EXPECT_NEAR(luminance, 0.32034f, 1e-6f);
 
     const auto graded = [&](float saturation) {
-        return osg::Vec3f(Shaders::saturatedChannel(red.x(), luminance, saturation),
+        return osg::Vec3f(
+            Shaders::saturatedChannel(red.x(), luminance, saturation),
             Shaders::saturatedChannel(red.y(), luminance, saturation),
-            Shaders::saturatedChannel(red.z(), luminance, saturation));
+            Shaders::saturatedChannel(red.z(), luminance, saturation)
+        );
     };
 
     // **Equal and not near**, for values that round: what the dial as shipped leaves of a
@@ -328,8 +330,9 @@ TEST(RtxToneMapTest, theTwoCurvesOfAnHdrReadComposeToSdrs) {
         for (const float peak : { 0.77f, 1.0f, 2.5f, 40.0f }) {
             const float held = Shaders::toneBrought(peak, headroom);
             EXPECT_NEAR(
-                Shaders::toneBrought(held, Shaders::sdrHeadroomOf(headroom)), Shaders::toneBrought(peak, 1.0f), 2.0e-5f)
-                << peak << " at a headroom of " << headroom;
+                Shaders::toneBrought(held, Shaders::sdrHeadroomOf(headroom)), Shaders::toneBrought(peak, 1.0f), 2.0e-5f
+            ) << peak
+              << " at a headroom of " << headroom;
         }
     }
 }

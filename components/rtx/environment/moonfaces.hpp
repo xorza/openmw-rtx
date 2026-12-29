@@ -32,6 +32,11 @@ constexpr VFS::Path::NormalizedView moonFaceOf(const Moon moon) {
 /// to `holds`, which the caller gives back when the world goes. A moon drawn from the mean of
 /// its portrait is a coloured circle. A moon of size nought is not drawn, as the game draws
 /// none; one whose size is below nought or not finite is refused to `scene`.
-MoonFaces addMoonFaces(SceneDesc& scene, Resource::ImageManager& images, const MoonSizes& sizes, ThreadContent& thread,
-    std::vector<ReadingHold>& holds);
+MoonFaces addMoonFaces(
+    SceneDesc& scene,
+    Resource::ImageManager& images,
+    const MoonSizes& sizes,
+    ThreadContent& thread,
+    std::vector<ReadingHold>& holds
+);
 } // namespace Rtx

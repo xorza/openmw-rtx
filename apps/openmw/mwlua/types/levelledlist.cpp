@@ -122,7 +122,8 @@ void addLevListProps(sol::state_view& lua, sol::usertype<T>& record, std::string
             list.mChanceNone = static_cast<std::uint8_t>(std::clamp(chance, 0.f, 1.f) * 100.f);
         });
 
-        record[items] = sol::property([](const T& rec) { return MutableLevelItemList{ rec }; },
+        record[items] = sol::property(
+            [](const T& rec) { return MutableLevelItemList{ rec }; },
             [](T& rec, const sol::object& value) {
                 auto& list = rec.find();
                 if (value == sol::nil) {
@@ -132,7 +133,8 @@ void addLevListProps(sol::state_view& lua, sol::usertype<T>& record, std::string
                 } else {
                     list.mList = tableToLevelItemList(value);
                 }
-            });
+            }
+        );
     } else {
         record["chanceNone"] = sol::readonly_property(std::move(getChanceNone));
 
@@ -162,7 +164,8 @@ void addCreatureUserType(sol::state_view& lua, std::string_view name) {
     record["id"] = sol::readonly_property([](const T& rec) -> ESM::RefId { return rec.mId; });
 
     Types::addFlagProperty(
-        record, "calculateFromAllLevels", ESM::CreatureLevList::AllLevels, &ESM::CreatureLevList::mFlags);
+        record, "calculateFromAllLevels", ESM::CreatureLevList::AllLevels, &ESM::CreatureLevList::mFlags
+    );
 
     addLevListProps(lua, record, "creatures");
 }

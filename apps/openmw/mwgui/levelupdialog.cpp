@@ -49,14 +49,16 @@ LevelupDialog::LevelupDialog()
     {
         const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::Attribute>();
         mPerCol = static_cast<std::size_t>(
-            std::ceil(static_cast<float>(store.getSize()) / static_cast<float>(std::size(sColumnOffsets))));
+            std::ceil(static_cast<float>(store.getSize()) / static_cast<float>(std::size(sColumnOffsets)))
+        );
         std::size_t i = 0;
         for (const ESM::Attribute& attribute : store) {
             const std::int32_t offset = sColumnOffsets[i / mPerCol];
             const auto row = static_cast<std::int32_t>(i % mPerCol);
             Widgets widgets{};
             widgets.mMultiplier = mAssignWidget->createWidget<MyGUI::TextBox>(
-                "SandTextVCenter", { offset, 20 * row, 100, 20 }, MyGUI::Align::Default);
+                "SandTextVCenter", { offset, 20 * row, 100, 20 }, MyGUI::Align::Default
+            );
             auto* hbox
                 = mAssignWidget->createWidget<Gui::HBox>({}, { offset + 20, 20 * row, 200, 20 }, MyGUI::Align::Default);
             widgets.mButton = hbox->createWidget<Gui::AutoSizedButton>("SandTextButton", {}, MyGUI::Align::Default);
@@ -76,8 +78,11 @@ LevelupDialog::LevelupDialog()
         }
 
         mAssignWidget->setVisibleVScroll(false);
-        mAssignWidget->setCanvasSize(MyGUI::IntSize(
-            mAssignWidget->getWidth(), std::max(mAssignWidget->getHeight(), static_cast<std::int32_t>(20 * mPerCol))));
+        mAssignWidget->setCanvasSize(
+            MyGUI::IntSize(
+                mAssignWidget->getWidth(), std::max(mAssignWidget->getHeight(), static_cast<std::int32_t>(20 * mPerCol))
+            )
+        );
         mAssignWidget->setVisibleVScroll(true);
         mAssignWidget->setViewOffset(MyGUI::IntPoint());
     }
@@ -94,7 +99,8 @@ LevelupDialog::LevelupDialog()
         mControllerButtons.mA = "#{Interface:Select}";
         mControllerButtons.mX = "#{Interface:Done}";
         mOkButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {}))
+        );
     }
 
     center();
@@ -120,7 +126,8 @@ void LevelupDialog::setAttributeValues() {
 void LevelupDialog::resetCoins() {
     constexpr std::int32_t coinSpacing = 33;
     auto curX = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(mCoinBox->getWidth() / 2) - (coinSpacing * (mCoinCount - 1) + 16 * mCoinCount) / 2);
+        static_cast<std::uint32_t>(mCoinBox->getWidth() / 2) - (coinSpacing * (mCoinCount - 1) + 16 * mCoinCount) / 2
+    );
     for (std::uint32_t i = 0; i < sMaxCoins; ++i) {
         MyGUI::ImageBox* image = mCoins[i];
         image->detachFromWidget();
@@ -163,11 +170,14 @@ void LevelupDialog::onOpen() {
     const MWMechanics::CreatureStats& creatureStats = player.getClass().getCreatureStats(player);
     const MWMechanics::NpcStats& pcStats = player.getClass().getNpcStats(player);
 
-    setClassImage(mClassImage,
-        ESM::RefId::stringRefId(
-            getLevelupClassImage(pcStats.getSkillIncreasesForSpecialization(ESM::Class::Specialization::Combat),
-                pcStats.getSkillIncreasesForSpecialization(ESM::Class::Specialization::Magic),
-                pcStats.getSkillIncreasesForSpecialization(ESM::Class::Specialization::Stealth))));
+    setClassImage(
+        mClassImage,
+        ESM::RefId::stringRefId(getLevelupClassImage(
+            pcStats.getSkillIncreasesForSpecialization(ESM::Class::Specialization::Combat),
+            pcStats.getSkillIncreasesForSpecialization(ESM::Class::Specialization::Magic),
+            pcStats.getSkillIncreasesForSpecialization(ESM::Class::Specialization::Stealth)
+        ))
+    );
 
     std::int32_t level = creatureStats.getLevel() + 1;
     mLevelText->setCaptionWithReplacing("#{sLevelUpMenu1} " + MyGUI::utility::toString(level));
@@ -235,7 +245,8 @@ void LevelupDialog::onOkButtonClicked(MyGUI::Widget* /*sender*/) {
         for (std::uint32_t i = 0; i < mCoinCount; ++i) {
             MWMechanics::AttributeValue attribute = pcStats.getAttribute(mSpentAttributes[i]);
             attribute.setBase(
-                attribute.getBase() + static_cast<float>(pcStats.getLevelupAttributeMultiplier(mSpentAttributes[i])));
+                attribute.getBase() + static_cast<float>(pcStats.getLevelupAttributeMultiplier(mSpentAttributes[i]))
+            );
 
             if (attribute.getBase() >= 100) {
                 attribute.setBase(100);
@@ -266,7 +277,10 @@ void LevelupDialog::onAttributeClicked(MyGUI::Widget* sender) {
 }
 
 std::string_view LevelupDialog::getLevelupClassImage(
-    const std::int32_t combatIncreases, const std::int32_t magicIncreases, const std::int32_t stealthIncreases) {
+    const std::int32_t combatIncreases,
+    const std::int32_t magicIncreases,
+    const std::int32_t stealthIncreases
+) {
     std::string_view ret = "acrobat";
 
     std::int32_t total = combatIncreases + magicIncreases + stealthIncreases;

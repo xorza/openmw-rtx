@@ -67,7 +67,10 @@ struct BookTypesetter
     /// @param fontSize the interface's font size, which the book is typeset and drawn at
     /// (`MWBase::WindowManager::getFontSize`).
     static std::shared_ptr<BookTypesetter> create(
-        std::int32_t pageWidth, std::int32_t pageHeight, std::int32_t fontSize);
+        std::int32_t pageWidth,
+        std::int32_t pageHeight,
+        std::int32_t fontSize
+    );
 
     /// Create a simple text style consisting of a font and a text color.
     virtual Style* createStyle(const std::string& fontName, const MyGUI::Colour& colour, bool useBookFont = true) = 0;
@@ -75,8 +78,14 @@ struct BookTypesetter
     /// Create a hyper-link style with a user-defined identifier based on an
     /// existing style. The unique flag forces a new instance of this style
     /// to be created even if an existing instance is present.
-    virtual Style* createHotStyle(Style* baseStyle, const MyGUI::Colour& normalColour, const MyGUI::Colour& hoverColour,
-        const MyGUI::Colour& activeColour, TypesetBook::InteractiveId id, bool unique = true) = 0;
+    virtual Style* createHotStyle(
+        Style* baseStyle,
+        const MyGUI::Colour& normalColour,
+        const MyGUI::Colour& hoverColour,
+        const MyGUI::Colour& activeColour,
+        TypesetBook::InteractiveId id,
+        bool unique = true
+    ) = 0;
 
     /// Insert a line break into the document. Newline characters in the input
     /// text have the same affect. The margin parameter adds additional space

@@ -136,8 +136,9 @@ public:
 private:
     /// Where `cell`'s row stands or would. By `osg::Vec2i`'s own order, which states a less-than and no more.
     auto lowerBound(const osg::Vec2i& cell) const {
-        return std::lower_bound(mHeld.begin(), mHeld.end(), cell,
-            [](const Held* const row, const osg::Vec2i& at) { return row->mCell < at; });
+        return std::lower_bound(mHeld.begin(), mHeld.end(), cell, [](const Held* const row, const osg::Vec2i& at) {
+            return row->mCell < at;
+        });
     }
 
     /// Every row ever made, where it stays.

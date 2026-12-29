@@ -81,7 +81,8 @@ bool CSVRender::Cell::removeObject(const std::string& id) {
 }
 
 std::map<std::string, CSVRender::Object*>::iterator CSVRender::Cell::removeObject(
-    std::map<std::string, Object*>::iterator iter) {
+    std::map<std::string, Object*>::iterator iter
+) {
     delete iter->second;
     mObjects.erase(iter++);
     return iter;
@@ -136,8 +137,10 @@ void CSVRender::Cell::updateLand() {
         mTerrain->clearAssociatedCaches();
     } else {
         constexpr double expiryDelay = 0;
-        mTerrain = std::make_unique<Terrain::TerrainGrid>(mCellNode, mCellNode, mData.getResourceSystem().get(),
-            mTerrainStorage, Mask_Terrain, ESM::Cell::sDefaultWorldspaceId, expiryDelay);
+        mTerrain = std::make_unique<Terrain::TerrainGrid>(
+            mCellNode, mCellNode, mData.getResourceSystem().get(), mTerrainStorage, Mask_Terrain,
+            ESM::Cell::sDefaultWorldspaceId, expiryDelay
+        );
     }
 
     mTerrain->loadCell(esmLand.mX, esmLand.mY);
@@ -159,8 +162,14 @@ void CSVRender::Cell::unloadLand() {
     }
 }
 
-CSVRender::Cell::Cell(CSMDoc::Document& document, ObjectMarker* selectionMarker, osg::Group* rootNode,
-    const std::string& id, bool deleted, bool isExterior)
+CSVRender::Cell::Cell(
+    CSMDoc::Document& document,
+    ObjectMarker* selectionMarker,
+    osg::Group* rootNode,
+    const std::string& id,
+    bool deleted,
+    bool isExterior
+)
     : mSelectionMarker(selectionMarker)
     , mData(document.getData())
     , mId(ESM::RefId::stringRefId(id))
@@ -350,7 +359,11 @@ void CSVRender::Cell::setAlteredHeight(std::int32_t inCellX, std::int32_t inCell
 }
 
 float CSVRender::Cell::getSumOfAlteredAndTrueHeight(
-    std::int32_t cellX, std::int32_t cellY, std::int32_t inCellX, std::int32_t inCellY) {
+    std::int32_t cellX,
+    std::int32_t cellY,
+    std::int32_t inCellX,
+    std::int32_t inCellY
+) {
     return mTerrainStorage->getSumOfAlteredAndTrueHeight(cellX, cellY, inCellX, inCellY);
 }
 

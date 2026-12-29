@@ -16,9 +16,11 @@ class GlobalScripts : public LuaUtil::ScriptsContainer
 public:
     explicit GlobalScripts(LuaUtil::LuaState* lua)
         : LuaUtil::ScriptsContainer(lua, "Global") {
-        registerEngineHandlers({ &mObjectActiveHandlers, &mActorActiveHandlers, &mItemActiveHandlers, &mNewGameHandlers,
-            &mPlayerAddedHandlers, &mOnActivateHandlers, &mOnUseItemHandlers, &mOnNewExteriorHandlers,
-            &mOnDroppedHandlers, &mOnPlacedHandlers, &mOnProjectileHit });
+        registerEngineHandlers(
+            { &mObjectActiveHandlers, &mActorActiveHandlers, &mItemActiveHandlers, &mNewGameHandlers,
+                &mPlayerAddedHandlers, &mOnActivateHandlers, &mOnUseItemHandlers, &mOnNewExteriorHandlers,
+                &mOnDroppedHandlers, &mOnPlacedHandlers, &mOnProjectileHit }
+        );
     }
 
     void newGameStarted() { callEngineHandlers(mNewGameHandlers); }
@@ -28,11 +30,19 @@ public:
     void playerAdded(const GObject& obj) { callEngineHandlers(mPlayerAddedHandlers, obj); }
     void onActivate(const GObject& obj, const GObject& actor) { callEngineHandlers(mOnActivateHandlers, obj, actor); }
     void onPlaced(
-        const GObject& obj, const GObject& actor, const glm::vec3& position, const LuaUtil::TransformQ& rotation) {
+        const GObject& obj,
+        const GObject& actor,
+        const glm::vec3& position,
+        const LuaUtil::TransformQ& rotation
+    ) {
         callEngineHandlers(mOnPlacedHandlers, obj, actor, position, rotation);
     }
     void onDropped(
-        const GObject& obj, const GObject& actor, const glm::vec3& position, const LuaUtil::TransformQ& rotation) {
+        const GObject& obj,
+        const GObject& actor,
+        const glm::vec3& position,
+        const LuaUtil::TransformQ& rotation
+    ) {
         callEngineHandlers(mOnDroppedHandlers, obj, actor, position, rotation);
     }
     void onUseItem(const GObject& obj, const GObject& actor, bool force) {

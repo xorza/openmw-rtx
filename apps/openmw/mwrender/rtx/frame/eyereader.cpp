@@ -14,7 +14,10 @@
 namespace MWRender
 {
 std::optional<Rtx::Viewpoint> EyeReader::read(
-    const EyeState& eye, const osg::Matrixd& view, const Rtx::FrameExtents& extents) {
+    const EyeState& eye,
+    const osg::Matrixd& view,
+    const Rtx::FrameExtents& extents
+) {
     // The matrix and not a look-at: `getViewMatrixAsLookAt` hands back a point one unit ahead of the eye,
     // where a float ulp is a hundredth of a unit far out in Morrowind's cells, so differencing two such
     // points names a direction a fifth of a degree wide. A direction also carries no roll and borrows the
@@ -22,12 +25,15 @@ std::optional<Rtx::Viewpoint> EyeReader::read(
     // basis. The frame's field of view and not the setting's: the game holds any override (zoom,
     // cutscene, script).
     std::optional<Rtx::Viewpoint> camera = Rtx::makeCameraFromView(
-        view, eye.mFieldOfView, extents.mRenderWidth, extents.mRenderHeight, Rtx::sNearPlane, Rtx::sFarPlane);
+        view, eye.mFieldOfView, extents.mRenderWidth, extents.mRenderHeight, Rtx::sNearPlane, Rtx::sFarPlane
+    );
 
     // Asked of the builder rather than tested for here, which would copy the builder's contract.
     if (!camera.has_value()) {
-        refuse(Rtx::isFieldOfView(eye.mFieldOfView) ? "the view matrix has no basis to look along"
-                                                    : "its field of view is outside 0 to 180 degrees");
+        refuse(
+            Rtx::isFieldOfView(eye.mFieldOfView) ? "the view matrix has no basis to look along"
+                                                 : "its field of view is outside 0 to 180 degrees"
+        );
         return std::nullopt;
     }
 

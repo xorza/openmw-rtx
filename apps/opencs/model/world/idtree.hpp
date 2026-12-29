@@ -63,8 +63,12 @@ public:
 
     QModelIndex getNestedModelIndex(const std::string& id, std::int32_t column) const;
 
-    QVariant nestedHeaderData(std::int32_t section, std::int32_t subSection, Qt::Orientation orientation,
-        std::int32_t role = Qt::DisplayRole) const;
+    QVariant nestedHeaderData(
+        std::int32_t section,
+        std::int32_t subSection,
+        Qt::Orientation orientation,
+        std::int32_t role = Qt::DisplayRole
+    ) const;
 
     NestedTableWrapperBase* nestedTable(const QModelIndex& index) const;
 

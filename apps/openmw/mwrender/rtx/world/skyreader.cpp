@@ -62,13 +62,17 @@ Rtx::SkySources SkyReader::sources() {
     };
     for (std::size_t weather = 0; weather < Rtx::sWeatherCount; ++weather) {
         sources.mCloudSheets[weather] = Fallback::Map::getString(
-            std::format("Weather_{}_Cloud_Texture", Rtx::nameOf(static_cast<Rtx::Weather>(weather))));
+            std::format("Weather_{}_Cloud_Texture", Rtx::nameOf(static_cast<Rtx::Weather>(weather)))
+        );
     }
     return sources;
 }
 
 void SkyReader::listAssets(
-    const VFS::Manager& vfs, std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
+    const VFS::Manager& vfs,
+    std::vector<VFS::Path::Normalized>& models,
+    std::vector<VFS::Path::Normalized>& textures
+) {
     const Rtx::SkySources sky = sources();
     models.push_back(sky.mClouds);
     models.push_back(sky.mAtmosphere);
@@ -89,7 +93,11 @@ void SkyReader::attach(Rtx::SceneDesc& scene, Resource::SceneManager& scenes, Rt
 }
 
 void SkyReader::follow(
-    const SkyState& sky, Rtx::SceneDesc& scene, Resource::SceneManager& scenes, Rtx::ThreadContent& thread) {
+    const SkyState& sky,
+    Rtx::SceneDesc& scene,
+    Resource::SceneManager& scenes,
+    Rtx::ThreadContent& thread
+) {
     for (const VFS::Path::NormalizedView name : { sky.mWeather.mCloudTexture, sky.mWeather.mNextCloudTexture }) {
         if (!name.empty() && mSkyContent.sheetNamed(name.value()) == Rtx::sNoSheet) {
             Rtx::addCloudSheet(scene, scenes, thread, mHolds, name.value(), mSkyContent);
@@ -103,8 +111,13 @@ void SkyReader::detach(Rtx::SceneDesc& scene) {
     mMoonFaces = Rtx::MoonFaces{};
 }
 
-Rtx::WorldReading SkyReader::read(const SkyState& sky, const WorldState& world, const Precipitation& falling,
-    const double seconds, const float reach) const {
+Rtx::WorldReading SkyReader::read(
+    const SkyState& sky,
+    const WorldState& world,
+    const Precipitation& falling,
+    const double seconds,
+    const float reach
+) const {
     const WeatherResult& weather = sky.mWeather;
 
     // Where the sun is drawn, and the light comes back along it. Not the light's own position,
@@ -171,8 +184,10 @@ Rtx::WorldReading SkyReader::read(const SkyState& sky, const WorldState& world, 
 
         // The glare is applied here, where the rasterizer applies it too
         // (`SkyManager::setWeather` calls `Moon::adjustTransparency` after the hand-over).
-        moons[moon] = Rtx::placeMoon(mMoonFaces, static_cast<Rtx::Moon>(moon), state.mRotationFromHorizon,
-            state.mRotationFromNorth, state.mPhaseEighths, state.mDaylightFade * weather.mGlareView);
+        moons[moon] = Rtx::placeMoon(
+            mMoonFaces, static_cast<Rtx::Moon>(moon), state.mRotationFromHorizon, state.mRotationFromNorth,
+            state.mPhaseEighths, state.mDaylightFade * weather.mGlareView
+        );
     }
 
     // Secunda alone, as `SkyManager::setMoonColour` paints it.

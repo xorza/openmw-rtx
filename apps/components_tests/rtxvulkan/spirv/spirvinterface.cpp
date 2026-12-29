@@ -72,10 +72,12 @@ TEST(RtxSpirvInterfaceTest, thePaneFiltersSevenStorageImagesAreReadOffItsModule)
 
     ASSERT_EQ(pass.size(), std::size_t{ Shaders::TEMPORAL_LAYER_BINDINGS });
     for (std::uint32_t at = 0; at < Shaders::TEMPORAL_LAYER_BINDINGS; ++at) {
-        EXPECT_EQ(pass[at],
+        EXPECT_EQ(
+            pass[at],
             (ModuleBinding{
-                .mSet = Shaders::SET_PASS, .mBinding = at, .mKind = DescriptorKind::StorageImage, .mCount = 1 }))
-            << "binding " << at;
+                .mSet = Shaders::SET_PASS, .mBinding = at, .mKind = DescriptorKind::StorageImage, .mCount = 1 })
+        ) << "binding "
+          << at;
     }
 }
 
@@ -138,7 +140,9 @@ using Specialization = std::map<std::uint32_t, std::uint32_t>;
 /// What the `OpSpecConstantOp` `read` comes to over `values`, a module's constants by id, or nothing where it
 /// takes a constant of no known value or an operation no shared array's length is worked out by.
 std::optional<std::uint32_t> workedOut(
-    const Instruction& read, const std::span<const std::optional<std::uint32_t>> values) {
+    const Instruction& read,
+    const std::span<const std::optional<std::uint32_t>> values
+) {
     const auto op = static_cast<spv::Op>(read.operand(2));
     const std::optional<std::uint32_t> first = values[read.operand(3)];
     if (!first.has_value() || read.getOperandCount() < 5) {
@@ -306,7 +310,8 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization) {
     const std::vector<std::uint32_t> filter = readShipped("shadowfilter.comp.spv");
     const auto filterAt = [&](const std::uint32_t level, const std::uint32_t fields) {
         return sharedBytesOf(
-            filter, { { Shaders::SHADOW_SPEC_LEVEL, level }, { Shaders::SHADOW_SPEC_FIELDS, fields } });
+            filter, { { Shaders::SHADOW_SPEC_LEVEL, level }, { Shaders::SHADOW_SPEC_FIELDS, fields } }
+        );
     };
     EXPECT_EQ(filterAt(0, 1), 2400u) << "10·10·24";
     EXPECT_EQ(filterAt(0, 3), 3200u) << "10·10·32";
@@ -496,9 +501,11 @@ TEST(RtxSpirvInterfaceTest, onlyTheTracesStagesBindItsStageImages) {
     });
     std::ranges::sort(binding);
 
-    EXPECT_EQ(binding,
+    EXPECT_EQ(
+        binding,
         (std::vector<std::string>{ "bounce.comp.spv", "direct.comp.spv", "lamplists.comp.spv", "landing.comp.spv",
-            "media.comp.spv", "paint.comp.spv", "panes.comp.spv", "unbounced.comp.spv", "visibility.comp.spv" }));
+            "media.comp.spv", "paint.comp.spv", "panes.comp.spv", "unbounced.comp.spv", "visibility.comp.spv" })
+    );
 }
 
 /// **The trace's own kinds read as theirs**: the scene's top-level structure, the bindless
@@ -555,9 +562,11 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
     // A member's index is under the module's length, as every member is a word of its structure: one past
     // it is refused before anything is made for it.
     std::vector<std::uint32_t> farMember = header;
-    farMember.insert(farMember.end(),
+    farMember.insert(
+        farMember.end(),
         { (5u << 16) | spv::OpMemberDecorate, 1u, static_cast<std::uint32_t>(header.size() + 5), spv::DecorationOffset,
-            0u });
+            0u }
+    );
     EXPECT_THROW(readInterface(farMember), InputError) << "a member past the module";
 }
 
@@ -567,26 +576,32 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
 /// nothing, and a module the build counts in specializes on its census's word as well.
 TEST(RtxSpirvInterfaceTest, inputsThePushBlocksEndAndTheSpecializationConstantsReadAsTheGlslStatesThem) {
     const ModuleInterface line = interfaceOf("line.vert.spv");
-    EXPECT_EQ(line.mInputs,
-        (std::vector<ModuleInput>{ { .mLocation = 0, .mComponents = 3 }, { .mLocation = 1, .mComponents = 4 } }));
+    EXPECT_EQ(
+        line.mInputs,
+        (std::vector<ModuleInput>{ { .mLocation = 0, .mComponents = 3 }, { .mLocation = 1, .mComponents = 4 } })
+    );
     EXPECT_EQ(line.mPushEnd, std::optional<std::uint32_t>(84u));
 
     const ModuleInterface gui = interfaceOf("gui.vert.spv");
-    EXPECT_EQ(gui.mInputs,
+    EXPECT_EQ(
+        gui.mInputs,
         (std::vector<ModuleInput>{ { .mLocation = 0, .mComponents = 3 }, { .mLocation = 1, .mComponents = 4 },
-            { .mLocation = 2, .mComponents = 2 } }));
+            { .mLocation = 2, .mComponents = 2 } })
+    );
     EXPECT_EQ(gui.mPushEnd, std::nullopt) << "a stage pushed nothing has a push block";
     EXPECT_TRUE(gui.mSpecConstants.empty());
 
-    EXPECT_EQ(interfaceOf("gui.frag.spv").mSpecConstants,
-        (std::vector<ModuleSpecConstant>{ { .mId = Shaders::GUI_SPEC_PREMULTIPLIED, .mKind = SpecKind::Bool } }));
+    EXPECT_EQ(
+        interfaceOf("gui.frag.spv").mSpecConstants,
+        (std::vector<ModuleSpecConstant>{ { .mId = Shaders::GUI_SPEC_PREMULTIPLIED, .mKind = SpecKind::Bool } })
+    );
     const std::vector<ModuleSpecConstant> counted
         = interfaceOf("gui.frag.spv", OPENMW_RTX_CENSUS_SHADER_DIR).mSpecConstants;
     EXPECT_EQ(counted.size(), 2u);
     EXPECT_TRUE(
         std::ranges::find(counted, ModuleSpecConstant{ .mId = Shaders::SPEC_CENSUS_KERNEL, .mKind = SpecKind::Word })
-        != counted.end())
-        << "the census's word is no specialization of a counted module";
+        != counted.end()
+    ) << "the census's word is no specialization of a counted module";
 }
 
 /// **A push block's end is where its last byte is read**, through a nested structure, an array and a matrix: a
@@ -759,14 +774,22 @@ TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreR
 
     EXPECT_EQ(readInterface(module({})).mPushEnd, std::optional<std::uint32_t>(8u));
     // The two members' decorations are words 5 to 14, so the one added stands at word 15.
-    EXPECT_EQ(refusal(instruction(spv::OpDecorate, { Block })),
-        "the instruction at word 15, of opcode 71, has 1 operands and none at 1");
-    EXPECT_EQ(refusal(instruction(spv::OpMemberDecorate, { Block, 1, spv::DecorationOffset })),
-        "the instruction at word 15, of opcode 72, has 3 operands and none at 3");
-    EXPECT_EQ(refusal(instruction(spv::OpMemberDecorate, { Block, 2, spv::DecorationRowMajor })),
-        "member 2 of %3 is decorated, and the structure has 2 members");
-    EXPECT_EQ(refusal(instruction(spv::OpMemberDecorate, { Float, 0, spv::DecorationRowMajor })),
-        "%1 has a member decorated and is no structure");
+    EXPECT_EQ(
+        refusal(instruction(spv::OpDecorate, { Block })),
+        "the instruction at word 15, of opcode 71, has 1 operands and none at 1"
+    );
+    EXPECT_EQ(
+        refusal(instruction(spv::OpMemberDecorate, { Block, 1, spv::DecorationOffset })),
+        "the instruction at word 15, of opcode 72, has 3 operands and none at 3"
+    );
+    EXPECT_EQ(
+        refusal(instruction(spv::OpMemberDecorate, { Block, 2, spv::DecorationRowMajor })),
+        "member 2 of %3 is decorated, and the structure has 2 members"
+    );
+    EXPECT_EQ(
+        refusal(instruction(spv::OpMemberDecorate, { Float, 0, spv::DecorationRowMajor })),
+        "%1 has a member decorated and is no structure"
+    );
 }
 } // namespace
 } // namespace Rtx

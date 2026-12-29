@@ -28,13 +28,20 @@
 #include <components/esm3/loadregn.hpp>
 #include <components/esm3/variant.hpp>
 
-CSMTools::TopicInfoCheckStage::TopicInfoCheckStage(const CSMWorld::InfoCollection& topicInfos,
-    const CSMWorld::IdCollection<CSMWorld::Cell>& cells, const CSMWorld::IdCollection<ESM::Class>& classes,
-    const CSMWorld::IdCollection<ESM::Faction>& factions, const CSMWorld::IdCollection<ESM::GameSetting>& gmsts,
-    const CSMWorld::IdCollection<ESM::Global>& globals, const CSMWorld::IdCollection<ESM::Dialogue>& journals,
-    const CSMWorld::IdCollection<ESM::Race>& races, const CSMWorld::IdCollection<ESM::Region>& regions,
-    const CSMWorld::IdCollection<ESM::Dialogue>& topics, const CSMWorld::RefIdData& referencables,
-    const CSMWorld::Resources& soundFiles)
+CSMTools::TopicInfoCheckStage::TopicInfoCheckStage(
+    const CSMWorld::InfoCollection& topicInfos,
+    const CSMWorld::IdCollection<CSMWorld::Cell>& cells,
+    const CSMWorld::IdCollection<ESM::Class>& classes,
+    const CSMWorld::IdCollection<ESM::Faction>& factions,
+    const CSMWorld::IdCollection<ESM::GameSetting>& gmsts,
+    const CSMWorld::IdCollection<ESM::Global>& globals,
+    const CSMWorld::IdCollection<ESM::Dialogue>& journals,
+    const CSMWorld::IdCollection<ESM::Race>& races,
+    const CSMWorld::IdCollection<ESM::Region>& regions,
+    const CSMWorld::IdCollection<ESM::Dialogue>& topics,
+    const CSMWorld::RefIdData& referencables,
+    const CSMWorld::Resources& soundFiles
+)
     : mTopicInfos(topicInfos)
     , mCells(cells)
     , mClasses(classes)
@@ -163,7 +170,10 @@ void CSMTools::TopicInfoCheckStage::perform(std::int32_t stage, CSMDoc::Messages
 // Verification functions
 
 bool CSMTools::TopicInfoCheckStage::verifyActor(
-    const ESM::RefId& actor, const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+    const ESM::RefId& actor,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     const std::string& actorString = actor.getRefIdString();
     CSMWorld::RefIdData::LocalIndex index = mReferencables.searchId(actor);
 
@@ -172,7 +182,8 @@ bool CSMTools::TopicInfoCheckStage::verifyActor(
         return false;
     } else if (mReferencables.getRecord(index).isDeleted()) {
         messages.add(
-            id, "Deleted actor '" + actorString + "' is being referenced", "", CSMDoc::Message::Severity_Error);
+            id, "Deleted actor '" + actorString + "' is being referenced", "", CSMDoc::Message::Severity_Error
+        );
         return false;
     } else if (index.second != CSMWorld::UniversalId::Type_Npc
         && index.second != CSMWorld::UniversalId::Type_Creature) {
@@ -188,7 +199,10 @@ bool CSMTools::TopicInfoCheckStage::verifyActor(
 }
 
 bool CSMTools::TopicInfoCheckStage::verifyCell(
-    const std::string& cell, const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+    const std::string& cell,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     if (!mCellNames.contains(cell)) {
         messages.add(id, "Cell '" + cell + "' does not exist", "", CSMDoc::Message::Severity_Error);
         return false;
@@ -198,7 +212,11 @@ bool CSMTools::TopicInfoCheckStage::verifyCell(
 }
 
 bool CSMTools::TopicInfoCheckStage::verifyFactionRank(
-    const ESM::RefId& factionName, std::int32_t rank, const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+    const ESM::RefId& factionName,
+    std::int32_t rank,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     if (rank < -1) {
         std::ostringstream stream;
         stream << "Faction rank is set to " << rank << ", but it should be set to -1 if there are no rank requirements";
@@ -230,7 +248,10 @@ bool CSMTools::TopicInfoCheckStage::verifyFactionRank(
 }
 
 bool CSMTools::TopicInfoCheckStage::verifyItem(
-    const ESM::RefId& item, const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+    const ESM::RefId& item,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     const std::string& idString = item.getRefIdString();
     CSMWorld::RefIdData::LocalIndex index = mReferencables.searchId(item);
 
@@ -272,7 +293,10 @@ bool CSMTools::TopicInfoCheckStage::verifyItem(
 }
 
 bool CSMTools::TopicInfoCheckStage::verifySelectStruct(
-    const ESM::DialogueCondition& select, const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+    const ESM::DialogueCondition& select,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     CSMWorld::ConstInfoSelectWrapper infoCondition(select);
 
     if (select.mFunction == ESM::DialogueCondition::Function_None) {
@@ -280,11 +304,13 @@ bool CSMTools::TopicInfoCheckStage::verifySelectStruct(
         return false;
     } else if (infoCondition.conditionIsAlwaysTrue()) {
         messages.add(
-            id, "Condition '" + infoCondition.toString() + "' is always true", "", CSMDoc::Message::Severity_Warning);
+            id, "Condition '" + infoCondition.toString() + "' is always true", "", CSMDoc::Message::Severity_Warning
+        );
         return false;
     } else if (infoCondition.conditionIsNeverTrue()) {
         messages.add(
-            id, "Condition '" + infoCondition.toString() + "' is never true", "", CSMDoc::Message::Severity_Warning);
+            id, "Condition '" + infoCondition.toString() + "' is never true", "", CSMDoc::Message::Severity_Warning
+        );
         return false;
     }
 
@@ -325,7 +351,10 @@ bool CSMTools::TopicInfoCheckStage::verifySelectStruct(
 }
 
 bool CSMTools::TopicInfoCheckStage::verifySound(
-    const std::string& sound, const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+    const std::string& sound,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     if (mSoundFiles.searchId(sound) == -1) {
         messages.add(id, "Sound file '" + sound + "' does not exist", "", CSMDoc::Message::Severity_Error);
         return false;
@@ -335,19 +364,27 @@ bool CSMTools::TopicInfoCheckStage::verifySound(
 }
 
 template <typename T>
-bool CSMTools::TopicInfoCheckStage::verifyId(const ESM::RefId& name, const CSMWorld::IdCollection<T>& collection,
-    const CSMWorld::UniversalId& id, CSMDoc::Messages& messages) {
+bool CSMTools::TopicInfoCheckStage::verifyId(
+    const ESM::RefId& name,
+    const CSMWorld::IdCollection<T>& collection,
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Messages& messages
+) {
     std::int32_t index = collection.searchId(name);
 
     if (index == -1) {
-        messages.add(id, std::string(T::getRecordType()) + " '" + name.getRefIdString() + "' does not exist", "",
-            CSMDoc::Message::Severity_Error);
+        messages.add(
+            id, std::string(T::getRecordType()) + " '" + name.getRefIdString() + "' does not exist", "",
+            CSMDoc::Message::Severity_Error
+        );
         return false;
     } else if (collection.getRecord(index).isDeleted()) {
-        messages.add(id,
+        messages.add(
+            id,
             "Deleted " + std::string(T::getRecordType()) + " record '" + name.getRefIdString()
                 + "' is being referenced",
-            "", CSMDoc::Message::Severity_Error);
+            "", CSMDoc::Message::Severity_Error
+        );
         return false;
     }
 

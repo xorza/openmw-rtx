@@ -95,8 +95,14 @@ public:
 public:
     /// \note Deleted covers both cells that are deleted and cells that don't exist in
     /// the first place.
-    Cell(CSMDoc::Document& document, ObjectMarker* selectionMarker, osg::Group* rootNode, const std::string& id,
-        bool deleted = false, bool isExterior = false);
+    Cell(
+        CSMDoc::Document& document,
+        ObjectMarker* selectionMarker,
+        osg::Group* rootNode,
+        const std::string& id,
+        bool deleted = false,
+        bool isExterior = false
+    );
 
     ~Cell();
 
@@ -126,7 +132,11 @@ public:
     void setAlteredHeight(std::int32_t inCellX, std::int32_t inCellY, float height);
 
     float getSumOfAlteredAndTrueHeight(
-        std::int32_t cellX, std::int32_t cellY, std::int32_t inCellX, std::int32_t inCellY);
+        std::int32_t cellX,
+        std::int32_t cellY,
+        std::int32_t inCellX,
+        std::int32_t inCellY
+    );
 
     float* getAlteredHeight(std::int32_t inCellX, std::int32_t inCellY);
 

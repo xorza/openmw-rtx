@@ -32,16 +32,24 @@ FrameRecord::FrameRecord(const Device& device, const Reporting reporting)
     : mPlaceCommands(device.getPool().lend(1))
     , mTraceCommands(device.getPool().lend(1))
     , mTimer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), reporting == Reporting::Measured)
-    , mCounts(Buffer::readBack(device.getMakers(), sizeof(Shaders::FrameCounts),
-          VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame counts"))
+    , mCounts(
+          Buffer::readBack(
+              device.getMakers(),
+              sizeof(Shaders::FrameCounts),
+              VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+              "frame counts"
+          )
+      )
     , mDebugVertices(device.getMakers(), BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "debug vertices") {
     if (reporting == Reporting::Measured) {
         mDigestLanes = Buffer::readBack(
-            device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame digest");
+            device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame digest"
+        );
     }
     if (device.getCensus() != nullptr) {
         mNotFinite = Buffer::readBack(
-            device.getMakers(), NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame not-finite census");
+            device.getMakers(), NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame not-finite census"
+        );
     }
 }
 
@@ -50,7 +58,8 @@ namespace
 /// A frame's picture read back, sized by the picture.
 GrowableBuffer makePicture(const Device& device) {
     return GrowableBuffer(
-        device.getMakers(), BufferKind::ReadBack, PresentTarget::sReadUsage, "frame readback", GrowableBuffer::Exact{});
+        device.getMakers(), BufferKind::ReadBack, PresentTarget::sReadUsage, "frame readback", GrowableBuffer::Exact{}
+    );
 }
 
 template <std::size_t... I>
@@ -125,8 +134,14 @@ bool FrameRing::isPictureOwed(const std::uint64_t frame) const {
     return false;
 }
 
-void FrameRing::readDigest(FrameRecord& frame, const VkCommandBuffer commands, const DigestImages& images,
-    const std::uint32_t sampleFrame, const FrameDigest& facts, GpuTimer* const timer) {
+void FrameRing::readDigest(
+    FrameRecord& frame,
+    const VkCommandBuffer commands,
+    const DigestImages& images,
+    const std::uint32_t sampleFrame,
+    const FrameDigest& facts,
+    GpuTimer* const timer
+) {
     frame.mState.expect(FrameState::Begun);
     assert(mDigest.has_value() && "a digest asked of a renderer made reading nothing back");
 
@@ -136,7 +151,10 @@ void FrameRing::readDigest(FrameRecord& frame, const VkCommandBuffer commands, c
 }
 
 void FrameRing::keepNotFinite(
-    const VkCommandBuffer commands, const DigestImages& images, const std::uint32_t sampleFrame) {
+    const VkCommandBuffer commands,
+    const DigestImages& images,
+    const std::uint32_t sampleFrame
+) {
     assert(isOpen() && "a keep recorded outside a frame");
     mKeep->record(commands, images, mFrame, sampleFrame);
 }

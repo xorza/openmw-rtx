@@ -113,8 +113,10 @@ void SceneDesc::addEmitter(std::span<const Sprite> sprites, const EmitterSpec& s
     // A quad's reach is its own diagonal: a rain streak ten times as tall as it is wide would
     // be cut off by a sphere measured on the width.
     const auto spanOf = [width](const Sprite& sprite) {
-        assert((width > 0.0f) == (sprite.mAxis.length2() > 0.0f)
-            && "an emitter and its sprites disagree about whether the quads hang in the world");
+        assert(
+            (width > 0.0f) == (sprite.mAxis.length2() > 0.0f)
+            && "an emitter and its sprites disagree about whether the quads hang in the world"
+        );
 
         return width > 0.0f ? std::sqrt(sprite.mAxis.length2() + width * width) : 1.0f;
     };
@@ -138,18 +140,21 @@ void SceneDesc::addEmitter(std::span<const Sprite> sprites, const EmitterSpec& s
     // Each sprite names the emitter that placed it as it is copied in: this is the one place
     // that knows, and a tile's list is sprites that have to say when their run changed.
     const auto emitter = static_cast<std::uint32_t>(mEmitters.size());
-    mEmitters.push_back(SpriteEmitter{
-        .mCentre = centre,
-        .mReach = reach,
-        .mFirst = static_cast<std::uint32_t>(mSprites.size()),
-        .mCount = static_cast<std::uint32_t>(sprites.size()),
-        .mTexture = spec.mTexture.at(),
-        .mFlags = (spec.mBlend != BlendKind::Over ? Shaders::EMITTER_ADDITIVE : 0u)
-            | (spec.mBlend == BlendKind::AddWhole ? Shaders::EMITTER_ADD_WHOLE : 0u)
-            | (spec.mFalls ? Shaders::EMITTER_FALLS : 0u) | (spec.mFirstPerson ? Shaders::EMITTER_FIRST_PERSON : 0u),
-        .mWidth = width,
-        .mLighting = spec.mLighting.at(),
-    });
+    mEmitters.push_back(
+        SpriteEmitter{
+            .mCentre = centre,
+            .mReach = reach,
+            .mFirst = static_cast<std::uint32_t>(mSprites.size()),
+            .mCount = static_cast<std::uint32_t>(sprites.size()),
+            .mTexture = spec.mTexture.at(),
+            .mFlags = (spec.mBlend != BlendKind::Over ? Shaders::EMITTER_ADDITIVE : 0u)
+                | (spec.mBlend == BlendKind::AddWhole ? Shaders::EMITTER_ADD_WHOLE : 0u)
+                | (spec.mFalls ? Shaders::EMITTER_FALLS : 0u)
+                | (spec.mFirstPerson ? Shaders::EMITTER_FIRST_PERSON : 0u),
+            .mWidth = width,
+            .mLighting = spec.mLighting.at(),
+        }
+    );
 
     for (const Sprite& sprite : sprites) {
         Sprite& placed = mSprites.emplace_back(sprite);
@@ -158,10 +163,13 @@ void SceneDesc::addEmitter(std::span<const Sprite> sprites, const EmitterSpec& s
 }
 
 PlacementIndex SceneDesc::addInstance(const MeshInstance& instance) {
-    assert(instance.mMesh.at() < mMeshes.size() && mMeshes.isLive(instance.mMesh)
-        && "a placement of a mesh nothing holds");
-    assert((instance.mMaterial == sNoRow || mMaterials.isLive(instance.mMaterial))
-        && "a placement wearing a material nothing holds");
+    assert(
+        instance.mMesh.at() < mMeshes.size() && mMeshes.isLive(instance.mMesh) && "a placement of a mesh nothing holds"
+    );
+    assert(
+        (instance.mMaterial == sNoRow || mMaterials.isLive(instance.mMaterial))
+        && "a placement wearing a material nothing holds"
+    );
 
     // A plain opaque surface where the instance carries no material, which the untextured
     // test scenes place.
@@ -240,13 +248,22 @@ void SceneDesc::drop(std::vector<ReadingHold>& holds) {
     holds.clear();
 }
 
-TextureHold SceneDesc::takeTexture(const HoldTier tier, const VFS::Path::NormalizedView path, const osg::Image& image,
-    const TextureWrap wrap, const TextureEncoding encoding, const osg::Image* const partner) {
+TextureHold SceneDesc::takeTexture(
+    const HoldTier tier,
+    const VFS::Path::NormalizedView path,
+    const osg::Image& image,
+    const TextureWrap wrap,
+    const TextureEncoding encoding,
+    const osg::Image* const partner
+) {
     return TextureHold(mTextures.take(tier, path, image, wrap, encoding, partner), tier);
 }
 
 ReadingHold SceneDesc::takeReading(
-    const VFS::Path::NormalizedView path, const osg::Image& image, const TextureWrap wrap) {
+    const VFS::Path::NormalizedView path,
+    const osg::Image& image,
+    const TextureWrap wrap
+) {
     const TextureIndex slot = mTextures.take(HoldTier::Forced, path, image, wrap);
     mTextures.ask(slot, 0);
     return ReadingHold(slot, HoldTier::Forced);
@@ -414,12 +431,14 @@ void SceneDesc::standNothing() {
 void SceneDesc::boundResting() {
     boundRestingOf(
         mMeshes, sRestingReleasedMost, [&] { return mMeshes.oldestResting([](const MeshRange&) { return true; }); },
-        [&](const MeshIndex row) { mMeshes.release(mDeformers, row); });
+        [&](const MeshIndex row) { mMeshes.release(mDeformers, row); }
+    );
 
     // A file a sprite's light bake is made from stays while the bake does (`TextureTable::releaseOldest`).
     boundRestingOf(
         mTextures, sRestingReleasedMost, [&] { return mTextures.oldestReleasable(); },
-        [&](const TextureIndex row) { mTextures.release(row); });
+        [&](const TextureIndex row) { mTextures.release(row); }
+    );
 }
 
 void SceneDesc::clearArrivals() {
@@ -453,9 +472,13 @@ osg::BoundingBoxf SceneDesc::getContentBoundsWithin(const osg::BoundingBoxf& reg
 
         // The part inside, so a chunk straddling the edge contributes where it overlaps rather
         // than dragging the answer out by its whole width.
-        bounds.expandBy(osg::BoundingBoxf(std::max(box.xMin(), region.xMin()), std::max(box.yMin(), region.yMin()),
-            std::max(box.zMin(), region.zMin()), std::min(box.xMax(), region.xMax()),
-            std::min(box.yMax(), region.yMax()), std::min(box.zMax(), region.zMax())));
+        bounds.expandBy(
+            osg::BoundingBoxf(
+                std::max(box.xMin(), region.xMin()), std::max(box.yMin(), region.yMin()),
+                std::max(box.zMin(), region.zMin()), std::min(box.xMax(), region.xMax()),
+                std::min(box.yMax(), region.yMax()), std::min(box.zMax(), region.zMax())
+            )
+        );
     });
 
     return bounds;

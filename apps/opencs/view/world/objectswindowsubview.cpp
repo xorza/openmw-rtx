@@ -195,7 +195,8 @@ protected:
 
         // Match the viewport background in the space below the last complete row.
         mRowRemainder->setGeometry(
-            viewport()->x(), viewport()->geometry().bottom() + 1, viewport()->width(), remainder);
+            viewport()->x(), viewport()->geometry().bottom() + 1, viewport()->width(), remainder
+        );
         mRowRemainder->setVisible(remainder > 0);
     }
 
@@ -261,7 +262,11 @@ public:
 } // namespace CSVWorld
 
 CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
-    const CSMWorld::UniversalId& id, CSMDoc::Document& document, const CreatorFactoryBase& creatorFactory, bool sorting)
+    const CSMWorld::UniversalId& id,
+    CSMDoc::Document& document,
+    const CreatorFactoryBase& creatorFactory,
+    bool sorting
+)
     : TableSubViewBase(id, document)
     , mDocument(document)
     , mModel(&dynamic_cast<CSMWorld::IdTableBase&>(*document.getData().getTableModel(id)))
@@ -360,12 +365,14 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
     setPreferredWidth(navigationWidth + tableWidth);
 
     connect(
-        getFilterBox(), &CSVFilter::FilterBox::recordFilterChanged, this, &ObjectsWindowSubView::recordFilterChanged);
+        getFilterBox(), &CSVFilter::FilterBox::recordFilterChanged, this, &ObjectsWindowSubView::recordFilterChanged
+    );
     mIdFilterTimer = new QTimer(this);
     mIdFilterTimer->setSingleShot(true);
     connect(mIdFilterTimer, &QTimer::timeout, this, &ObjectsWindowSubView::idFilterChanged);
-    connect(mIdFilter, &QLineEdit::textChanged, this,
-        [this]() { mIdFilterTimer->start(CSMPrefs::get()["ID Tables"]["filter-delay"].toInt()); });
+    connect(mIdFilter, &QLineEdit::textChanged, this, [this]() {
+        mIdFilterTimer->start(CSMPrefs::get()["ID Tables"]["filter-delay"].toInt());
+    });
 
     updateBottomRow();
 }
@@ -406,7 +413,9 @@ void CSVWorld::ObjectsWindowSubView::buildNavigation() {
 }
 
 CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage(
-    CSMWorld::UniversalId::Type type, const CreatorFactoryBase& creatorFactory) {
+    CSMWorld::UniversalId::Type type,
+    const CreatorFactoryBase& creatorFactory
+) {
     Page& page = mPages[type];
 
     page.mBottom = new TableBottomBox(creatorFactory, mDocument, getUniversalId(), mBottomRow);

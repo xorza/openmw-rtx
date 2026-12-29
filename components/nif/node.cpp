@@ -30,7 +30,11 @@ void triBasedGeomToBtTriangleMesh(btTriangleMesh& mesh, const Nif::NiTriBasedGeo
 }
 
 void bsVertDataToBtTriangleMesh(
-    btTriangleMesh& mesh, const std::vector<Nif::BSVertexData>& data, bool fullPrecision, std::int32_t numIndices) {
+    btTriangleMesh& mesh,
+    const std::vector<Nif::BSVertexData>& data,
+    bool fullPrecision,
+    std::int32_t numIndices
+) {
     // FIXME: copying vertices/indices individually is unreasonable
     mesh.preallocateVertices(static_cast<std::int32_t>(data.size()));
     for (const auto& elem : data) {
@@ -132,7 +136,8 @@ void BoundingVolume::read(NIFStream* nif) {
         }
         default: {
             throw Nif::Exception(
-                "Unhandled BoundingVolume type: " + std::to_string(mType), nif->getFile().getFilename());
+                "Unhandled BoundingVolume type: " + std::to_string(mType), nif->getFile().getFilename()
+            );
         }
     }
 }

@@ -153,7 +153,8 @@ std::string RefId::toDebugString() const {
                 return v.toDebugString();
             }
         },
-        mValue);
+        mValue
+    );
 }
 
 bool RefId::startsWith(std::string_view prefix) const {
@@ -207,7 +208,8 @@ ESM::RefId RefId::deserializeText(std::string_view value) {
         ESM::RecNameInts recordType{};
         std::memcpy(&recordType, value.data() + indexRefIdPrefix.size(), sizeof(recordType));
         return ESM::RefId::index(
-            recordType, deserializeHexIntegral<std::uint32_t>(indexRefIdPrefix.size() + sizeof(recordType) + 1, value));
+            recordType, deserializeHexIntegral<std::uint32_t>(indexRefIdPrefix.size() + sizeof(recordType) + 1, value)
+        );
     }
 
     if (value.starts_with(esm3ExteriorCellRefIdPrefix)) {

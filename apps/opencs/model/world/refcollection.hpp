@@ -55,8 +55,13 @@ public:
         : mCells(cells)
         , mNextId(0) {}
 
-    void load(ESM::ESMReader& reader, std::int32_t cellIndex, bool base, std::map<ESM::RefNum, std::uint32_t>& cache,
-        CSMDoc::Messages& messages);
+    void load(
+        ESM::ESMReader& reader,
+        std::int32_t cellIndex,
+        bool base,
+        std::map<ESM::RefNum, std::uint32_t>& cache,
+        CSMDoc::Messages& messages
+    );
     ///< Load a sequence of references.
 
     std::string getNewId();
@@ -71,7 +76,10 @@ public:
 
     void appendRecord(std::unique_ptr<RecordBase> record, UniversalId::Type type = UniversalId::Type_None) override;
 
-    void insertRecord(std::unique_ptr<RecordBase> record, std::int32_t index,
-        UniversalId::Type type = UniversalId::Type_None) override;
+    void insertRecord(
+        std::unique_ptr<RecordBase> record,
+        std::int32_t index,
+        UniversalId::Type type = UniversalId::Type_None
+    ) override;
 };
 } // namespace CSMWorld

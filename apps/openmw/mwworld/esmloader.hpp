@@ -26,8 +26,12 @@ class ESMStore;
 
 struct EsmLoader : public ContentLoader
 {
-    explicit EsmLoader(MWWorld::ESMStore& store, ESM::ReadersCache& readers, ToUTF8::Utf8Encoder* encoder,
-        std::vector<ESM::GameFormat>& gameFormats);
+    explicit EsmLoader(
+        MWWorld::ESMStore& store,
+        ESM::ReadersCache& readers,
+        ToUTF8::Utf8Encoder* encoder,
+        std::vector<ESM::GameFormat>& gameFormats
+    );
 
     std::optional<std::int32_t> getMasterFileFormat() const { return mMasterFileFormat; }
 

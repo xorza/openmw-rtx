@@ -116,7 +116,8 @@ osg::Matrixf gameStands(const Placed& placed) {
     stand->setPosition(placed.mPosition);
     stand->setAttitude(Misc::Convert::makeOsgQuat(position));
     stand->setScale(
-        osg::componentMultiply(osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale));
+        osg::componentMultiply(osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale)
+    );
 
     osg::Matrix matrix;
     stand->computeLocalToWorldMatrix(matrix, nullptr);
@@ -274,7 +275,8 @@ protected:
     /// cell's centre.
     std::optional<MeshInstance> groundOf(const osg::Vec2i& cell) const {
         const osg::Vec3f centre(
-            (static_cast<float>(cell.x()) + 0.5f) * sCellSize, (static_cast<float>(cell.y()) + 0.5f) * sCellSize, 0.0f);
+            (static_cast<float>(cell.x()) + 0.5f) * sCellSize, (static_cast<float>(cell.y()) + 0.5f) * sCellSize, 0.0f
+        );
 
         std::optional<MeshInstance> found;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
@@ -354,7 +356,8 @@ TEST_F(RtxCellStreamerTest, aRingIsWalkedOnlyByTheExtractorItAdoptsThrough) {
     SceneExtractor stranger(other, context, sWorldExtractorRoom, HoldTier::Shown);
     mRing.follow(mAround);
     expectAssertDies(
-        [&] { walkWorld(stranger, *mEmpty, WalkTold{ .mFrame = 1 }, mRing); }, "a resolver reached outside a walk");
+        [&] { walkWorld(stranger, *mEmpty, WalkTold{ .mFrame = 1 }, mRing); }, "a resolver reached outside a walk"
+    );
 }
 
 /// **A ring that ends gives its holds back, detached or not**: the adopter outlives it, and a
@@ -466,8 +469,9 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
     start();
 
     const ExtractionStats first = fill();
-    EXPECT_EQ(first.mDistantStatics, 3u)
-        << "two trees and a fern; the active grid's is the game's and the far one is past the reach";
+    EXPECT_EQ(
+        first.mDistantStatics, 3u
+    ) << "two trees and a fern; the active grid's is the game's and the far one is past the reach";
     EXPECT_EQ(first.mGroundCells, sPlacedCells) << "every cell of the reach's ground, the active grid's included";
     EXPECT_EQ(first.mInstances, 3u + sPlacedCells);
     EXPECT_EQ(placed(), 3u + sPlacedCells);
@@ -489,8 +493,10 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
     const std::optional<MeshInstance> far = groundOf(osg::Vec2i(3, 0));
     ASSERT_TRUE(far.has_value());
     EXPECT_EQ(mScene.meshes().getArrival(far->mMesh).mPositions[0], FakeLand::positionAt(0, 0));
-    EXPECT_EQ(mScene.meshes().getArrival(far->mMesh).mPositions.size(),
-        static_cast<std::size_t>(FakeLand::sVerts) * FakeLand::sVerts);
+    EXPECT_EQ(
+        mScene.meshes().getArrival(far->mMesh).mPositions.size(),
+        static_cast<std::size_t>(FakeLand::sVerts) * FakeLand::sVerts
+    );
     {
         const Material& material = mScene.materials().getRows()[far->mMaterial];
         EXPECT_EQ(material.mKind, MaterialKind::Terrain);
@@ -511,8 +517,10 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
         // Each slot keeps the image the reader opened on its thread, which is what the
         // upload reads: the frame it lands on opens no file.
         EXPECT_EQ(imageOf(normal), mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_nh.dds")).value());
-        EXPECT_EQ(imageOf(mScene.textures().getRows()[TextureIndex(layers[1].mDiffuse)]),
-            mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_diffusespec.dds")).value());
+        EXPECT_EQ(
+            imageOf(mScene.textures().getRows()[TextureIndex(layers[1].mDiffuse)]),
+            mContent.mImages.get(VFS::Path::NormalizedView("textures/rock_diffusespec.dds")).value()
+        );
         EXPECT_EQ(layers[1].mFlags, Shaders::LAYER_AUTHORED | Shaders::LAYER_PARALLAX);
         EXPECT_TRUE(material.mLayersMapped);
     }
@@ -740,12 +748,14 @@ TEST_F(RtxCellStreamerTest, theWalkAndTheReaderStandEachModelOfAFixedSetAlike) {
     std::uint32_t number = 0;
     for (const auto& [path, model] : mContent.mMore) {
         const auto at = static_cast<float>(number);
-        mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
-            .mModel = path.c_str() + std::string_view("meshes/").size(),
-            .mRefNum = ESM::RefNum{ ++number, 0 },
-            .mPosition = osg::Vec3f(3.1f * sCellSize + 800.0f * at, 0.5f * sCellSize, 100.0f),
-            .mRotation = osg::Vec3f(0.0f, 0.0f, 0.3f * at),
-            .mScale = 1.0f + 0.25f * at });
+        mStorage.mPlaced.push_back(
+            Placed{ .mCell = osg::Vec2i(3, 0),
+                .mModel = path.c_str() + std::string_view("meshes/").size(),
+                .mRefNum = ESM::RefNum{ ++number, 0 },
+                .mPosition = osg::Vec3f(3.1f * sCellSize + 800.0f * at, 0.5f * sCellSize, 100.0f),
+                .mRotation = osg::Vec3f(0.0f, 0.0f, 0.3f * at),
+                .mScale = 1.0f + 0.25f * at }
+        );
     }
     ASSERT_EQ(mStorage.mPlaced.size(), 8u);
 
@@ -761,10 +771,12 @@ TEST_F(RtxCellStreamerTest, theWalkAndTheReaderStandEachModelOfAFixedSetAlike) {
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             if (row.mInstance.mStander == stander
                 && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain) {
-                stood.push_back(Standing{ .mMesh = row.mInstance.mMesh,
-                    .mMaterial = row.mInstance.mMaterial,
-                    .mClockwise = row.mInstance.mClockwise,
-                    .mAt = row.mInstance.mTransform.getTrans().narrowed() });
+                stood.push_back(
+                    Standing{ .mMesh = row.mInstance.mMesh,
+                        .mMaterial = row.mInstance.mMaterial,
+                        .mClockwise = row.mInstance.mClockwise,
+                        .mAt = row.mInstance.mTransform.getTrans().narrowed() }
+                );
             }
         });
         // West to east, as the references were placed, 800 units apart: two sheets of one shape are one mesh,
@@ -828,7 +840,8 @@ TEST_F(RtxCellStreamerTest, aBillboardTheRingStandsFacesTheEyeTheWalkTurnsTheGra
     const auto eyeAt = [&](const osg::Vec3f& at) {
         const osg::Vec3f card = glow.mPosition + osg::Vec3f(0.0f, 0.0f, 120.0f);
         return viewBasisOf(
-            osg::Matrixd::inverse(osg::Matrixd::lookAt(osg::Vec3d(at), osg::Vec3d(card), osg::Vec3d(0.0, 0.0, 1.0))));
+            osg::Matrixd::inverse(osg::Matrixd::lookAt(osg::Vec3d(at), osg::Vec3d(card), osg::Vec3d(0.0, 0.0, 1.0)))
+        );
     };
     const std::optional<ViewBasis> west = eyeAt(osg::Vec3f(0.5f * sCellSize, 0.5f * sCellSize, 200.0f));
     const std::optional<ViewBasis> north = eyeAt(osg::Vec3f(3.5f * sCellSize, 2.5f * sCellSize, 900.0f));
@@ -930,8 +943,10 @@ TEST_F(RtxCellStreamerTest, aLampTheRingStandsHasNoBodyWhereItsModelHoldsNothing
         return std::nullopt;
     };
     ASSERT_EQ(mScene.lights().size(), std::size_t{ 3 });
-    EXPECT_EQ(kindAt(far + sLanternAnchor),
-        std::optional(Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS)));
+    EXPECT_EQ(
+        kindAt(far + sLanternAnchor),
+        std::optional(Shaders::lightTraits(Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS))
+    );
     EXPECT_EQ(kindAt(beside), std::optional(Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_EVERY_CLASS)))
         << "a lamp of no model";
     EXPECT_EQ(kindAt(beyond), std::optional(Shaders::lightTraits(Shaders::LIGHT_BODILESS, Shaders::MASK_EVERY_CLASS)))
@@ -996,8 +1011,10 @@ TEST_F(RtxCellStreamerTest, lampsStandWithTheirCellsOutsideTheGridAndBurnAtTheFr
     walk(mWalked++);
     ASSERT_EQ(mScene.lights().size(), std::size_t{ 1 });
     EXPECT_NE(mScene.lights().front().mIntensity, stood.mIntensity) << "a flame that stood still";
-    EXPECT_EQ(mScene.lights().front().mIntensity,
-        makeLight(mStorage.mRecords.at("flame"), anchored, 1.0, 7).value()->mIntensity);
+    EXPECT_EQ(
+        mScene.lights().front().mIntensity,
+        makeLight(mStorage.mRecords.at("flame"), anchored, 1.0, 7).value()->mIntensity
+    );
 
     // What the game says of the lamp reaches its light as it reaches its model.
     mRing.setReferenceEnabled(ESM::RefNum{ 7, 0 }, false);
@@ -1037,8 +1054,10 @@ TEST_F(RtxCellStreamerTest, aLampTheGameMovedStandsWhereTheGameHoldsIt) {
         .mScale = 1.0f };
     // Moved twice before its cell is held, and the second move is the one it stands at: a
     // reference no held cell holds is searched for once, and its cell finds it as it is held.
-    mRing.moveReference(ESM::RefNum{ 7, 0 }, ReferencePlace{ .mPosition = far, .mRotation = {}, .mScale = 2.0f },
-        ReferenceStands::InItsCell);
+    mRing.moveReference(
+        ESM::RefNum{ 7, 0 }, ReferencePlace{ .mPosition = far, .mRotation = {}, .mScale = 2.0f },
+        ReferenceStands::InItsCell
+    );
     mRing.moveReference(ESM::RefNum{ 7, 0 }, swung, ReferenceStands::InItsCell);
     start();
 
@@ -1056,9 +1075,10 @@ TEST_F(RtxCellStreamerTest, aLampTheGameMovedStandsWhereTheGameHoldsIt) {
     // Grown by half where it stands, its shadows open to `4 * 1.5`, under the record's `100 / 16 = 6.25`; and
     // twice as large, to the record's.
     for (const auto& [scale, opens] : { std::pair(1.5f, 6.0f), std::pair(2.0f, 6.25f) }) {
-        mRing.moveReference(ESM::RefNum{ 7, 0 },
-            ReferencePlace{ .mPosition = swung.mPosition, .mRotation = {}, .mScale = scale },
-            ReferenceStands::InItsCell);
+        mRing.moveReference(
+            ESM::RefNum{ 7, 0 }, ReferencePlace{ .mPosition = swung.mPosition, .mRotation = {}, .mScale = scale },
+            ReferenceStands::InItsCell
+        );
         walk(mWalked++);
         ASSERT_EQ(mScene.lights().size(), std::size_t{ 1 });
         EXPECT_FLOAT_EQ(mScene.lights().front().mShadowRadius, opens) << scale;
@@ -1086,9 +1106,11 @@ TEST_F(RtxCellStreamerTest, aLampTheGameMovedStandsWhereTheGameHoldsIt) {
     EXPECT_EQ(mScene.lights().front().mPosition, sLanternAnchor * transformOf(swung));
 
     // A place at numbers its anchor passes a float through is a lamp refused, its model left to its place.
-    mRing.moveReference(ESM::RefNum{ 7, 0 },
+    mRing.moveReference(
+        ESM::RefNum{ 7, 0 },
         ReferencePlace{ .mPosition = far, .mRotation = {}, .mScale = std::numeric_limits<float>::max() },
-        ReferenceStands::InItsCell);
+        ReferenceStands::InItsCell
+    );
     EXPECT_EQ(walk(mWalked++).mLights, 0u);
     EXPECT_EQ(mScene.refusals().count(Refused::Lamp), 1u);
 
@@ -1191,8 +1213,9 @@ TEST_F(RtxCellStreamerTest, theSizeRuleIsTheEyesDistanceTimesTheSetting) {
     // **Of the three, the flame's lantern alone is a lamp body**: the ember glows with no lamp
     // to carry its light, and the dark lamp's lantern stands with a lamp that takes light.
     std::uint32_t bodies = 0;
-    mScene.placements().forEachPlaced(
-        [&](PlacementIndex, const PlacementRow& row) { bodies += row.mInstance.mLampBody ? 1 : 0; });
+    mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
+        bodies += row.mInstance.mLampBody ? 1 : 0;
+    });
     EXPECT_EQ(bodies, 1u);
 }
 
@@ -1262,8 +1285,9 @@ TEST_F(RtxCellStreamerTest, aStaticStandsUnderTheWindingItsModelStates) {
     ASSERT_EQ(fill().mDistantStatics, 2u);
 
     std::size_t clockwise = 0;
-    mScene.placements().forEachPlaced(
-        [&](PlacementIndex, const PlacementRow& row) { clockwise += row.mInstance.mClockwise ? 1 : 0; });
+    mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
+        clockwise += row.mInstance.mClockwise ? 1 : 0;
+    });
     EXPECT_EQ(clockwise, 1u) << "the mirrored sheet, and neither the tree nor a cell's ground";
 }
 
@@ -1310,11 +1334,13 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
     constexpr float sDistance = 2.5f * sCellSize;
 
     for (std::uint32_t scale = 5; scale >= 1; --scale) {
-        mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
-            .mModel = "tree.nif",
-            .mRefNum = ESM::RefNum{ scale, 0 },
-            .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f * static_cast<float>(scale)),
-            .mScale = static_cast<float>(scale) });
+        mStorage.mPlaced.push_back(
+            Placed{ .mCell = osg::Vec2i(3, 0),
+                .mModel = "tree.nif",
+                .mRefNum = ESM::RefNum{ scale, 0 },
+                .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f * static_cast<float>(scale)),
+                .mScale = static_cast<float>(scale) }
+        );
     }
     const Placed elsewhere{ .mCell = osg::Vec2i(3, 1),
         .mModel = "tree.nif",
@@ -1352,8 +1378,9 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
     // Whether every slot of `before` still stands with the same tree in it.
     const auto keeps = [](const std::vector<std::pair<std::size_t, float>>& before,
                            const std::vector<std::pair<std::size_t, float>>& after) {
-        return std::all_of(before.begin(), before.end(),
-            [&](const auto& was) { return std::find(after.begin(), after.end(), was) != after.end(); });
+        return std::all_of(before.begin(), before.end(), [&](const auto& was) {
+            return std::find(after.begin(), after.end(), was) != after.end();
+        });
     };
 
     mRing.setReferenceEnabled(ESM::RefNum{ 6, 0 }, false);
@@ -1445,16 +1472,20 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
     // lantern: it stands where the game holds it, at once and on the walk after, the
     // template's lift scaled on top, `1000 + 5 * 4`.
     const osg::Vec3f lifted(3.5f * sCellSize, 0.5f * sCellSize, 1000.0f);
-    mRing.moveReference(ESM::RefNum{ 4, 0 }, ReferencePlace{ .mPosition = lifted, .mRotation = {}, .mScale = 4.0f },
-        ReferenceStands::InItsCell);
+    mRing.moveReference(
+        ESM::RefNum{ 4, 0 }, ReferencePlace{ .mPosition = lifted, .mRotation = {}, .mScale = 4.0f },
+        ReferenceStands::InItsCell
+    );
     EXPECT_EQ(heights(standing()), (std::vector<float>{ 105.0f, 210.0f, 525.0f, 1020.0f }));
     EXPECT_EQ(walk(mWalked++).mDistantStatics, 5u) << "moved, and still standing";
     EXPECT_EQ(heights(standing()), (std::vector<float>{ 105.0f, 210.0f, 525.0f, 1020.0f }));
 
     // Into the next cell, which the game shows once it loads it: the ring stands it nowhere.
-    mRing.moveReference(ESM::RefNum{ 4, 0 },
+    mRing.moveReference(
+        ESM::RefNum{ 4, 0 },
         ReferencePlace{ .mPosition = lifted + osg::Vec3f(sCellSize, 0.0f, 0.0f), .mRotation = {}, .mScale = 4.0f },
-        ReferenceStands::Away);
+        ReferenceStands::Away
+    );
     EXPECT_EQ(heights(standing()), trees({ 1, 2, 5 }));
 
     // The world is cleared: what two scripts kept out and what the game blacklisted or moved
@@ -1480,24 +1511,30 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
 /// its verdict, the lamp's among them.
 TEST_F(RtxCellStreamerTest, aGateDecidesItsReferencesInTheDistanceOverAScriptsWord) {
     for (std::uint32_t scale = 3; scale >= 1; --scale) {
-        mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
-            .mModel = "tree.nif",
-            .mRefNum = ESM::RefNum{ scale, 0 },
-            .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f * static_cast<float>(scale)),
-            .mScale = static_cast<float>(scale),
-            .mGate = scale >= 2 ? 0u : Terrain::sNoGate });
+        mStorage.mPlaced.push_back(
+            Placed{ .mCell = osg::Vec2i(3, 0),
+                .mModel = "tree.nif",
+                .mRefNum = ESM::RefNum{ scale, 0 },
+                .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f * static_cast<float>(scale)),
+                .mScale = static_cast<float>(scale),
+                .mGate = scale >= 2 ? 0u : Terrain::sNoGate }
+        );
     }
-    mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 1),
-        .mModel = "tree.nif",
-        .mRefNum = ESM::RefNum{ 4, 0 },
-        .mPosition = osg::Vec3f(3.5f * sCellSize, 1.5f * sCellSize, 400.0f),
-        .mScale = 4.0f,
-        .mGate = 1 });
-    mStorage.mLit.push_back(Lit{ .mCell = osg::Vec2i(3, 0),
-        .mRecord = "lit",
-        .mRefNum = ESM::RefNum{ 5, 0 },
-        .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 40.0f),
-        .mGate = 0 });
+    mStorage.mPlaced.push_back(
+        Placed{ .mCell = osg::Vec2i(3, 1),
+            .mModel = "tree.nif",
+            .mRefNum = ESM::RefNum{ 4, 0 },
+            .mPosition = osg::Vec3f(3.5f * sCellSize, 1.5f * sCellSize, 400.0f),
+            .mScale = 4.0f,
+            .mGate = 1 }
+    );
+    mStorage.mLit.push_back(
+        Lit{ .mCell = osg::Vec2i(3, 0),
+            .mRecord = "lit",
+            .mRefNum = ESM::RefNum{ 5, 0 },
+            .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 40.0f),
+            .mGate = 0 }
+    );
     const auto lit = [this] { return walk(mWalked++).mLights; };
 
     const std::vector<float> none = { 105.0f };
@@ -1556,14 +1593,18 @@ TEST_F(RtxCellStreamerTest, aGateDecidesItsReferencesInTheDistanceOverAScriptsWo
 /// which `DayNightCallback` answers with the first, and the night's where the game drives
 /// no switch, because the file opens on it.
 TEST_F(RtxCellStreamerTest, aDayNightSwitchStandsTheBranchOfTheWorldsMode) {
-    mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
-        .mModel = "window.nif",
-        .mRefNum = ESM::RefNum{ 1, 0 },
-        .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f) });
-    mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
-        .mModel = "tree.nif",
-        .mRefNum = ESM::RefNum{ 2, 0 },
-        .mPosition = osg::Vec3f(3.5f * sCellSize, 0.25f * sCellSize, 200.0f) });
+    mStorage.mPlaced.push_back(
+        Placed{ .mCell = osg::Vec2i(3, 0),
+            .mModel = "window.nif",
+            .mRefNum = ESM::RefNum{ 1, 0 },
+            .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f) }
+    );
+    mStorage.mPlaced.push_back(
+        Placed{ .mCell = osg::Vec2i(3, 0),
+            .mModel = "tree.nif",
+            .mRefNum = ESM::RefNum{ 2, 0 },
+            .mPosition = osg::Vec3f(3.5f * sCellSize, 0.25f * sCellSize, 200.0f) }
+    );
 
     const std::vector<float> day = { 105.0f, 205.0f };
     const std::vector<float> night = { 107.0f, 205.0f };
@@ -1742,7 +1783,8 @@ TEST_F(RtxCellStreamerTest, settledAWalkAdoptsTheNearestCellItWantsWhateverTheRe
     const auto waits = [&](const osg::Vec2i& cell) {
         return mRing.waitsUnder(
             osg::Vec2f(static_cast<float>(cell.x()) * sCellSize, static_cast<float>(cell.y()) * sCellSize),
-            osg::Vec2f(static_cast<float>((cell.x() + 1)) * sCellSize, static_cast<float>((cell.y() + 1)) * sCellSize));
+            osg::Vec2f(static_cast<float>((cell.x() + 1)) * sCellSize, static_cast<float>((cell.y() + 1)) * sCellSize)
+        );
     };
     const auto waiting = [&] {
         std::vector<osg::Vec2i> found;
@@ -1793,8 +1835,10 @@ TEST_F(RtxCellStreamerTest, settledAWalkAdoptsTheNearestCellItWantsWhateverTheRe
 /// wait for, as a ring that stood nothing has not.
 TEST_F(RtxCellStreamerTest, aBoxWaitsForTheGroundUnderItUntilItsCellIsHeld) {
     const auto square = [](const osg::Vec2i& cell) {
-        return std::pair(osg::Vec2f(static_cast<float>(cell.x()) * sCellSize, static_cast<float>(cell.y()) * sCellSize),
-            osg::Vec2f(static_cast<float>((cell.x() + 1)) * sCellSize, static_cast<float>((cell.y() + 1)) * sCellSize));
+        return std::pair(
+            osg::Vec2f(static_cast<float>(cell.x()) * sCellSize, static_cast<float>(cell.y()) * sCellSize),
+            osg::Vec2f(static_cast<float>((cell.x() + 1)) * sCellSize, static_cast<float>((cell.y() + 1)) * sCellSize)
+        );
     };
     const auto waits = [&](const osg::Vec2i& cell) {
         const auto [low, high] = square(cell);
@@ -1948,8 +1992,10 @@ TEST_F(RtxCellStreamerTest, aCellIsReadAtTheBandAndLetGoACellPastIt) {
         return cells;
     };
     const auto standAt = [&](const std::int32_t eye) {
-        around(osg::Vec3f((static_cast<float>(eye) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
-            osg::Vec4i(eye - 1, -1, eye + 2, 2));
+        around(
+            osg::Vec3f((static_cast<float>(eye) + 0.5f) * sCellSize, 0.5f * sCellSize, 0.0f),
+            osg::Vec4i(eye - 1, -1, eye + 2, 2)
+        );
     };
 
     start();
@@ -1960,7 +2006,8 @@ TEST_F(RtxCellStreamerTest, aCellIsReadAtTheBandAndLetGoACellPastIt) {
 
     standAt(1);
     const std::uint32_t gained = static_cast<std::uint32_t>(std::ranges::count_if(
-        band(1), [&](const std::pair<std::int32_t, std::int32_t>& cell) { return !held.contains(cell); }));
+        band(1), [&](const std::pair<std::int32_t, std::int32_t>& cell) { return !held.contains(cell); }
+    ));
     EXPECT_EQ(fill().mMeshesAdded, gained) << "the column the band gained, one ground each";
     held = settled(held, 1);
 
@@ -1980,9 +2027,12 @@ TEST_F(RtxCellStreamerTest, aCellIsReadAtTheBandAndLetGoACellPastIt) {
     // Let go, by hand: column -5's five, 6.5 cells out now, and column -4's four past
     // `|dy| = 2`, `5.5² + 2.5² = 36.5`; column -3 keeps every row to `|dy| = 4`, `4.5² + 3.5²
     // = 32.5`.
-    EXPECT_EQ(std::ranges::count_if(
-                  before, [&](const std::pair<std::int32_t, std::int32_t>& cell) { return !held.contains(cell); }),
-        9);
+    EXPECT_EQ(
+        std::ranges::count_if(
+            before, [&](const std::pair<std::int32_t, std::int32_t>& cell) { return !held.contains(cell); }
+        ),
+        9
+    );
     EXPECT_EQ(mRing.getHeldCellCount(), held.size());
     EXPECT_EQ(mRing.getCellsToStand(), 0u);
 
@@ -2148,9 +2198,10 @@ TEST_F(RtxCellStreamerTest, groundcoverStandsWithinItsReachAndGoesWholePastIt) {
     EXPECT_EQ(materialAt(205.0f), grass) << "one material for every plant of one model";
     const Material& cut = mScene.materials().getRows()[grass];
     EXPECT_EQ(cut.mAlphaMode, AlphaMode::Cutout);
-    EXPECT_EQ(cut.mAlphaTest,
-        (AlphaTest{
-            .mReference = 128.0f / 255.0f, .mPasses = Shaders::ALPHA_PASSES_AT | Shaders::ALPHA_PASSES_ABOVE }));
+    EXPECT_EQ(
+        cut.mAlphaTest,
+        (AlphaTest{ .mReference = 128.0f / 255.0f, .mPasses = Shaders::ALPHA_PASSES_AT | Shaders::ALPHA_PASSES_ABOVE })
+    );
     EXPECT_TRUE(cut.mLampLit);
     EXPECT_TRUE(cut.mGroundcover) << "lit as upstream's groundcover";
     EXPECT_FALSE(mScene.materials().getRows()[fern].mGroundcover) << "the static lit as before";
@@ -2232,7 +2283,8 @@ TEST_F(RtxCellStreamerTest, aReaderThatThrowsEndsTheProcessNamingWhatItThrew) {
             start();
             walk(mWalked++);
         },
-        "a storage that cannot be read");
+        "a storage that cannot be read"
+    );
 }
 
 /// **A walk that was not told where the world is dies where it happens**, rather than
@@ -2241,7 +2293,8 @@ TEST_F(RtxCellStreamerTest, aWalkThatWasNotToldWhereTheWorldIsDies) {
     start();
     walk(mWalked++);
     expectAssertDies(
-        [&] { walkWorld(mExtractor, *mEmpty, WalkTold{ .mFrame = mWalked }, mRing); }, "a call out of its turn");
+        [&] { walkWorld(mExtractor, *mEmpty, WalkTold{ .mFrame = mWalked }, mRing); }, "a call out of its turn"
+    );
 }
 
 /// **A room between two walks at one eye forgets the ask the band was counted by**, with the

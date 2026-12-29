@@ -56,9 +56,10 @@ Result<std::uint64_t, MemoryUnread> availableMemory() {
             constexpr std::uint64_t unlimited = std::numeric_limits<std::uint64_t>::max();
             const std::optional<std::string_view> stat = KernelFile::read((folder + "/memory.stat").c_str(), buffer);
             const std::uint64_t fileBytes = stat.has_value() ? LinuxText::cgroupFileBytes(*stat) : 0;
-            least = std::min(least,
-                LinuxText::cgroupRoom(
-                    std::min(most.value_or(unlimited), high.value_or(unlimited)), *current, fileBytes));
+            least = std::min(
+                least,
+                LinuxText::cgroupRoom(std::min(most.value_or(unlimited), high.value_or(unlimited)), *current, fileBytes)
+            );
         }
     }
 

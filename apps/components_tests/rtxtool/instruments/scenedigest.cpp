@@ -41,15 +41,21 @@ namespace
 /// the host hands over in heap order. `shuffled` stores the same vertices in reverse and
 /// spells the same triangles from another corner, which is what the host's geometry merge
 /// does to a shape. `tangents` is none or one per corner, and is not shuffled.
-Rtx::MeshIndex addBox(Rtx::SceneDesc& scene, const bool mirrored, const float lift = 0.0f, const bool shuffled = false,
-    std::span<const osg::Vec4f> tangents = {}) {
+Rtx::MeshIndex addBox(
+    Rtx::SceneDesc& scene,
+    const bool mirrored,
+    const float lift = 0.0f,
+    const bool shuffled = false,
+    std::span<const osg::Vec4f> tangents = {}
+) {
     std::vector<osg::Vec3f> positions;
     std::vector<osg::Vec3f> normals;
     std::vector<osg::Vec2f> texCoords;
     for (std::int32_t corner = 0; corner < 8; ++corner) {
         const float x = (corner & 1) != 0 ? 143.0f : 124.0f;
         positions.emplace_back(
-            mirrored ? -x : x, (corner & 2) != 0 ? 1.0f : 0.0f, ((corner & 4) != 0 ? 1.0f : 0.0f) + lift);
+            mirrored ? -x : x, (corner & 2) != 0 ? 1.0f : 0.0f, ((corner & 4) != 0 ? 1.0f : 0.0f) + lift
+        );
         normals.emplace_back(0.0f, 0.0f, 1.0f);
         texCoords.emplace_back(static_cast<float>(corner), 0.0f);
     }
@@ -61,18 +67,25 @@ Rtx::MeshIndex addBox(Rtx::SceneDesc& scene, const bool mirrored, const float li
         indices = { 7, 6, 5, 5, 6, 4 };
     }
 
-    return Rtx::Testing::addMesh(scene,
+    return Rtx::Testing::addMesh(
+        scene,
         Rtx::MeshArrays{ .mPositions = positions,
             .mNormals = normals,
             .mTexCoords = texCoords,
             .mTangents = tangents,
             .mIndices = indices },
-        {});
+        {}
+    );
 }
 
 /// The two boxes under one placement, added in the order given, and one lamp.
 void fillBoxes(
-    Rtx::SceneDesc& scene, const bool mirroredFirst, const float lift, const float aside, const bool shuffled = false) {
+    Rtx::SceneDesc& scene,
+    const bool mirroredFirst,
+    const float lift,
+    const float aside,
+    const bool shuffled = false
+) {
     Rtx::Material material;
     material.mDiffuse = scene.textures().add(VFS::Path::NormalizedView("textures/box.dds"));
     const Rtx::MaterialIndex wearing = scene.addMaterial(material);
@@ -272,9 +285,10 @@ TEST(RtxSceneDigestTest, aTangentMovesTheNormalsAndMeshesColumnsAndNoTangentMove
     EXPECT_NE(tangent, bare);
     for (std::size_t at = 0; at < bareParts.size(); ++at) {
         const auto part = static_cast<ScenePart>(at);
-        EXPECT_EQ(tangentParts[at] != bareParts[at],
-            part == ScenePart::Normals || part == ScenePart::Meshes || part == ScenePart::Content)
-            << nameOf(part);
+        EXPECT_EQ(
+            tangentParts[at] != bareParts[at],
+            part == ScenePart::Normals || part == ScenePart::Meshes || part == ScenePart::Content
+        ) << nameOf(part);
     }
 
     // The handedness alone is a change as well.
@@ -282,8 +296,10 @@ TEST(RtxSceneDigestTest, aTangentMovesTheNormalsAndMeshesColumnsAndNoTangentMove
     flipped.fill(osg::Vec4f(1.0f, 0.0f, 0.0f, -1.0f));
     const auto [other, otherParts] = digestsOfTangents(flipped);
     EXPECT_NE(other, tangent);
-    EXPECT_NE(otherParts[static_cast<std::size_t>(ScenePart::Normals)],
-        tangentParts[static_cast<std::size_t>(ScenePart::Normals)]);
+    EXPECT_NE(
+        otherParts[static_cast<std::size_t>(ScenePart::Normals)],
+        tangentParts[static_cast<std::size_t>(ScenePart::Normals)]
+    );
 }
 
 /// One sprite under one emitter that adds where `additive` and falls where `falls`,
@@ -297,9 +313,11 @@ ScenePartDigests partsOfPlume(const bool additive, const bool falls) {
         .mRadius = 4.0f,
         .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
         .mAlpha = 1.0f } };
-    scene.addEmitter(sprites,
+    scene.addEmitter(
+        sprites,
         Rtx::EmitterSpec{
-            .mTexture = texture, .mBlend = additive ? Rtx::BlendKind::Add : Rtx::BlendKind::Over, .mFalls = falls });
+            .mTexture = texture, .mBlend = additive ? Rtx::BlendKind::Add : Rtx::BlendKind::Over, .mFalls = falls }
+    );
 
     return digestParts(scene);
 }
@@ -335,10 +353,11 @@ ScenePartDigests partsOfSkin(const float weight, const float up) {
     const std::array positions{ osg::Vec3f(), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 1.0f, 0.0f),
         osg::Vec3f(0.0f, 1.0f, 0.0f) };
     const std::array<std::uint32_t, 6> indices{ 0, 1, 2, 0, 2, 3 };
-    const Rtx::MeshIndex quad
-        = Rtx::Testing::addMesh(scene, Rtx::MeshArrays{ .mPositions = positions, .mIndices = indices }, {},
-            Rtx::RigSpec{ .mRuns = runs, .mInfluences = influences, .mBones = 1 })
-              .mMesh;
+    const Rtx::MeshIndex quad = Rtx::Testing::addMesh(
+        scene, Rtx::MeshArrays{ .mPositions = positions, .mIndices = indices }, {},
+        Rtx::RigSpec{ .mRuns = runs, .mInfluences = influences, .mBones = 1 }
+    )
+                                    .mMesh;
 
     scene.addInstance(Rtx::MeshInstance{ .mMesh = quad });
 
@@ -473,9 +492,11 @@ TEST(RtxSceneDigestTest, everyFieldAFrameDrawsByIsTheContent) {
         const ScenePartDigests changed = partsWith(field);
         for (std::size_t at = 0; at < plain.size(); ++at) {
             const auto part = static_cast<ScenePart>(at);
-            EXPECT_EQ(plain[at] != changed[at],
-                part == ScenePart::Content || std::ranges::find(columns, part) != columns.end())
-                << nameOf(part) << " under field " << static_cast<std::int32_t>(field);
+            EXPECT_EQ(
+                plain[at] != changed[at],
+                part == ScenePart::Content || std::ranges::find(columns, part) != columns.end()
+            ) << nameOf(part)
+              << " under field " << static_cast<std::int32_t>(field);
         }
     }
 
@@ -503,32 +524,39 @@ TEST(RtxSceneDigestTest, theGeometrysPartsOutliveTheArrivalsTheyWereMadeFrom) {
     EXPECT_EQ(digester.digest(scene), first) << "a part read the geometry the host let go of";
 
     scene.placements().move(
-        Rtx::PlacementIndex(0), Rtx::WorldTransform(osg::Matrixf::translate(1.0f, 0.0f, 0.0f)), Rtx::Stander::Walk);
+        Rtx::PlacementIndex(0), Rtx::WorldTransform(osg::Matrixf::translate(1.0f, 0.0f, 0.0f)), Rtx::Stander::Walk
+    );
     const ScenePartDigests moved = digester.digest(scene);
     EXPECT_EQ(
-        moved[static_cast<std::size_t>(ScenePart::Positions)], first[static_cast<std::size_t>(ScenePart::Positions)]);
+        moved[static_cast<std::size_t>(ScenePart::Positions)], first[static_cast<std::size_t>(ScenePart::Positions)]
+    );
     EXPECT_NE(
-        moved[static_cast<std::size_t>(ScenePart::Instances)], first[static_cast<std::size_t>(ScenePart::Instances)]);
+        moved[static_cast<std::size_t>(ScenePart::Instances)], first[static_cast<std::size_t>(ScenePart::Instances)]
+    );
 
     const Rtx::MeshIndex third = addBox(scene, true, 2.0f);
     const ScenePartDigests grown = digester.digest(scene);
     EXPECT_NE(
-        grown[static_cast<std::size_t>(ScenePart::Positions)], moved[static_cast<std::size_t>(ScenePart::Positions)]);
+        grown[static_cast<std::size_t>(ScenePart::Positions)], moved[static_cast<std::size_t>(ScenePart::Positions)]
+    );
     EXPECT_EQ(grown, digestParts(scene));
 
     scene.drop(scene.holdMesh(third, Rtx::HoldTier::Shown));
     const ScenePartDigests released = digester.digest(scene);
     EXPECT_EQ(
-        released[static_cast<std::size_t>(ScenePart::Positions)], moved[static_cast<std::size_t>(ScenePart::Positions)])
-        << "a slot given back still counted in the positions";
+        released[static_cast<std::size_t>(ScenePart::Positions)], moved[static_cast<std::size_t>(ScenePart::Positions)]
+    ) << "a slot given back still counted in the positions";
     EXPECT_EQ(released, digestParts(scene));
 
     EXPECT_EQ(addBox(scene, false, 3.0f), third) << "the freed slot is the one handed out";
     const ScenePartDigests refilled = digester.digest(scene);
-    EXPECT_NE(refilled[static_cast<std::size_t>(ScenePart::Positions)],
-        released[static_cast<std::size_t>(ScenePart::Positions)]);
-    EXPECT_NE(refilled[static_cast<std::size_t>(ScenePart::Positions)],
-        grown[static_cast<std::size_t>(ScenePart::Positions)]);
+    EXPECT_NE(
+        refilled[static_cast<std::size_t>(ScenePart::Positions)],
+        released[static_cast<std::size_t>(ScenePart::Positions)]
+    );
+    EXPECT_NE(
+        refilled[static_cast<std::size_t>(ScenePart::Positions)], grown[static_cast<std::size_t>(ScenePart::Positions)]
+    );
     EXPECT_EQ(refilled, digestParts(scene));
 }
 } // namespace

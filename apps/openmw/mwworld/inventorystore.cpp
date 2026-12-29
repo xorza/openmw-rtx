@@ -37,7 +37,10 @@ void MWWorld::InventoryStore::initSlots(TSlots& slots) {
 }
 
 void MWWorld::InventoryStore::storeEquipmentState(
-    const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const {
+    const MWWorld::LiveCellRefBase& ref,
+    std::size_t index,
+    ESM::InventoryState& inventory
+) const {
     MWWorld::ContainerStore::storeEquipmentState(ref, index, inventory);
 
     for (std::int32_t i = 0; i < MWWorld::InventoryStore::Slots; ++i) {
@@ -49,7 +52,10 @@ void MWWorld::InventoryStore::storeEquipmentState(
 }
 
 void MWWorld::InventoryStore::readEquipmentState(
-    const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory) {
+    const MWWorld::ContainerStoreIterator& iter,
+    std::size_t index,
+    const ESM::InventoryState& inventory
+) {
     MWWorld::ContainerStore::readEquipmentState(iter, index, inventory);
 
     auto found = inventory.mEquipmentSlots.find(static_cast<std::uint32_t>(index));
@@ -130,7 +136,11 @@ MWWorld::InventoryStore& MWWorld::InventoryStore::operator=(InventoryStore&& sto
 }
 
 MWWorld::ContainerStoreIterator MWWorld::InventoryStore::add(
-    const ConstPtr& itemPtr, std::int32_t count, bool allowAutoEquip, bool resolve) {
+    const ConstPtr& itemPtr,
+    std::int32_t count,
+    bool allowAutoEquip,
+    bool resolve
+) {
     const MWWorld::ContainerStoreIterator& retVal
         = MWWorld::ContainerStore::add(itemPtr, count, allowAutoEquip, resolve);
 

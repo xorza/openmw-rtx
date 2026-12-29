@@ -39,8 +39,13 @@ public:
     std::optional<osg::Quat> getRotation(float time) const;
 
 private:
-    PathInterpolator(const Nif::NiPosDataPtr& path, const Nif::NiFloatDataPtr& percent, std::uint16_t flags,
-        std::uint16_t followAxis, float maxBankAngle);
+    PathInterpolator(
+        const Nif::NiPosDataPtr& path,
+        const Nif::NiFloatDataPtr& percent,
+        std::uint16_t flags,
+        std::uint16_t followAxis,
+        float maxBankAngle
+    );
 
     bool hasFlag(Nif::NiPathController::Flags flag) const { return (mFlags & flag) != 0; }
 

@@ -45,7 +45,11 @@ std::int32_t getEffectiveValue(MWWorld::Ptr item, std::int32_t count) {
 }
 
 bool haggle(
-    const MWWorld::Ptr& player, const MWWorld::Ptr& merchant, std::int32_t playerOffer, std::int32_t merchantOffer) {
+    const MWWorld::Ptr& player,
+    const MWWorld::Ptr& merchant,
+    std::int32_t playerOffer,
+    std::int32_t merchantOffer
+) {
     // accept if merchant offer is better than player offer
     if (playerOffer <= merchantOffer) {
         return true;
@@ -100,10 +104,12 @@ bool haggle(
 
     if (!buying && (finalPrice > initialMerchantOffer)) {
         skillGain = std::floor(
-            100.f * static_cast<float>((finalPrice - initialMerchantOffer)) / static_cast<float>(finalPrice));
+            100.f * static_cast<float>((finalPrice - initialMerchantOffer)) / static_cast<float>(finalPrice)
+        );
     } else if (buying && (finalPrice < initialMerchantOffer)) {
         skillGain = std::floor(
-            100.f * static_cast<float>((initialMerchantOffer - finalPrice)) / static_cast<float>(initialMerchantOffer));
+            100.f * static_cast<float>((initialMerchantOffer - finalPrice)) / static_cast<float>(initialMerchantOffer)
+        );
     }
     player.getClass().skillUsageSucceeded(player, ESM::Skill::Mercantile, ESM::Skill::Mercantile_Success, skillGain);
 
@@ -162,7 +168,8 @@ TradeWindow::TradeWindow()
     mTotalBalance->eventValueChanged += MyGUI::newDelegate(this, &TradeWindow::onBalanceValueChanged);
     mTotalBalance->eventEditSelectAccept += MyGUI::newDelegate(this, &TradeWindow::onAccept);
     mTotalBalance->setMinValue(
-        std::numeric_limits<std::int32_t>::min() + 1); // disallow INT_MIN since abs(INT_MIN) is undefined
+        std::numeric_limits<std::int32_t>::min() + 1
+    ); // disallow INT_MIN since abs(INT_MIN) is undefined
 
     setCoord(400, 0, 400, 300);
 
@@ -173,13 +180,15 @@ TradeWindow::TradeWindow()
         image->setVisible(true);
         image->setUserString("Hidden", "false");
         image->setImageTexture(
-            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER));
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+        );
 
         getWidget(image, "BtnR1Image");
         image->setVisible(true);
         image->setUserString("Hidden", "false");
         image->setImageTexture(
-            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
+            MWBase::Environment::get().getInputManager()->getControllerButtonIcon(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+        );
 
         mControllerButtons.mA = "#{Interface:Buy}";
         mControllerButtons.mB = "#{Interface:Cancel}";
@@ -399,13 +408,15 @@ void TradeWindow::onOfferButtonClicked(MyGUI::Widget* /*sender*/) {
     // check if the player is attempting to sell back an item stolen from this actor
     for (const ItemStack& itemStack : merchantBought) {
         if (MWBase::Environment::get().getMechanicsManager()->isItemStolenFrom(
-                itemStack.mBase.getCellRef().getRefId(), mPtr)) {
+                itemStack.mBase.getCellRef().getRefId(), mPtr
+            )) {
             std::string msg = gmst.find("sNotifyMessage49")->mValue.getString();
             msg = Misc::StringUtils::format(msg, itemStack.mBase.getClass().getName(itemStack.mBase));
             MWBase::Environment::get().getWindowManager()->messageBox(msg);
 
             MWBase::Environment::get().getMechanicsManager()->confiscateStolenItemToOwner(
-                player, itemStack.mBase, mPtr, static_cast<std::int32_t>(itemStack.mCount));
+                player, itemStack.mBase, mPtr, static_cast<std::int32_t>(itemStack.mCount)
+            );
 
             onCancelButtonClicked(mCancelButton);
             MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
@@ -437,7 +448,8 @@ void TradeWindow::onOfferButtonClicked(MyGUI::Widget* /*sender*/) {
     if (mCurrentBalance != 0) {
         addOrRemoveGold(mCurrentBalance, player);
         mPtr.getClass().getCreatureStats(mPtr).setGoldPool(
-            mPtr.getClass().getCreatureStats(mPtr).getGoldPool() - mCurrentBalance);
+            mPtr.getClass().getCreatureStats(mPtr).getGoldPool() - mCurrentBalance
+        );
     }
 
     eventTradeDone();
@@ -472,13 +484,21 @@ void TradeWindow::addRepeatController(MyGUI::Widget* widget) {
 }
 
 void TradeWindow::onIncreaseButtonPressed(
-    MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* sender,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     addRepeatController(sender);
     onIncreaseButtonTriggered();
 }
 
 void TradeWindow::onDecreaseButtonPressed(
-    MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* sender,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     addRepeatController(sender);
     onDecreaseButtonTriggered();
 }
@@ -492,7 +512,11 @@ void TradeWindow::onRepeatClick(MyGUI::Widget* widget, MyGUI::ControllerItem* co
 }
 
 void TradeWindow::onBalanceButtonReleased(
-    MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
+    MyGUI::Widget* sender,
+    std::int32_t left,
+    std::int32_t top,
+    MyGUI::MouseButton id
+) {
     MyGUI::ControllerManager::getInstance().removeItem(sender);
 }
 
@@ -580,7 +604,8 @@ void TradeWindow::updateOffer() {
     for (const ItemStack& itemStack : playerBorrowed) {
         const std::int32_t basePrice = getEffectiveValue(itemStack.mBase, static_cast<std::int32_t>(itemStack.mCount));
         const std::int32_t cap = static_cast<std::int32_t>(
-            std::max(1.f, 0.75f * static_cast<float>(basePrice))); // Minimum buying price -- 75% of the base
+            std::max(1.f, 0.75f * static_cast<float>(basePrice))
+        ); // Minimum buying price -- 75% of the base
         const std::int32_t buyingPrice
             = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, basePrice, true);
         merchantOffer -= std::max(cap, buyingPrice);
@@ -590,7 +615,8 @@ void TradeWindow::updateOffer() {
     for (const ItemStack& itemStack : merchantBorrowed) {
         const std::int32_t basePrice = getEffectiveValue(itemStack.mBase, static_cast<std::int32_t>(itemStack.mCount));
         const std::int32_t cap = static_cast<std::int32_t>(
-            std::max(1.f, 0.75f * static_cast<float>(basePrice))); // Maximum selling price -- 75% of the base
+            std::max(1.f, 0.75f * static_cast<float>(basePrice))
+        ); // Maximum selling price -- 75% of the base
         const std::int32_t sellingPrice
             = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, basePrice, false);
         merchantOffer += mPtr.getClass().isNpc() ? std::min(cap, sellingPrice) : sellingPrice;

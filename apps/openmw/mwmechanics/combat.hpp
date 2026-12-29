@@ -16,25 +16,46 @@ class Ptr;
 namespace MWMechanics
 {
 
-void applyOnStrikeEnchantment(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, const MWWorld::Ptr& object,
-    const osg::Vec3f& hitPosition, const bool fromProjectile = false);
+void applyOnStrikeEnchantment(
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& victim,
+    const MWWorld::Ptr& object,
+    const osg::Vec3f& hitPosition,
+    const bool fromProjectile = false
+);
 
 /// @return can we block the attack?
-bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker, const MWWorld::Ptr& weapon,
-    float damage, float attackStrength);
+bool blockMeleeAttack(
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& blocker,
+    const MWWorld::Ptr& weapon,
+    float damage,
+    float attackStrength
+);
 
 /// @return does normal weapon resistance and weakness apply to the weapon?
 bool isNormalWeapon(const MWWorld::Ptr& weapon);
 
 void resistNormalWeapon(
-    const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, float& damage);
+    const MWWorld::Ptr& actor,
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& weapon,
+    float& damage
+);
 
 void applyWerewolfDamageMult(const MWWorld::Ptr& actor, const MWWorld::Ptr& weapon, float& damage);
 
 /// @note for a thrown weapon, \a weapon == \a projectile, for bows/crossbows, \a projectile is the arrow/bolt
 /// @note \a victim may be empty (e.g. for a hit on terrain), a non-actor (environment objects) or an actor
-void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWWorld::Ptr weapon,
-    const MWWorld::Ptr& projectile, const osg::Vec3f& hitPosition, float attackStrength, float attackWindUp);
+void projectileHit(
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& victim,
+    MWWorld::Ptr weapon,
+    const MWWorld::Ptr& projectile,
+    const osg::Vec3f& hitPosition,
+    float attackStrength,
+    float attackWindUp
+);
 
 /// Get the chance (in percent) for \a attacker to successfully hit \a victim with a given weapon skill value
 float getHitChance(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, std::int32_t skillValue);
@@ -52,7 +73,12 @@ void reduceWeaponCondition(float damage, bool hit, MWWorld::Ptr& weapon, const M
 void adjustWeaponDamage(float& damage, const MWWorld::Ptr& weapon, const MWWorld::Ptr& attacker);
 
 void getHandToHandDamage(
-    const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, float& damage, bool& healthdmg, float attackStrength);
+    const MWWorld::Ptr& attacker,
+    const MWWorld::Ptr& victim,
+    float& damage,
+    bool& healthdmg,
+    float attackStrength
+);
 
 /// Apply the fatigue loss incurred by attacking with the given weapon (weapon may be empty = hand-to-hand)
 void applyFatigueLoss(const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, float attackStrength);

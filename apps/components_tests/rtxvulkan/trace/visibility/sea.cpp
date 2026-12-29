@@ -97,7 +97,8 @@ TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
     // metres down there is little pattern left in the water to carry.
     const auto lookUp = [&](const SeaState& sea) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -0.05f, -500.0f), osg::Vec3f(0.0f, 0.0f, -490.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -0.05f, -500.0f), osg::Vec3f(0.0f, 0.0f, -490.0f), 60.0f, size, size, 10000.0f
+        );
         litThroughWater(camera);
 
         const Frame frame = shoot(scene, {}, camera, size, { .mSea = sea });
@@ -156,7 +157,8 @@ TEST_F(RtxVisibilityTest, aShaftIsBlockedByWhatStandsOverTheWaterWhereTheSunEnte
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f
+        );
         litThroughWater(camera, osg::DegreesToRadians(45.0f));
 
         const Frame frame = shoot(scene, {}, camera, size);
@@ -245,16 +247,21 @@ TEST_F(RtxVisibilityTest, aLayerUnderTheWaterTakesItsColumnsShaftsFromTheMediaSt
         if (layered) {
             // Wound to face down, toward the eye under it.
             const std::array<osg::Vec3f, 4> up = sheetAt(4000.0f, -eye / 2.0f);
-            addQuad(scene, std::array{ up[3], up[2], up[1], up[0] },
-                scene.addMaterial(Material{
-                    .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
-                    .mOpacity = 0.5f,
-                    .mAlphaMode = AlphaMode::Blend,
-                }));
+            addQuad(
+                scene, std::array{ up[3], up[2], up[1], up[0] },
+                scene.addMaterial(
+                    Material{
+                        .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f),
+                        .mOpacity = 0.5f,
+                        .mAlphaMode = AlphaMode::Blend,
+                    }
+                )
+            );
         }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f
+        );
         litThroughWater(camera, osg::DegreesToRadians(45.0f));
 
         const Frame frame = shoot(scene, {}, camera, size);
@@ -302,9 +309,11 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
         const SceneDesc scene = makeFlooded(identities, 4000.0f, depth);
 
         const osg::Matrixf view = osg::Matrixf::lookAt(
-            osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f));
+            osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f)
+        );
         Shaders::VisibilityConstants camera = constantsFor(
-            makeOrthographicCameraFromView(view, span, span, size, size, 0.5f, 100000.0f).value(), SceneOrigin());
+            makeOrthographicCameraFromView(view, span, span, size, size, 0.5f, 100000.0f).value(), SceneOrigin()
+        );
         camera.mSkyRamp = Testing::sHemisphereRamp;
         litThroughWater(camera);
         camera.mWaterTime = splitSeconds(seconds);
@@ -465,9 +474,11 @@ TEST_F(RtxVisibilityTest, theSunsDiscCarriesItsIrradianceHoweverWideThePixelThat
     // Looking straight at a sun 45 degrees up, from clear of the only thing in the scene.
     const auto lookAtTheSun = [&](float fov) {
         Shaders::VisibilityConstants camera = Testing::makeCamera(
-            osg::Vec3f(0.0f, -500.0f, 0.0f), osg::Vec3f(0.0f, -501.0f, 1.0f), fov, size, size, 10000.0f);
+            osg::Vec3f(0.0f, -500.0f, 0.0f), osg::Vec3f(0.0f, -501.0f, 1.0f), fov, size, size, 10000.0f
+        );
         camera.mSun = Shaders::sunSource(
-            sunStandingAt(osg::DegreesToRadians(45.0f)), osg::Vec3f(irradiance, irradiance, irradiance));
+            sunStandingAt(osg::DegreesToRadians(45.0f)), osg::Vec3f(irradiance, irradiance, irradiance)
+        );
 
         // **The disc is drawn because there is light, which is one fact and not two.** What
         // it is painted with is still its own colour, and white is the plain noon of it.
@@ -548,7 +559,8 @@ TEST_F(RtxVisibilityTest, aRoughSeaSpreadsTheSunIntoARoadAndAFlatOneShowsOneDot)
         osg::Vec3f view = at - eye;
         view.normalize();
         camera.mSun = Shaders::sunSource(
-            osg::Vec3f(view.x(), view.y(), -view.z()), osg::Vec3f(irradiance, irradiance, irradiance));
+            osg::Vec3f(view.x(), view.y(), -view.z()), osg::Vec3f(irradiance, irradiance, irradiance)
+        );
         camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
         camera.mWaterLevel = 0.0f;
 
@@ -595,9 +607,11 @@ TEST_F(RtxVisibilityTest, theSeaRunsTheWayTheWindBlows) {
 
     const auto looking = [&](const osg::Vec2f& heading, std::vector<std::uint8_t>& pixels) {
         const osg::Matrixf view = osg::Matrixf::lookAt(
-            osg::Vec3f(0.0f, 0.0f, 500.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f));
+            osg::Vec3f(0.0f, 0.0f, 500.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f)
+        );
         Shaders::VisibilityConstants camera = constantsFor(
-            makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 100000.0f).value(), SceneOrigin());
+            makeOrthographicCameraFromView(view, across, across, size, size, 1.0f, 100000.0f).value(), SceneOrigin()
+        );
 
         camera.mSun = Shaders::sunSource(osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
         camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
@@ -660,9 +674,11 @@ TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
     const auto looking = [&](const osg::Vec2f& heading) {
         SceneDesc scene = makeFlooded(identities, 256.0f, depth);
         const osg::Matrixf view = osg::Matrixf::lookAt(
-            osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f));
+            osg::Vec3f(0.0f, 0.0f, -1.0f), osg::Vec3f(0.0f, 0.0f, -depth), osg::Vec3f(0.0f, 1.0f, 0.0f)
+        );
         Shaders::VisibilityConstants camera = constantsFor(
-            makeOrthographicCameraFromView(view, across, across, size, size, 0.5f, 100000.0f).value(), SceneOrigin());
+            makeOrthographicCameraFromView(view, across, across, size, size, 0.5f, 100000.0f).value(), SceneOrigin()
+        );
         litThroughWater(camera, 0.0f);
         camera.mSeaHeading = heading;
 
@@ -731,7 +747,8 @@ TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
             osg::Vec3f view = at - eye;
             view.normalize();
             camera.mSun = Shaders::sunSource(
-                osg::Vec3f(view.x(), view.y(), -view.z()), osg::Vec3f(irradiance, irradiance, irradiance));
+                osg::Vec3f(view.x(), view.y(), -view.z()), osg::Vec3f(irradiance, irradiance, irradiance)
+            );
             camera.mSunDiscColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
             camera.mSkyHorizon = osg::Vec3f();
             camera.mSkyZenith = osg::Vec3f();
@@ -820,7 +837,8 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
 
     // A fifth of a degree off the vertical, which is the least `makeCamera` will take.
     Shaders::VisibilityConstants camera = Testing::makeCamera(
-        osg::Vec3f(0.0f, -50.0f, height), osg::Vec3f(0.0f, 0.0f, -depth), 20.0f, size, size, 100000.0f);
+        osg::Vec3f(0.0f, -50.0f, height), osg::Vec3f(0.0f, 0.0f, -depth), 20.0f, size, size, 100000.0f
+    );
     camera.mWaterLevel = 0.0f;
 
     // Water over a bed that glows its own ladder. Emissive rather than lit, so the pixel is the texture
@@ -837,8 +855,9 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
     const auto coneOver = [&](const SeaState& sea) {
         SceneDesc scene = makeOpenWater(identities, 4000.0f);
 
-        const MeshIndex bed = Testing::addMesh(scene,
-            MeshArrays{ .mPositions = sheetAt(500.0f, -depth), .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
+        const MeshIndex bed = Testing::addMesh(
+            scene, MeshArrays{ .mPositions = sheetAt(500.0f, -depth), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }
+        );
         const MaterialIndex glow
             = scene.addMaterial(Material{ .mEmissive = scene.textures().add(VFS::Path::NormalizedView("ladder.dds")) });
         scene.addInstance(MeshInstance{ .mMesh = bed, .mMaterial = glow });

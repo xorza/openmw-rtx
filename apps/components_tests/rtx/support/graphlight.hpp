@@ -18,7 +18,10 @@ inline constexpr osg::Node::NodeMask sLightMask = 1u << 19;
 /// A radius of nought is what `SceneUtil::LightSource` starts at, so a test about a light's
 /// colour rather than its reach asks for that rather than leaving the field unsaid.
 inline osg::ref_ptr<SceneUtil::LightSource> makeLightSource(
-    float radius, const osg::Vec4f& diffuse, const osg::Vec4f& ambient = osg::Vec4f()) {
+    float radius,
+    const osg::Vec4f& diffuse,
+    const osg::Vec4f& ambient = osg::Vec4f()
+) {
     SceneUtil::Light light;
     light.setDiffuse(diffuse);
     light.setAmbient(ambient);

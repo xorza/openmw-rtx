@@ -33,7 +33,8 @@ std::int32_t CheckableHeaderView::sectionLabelOffset(std::int32_t margin) const 
 void CheckableHeaderView::updateCheckBoxGeometry() {
     const QSize size = mCheckBox->sizeHint();
     mCheckBox->setGeometry(
-        sectionViewportPosition(0) + headerMargin(), (height() - size.height()) / 2, size.width(), size.height());
+        sectionViewportPosition(0) + headerMargin(), (height() - size.height()) / 2, size.width(), size.height()
+    );
 }
 
 CheckableHeaderView::CheckableHeaderView(QWidget* parent, const QString& checkBoxObjectName, const QString& toolTip)

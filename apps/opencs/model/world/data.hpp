@@ -149,8 +149,12 @@ class Data : public QObject
 public:
     Data(const Data&) = delete;
     Data& operator=(const Data&) = delete;
-    Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths, const std::vector<std::string>& archives,
-        const std::filesystem::path& resDir);
+    Data(
+        ToUTF8::FromType encoding,
+        Files::PathContainer dataPaths,
+        const std::vector<std::string>& archives,
+        const std::filesystem::path& resDir
+    );
 
     ~Data() override;
 

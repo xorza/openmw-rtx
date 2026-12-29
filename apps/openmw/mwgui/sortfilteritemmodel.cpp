@@ -112,7 +112,8 @@ struct Compare
                     leftChargePercent = 101;
                 } else {
                     leftChargePercent = static_cast<std::int32_t>(
-                        left.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
+                        left.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100
+                    );
                 }
             }
         }
@@ -125,7 +126,8 @@ struct Compare
                     rightChargePercent = 101;
                 } else {
                     rightChargePercent = static_cast<std::int32_t>(
-                        right.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
+                        right.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100
+                    );
                 }
             }
         }

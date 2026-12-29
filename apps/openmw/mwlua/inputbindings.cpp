@@ -86,8 +86,9 @@ sol::table initInputPackage(const Context& context) {
             = [](LuaUtil::InputAction::Registry& registry, std::string_view key) { return registry[key]; };
         {
             auto pairs = [](LuaUtil::InputAction::Registry& self) {
-                auto next = [](LuaUtil::InputAction::Registry& registry, sol::optional<std::string_view> key)
-                    -> sol::optional<std::tuple<std::string, LuaUtil::InputAction::Info>> {
+                auto next = [](
+                                LuaUtil::InputAction::Registry& registry, sol::optional<std::string_view> key
+                            ) -> sol::optional<std::tuple<std::string, LuaUtil::InputAction::Info>> {
                     std::optional<std::string> nextKey(key.has_value() ? registry.nextKey(*key) : registry.firstKey());
                     if (!nextKey.has_value()) {
                         return sol::nullopt;
@@ -104,14 +105,18 @@ sol::table initInputPackage(const Context& context) {
 
     context.cachePackage("openmw_input_actioninfo", [&lua]() {
         auto actionInfo = lua.new_usertype<LuaUtil::InputAction::Info>("ActionInfo");
-        actionInfo["key"] = sol::readonly_property(
-            [](const LuaUtil::InputAction::Info& info) -> std::string_view { return info.mKey; });
-        actionInfo["name"] = sol::readonly_property(
-            [](const LuaUtil::InputAction::Info& info) -> std::string_view { return info.mName; });
+        actionInfo["key"] = sol::readonly_property([](const LuaUtil::InputAction::Info& info) -> std::string_view {
+            return info.mKey;
+        });
+        actionInfo["name"] = sol::readonly_property([](const LuaUtil::InputAction::Info& info) -> std::string_view {
+            return info.mName;
+        });
         actionInfo["description"] = sol::readonly_property(
-            [](const LuaUtil::InputAction::Info& info) -> std::string_view { return info.mDescription; });
-        actionInfo["l10n"] = sol::readonly_property(
-            [](const LuaUtil::InputAction::Info& info) -> std::string_view { return info.mL10n; });
+            [](const LuaUtil::InputAction::Info& info) -> std::string_view { return info.mDescription; }
+        );
+        actionInfo["l10n"] = sol::readonly_property([](const LuaUtil::InputAction::Info& info) -> std::string_view {
+            return info.mL10n;
+        });
         actionInfo["type"] = sol::readonly_property([](const LuaUtil::InputAction::Info& info) { return info.mType; });
         actionInfo["defaultValue"]
             = sol::readonly_property([](const LuaUtil::InputAction::Info& info) { return info.mDefaultValue; });
@@ -124,8 +129,9 @@ sol::table initInputPackage(const Context& context) {
             = [](LuaUtil::InputTrigger::Registry& registry, std::string_view key) { return registry[key]; };
         {
             auto pairs = [](LuaUtil::InputTrigger::Registry& self) {
-                auto next = [](LuaUtil::InputTrigger::Registry& registry, sol::optional<std::string_view> key)
-                    -> sol::optional<std::tuple<std::string, LuaUtil::InputTrigger::Info>> {
+                auto next = [](
+                                LuaUtil::InputTrigger::Registry& registry, sol::optional<std::string_view> key
+                            ) -> sol::optional<std::tuple<std::string, LuaUtil::InputTrigger::Info>> {
                     std::optional<std::string> nextKey(key.has_value() ? registry.nextKey(*key) : registry.firstKey());
                     if (!nextKey.has_value()) {
                         return sol::nullopt;
@@ -142,27 +148,34 @@ sol::table initInputPackage(const Context& context) {
 
     context.cachePackage("openmw_input_triggerinfo", [&lua]() {
         auto triggerInfo = lua.new_usertype<LuaUtil::InputTrigger::Info>("TriggerInfo");
-        triggerInfo["key"] = sol::readonly_property(
-            [](const LuaUtil::InputTrigger::Info& info) -> std::string_view { return info.mKey; });
-        triggerInfo["name"] = sol::readonly_property(
-            [](const LuaUtil::InputTrigger::Info& info) -> std::string_view { return info.mName; });
+        triggerInfo["key"] = sol::readonly_property([](const LuaUtil::InputTrigger::Info& info) -> std::string_view {
+            return info.mKey;
+        });
+        triggerInfo["name"] = sol::readonly_property([](const LuaUtil::InputTrigger::Info& info) -> std::string_view {
+            return info.mName;
+        });
         triggerInfo["description"] = sol::readonly_property(
-            [](const LuaUtil::InputTrigger::Info& info) -> std::string_view { return info.mDescription; });
-        triggerInfo["l10n"] = sol::readonly_property(
-            [](const LuaUtil::InputTrigger::Info& info) -> std::string_view { return info.mL10n; });
+            [](const LuaUtil::InputTrigger::Info& info) -> std::string_view { return info.mDescription; }
+        );
+        triggerInfo["l10n"] = sol::readonly_property([](const LuaUtil::InputTrigger::Info& info) -> std::string_view {
+            return info.mL10n;
+        });
         return sol::table(lua, sol::create);
     });
 
     MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
     sol::table api(lua, sol::create);
 
-    api["ACTION_TYPE"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, LuaUtil::InputAction::Type>(lua,
+    api["ACTION_TYPE"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, LuaUtil::InputAction::Type>(
+            lua,
             {
                 { "Boolean", LuaUtil::InputAction::Type::Boolean },
                 { "Number", LuaUtil::InputAction::Type::Number },
                 { "Range", LuaUtil::InputAction::Type::Range },
-            }));
+            }
+        )
+    );
 
     api["actions"] = std::ref(context.mLuaManager->inputActions());
     api["registerAction"]
@@ -264,73 +277,82 @@ sol::table initInputPackage(const Context& context) {
 
     api["getKeyName"] = [](SDL_Scancode code) { return SDL_GetScancodeName(code); };
 
-    api["ACTION"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, MWInput::Actions>(lua,
-        {
-            { "GameMenu", MWInput::A_GameMenu },
-            { "Screenshot", MWInput::A_Screenshot },
-            { "Inventory", MWInput::A_Inventory },
-            { "Console", MWInput::A_Console },
+    api["ACTION"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, MWInput::Actions>(
+            lua,
+            {
+                { "GameMenu", MWInput::A_GameMenu },
+                { "Screenshot", MWInput::A_Screenshot },
+                { "Inventory", MWInput::A_Inventory },
+                { "Console", MWInput::A_Console },
 
-            { "MoveLeft", MWInput::A_MoveLeft },
-            { "MoveRight", MWInput::A_MoveRight },
-            { "MoveForward", MWInput::A_MoveForward },
-            { "MoveBackward", MWInput::A_MoveBackward },
+                { "MoveLeft", MWInput::A_MoveLeft },
+                { "MoveRight", MWInput::A_MoveRight },
+                { "MoveForward", MWInput::A_MoveForward },
+                { "MoveBackward", MWInput::A_MoveBackward },
 
-            { "Activate", MWInput::A_Activate },
-            { "Use", MWInput::A_Use },
-            { "Jump", MWInput::A_Jump },
-            { "AutoMove", MWInput::A_AutoMove },
-            { "Rest", MWInput::A_Rest },
-            { "Journal", MWInput::A_Journal },
-            { "Run", MWInput::A_Run },
-            { "CycleSpellLeft", MWInput::A_CycleSpellLeft },
-            { "CycleSpellRight", MWInput::A_CycleSpellRight },
-            { "CycleWeaponLeft", MWInput::A_CycleWeaponLeft },
-            { "CycleWeaponRight", MWInput::A_CycleWeaponRight },
-            { "AlwaysRun", MWInput::A_AlwaysRun },
-            { "Sneak", MWInput::A_Sneak },
+                { "Activate", MWInput::A_Activate },
+                { "Use", MWInput::A_Use },
+                { "Jump", MWInput::A_Jump },
+                { "AutoMove", MWInput::A_AutoMove },
+                { "Rest", MWInput::A_Rest },
+                { "Journal", MWInput::A_Journal },
+                { "Run", MWInput::A_Run },
+                { "CycleSpellLeft", MWInput::A_CycleSpellLeft },
+                { "CycleSpellRight", MWInput::A_CycleSpellRight },
+                { "CycleWeaponLeft", MWInput::A_CycleWeaponLeft },
+                { "CycleWeaponRight", MWInput::A_CycleWeaponRight },
+                { "AlwaysRun", MWInput::A_AlwaysRun },
+                { "Sneak", MWInput::A_Sneak },
 
-            { "QuickSave", MWInput::A_QuickSave },
-            { "QuickLoad", MWInput::A_QuickLoad },
-            { "QuickMenu", MWInput::A_QuickMenu },
-            { "ToggleWeapon", MWInput::A_ToggleWeapon },
-            { "ToggleSpell", MWInput::A_ToggleSpell },
-            { "TogglePOV", MWInput::A_TogglePOV },
+                { "QuickSave", MWInput::A_QuickSave },
+                { "QuickLoad", MWInput::A_QuickLoad },
+                { "QuickMenu", MWInput::A_QuickMenu },
+                { "ToggleWeapon", MWInput::A_ToggleWeapon },
+                { "ToggleSpell", MWInput::A_ToggleSpell },
+                { "TogglePOV", MWInput::A_TogglePOV },
 
-            { "QuickKey1", MWInput::A_QuickKey1 },
-            { "QuickKey2", MWInput::A_QuickKey2 },
-            { "QuickKey3", MWInput::A_QuickKey3 },
-            { "QuickKey4", MWInput::A_QuickKey4 },
-            { "QuickKey5", MWInput::A_QuickKey5 },
-            { "QuickKey6", MWInput::A_QuickKey6 },
-            { "QuickKey7", MWInput::A_QuickKey7 },
-            { "QuickKey8", MWInput::A_QuickKey8 },
-            { "QuickKey9", MWInput::A_QuickKey9 },
-            { "QuickKey10", MWInput::A_QuickKey10 },
-            { "QuickKeysMenu", MWInput::A_QuickKeysMenu },
+                { "QuickKey1", MWInput::A_QuickKey1 },
+                { "QuickKey2", MWInput::A_QuickKey2 },
+                { "QuickKey3", MWInput::A_QuickKey3 },
+                { "QuickKey4", MWInput::A_QuickKey4 },
+                { "QuickKey5", MWInput::A_QuickKey5 },
+                { "QuickKey6", MWInput::A_QuickKey6 },
+                { "QuickKey7", MWInput::A_QuickKey7 },
+                { "QuickKey8", MWInput::A_QuickKey8 },
+                { "QuickKey9", MWInput::A_QuickKey9 },
+                { "QuickKey10", MWInput::A_QuickKey10 },
+                { "QuickKeysMenu", MWInput::A_QuickKeysMenu },
 
-            { "ToggleHUD", MWInput::A_ToggleHUD },
-            { "ToggleDebug", MWInput::A_ToggleDebug },
-            { "TogglePostProcessorHUD", MWInput::A_TogglePostProcessorHUD },
+                { "ToggleHUD", MWInput::A_ToggleHUD },
+                { "ToggleDebug", MWInput::A_ToggleDebug },
+                { "TogglePostProcessorHUD", MWInput::A_TogglePostProcessorHUD },
 
-            { "ZoomIn", MWInput::A_ZoomIn },
-            { "ZoomOut", MWInput::A_ZoomOut },
-        }));
+                { "ZoomIn", MWInput::A_ZoomIn },
+                { "ZoomOut", MWInput::A_ZoomOut },
+            }
+        )
+    );
 
     // input.CONTROL_SWITCH is deprecated, remove after releasing 0.49
-    api["CONTROL_SWITCH"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::string_view>(lua,
-        {
-            { "Controls", "playercontrols" },
-            { "Fighting", "playerfighting" },
-            { "Jumping", "playerjumping" },
-            { "Looking", "playerlooking" },
-            { "Magic", "playermagic" },
-            { "ViewMode", "playerviewswitch" },
-            { "VanityMode", "vanitymode" },
-        }));
+    api["CONTROL_SWITCH"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::string_view>(
+            lua,
+            {
+                { "Controls", "playercontrols" },
+                { "Fighting", "playerfighting" },
+                { "Jumping", "playerjumping" },
+                { "Looking", "playerlooking" },
+                { "Magic", "playermagic" },
+                { "ViewMode", "playerviewswitch" },
+                { "VanityMode", "vanitymode" },
+            }
+        )
+    );
 
-    api["CONTROLLER_BUTTON"]
-        = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, SDL_GamepadButton>(lua,
+    api["CONTROLLER_BUTTON"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, SDL_GamepadButton>(
+            lua,
             {
                 { "A", SDL_GAMEPAD_BUTTON_SOUTH },
                 { "B", SDL_GAMEPAD_BUTTON_EAST },
@@ -354,135 +376,145 @@ sol::table initInputPackage(const Context& context) {
                 { "Paddle4", SDL_GAMEPAD_BUTTON_LEFT_PADDLE2 },
                 { "Touchpad", SDL_GAMEPAD_BUTTON_TOUCHPAD },
                 { "Max", SDL_GAMEPAD_BUTTON_COUNT },
-            }));
+            }
+        )
+    );
 
-    api["CONTROLLER_AXIS"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, std::int32_t>(lua,
-        {
-            { "LeftX", SDL_GAMEPAD_AXIS_LEFTX },
-            { "LeftY", SDL_GAMEPAD_AXIS_LEFTY },
-            { "RightX", SDL_GAMEPAD_AXIS_RIGHTX },
-            { "RightY", SDL_GAMEPAD_AXIS_RIGHTY },
-            { "TriggerLeft", SDL_GAMEPAD_AXIS_LEFT_TRIGGER },
-            { "TriggerRight", SDL_GAMEPAD_AXIS_RIGHT_TRIGGER },
+    api["CONTROLLER_AXIS"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, std::int32_t>(
+            lua,
+            {
+                { "LeftX", SDL_GAMEPAD_AXIS_LEFTX },
+                { "LeftY", SDL_GAMEPAD_AXIS_LEFTY },
+                { "RightX", SDL_GAMEPAD_AXIS_RIGHTX },
+                { "RightY", SDL_GAMEPAD_AXIS_RIGHTY },
+                { "TriggerLeft", SDL_GAMEPAD_AXIS_LEFT_TRIGGER },
+                { "TriggerRight", SDL_GAMEPAD_AXIS_RIGHT_TRIGGER },
 
-            { "LookUpDown", SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_LookUpDown) },
-            { "LookLeftRight", SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_LookLeftRight) },
-            { "MoveForwardBackward",
-                SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_MoveForwardBackward) },
-            { "MoveLeftRight", SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_MoveLeftRight) },
-        }));
+                { "LookUpDown", SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_LookUpDown) },
+                { "LookLeftRight", SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_LookLeftRight) },
+                { "MoveForwardBackward",
+                    SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_MoveForwardBackward) },
+                { "MoveLeftRight", SDL_GAMEPAD_AXIS_COUNT + static_cast<std::int32_t>(MWInput::A_MoveLeftRight) },
+            }
+        )
+    );
 
-    api["KEY"] = LuaUtil::makeStrictReadOnly(LuaUtil::tableFromPairs<std::string_view, SDL_Scancode>(lua,
-        {
-            { "_0", SDL_SCANCODE_0 },
-            { "_1", SDL_SCANCODE_1 },
-            { "_2", SDL_SCANCODE_2 },
-            { "_3", SDL_SCANCODE_3 },
-            { "_4", SDL_SCANCODE_4 },
-            { "_5", SDL_SCANCODE_5 },
-            { "_6", SDL_SCANCODE_6 },
-            { "_7", SDL_SCANCODE_7 },
-            { "_8", SDL_SCANCODE_8 },
-            { "_9", SDL_SCANCODE_9 },
+    api["KEY"] = LuaUtil::makeStrictReadOnly(
+        LuaUtil::tableFromPairs<std::string_view, SDL_Scancode>(
+            lua,
+            {
+                { "_0", SDL_SCANCODE_0 },
+                { "_1", SDL_SCANCODE_1 },
+                { "_2", SDL_SCANCODE_2 },
+                { "_3", SDL_SCANCODE_3 },
+                { "_4", SDL_SCANCODE_4 },
+                { "_5", SDL_SCANCODE_5 },
+                { "_6", SDL_SCANCODE_6 },
+                { "_7", SDL_SCANCODE_7 },
+                { "_8", SDL_SCANCODE_8 },
+                { "_9", SDL_SCANCODE_9 },
 
-            { "NP_0", SDL_SCANCODE_KP_0 },
-            { "NP_1", SDL_SCANCODE_KP_1 },
-            { "NP_2", SDL_SCANCODE_KP_2 },
-            { "NP_3", SDL_SCANCODE_KP_3 },
-            { "NP_4", SDL_SCANCODE_KP_4 },
-            { "NP_5", SDL_SCANCODE_KP_5 },
-            { "NP_6", SDL_SCANCODE_KP_6 },
-            { "NP_7", SDL_SCANCODE_KP_7 },
-            { "NP_8", SDL_SCANCODE_KP_8 },
-            { "NP_9", SDL_SCANCODE_KP_9 },
-            { "NP_Divide", SDL_SCANCODE_KP_DIVIDE },
-            { "NP_Enter", SDL_SCANCODE_KP_ENTER },
-            { "NP_Minus", SDL_SCANCODE_KP_MINUS },
-            { "NP_Multiply", SDL_SCANCODE_KP_MULTIPLY },
-            { "NP_Delete", SDL_SCANCODE_KP_PERIOD },
-            { "NP_Plus", SDL_SCANCODE_KP_PLUS },
+                { "NP_0", SDL_SCANCODE_KP_0 },
+                { "NP_1", SDL_SCANCODE_KP_1 },
+                { "NP_2", SDL_SCANCODE_KP_2 },
+                { "NP_3", SDL_SCANCODE_KP_3 },
+                { "NP_4", SDL_SCANCODE_KP_4 },
+                { "NP_5", SDL_SCANCODE_KP_5 },
+                { "NP_6", SDL_SCANCODE_KP_6 },
+                { "NP_7", SDL_SCANCODE_KP_7 },
+                { "NP_8", SDL_SCANCODE_KP_8 },
+                { "NP_9", SDL_SCANCODE_KP_9 },
+                { "NP_Divide", SDL_SCANCODE_KP_DIVIDE },
+                { "NP_Enter", SDL_SCANCODE_KP_ENTER },
+                { "NP_Minus", SDL_SCANCODE_KP_MINUS },
+                { "NP_Multiply", SDL_SCANCODE_KP_MULTIPLY },
+                { "NP_Delete", SDL_SCANCODE_KP_PERIOD },
+                { "NP_Plus", SDL_SCANCODE_KP_PLUS },
 
-            { "F1", SDL_SCANCODE_F1 },
-            { "F2", SDL_SCANCODE_F2 },
-            { "F3", SDL_SCANCODE_F3 },
-            { "F4", SDL_SCANCODE_F4 },
-            { "F5", SDL_SCANCODE_F5 },
-            { "F6", SDL_SCANCODE_F6 },
-            { "F7", SDL_SCANCODE_F7 },
-            { "F8", SDL_SCANCODE_F8 },
-            { "F9", SDL_SCANCODE_F9 },
-            { "F10", SDL_SCANCODE_F10 },
-            { "F11", SDL_SCANCODE_F11 },
-            { "F12", SDL_SCANCODE_F12 },
+                { "F1", SDL_SCANCODE_F1 },
+                { "F2", SDL_SCANCODE_F2 },
+                { "F3", SDL_SCANCODE_F3 },
+                { "F4", SDL_SCANCODE_F4 },
+                { "F5", SDL_SCANCODE_F5 },
+                { "F6", SDL_SCANCODE_F6 },
+                { "F7", SDL_SCANCODE_F7 },
+                { "F8", SDL_SCANCODE_F8 },
+                { "F9", SDL_SCANCODE_F9 },
+                { "F10", SDL_SCANCODE_F10 },
+                { "F11", SDL_SCANCODE_F11 },
+                { "F12", SDL_SCANCODE_F12 },
 
-            { "A", SDL_SCANCODE_A },
-            { "B", SDL_SCANCODE_B },
-            { "C", SDL_SCANCODE_C },
-            { "D", SDL_SCANCODE_D },
-            { "E", SDL_SCANCODE_E },
-            { "F", SDL_SCANCODE_F },
-            { "G", SDL_SCANCODE_G },
-            { "H", SDL_SCANCODE_H },
-            { "I", SDL_SCANCODE_I },
-            { "J", SDL_SCANCODE_J },
-            { "K", SDL_SCANCODE_K },
-            { "L", SDL_SCANCODE_L },
-            { "M", SDL_SCANCODE_M },
-            { "N", SDL_SCANCODE_N },
-            { "O", SDL_SCANCODE_O },
-            { "P", SDL_SCANCODE_P },
-            { "Q", SDL_SCANCODE_Q },
-            { "R", SDL_SCANCODE_R },
-            { "S", SDL_SCANCODE_S },
-            { "T", SDL_SCANCODE_T },
-            { "U", SDL_SCANCODE_U },
-            { "V", SDL_SCANCODE_V },
-            { "W", SDL_SCANCODE_W },
-            { "X", SDL_SCANCODE_X },
-            { "Y", SDL_SCANCODE_Y },
-            { "Z", SDL_SCANCODE_Z },
+                { "A", SDL_SCANCODE_A },
+                { "B", SDL_SCANCODE_B },
+                { "C", SDL_SCANCODE_C },
+                { "D", SDL_SCANCODE_D },
+                { "E", SDL_SCANCODE_E },
+                { "F", SDL_SCANCODE_F },
+                { "G", SDL_SCANCODE_G },
+                { "H", SDL_SCANCODE_H },
+                { "I", SDL_SCANCODE_I },
+                { "J", SDL_SCANCODE_J },
+                { "K", SDL_SCANCODE_K },
+                { "L", SDL_SCANCODE_L },
+                { "M", SDL_SCANCODE_M },
+                { "N", SDL_SCANCODE_N },
+                { "O", SDL_SCANCODE_O },
+                { "P", SDL_SCANCODE_P },
+                { "Q", SDL_SCANCODE_Q },
+                { "R", SDL_SCANCODE_R },
+                { "S", SDL_SCANCODE_S },
+                { "T", SDL_SCANCODE_T },
+                { "U", SDL_SCANCODE_U },
+                { "V", SDL_SCANCODE_V },
+                { "W", SDL_SCANCODE_W },
+                { "X", SDL_SCANCODE_X },
+                { "Y", SDL_SCANCODE_Y },
+                { "Z", SDL_SCANCODE_Z },
 
-            { "LeftArrow", SDL_SCANCODE_LEFT },
-            { "RightArrow", SDL_SCANCODE_RIGHT },
-            { "UpArrow", SDL_SCANCODE_UP },
-            { "DownArrow", SDL_SCANCODE_DOWN },
+                { "LeftArrow", SDL_SCANCODE_LEFT },
+                { "RightArrow", SDL_SCANCODE_RIGHT },
+                { "UpArrow", SDL_SCANCODE_UP },
+                { "DownArrow", SDL_SCANCODE_DOWN },
 
-            { "LeftAlt", SDL_SCANCODE_LALT },
-            { "LeftCtrl", SDL_SCANCODE_LCTRL },
-            { "LeftBracket", SDL_SCANCODE_LEFTBRACKET },
-            { "LeftSuper", SDL_SCANCODE_LGUI },
-            { "LeftShift", SDL_SCANCODE_LSHIFT },
-            { "RightAlt", SDL_SCANCODE_RALT },
-            { "RightCtrl", SDL_SCANCODE_RCTRL },
-            { "RightSuper", SDL_SCANCODE_RGUI },
-            { "RightBracket", SDL_SCANCODE_RIGHTBRACKET },
-            { "RightShift", SDL_SCANCODE_RSHIFT },
+                { "LeftAlt", SDL_SCANCODE_LALT },
+                { "LeftCtrl", SDL_SCANCODE_LCTRL },
+                { "LeftBracket", SDL_SCANCODE_LEFTBRACKET },
+                { "LeftSuper", SDL_SCANCODE_LGUI },
+                { "LeftShift", SDL_SCANCODE_LSHIFT },
+                { "RightAlt", SDL_SCANCODE_RALT },
+                { "RightCtrl", SDL_SCANCODE_RCTRL },
+                { "RightSuper", SDL_SCANCODE_RGUI },
+                { "RightBracket", SDL_SCANCODE_RIGHTBRACKET },
+                { "RightShift", SDL_SCANCODE_RSHIFT },
 
-            { "Apostrophe", SDL_SCANCODE_APOSTROPHE },
-            { "BackSlash", SDL_SCANCODE_BACKSLASH },
-            { "Backspace", SDL_SCANCODE_BACKSPACE },
-            { "CapsLock", SDL_SCANCODE_CAPSLOCK },
-            { "Comma", SDL_SCANCODE_COMMA },
-            { "Delete", SDL_SCANCODE_DELETE },
-            { "End", SDL_SCANCODE_END },
-            { "Enter", SDL_SCANCODE_RETURN },
-            { "Equals", SDL_SCANCODE_EQUALS },
-            { "Escape", SDL_SCANCODE_ESCAPE },
-            { "Home", SDL_SCANCODE_HOME },
-            { "Insert", SDL_SCANCODE_INSERT },
-            { "Minus", SDL_SCANCODE_MINUS },
-            { "NumLock", SDL_SCANCODE_NUMLOCKCLEAR },
-            { "PageDown", SDL_SCANCODE_PAGEDOWN },
-            { "PageUp", SDL_SCANCODE_PAGEUP },
-            { "Period", SDL_SCANCODE_PERIOD },
-            { "Pause", SDL_SCANCODE_PAUSE },
-            { "PrintScreen", SDL_SCANCODE_PRINTSCREEN },
-            { "ScrollLock", SDL_SCANCODE_SCROLLLOCK },
-            { "Semicolon", SDL_SCANCODE_SEMICOLON },
-            { "Slash", SDL_SCANCODE_SLASH },
-            { "Space", SDL_SCANCODE_SPACE },
-            { "Tab", SDL_SCANCODE_TAB },
-        }));
+                { "Apostrophe", SDL_SCANCODE_APOSTROPHE },
+                { "BackSlash", SDL_SCANCODE_BACKSLASH },
+                { "Backspace", SDL_SCANCODE_BACKSPACE },
+                { "CapsLock", SDL_SCANCODE_CAPSLOCK },
+                { "Comma", SDL_SCANCODE_COMMA },
+                { "Delete", SDL_SCANCODE_DELETE },
+                { "End", SDL_SCANCODE_END },
+                { "Enter", SDL_SCANCODE_RETURN },
+                { "Equals", SDL_SCANCODE_EQUALS },
+                { "Escape", SDL_SCANCODE_ESCAPE },
+                { "Home", SDL_SCANCODE_HOME },
+                { "Insert", SDL_SCANCODE_INSERT },
+                { "Minus", SDL_SCANCODE_MINUS },
+                { "NumLock", SDL_SCANCODE_NUMLOCKCLEAR },
+                { "PageDown", SDL_SCANCODE_PAGEDOWN },
+                { "PageUp", SDL_SCANCODE_PAGEUP },
+                { "Period", SDL_SCANCODE_PERIOD },
+                { "Pause", SDL_SCANCODE_PAUSE },
+                { "PrintScreen", SDL_SCANCODE_PRINTSCREEN },
+                { "ScrollLock", SDL_SCANCODE_SCROLLLOCK },
+                { "Semicolon", SDL_SCANCODE_SEMICOLON },
+                { "Slash", SDL_SCANCODE_SLASH },
+                { "Space", SDL_SCANCODE_SPACE },
+                { "Tab", SDL_SCANCODE_TAB },
+            }
+        )
+    );
 
     sol::table readOnlyApi = LuaUtil::makeReadOnly(api);
     return context.setTypePackage(readOnlyApi, "openmw_input");

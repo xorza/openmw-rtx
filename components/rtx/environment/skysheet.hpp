@@ -15,5 +15,9 @@ class SceneDesc;
 /// no slot stands in, and a deck, a field and a moon each draw what they have without one.
 /// Asked before a slot is taken, because one the upload refused would stand in as an opaque grey.
 ReadingHold takeSkySheet(
-    SceneDesc& scene, VFS::Path::NormalizedView path, const osg::Image& image, TextureWrap wrap = TextureWrap::Repeat);
+    SceneDesc& scene,
+    VFS::Path::NormalizedView path,
+    const osg::Image& image,
+    TextureWrap wrap = TextureWrap::Repeat
+);
 } // namespace Rtx

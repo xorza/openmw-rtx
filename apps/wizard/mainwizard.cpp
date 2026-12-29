@@ -39,8 +39,10 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
     // Set the property for comboboxes to the text instead of index
     setDefaultProperty("QComboBox", "currentText", "currentIndexChanged");
 
-    connect(mImporterInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
-        &MainWizard::importerFinished);
+    connect(
+        mImporterInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
+        &MainWizard::importerFinished
+    );
 
     Log(Debug::Info) << "Started OpenMW Wizard on " << QDateTime::currentDateTime().toString().toUtf8().constData();
 
@@ -51,7 +53,8 @@ Wizard::MainWizard::MainWizard(Files::ConfigurationManager&& cfgMgr, QWidget* pa
         const QString title = tr("Error creating OpenMW configuration directory");
         const QString message = tr(
             "<html><head/><body><p><b>Could not create %1</b></p>"
-            "<p>Please make sure you have the right permissions and try again.</p></body></html>");
+            "<p>Please make sure you have the right permissions and try again.</p></body></html>"
+        );
         QMessageBox::critical(nullptr, title, message.arg(userPath.toHtmlEscaped()));
         QApplication::quit();
         return;
@@ -75,7 +78,8 @@ void Wizard::MainWizard::setupGameSettings() {
     const QString title = tr("Error opening OpenMW configuration file");
     const QString message = tr(
         "<html><head/><body><p><b>Could not open %1 for reading</b></p>"
-        "<p>Please make sure you have the right permissions and try again.</p></body></html>");
+        "<p>Please make sure you have the right permissions and try again.</p></body></html>"
+    );
 
     // Load the user config file first, separately
     // So we can write it properly, uncontaminated
@@ -133,7 +137,8 @@ void Wizard::MainWizard::setupLauncherSettings() {
             const QString message = tr(
                 "<html><head/><body><p><b>Could not open %1 for reading</b></p>"
                 "<p>Please make sure you have the right permissions "
-                "and try again.</p></body></html>");
+                "and try again.</p></body></html>"
+            );
             QMessageBox::critical(nullptr, title, message.arg(file.fileName().toHtmlEscaped()));
             QApplication::quit();
             return;
@@ -270,8 +275,9 @@ void Wizard::MainWizard::writeSettings() {
     const QString canonical = QDir(path).canonicalPath();
 
     // Don't write the path if it was already in the file
-    if (std::none_of(
-            dirs.begin(), dirs.end(), [&](const Config::SettingValue& dir) { return dir.value == canonical; })) {
+    if (std::none_of(dirs.begin(), dirs.end(), [&](const Config::SettingValue& dir) {
+            return dir.value == canonical;
+        })) {
         mGameSettings.setMultiValue(QStringLiteral("data"), { path });
     }
 
@@ -282,7 +288,8 @@ void Wizard::MainWizard::writeSettings() {
     const QString writeMessage = tr(
         "<html><head/><body><p><b>Could not open %1 for writing</b></p>"
         "<p>Please make sure you have the right permissions "
-        "and try again.</p></body></html>");
+        "and try again.</p></body></html>"
+    );
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text)) {
         QMessageBox::critical(this, writeTitle, writeMessage.arg(file.fileName().toHtmlEscaped()));
@@ -295,7 +302,8 @@ void Wizard::MainWizard::writeSettings() {
 
     // Launcher settings
     file.setFileName(
-        Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName));
+        Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName)
+    );
 
     if (!file.open(QIODevice::ReadWrite | QIODevice::Text | QIODevice::Truncate)) {
         QMessageBox::critical(this, writeTitle, writeMessage.arg(file.fileName().toHtmlEscaped()));

@@ -43,9 +43,10 @@ HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::fi
         return;
     }
 
-    const std::filesystem::path folder(census
-            ? (source ? OPENMW_RTX_SPIRV_CENSUS_SOURCE_DIR : OPENMW_RTX_SPIRV_CENSUS_DIR)
-            : (source ? OPENMW_RTX_SPIRV_SOURCE_DIR : OPENMW_RTX_SPIRV_DIR));
+    const std::filesystem::path folder(
+        census ? (source ? OPENMW_RTX_SPIRV_CENSUS_SOURCE_DIR : OPENMW_RTX_SPIRV_CENSUS_DIR)
+               : (source ? OPENMW_RTX_SPIRV_SOURCE_DIR : OPENMW_RTX_SPIRV_DIR)
+    );
     mName = Files::pathToUnicodeString(folder.filename());
     // The game's own where it is the game's set, so a measured run times the very modules it ships.
     if (source || census) {

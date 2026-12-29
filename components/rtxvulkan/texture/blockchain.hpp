@@ -29,7 +29,11 @@ struct BlockChain
     /// The chain of `levels` from `width` by `height` of blocks of `blockBytes`, each level half
     /// the one above and never under a texel.
     static constexpr BlockChain of(
-        std::uint32_t width, std::uint32_t height, std::uint32_t levels, std::uint32_t blockBytes) {
+        std::uint32_t width,
+        std::uint32_t height,
+        std::uint32_t levels,
+        std::uint32_t blockBytes
+    ) {
         BlockChain chain;
         chain.mCount = levels;
         for (std::uint32_t at = 0; at < levels; ++at) {

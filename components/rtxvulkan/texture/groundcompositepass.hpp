@@ -45,8 +45,13 @@ public:
     ///
     /// @param textures the scene's texture set for the copy `chunk`'s tables are of.
     /// @param albedo,gloss null where `chunk.mOutputs` does not name it, and only there.
-    void record(VkCommandBuffer commands, VkDescriptorSet textures, const Image* albedo, const Image* gloss,
-        const Shaders::GroundCompositeConstants& chunk) const;
+    void record(
+        VkCommandBuffer commands,
+        VkDescriptorSet textures,
+        const Image* albedo,
+        const Image* gloss,
+        const Shaders::GroundCompositeConstants& chunk
+    ) const;
 
     /// Encodes `canvas`, one of `record`'s images as it left it, into `target`, the chunk's BC7
     /// slot, through `blocks` (`Bc7EncodePass::record`). `blocks` may still be read by the copy

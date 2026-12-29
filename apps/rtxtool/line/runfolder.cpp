@@ -29,7 +29,8 @@ std::filesystem::path ownConfigDirectory(const Files::ConfigurationManager& conf
 
 std::string nameThisRun() {
     return std::format(
-        "{}-{}", std::chrono::system_clock::now().time_since_epoch().count(), Platform::Process::currentId());
+        "{}-{}", std::chrono::system_clock::now().time_since_epoch().count(), Platform::Process::currentId()
+    );
 }
 
 std::filesystem::path ownSavesFolder(const std::filesystem::path& own) {

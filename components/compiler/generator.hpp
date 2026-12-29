@@ -52,7 +52,12 @@ void pushFloat(CodeContainer& code, Literals& literals, float value);
 void pushString(CodeContainer& code, Literals& literals, const std::string& value);
 
 void assignToLocal(
-    CodeContainer& code, char localType, std::int32_t localIndex, const CodeContainer& value, char valueType);
+    CodeContainer& code,
+    char localType,
+    std::int32_t localIndex,
+    const CodeContainer& value,
+    char valueType
+);
 
 void negate(CodeContainer& code, char valueType);
 
@@ -80,17 +85,37 @@ void jumpOnZero(CodeContainer& code, std::int32_t offset);
 
 void compare(CodeContainer& code, char op, char valueType1, char valueType2);
 
-void assignToGlobal(CodeContainer& code, Literals& literals, char localType, const std::string& name,
-    const CodeContainer& value, char valueType);
+void assignToGlobal(
+    CodeContainer& code,
+    Literals& literals,
+    char localType,
+    const std::string& name,
+    const CodeContainer& value,
+    char valueType
+);
 
 void fetchGlobal(CodeContainer& code, Literals& literals, char localType, const std::string& name);
 
-void assignToMember(CodeContainer& code, Literals& literals, char localType, const std::string& name,
-    const std::string& id, const CodeContainer& value, char valueType, bool global);
+void assignToMember(
+    CodeContainer& code,
+    Literals& literals,
+    char localType,
+    const std::string& name,
+    const std::string& id,
+    const CodeContainer& value,
+    char valueType,
+    bool global
+);
 ///< \param global Member of a global script instead of a script of a reference.
 
-void fetchMember(CodeContainer& code, Literals& literals, char localType, const std::string& name,
-    const std::string& id, bool global);
+void fetchMember(
+    CodeContainer& code,
+    Literals& literals,
+    char localType,
+    const std::string& name,
+    const std::string& id,
+    bool global
+);
 ///< \param global Member of a global script instead of a script of a reference.
 } // namespace Generator
 } // namespace Compiler

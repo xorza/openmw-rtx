@@ -36,7 +36,10 @@ bool Miscellaneous::isGold(const MWWorld::ConstPtr& ptr) const {
 }
 
 void Miscellaneous::insertObjectRendering(
-    const MWWorld::Ptr& ptr, const std::string& model, MWRender::RenderingInterface& renderingInterface) const {
+    const MWWorld::Ptr& ptr,
+    const std::string& model,
+    MWRender::RenderingInterface& renderingInterface
+) const {
     if (!model.empty()) {
         renderingInterface.getObjects().insertModel(ptr, model);
     }
@@ -181,7 +184,10 @@ MWWorld::Ptr createGold(MWWorld::CellStore& cell, std::int32_t goldAmount) {
 } // namespace
 
 MWWorld::Ptr Miscellaneous::copyToCell(
-    const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell, std::int32_t count) const {
+    const MWWorld::ConstPtr& ptr,
+    MWWorld::CellStore& cell,
+    std::int32_t count
+) const {
     MWWorld::Ptr newPtr;
     if (isGold(ptr)) {
         newPtr = createGold(cell, getValue(ptr) * count);

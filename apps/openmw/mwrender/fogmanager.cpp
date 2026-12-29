@@ -38,7 +38,13 @@ void FogManager::configure(float viewDistance, const MWWorld::Cell& cell) {
 }
 
 void FogManager::configure(
-    float viewDistance, float fogDepth, float underwaterFog, float dlFactor, float dlOffset, const osg::Vec4f& color) {
+    float viewDistance,
+    float fogDepth,
+    float underwaterFog,
+    float dlFactor,
+    float dlOffset,
+    const osg::Vec4f& color
+) {
     if (Settings::fog().mUseDistantFog) {
         mLandFogStart
             = dlFactor * (Settings::fog().mDistantLandFogStart - dlOffset * Settings::fog().mDistantLandFogEnd);

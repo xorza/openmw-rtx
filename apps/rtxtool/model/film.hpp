@@ -295,6 +295,10 @@ inline constexpr std::string_view sVideoPixels = "yuv420p";
 /// at the front, so a browser plays it before it has it all; and an odd side padded by one, which H.264
 /// refuses. **The film's count and not the folder's**, as ffmpeg reads a sequence up to its first gap, and a
 /// longer film's frames left past this one's would play on after it.
-std::string encodeCommand(const std::filesystem::path& frames, const std::filesystem::path& video,
-    std::uint32_t frameCount, float framesPerSecond);
+std::string encodeCommand(
+    const std::filesystem::path& frames,
+    const std::filesystem::path& video,
+    std::uint32_t frameCount,
+    float framesPerSecond
+);
 } // namespace RtxTool

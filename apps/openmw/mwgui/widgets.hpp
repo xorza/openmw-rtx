@@ -168,7 +168,11 @@ public:
      * @param various flags, see MWEffectList::EffectFlags
      */
     void createEffectWidgets(
-        std::vector<MyGUI::Widget*>& effects, MyGUI::Widget* creator, MyGUI::IntCoord& coord, std::int32_t flags);
+        std::vector<MyGUI::Widget*>& effects,
+        MyGUI::Widget* creator,
+        MyGUI::IntCoord& coord,
+        std::int32_t flags
+    );
 
     const ESM::RefId& getSpellId() const { return mId; }
 
@@ -211,8 +215,13 @@ public:
      * @param center the effect widgets horizontally
      * @param various flags, see MWEffectList::EffectFlags
      */
-    void createEffectWidgets(std::vector<MyGUI::Widget*>& effects, MyGUI::Widget* creator, MyGUI::IntCoord& coord,
-        bool center, std::int32_t flags);
+    void createEffectWidgets(
+        std::vector<MyGUI::Widget*>& effects,
+        MyGUI::Widget* creator,
+        MyGUI::IntCoord& coord,
+        bool center,
+        std::int32_t flags
+    );
 
 protected:
     ~MWEffectList() override;

@@ -75,7 +75,8 @@ public:
         } else if (mFromAnotherConfigFile) {
             tooltip += tr(
                 "<br/><b>This content file cannot be disabled because it is enabled in a config file other than "
-                "the user one.</b><br/>");
+                "the user one.</b><br/>"
+            );
         }
 
         return tooltip;
@@ -90,7 +91,8 @@ private:
         "<b>Modified:</b> %3<br/>"
         "<b>Path:</b><br/>%4<br/>"
         "<br/><b>Description:</b><br/>%5<br/>"
-        "<br/><b>Dependencies: </b>%6<br/>");
+        "<br/><b>Dependencies: </b>%6<br/>"
+    );
 
     QString mFileName;
     QString mAuthor;

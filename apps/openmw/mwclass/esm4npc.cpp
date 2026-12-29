@@ -20,7 +20,9 @@ namespace
 {
 template <class LevelledRecord, class TargetRecord>
 std::vector<const TargetRecord*> withBaseTemplates(
-    const TargetRecord* rec, std::int32_t level = MWClass::ESM4Impl::sDefaultLevel) {
+    const TargetRecord* rec,
+    std::int32_t level = MWClass::ESM4Impl::sDefaultLevel
+) {
     std::vector<const TargetRecord*> res{ rec };
     while (true) {
         const TargetRecord* newRec

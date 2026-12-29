@@ -31,20 +31,29 @@ Shaders::SpriteBinFrame SpriteBinPass::frameOf(const Shaders::Camera& camera) {
     };
 }
 
-void SpriteBinPass::record(VkCommandBuffer commands, const Shaders::SpriteBinConstants& bin, const Buffer& list,
-    const Buffer& presence, GpuTimer* const timer) const {
+void SpriteBinPass::record(
+    VkCommandBuffer commands,
+    const Shaders::SpriteBinConstants& bin,
+    const Buffer& list,
+    const Buffer& presence,
+    GpuTimer* const timer
+) const {
     assert(bin.mCamera.mWidth > 0 && "a bin over a frame with no pixels");
     assert(bin.mCamera.mHeight > 0 && "a bin over a frame with no pixels");
-    assert(bin.mSprites != 0 && bin.mEmitters != 0 && bin.mRects != 0 && bin.mList != 0 && bin.mReport != 0
-        && bin.mPresences != 0 && bin.mPresence != 0 && "a bin over a table addressed as nothing");
+    assert(
+        bin.mSprites != 0 && bin.mEmitters != 0 && bin.mRects != 0 && bin.mList != 0 && bin.mReport != 0
+        && bin.mPresences != 0 && bin.mPresence != 0 && "a bin over a table addressed as nothing"
+    );
 
     const std::uint32_t tiles = Shaders::spriteTilesIn(bin.mCamera.mWidth, bin.mCamera.mHeight);
 
     // The one place the list's length and the capacity the shader is told meet: a buffer
     // shorter than their sum is three dispatches writing past the end of it, where a capacity
     // smaller than the runs need is only a slow frame.
-    assert(list.getSize() >= (VkDeviceSize{ tiles } + 1 + bin.mCapacity) * sizeof(std::uint32_t)
-        && "a sprite list shorter than its starts and its capacity together");
+    assert(
+        list.getSize() >= (VkDeviceSize{ tiles } + 1 + bin.mCapacity) * sizeof(std::uint32_t)
+        && "a sprite list shorter than its starts and its capacity together"
+    );
 
     const GpuZone timed(timer, commands, FrameZone::Sprites);
 
@@ -62,7 +71,8 @@ void SpriteBinPass::record(VkCommandBuffer commands, const Shaders::SpriteBinCon
     // invocations after the last sprite's.
     if (const std::uint32_t bounded = bin.mCount + bin.mPresenceCount; bounded > 0) {
         dispatch(
-            commands, mRects, bin, Groups::along(bounded * Shaders::SPRITE_BIN_LANES, Shaders::SPRITE_BIN_WORKGROUP));
+            commands, mRects, bin, Groups::along(bounded * Shaders::SPRITE_BIN_LANES, Shaders::SPRITE_BIN_WORKGROUP)
+        );
         handOver(commands, Use::sBufferComputeWrite, Use::sBufferComputeReadWrite);
     }
 
@@ -70,13 +80,16 @@ void SpriteBinPass::record(VkCommandBuffer commands, const Shaders::SpriteBinCon
 
     // The runs read the starts, and the host reads the report after the fence — which a fence
     // alone does not make visible, so the host's read is named here.
-    handOver(commands, Use::sBufferComputeWrite,
+    handOver(
+        commands, Use::sBufferComputeWrite,
         BufferUse{ Use::sBufferComputeReadWrite.mStage | Use::sBufferHostRead.mStage,
-            Use::sBufferComputeReadWrite.mAccess | Use::sBufferHostRead.mAccess });
+            Use::sBufferComputeReadWrite.mAccess | Use::sBufferHostRead.mAccess }
+    );
 
     if (bin.mCount > 0) {
         dispatch(
-            commands, mRuns, bin, Groups::along(tiles * Shaders::SPRITE_RUNS_LANES, Shaders::SPRITE_RUNS_WORKGROUP));
+            commands, mRuns, bin, Groups::along(tiles * Shaders::SPRITE_RUNS_LANES, Shaders::SPRITE_RUNS_WORKGROUP)
+        );
     }
 
     // The trace reads the list from its generation shader, and a picture's does the same.
@@ -88,9 +101,14 @@ SpriteShadePass::SpriteShadePass(const Device& device)
     , mShade(device, { .mLayout = mShadeLayout, .mModule = "spriteshade.comp.spv", .mName = "sprite shade" }) {}
 
 void SpriteShadePass::record(
-    VkCommandBuffer commands, const Shaders::SpriteShadeConstants& shade, GpuTimer* const timer) const {
-    assert(shade.mSprites != 0 && shade.mEmitters != 0 && shade.mOrder != 0
-        && "a shading over a table addressed as nothing");
+    VkCommandBuffer commands,
+    const Shaders::SpriteShadeConstants& shade,
+    GpuTimer* const timer
+) const {
+    assert(
+        shade.mSprites != 0 && shade.mEmitters != 0 && shade.mOrder != 0
+        && "a shading over a table addressed as nothing"
+    );
     assert(shade.mLights >= 1 && "a shading by no light");
     assert(shade.mLights <= Shaders::SPRITE_SHADE_LIGHTS && "a shading by a light the kernel has none of");
 

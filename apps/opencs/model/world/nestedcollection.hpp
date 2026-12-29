@@ -33,10 +33,19 @@ public:
     virtual void removeNestedRows(std::int32_t row, std::int32_t column, std::int32_t subRow) = 0;
 
     virtual QVariant getNestedData(
-        std::int32_t row, std::int32_t column, std::int32_t subRow, std::int32_t subColumn) const = 0;
+        std::int32_t row,
+        std::int32_t column,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) const = 0;
 
     virtual void setNestedData(
-        std::int32_t row, std::int32_t column, const QVariant& data, std::int32_t subRow, std::int32_t subColumn) = 0;
+        std::int32_t row,
+        std::int32_t column,
+        const QVariant& data,
+        std::int32_t subRow,
+        std::int32_t subColumn
+    ) = 0;
 
     virtual NestedTableWrapperBase* nestedTable(std::int32_t row, std::int32_t column) const = 0;
 

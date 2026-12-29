@@ -20,12 +20,20 @@ class PictureShelf
 {
 public:
     /// Keeps the eight-bit picture written to `file`, as `readPng` would read it back.
-    void keep(const std::filesystem::path& file, std::uint32_t width, std::uint32_t height,
-        std::span<const std::uint8_t> pixels);
+    void keep(
+        const std::filesystem::path& file,
+        std::uint32_t width,
+        std::uint32_t height,
+        std::span<const std::uint8_t> pixels
+    );
 
     /// Keeps the sixteen-bit picture written to `file`.
-    void keep(const std::filesystem::path& file, std::uint32_t width, std::uint32_t height,
-        std::span<const std::uint16_t> samples);
+    void keep(
+        const std::filesystem::path& file,
+        std::uint32_t width,
+        std::uint32_t height,
+        std::span<const std::uint16_t> samples
+    );
 
     /// The picture written to `file`, or null where none was: a write that failed, or a run that
     /// ended before the stop that writes it.

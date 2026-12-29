@@ -35,10 +35,12 @@ void TextInputDialog::setNextButtonShow(bool shown) {
 
     if (shown) {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {}))
+        );
     } else {
         okButton->setCaption(
-            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+            MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {}))
+        );
     }
 }
 

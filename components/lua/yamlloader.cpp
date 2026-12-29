@@ -167,7 +167,8 @@ ScalarType getScalarType(const YAML::Node& node) {
     }
 
     static const std::regex floatRegex(
-        "[-+]?([.][0-9]+|[0-9]+([.][0-9]*)?)([eE][-+]?[0-9]+)?", std::regex_constants::extended);
+        "[-+]?([.][0-9]+|[0-9]+([.][0-9]*)?)([eE][-+]?[0-9]+)?", std::regex_constants::extended
+    );
     if (std::regex_match(node.Scalar(), floatRegex)) {
         return ScalarType::Float;
     }
