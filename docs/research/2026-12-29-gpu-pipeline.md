@@ -58,3 +58,23 @@ passes' answers are the same bit for bit.
   frame, which a compute dispatch's queries once did not (`RtxSourceTreeTest.noComputeShaderTracesARay`).
 - **The sprites' composite as a dispatch gains nothing**: `puffs` +1.2 and +2.8% on the handheld, its frame unmoved. It
   stays a launch.
+
+## A candidate's type is not asked
+
+Every geometry of a structure is triangles, so a ray query's candidate is one, and the three loops over candidates asked
+each all the same. Without the question:
+
+| | ship | dawn | guild |
+|---|---|---|---|
+| desk, `direct` | −3.5% | −5.5% | −3.9% |
+| desk, `panes` | −13.8% | −16.5% | 0 |
+| handheld, `bounce` | −1.5% | −1.4% | |
+| handheld, frame | −0.2% | −0.2% | |
+| AMD iGPU, frame | 0 | 0 | |
+
+- **NVIDIA's compiler steps `panes` to 168 registers in two tuples**, with a sea and no maps and with a relief and no
+  sea, where it held 128. It runs shorter there or level: −12.7% at the ship and 0 at Dubdilla's crystal on vanilla,
+  −1.2% at the crystal and −0.7% in the guild on the PBR content. The content with maps gains nothing in `direct`.
+- **Refused: `SkipAABBs` on every query**, +0.5 and +0.4% of the handheld's frame, nothing on the desk, and 0.6 to 1.0%
+  off the AMD iGPU's, about its noise; and that with every flag no query asks masked out for the compiler to see, +0.3%
+  of the handheld's.
