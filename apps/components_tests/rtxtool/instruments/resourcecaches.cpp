@@ -27,7 +27,7 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
     };
 
     // 5 * 2^20 + 2^19 bytes are 5.5 MiB.
-    Nav::AsyncNavMeshUpdaterStats updater;
+    Nav::Stats updater;
     updater.mStoreHits = 15;
     updater.mStoreWrites = 5;
     updater.mCache = Nav::NavMeshTilesCacheStats{

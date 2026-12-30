@@ -2,23 +2,33 @@
 
 *(user)* marks a decision the user made.
 
-Its tiles, and the updater that makes them. The figures are in `research/2026-12-05-what-moves-under-the-navigator.md`,
+The scene it is built from, its tiles, and the schedule that asks for them. The figures are in
+`research/2026-12-05-what-moves-under-the-navigator.md`,
 `research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
 `research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
 
 - **The navigator's tiles in the content store** *(user)* (`Nav::NavMeshTileStore`): a tile is keyed by
   everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
-- **The navigator's mesh holds an object where it last rested** *(user)* (`TileCachedRecastMeshManager::settle`): built
+- **The navigator's mesh holds an object where it last rested** *(user)* (`Nav::SceneEdit::settle`): built
   at each moment, a tile under a floating scrap was built several times a second. The cost: what travels and never rests
   stays where it last did. Refused: out of the mesh while it moves, as Unity has it, which is right where agents steer
   round what moves, and nothing here does; a kept heightfield, for the smaller part of a build.
 - **A rest is `min update interval` of the world's own time.** Refused: a wall clock, which takes a pause for a rest and
   makes two runs differ; one step untold, which a script on a timer defeats.
-- **A tile's mesh is built from what the mesh manager holds**, so a build made for another reason takes no pose in
-  mid-motion.
-- **A tile that holds what moved is never kept** *(user)* (`RecastMesh::holdsMoved`), as Unreal keeps a baked mesh and
-  applies what moves at run time. Refused: a cap on the store, which still writes them
+- **A tile is built from what the scene holds** (`Nav::ShapePart`), so a build made for another reason takes no pose in
+  mid-motion, and no thread reads a shape physics is moving.
+- **A change to the scene is a member of the lock it is made under** (`Nav::SceneEdit`), so one made without it does not
+  compile. Refused: upstream's guard, an optional argument every call could leave out. An edit opened inside another is
+  part of it, as loading a cell runs the game's own code, and a creature list places its creature there.
+- **Each tile's ground is gathered anew.** Refused: upstream's kept triangles a tile, which went stale where a change
+  came as they were being made.
+- **Land is cut along the diagonals physics cuts it along** (`collectTriangles`), so a path and the feet that walk it
+  are on one ground. Half of all squares differed before.
+- **Water without bounds is wherever there is ground**, on every side of the world's middle. As a cell of the largest
+  size it covered the quarter where both coordinates are above nought.
+- **A tile that holds what moved is never kept** *(user)* (`Nav::TileGeometry::mHoldsMoved`), as Unreal keeps a baked
+  mesh and applies what moves at run time. Refused: a cap on the store, which still writes them
   (`research/2026-12-05-the-navigators-tiles-over-eight-flights.md`).
 - **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
   database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
@@ -37,25 +47,31 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
   objects.
 - **The running game goes on writing the navigator's tiles** *(user)*. Refused: a store written only by a bake before
   play, which costs every tile of every agent size up front.
-- **The navigator's worker serves what a wait stands on first** *(user)* (`SpatialJobQueue::popAbsentCloserThan`).
+- **The navigator's worker serves what a wait stands on first** *(user)* (`Nav::TileSchedule::take`).
   Refused: the mesh's absent tiles first by the straight line, which is not the wait's distance; upstream's draft
   [!5517](https://gitlab.com/OpenMW/openmw/-/merge_requests/5517), which orders nothing until a wait has begun; and,
   measured, a second worker and the waiting frame running its tiles' jobs itself.
-- **A navigator job posted while its tile's job is at work is held until that one ends** (`JobQueue::hold`). Refused:
+- **A navigator job posted while its tile's job is at work waits for that one to end** (`Nav::TileSchedule`). Refused:
   upstream's queue of it, where the worker found the tile locked and put it off by an interval, idle, with a frame
   waiting.
 - **A navigator's mesh is asked whether it holds a tile, and nothing beside it keeps count** *(user)*
-  (`Job::mAbsentTile`). Refused: upstream's set of present tiles, kept by hand, under which waits passed tiles no mesh
-  held; that set mended, as upstream mended it once more
+  (`Nav::NavMesh::getState`). It tells a tile with nothing to walk on from one it was never given, and a wait stands on
+  either where it has changed: ground may have come to it. Refused: upstream's set of present tiles, kept by hand, under
+  which waits passed tiles no mesh held; that set mended, as upstream mended it once more
   ([!5598](https://gitlab.com/OpenMW/openmw/-/merge_requests/5598)), which leaves the copy for the next path to miss.
-- **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`JobQueue::flush`), as the kernel's
-  `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay for any
-  tile the mesh lacks, which leaves one changed every frame built every frame.
-- **A navigator job is of a mesh's tile** *(user)* (`Nav::MeshTile`). Refused: upstream's key of agent and
-  tile, under which a post for an agent's new mesh was dropped behind a queued job of the mesh before; the manager
-  cancelling a mesh's jobs, a call every such place must remember.
-- **The navigator's delayed jobs are a heap by the time each is due** *(user)* (`JobQueue::mDelayed`), as Java's
-  `DelayQueue`.
+- **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`Nav::TileSchedule::expedite`), as the
+  kernel's `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay
+  for any tile the mesh lacks, which leaves one changed every frame built every frame.
+- **A navigator job is of an area's tile, for every size at once**, so its ground is gathered and voxelized once. A job
+  taken before the player left for another worldspace ends as nothing. Refused: a job a size, which voxelized one ground
+  for each.
+- **What waits is one flat array, a slot a tile round the player** (`Nav::TileWindow`). A look for the next job reads
+  1,369 slots, beside a build of milliseconds. Refused: upstream's three queues and their keys, which each had to be
+  kept in step.
+- **The mesh covers the widest circle of whole tiles it has room for** (`Nav::TileReach`), 1,009 of 1,024. Upstream's
+  circle held 1,033, and Detour refused the last nine.
+- **The worker reads a stored tile itself**, as a read costs less than the build it saves. Refused: a thread for the
+  reads, which gave each job a second state.
 - **The navigator's thread is not lowered** *(user)*. With every core busy and every tile stored, no frame waited for a
   tile. On a handheld a flight's median frame grew by 0.6 to 0.9 ms, as more tiles are built while it flies. Refused:
   below normal, which cost the handheld the same and fell behind where tiles were missing. Refused: raising the thread

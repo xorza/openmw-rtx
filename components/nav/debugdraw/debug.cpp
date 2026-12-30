@@ -1,17 +1,13 @@
 #include "debug.hpp"
 
-#include <array>
 #include <cstdint>
 #include <ostream>
+#include <type_traits>
 
-#include <DetourStatus.h>
 #include <osg/io_utils>
 
-#include <components/debug/writeflags.hpp>
 #include <components/nav/navigator/settings.hpp>
-#include <components/nav/navigator/version.hpp>
-#include <components/nav/tile/recastmesh.hpp>
-#include <components/nav/tile/tilespositionsrange.hpp>
+#include <components/nav/tile/tilerange.hpp>
 
 namespace Nav {
 std::ostream& operator<<(std::ostream& stream, const TileBounds& value) {
@@ -38,29 +34,6 @@ std::ostream& operator<<(std::ostream& stream, Status value) {
     return stream << "Nav::Error::" << static_cast<std::int32_t>(value);
 }
 
-std::ostream& operator<<(std::ostream& s, const Water& v) {
-    return s << "Water {" << v.mCellSize << ", " << v.mLevel << "}";
-}
-
-std::ostream& operator<<(std::ostream& s, const CellWater& v) {
-    return s << "CellWater {" << v.mCellPosition << ", " << v.mWater << "}";
-}
-
-std::ostream& operator<<(std::ostream& s, const FlatHeightfield& v) {
-    return s << "FlatHeightfield {" << v.mCellPosition << ", " << v.mCellSize << ", " << v.mHeight << "}";
-}
-
-std::ostream& operator<<(std::ostream& s, const Heightfield& v) {
-    s << "Heightfield {.mCellPosition=" << v.mCellPosition << ", .mCellSize=" << v.mCellSize
-      << ", .mLength=" << static_cast<std::int32_t>(v.mLength) << ", .mMinHeight=" << v.mMinHeight
-      << ", .mMaxHeight=" << v.mMaxHeight << ", .mHeights={";
-    for (float h : v.mHeights) {
-        s << h << ", ";
-    }
-    s << "}";
-    return s << ", .mOriginalSize=" << v.mOriginalSize << "}";
-}
-
 std::ostream& operator<<(std::ostream& s, CollisionShapeType v) {
     switch (v) {
         case CollisionShapeType::Aabb:
@@ -77,27 +50,6 @@ std::ostream& operator<<(std::ostream& s, CollisionShapeType v) {
 std::ostream& operator<<(std::ostream& s, const AgentBounds& v) {
     return s << "AgentBounds {" << v.mShapeType << ", {" << v.mHalfExtents.x() << ", " << v.mHalfExtents.y() << ", "
              << v.mHalfExtents.z() << "}}";
-}
-
-namespace {
-using StatusString = Debug::FlagString<std::uint32_t>;
-
-constexpr std::array dtStatuses{
-    StatusString{ DT_FAILURE, "DT_FAILURE" },
-    StatusString{ DT_SUCCESS, "DT_SUCCESS" },
-    StatusString{ DT_IN_PROGRESS, "DT_IN_PROGRESS" },
-    StatusString{ DT_WRONG_MAGIC, "DT_WRONG_MAGIC" },
-    StatusString{ DT_WRONG_VERSION, "DT_WRONG_VERSION" },
-    StatusString{ DT_OUT_OF_MEMORY, "DT_OUT_OF_MEMORY" },
-    StatusString{ DT_INVALID_PARAM, "DT_INVALID_PARAM" },
-    StatusString{ DT_BUFFER_TOO_SMALL, "DT_BUFFER_TOO_SMALL" },
-    StatusString{ DT_OUT_OF_NODES, "DT_OUT_OF_NODES" },
-    StatusString{ DT_PARTIAL_RESULT, "DT_PARTIAL_RESULT" },
-};
-} // namespace
-
-std::ostream& operator<<(std::ostream& stream, const WriteDtStatus& value) {
-    return Debug::writeFlags(stream, value.mStatus, dtStatuses);
 }
 
 std::ostream& operator<<(std::ostream& stream, const Flag value) {
@@ -152,24 +104,8 @@ std::ostream& operator<<(std::ostream& stream, AreaType value) {
                   << static_cast<std::uint32_t>(static_cast<std::underlying_type_t<AreaType>>(value)) << ")";
 }
 
-std::ostream& operator<<(std::ostream& stream, ChangeType value) {
-    switch (value) {
-        case ChangeType::remove:
-            return stream << "ChangeType::remove";
-        case ChangeType::add:
-            return stream << "ChangeType::add";
-        case ChangeType::update:
-            return stream << "ChangeType::update";
-    }
-    return stream << "ChangeType::" << static_cast<std::int32_t>(value);
-}
-
-std::ostream& operator<<(std::ostream& stream, const Version& value) {
-    return stream << "Version {" << value.mGeneration << ", " << value.mRevision << "}";
-}
-
-std::ostream& operator<<(std::ostream& stream, const TilesPositionsRange& value) {
-    return stream << "TilesPositionsRange {" << value.mBegin << ", " << value.mEnd << "}";
+std::ostream& operator<<(std::ostream& stream, const TileRange& value) {
+    return stream << "TileRange {" << value.mBegin << ", " << value.mEnd << "}";
 }
 
 std::ostream& operator<<(std::ostream& stream, const AreaCosts& value) {

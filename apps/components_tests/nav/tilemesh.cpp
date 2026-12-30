@@ -13,12 +13,13 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildsettings.hpp>
-#include <components/nav/tile/offmeshconnection.hpp>
+#include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/link.hpp>
 
 #include "voxelscene.hpp"
 
@@ -207,9 +208,11 @@ TEST(NavTileBytesTest, aPolygonIsFlaggedByItsAreaAndItsDetailMovedWithTheTile) {
 TEST(NavTileBytesTest, aLinkIsHeldByTheTileItStartsIn) {
     const TileMesh mesh(Parts().view());
     const BuildSettings settings = makeGameSettings();
-    const OffMeshConnection inside{ .mStart = { 22, 1, 1 }, .mEnd = { 40, 1, 1 }, .mAreaType = AreaType_door };
-    const OffMeshConnection outside{ .mStart = { 40, 1, 1 }, .mEnd = { 22, 1, 1 }, .mAreaType = AreaType_door };
-    const OffMeshConnection links[] = { outside, inside };
+    // A tile is 25.6 to a side in the mesh's units.
+    const auto at = [&](const float x) { return fromNavMeshCoordinates(settings, osg::Vec3f(x, 1, 1)); };
+    const Link inside{ .mStart = at(22), .mEnd = at(40), .mArea = AreaType_door };
+    const Link outside{ .mStart = at(40), .mEnd = at(22), .mArea = AreaType_door };
+    const Link links[] = { outside, inside };
     const auto bytes = makeTileBytes(mesh, links, sPerson, TilePosition(0, 0), settings);
     ASSERT_TRUE(bytes.isOk());
     EXPECT_EQ(headerOf(bytes.value()).offMeshConCount, 1);

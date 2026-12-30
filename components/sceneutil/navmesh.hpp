@@ -24,13 +24,13 @@ enum NavMeshTileDrawFlags : std::uint8_t {
     NavMeshTileDrawFlagsHeat = 1 << 3,
 };
 
+/// @param heat from nought to one, what `NavMeshTileDrawFlagsHeat` colours the tile by.
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const dtNavMesh& navMesh,
     const dtMeshTile& meshTile,
     const Nav::Settings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     std::uint8_t flags,
-    std::uint32_t minSalt,
-    std::uint32_t maxSalt
+    float heat
 );
 } // namespace SceneUtil

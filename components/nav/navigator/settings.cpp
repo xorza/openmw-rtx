@@ -79,6 +79,7 @@ DetourSettings makeDetourSettingsFromSettingsManager() {
 Settings makeSettingsFromSettingsManager(Debug::Level maxLogLevel) {
     Settings result;
 
+    result.mEnabled = ::Settings::navigator().mEnable;
     result.mRecast = makeRecastSettingsFromSettingsManager(maxLogLevel);
     result.mDetour = makeDetourSettingsFromSettingsManager();
 

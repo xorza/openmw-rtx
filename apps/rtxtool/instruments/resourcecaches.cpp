@@ -79,7 +79,7 @@ CacheAsks CacheAsks::since(const CacheAsks& earlier) const {
 
 GameCaches gameCachesOf(
     const std::span<const NamedCacheStats> resources,
-    const Nav::AsyncNavMeshUpdaterStats& navigator,
+    const Nav::Stats& navigator,
     const CacheBudgetRead& budget
 ) {
     const Nav::NavMeshTilesCacheStats& tiles = navigator.mCache;
@@ -115,7 +115,7 @@ GameCaches gameCachesOf(
     return caches;
 }
 
-GameCaches readGameCaches(Resource::ResourceSystem& resources, const Nav::AsyncNavMeshUpdaterStats& navigator) {
+GameCaches readGameCaches(Resource::ResourceSystem& resources, const Nav::Stats& navigator) {
     const Resource::CacheBudget& budget = resources.getCacheBudget();
     return gameCachesOf(
         readResourceCaches(resources), navigator,

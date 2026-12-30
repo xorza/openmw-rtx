@@ -44,7 +44,6 @@
 #include <components/misc/rng.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/nav/navigator/navigator.hpp>
-#include <components/nav/types/waitconditiontype.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace RtxTool {
@@ -312,7 +311,7 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     // after it.
     if (Nav::Navigator* navigator = world.getNavigator()) {
         const Crash::HangPause waiting;
-        navigator->wait(Nav::WaitConditionType::allJobsDone, nullptr);
+        navigator->awaitAll();
     }
 
     // A stop is a discontinuity, and only a worldspace change says so on its own: a teleport from Balmora to

@@ -5,12 +5,8 @@
 #include <optional>
 #include <tuple>
 
-#include <BulletCollision/CollisionShapes/btCollisionShape.h>
-#include <LinearMath/btTransform.h>
 #include <osg/Vec2f>
 #include <osg/Vec2i>
-
-#include <components/misc/convert.hpp>
 
 namespace Nav {
 struct TileBounds {
@@ -53,12 +49,5 @@ inline TileBounds maxCellTileBounds(const osg::Vec2i& position, std::int32_t siz
         = osg::Vec2f(static_cast<float>(position.x()), static_cast<float>(position.y())) * static_cast<float>(size),
         .mMax = osg::Vec2f(static_cast<float>(position.x() + 1), static_cast<float>(position.y() + 1))
             * static_cast<float>(size) };
-}
-
-inline TileBounds makeObjectTileBounds(const btCollisionShape& shape, const btTransform& transform) {
-    btVector3 aabbMin;
-    btVector3 aabbMax;
-    shape.getAabb(transform, aabbMin, aabbMax);
-    return TileBounds{ .mMin = Misc::Convert::toOsgXY(aabbMin), .mMax = Misc::Convert::toOsgXY(aabbMax) };
 }
 } // namespace Nav

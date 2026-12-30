@@ -104,7 +104,10 @@ public:
             triangles = std::vector<GroundTriangle>(triangles.rbegin(), triangles.rend());
             water = std::vector<WaterPlane>(water.rbegin(), water.rend());
         }
-        return makeTileGeometry(std::move(triangles), std::move(water), false);
+        TileGeometry geometry;
+        geometry.mWater = std::move(water);
+        setGround(geometry, triangles);
+        return geometry;
     }
 
 private:

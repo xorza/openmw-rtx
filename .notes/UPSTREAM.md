@@ -172,46 +172,48 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   file of upstream's arrives in the old folder and is carried over by hand.
 - Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
   `[Navigator] max nav mesh tiles cache size` gone. It is keyed on the tile store's `ContentStore::Key` in place of
-  `RecastMeshData`, a job's key made once in `processInitialJob`. A tile is copied in and out, so an item's `Value` and its use
-  count go. Upstream's `releaseItem` lowers that count outside the lock, where a tile in use can be filed free.
+  `RecastMeshData`. A tile is copied in and out, so an item's `Value` and its use count go. Upstream's `releaseItem`
+  lowers that count outside the lock, where a tile in use can be filed free.
 - Its tiles in the content store (`Nav::NavMeshTileStore`) in place of the SQLite database, which leaves the
   build. A tile is keyed on its triangles and water, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
   `write to navmeshdb` and `max navmeshdb file size`, and Recast is the pinned commit. Cost: a conflict with every
-  upstream change to the database worker, the input serialization, `RecastMesh`, `RecastMeshBuilder::addObject`,
-  `TileCachedRecastMeshManager::makeMesh`, `Scene::addObject` and `World::updateNavigatorObject`.
+  upstream change to the database worker, the input serialization and `Scene::addObject`.
 - `openmw-navmeshtool`, its protocol, its generator and the launcher's Navigation Mesh Cache tab are gone, as the game
   prepares its content itself. Cost: the kept-deleted list takes upstream's changes to the tool, and a change to that
   part of `datafilespage` conflicts.
 - The dumps of a tile's ground and of the mesh to files are gone, with their six settings in `[Navigator]`: the overlay
   shows both where they lie. Cost: an upstream change to `writeToFile` or to one of its callers.
-- What is kept: a tile that holds what moved never is (`RecastMesh::holdsMoved`), and every other is, one of
+- What is kept: a tile that holds what moved never is (`TileGeometry::mHoldsMoved`), and every other is, one of
   `ChangeType::update` too, where upstream neither asks its database for a changed tile nor writes one. Upstream's test
   `post_for_update_change_type_should_not_update_cache` expects the hit under a new name.
-- The updater (`AsyncNavMeshUpdater`, `JobQueue`, `SpatialJobQueue`): `mPresentTiles` and `isAbsentTileTooClose` are
-  gone, a `Job` saying whether its mesh lacked its tile (`mAbsentTile`); queues, held jobs and last updates are keyed by
-  a mesh's tile (`MeshTile`) in place of agent and tile; a job whose tile is at work is held (`JobQueue::hold`); delayed
-  jobs are a heap by due time; a wait flushes the jobs it stands on (`JobQueue::flush`), and they are popped first
-  (`popAbsentCloserThan`); a due delayed job ranks with the rest; and the clock is handed in (`Nav::Clock`).
-  Cost: a conflict with most upstream edits to those three classes, and with any new use of `mPresentTiles` or of the
-  agent-and-tile key.
-- A tile is built in stages over plain values (`components/nav/tile`): `gatherGeometry`, `fillVoxels`, `buildPolygons`,
+- The scene, the schedule and the mesh are the fork's (`Nav::Scene`, `Nav::TileSchedule`, `Nav::NavMesh`), and
+  `Navigator` is one class that may be off, with no stub. Gone, with their tests: `asyncnavmeshupdater`,
+  `navmeshmanager`, `navigatorimpl`, `navigatorstub`, `navmeshcacheitem`, `navmeshtileview`,
+  `tilecachedrecastmeshmanager`, `recastmeshbuilder`, `recastmeshobject`, `recastmesh`, `offmeshconnectionsmanager`,
+  `gettilespositions` and what they alone used. `mwworld/scene`, `World`, both overlays and the pathfinder's callers use
+  the new calls: a change to the scene goes through `Nav::SceneEdit`, and a wait through `Loading::awaitOnScreen`. The
+  profiler's `NavMesh` figures have new names. Cost: an upstream change to any of those files is a conflict on a deleted
+  file and is carried over by hand, and one to the navigator's calls in `mwworld/scene.cpp` or `worldimp.cpp` conflicts.
+- Mended with it, each a candidate for upstream: land is cut along physics' diagonals, which moves three heights the
+  integration tests expect; the mesh asks for no more tiles than it has room for; an interior's water covers all of it,
+  where it covered a quarter of the plane; a change that came while a tile's triangles were made is no longer lost; the
+  water of an ESM4 worldspace's cells is as wide as they are, where it was a Morrowind cell's; `mwrender/pathgrid.hpp` loses a declaration nothing used.
+- A tile is built in stages over plain values (`components/nav/tile`): `setGround`, `fillVoxels`, `buildPolygons`,
   `makeTileBytes`. `makenavmesh`, `preparednavmeshdata`, `recast`, `navmeshdata` and `serialization` are gone, with the
   tests' `generate.hpp`. One voxel field serves every size, and a tile is one checked block (`TileMesh`) in memory and
   on disk. Ground is laid out from the tile's own corner with its bottom on a whole voxel of the world, so equal ground
   makes equal tiles; heights move by up to a voxel. A walker too wide for a tile's border paths at the widest that fits
   (`toVoxels`), where `isSupportedAgentBounds` let its tiles come apart. A stored tile is drawn like a built one. Cost:
   an upstream change to any of those files arrives as a conflict on a deleted file and is carried over by hand.
-- The mesh holds an object where it last rested: `TileCachedRecastMeshManager::updateObject` only records, and `settle`,
-  which `World::updateNavigator` calls each step with the time the world ran, moves it once it has rested. `makeMesh`
-  builds from the manager's copies. `CommulativeAabb`, `reportNavMeshChange` and the per-object revisions are gone, with
-  upstream's test `update_changed_multiple_times_object_should_delay_navmesh_change`; other tests let a move rest
-  (`letRest`).
+- The mesh holds an object where it last rested: `SceneEdit::move` only records, and `SceneEdit::settle`, which
+  `World::updateNavigator` calls each step with the time the world ran, moves it once it has rested. Upstream's test
+  `update_changed_multiple_times_object_should_delay_navmesh_change` is gone.
 - The game says at the add whether an object stands where the content placed it (`Nav::ObjectPlacement`,
   from `MWWorld::getNavigatorPlacement`), through every `addObject` of the navigator and its tests; `MWWorld::CellRef`
   marks its position or scale written (`isPlacedAsMade`), and `LiveCellRefBase::loadImp` keeps the mark over a load.
 
 - Faults mended, each with a test that failed (all candidates for upstream). A tile is made before the mesh is locked
-  (`AsyncNavMeshUpdater::putTile`), where a path query waited for Detour's build. An object's avoid area moves with it
+  (`Nav::NavMesh::put`), where a path query waited for Detour's build. An object's avoid area moves with it
   and is forgotten with it: a move took it away, and an area's id outlived its object. A tile Detour refuses is told as
   failed, whatever the reason, and logged. A path's end tolerance is in the game's units (`findPath`), where 1 meant 34
   of them.

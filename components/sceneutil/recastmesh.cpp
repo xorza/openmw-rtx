@@ -1,79 +1,50 @@
 #include "recastmesh.hpp"
 
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
 
 #include <RecastDebugDraw.h>
 #include <osg/Group>
+#include <osg/Vec3f>
 
-#include <components/nav/scene/recastmeshbuilder.hpp>
 #include <components/nav/tile/buildsettings.hpp>
-#include <components/nav/tile/recastmesh.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
 
 #include "detourdebugdraw.hpp"
 
-namespace {
-std::vector<float> calculateNormals(const std::vector<float>& vertices, const std::vector<std::int32_t>& indices) {
-    std::vector<float> result(indices.size());
-    for (std::size_t i = 0, n = indices.size(); i < n; i += 3) {
-        const float* v0Ptr = &vertices[static_cast<std::size_t>(indices[i]) * 3];
-        const float* v1Ptr = &vertices[static_cast<std::size_t>(indices[i + 1]) * 3];
-        const float* v2Ptr = &vertices[static_cast<std::size_t>(indices[i + 2]) * 3];
-        const osg::Vec3f v0(v0Ptr[0], v0Ptr[1], v0Ptr[2]);
-        const osg::Vec3f v1(v1Ptr[0], v1Ptr[1], v1Ptr[2]);
-        const osg::Vec3f v2(v2Ptr[0], v2Ptr[1], v2Ptr[2]);
-        const osg::Vec3f e0 = v1 - v0;
-        const osg::Vec3f e1 = v2 - v0;
-        osg::Vec3f normal = e0 ^ e1;
-        normal.normalize();
-        for (std::int32_t j = 0; j < 3; ++j) {
-            result[i + static_cast<std::size_t>(j)] = normal[j];
-        }
-    }
-    return result;
-}
-} // namespace
-
 namespace SceneUtil {
 osg::ref_ptr<osg::Group> createRecastMeshGroup(
-    const Nav::RecastMesh& recastMesh,
+    const Nav::TileGeometry& geometry,
+    const osg::Vec3f& corner,
     const Nav::BuildSettings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet
 ) {
-    using namespace Nav;
-
-    const osg::ref_ptr<osg::Group> group(new osg::Group);
-
-    DebugDraw debugDraw(*group, debugDrawStateSet, osg::Vec3f(0, 0, 0), 1.0f);
-    const Nav::Mesh& mesh = recastMesh.getMesh();
-    std::vector<std::int32_t> indices = mesh.getIndices();
-    std::vector<float> vertices = mesh.getVertices();
-
-    for (const Heightfield& heightfield : recastMesh.getHeightfields()) {
-        const Mesh heightfieldMesh = makeMesh(heightfield);
-        const auto indexShift = static_cast<std::int32_t>(vertices.size() / 3);
-        std::copy(
-            heightfieldMesh.getVertices().begin(), heightfieldMesh.getVertices().end(), std::back_inserter(vertices)
-        );
-        std::transform(
-            heightfieldMesh.getIndices().begin(), heightfieldMesh.getIndices().end(), std::back_inserter(indices),
-            [&](std::int32_t index) { return index + indexShift; }
-        );
+    osg::ref_ptr<osg::Group> group(new osg::Group);
+    // Recast has its height second.
+    std::vector<float> vertices;
+    vertices.reserve(3 * geometry.mVertices.size());
+    for (const osg::Vec3f& vertex : geometry.mVertices) {
+        vertices.insert(vertices.end(), { vertex.x(), vertex.z(), vertex.y() });
+    }
+    std::vector<float> normals;
+    normals.reserve(geometry.mIndices.size());
+    for (std::size_t i = 0; i < geometry.mIndices.size(); i += 3) {
+        const auto at = [&](const std::size_t place) {
+            const float* const vertex = &vertices[3 * static_cast<std::size_t>(geometry.mIndices[i + place])];
+            return osg::Vec3f(vertex[0], vertex[1], vertex[2]);
+        };
+        osg::Vec3f normal = (at(1) - at(0)) ^ (at(2) - at(0));
+        normal.normalize();
+        normals.insert(normals.end(), { normal.x(), normal.y(), normal.z() });
     }
 
-    for (std::size_t i = 0; i < vertices.size(); i += 3) {
-        std::swap(vertices[i + 1], vertices[i + 2]);
-    }
-
-    const auto normals = calculateNormals(vertices, indices);
-    const auto texScale = 1.0f / (settings.mCellSize * 10.0f);
+    DebugDraw debugDraw(*group, debugDrawStateSet, corner, 1.0f);
     duDebugDrawTriMeshSlope(
-        &debugDraw, vertices.data(), static_cast<std::int32_t>(vertices.size() / 3), indices.data(), normals.data(),
-        static_cast<std::int32_t>(indices.size() / 3), settings.mMaxSlope, texScale
+        &debugDraw, vertices.data(), static_cast<std::int32_t>(geometry.mVertices.size()), geometry.mIndices.data(),
+        normals.data(), static_cast<std::int32_t>(geometry.mIndices.size() / 3), settings.mMaxSlope,
+        1.0f / (settings.mCellSize * 10.0f)
     );
-
     return group;
 }
 } // namespace SceneUtil

@@ -63,7 +63,7 @@ class Light;
 } // namespace SceneUtil
 
 namespace Nav {
-struct Navigator;
+class Navigator;
 struct AgentBounds;
 } // namespace Nav
 

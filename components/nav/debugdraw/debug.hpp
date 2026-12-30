@@ -2,10 +2,6 @@
 
 #include <iosfwd>
 
-#include <DetourStatus.h>
-
-#include <components/nav/scene/changetype.hpp>
-#include <components/nav/tile/recastmesh.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/areatype.hpp>
@@ -13,8 +9,7 @@
 #include <components/nav/types/status.hpp>
 
 namespace Nav {
-struct Version;
-struct TilesPositionsRange;
+struct TileRange;
 struct AreaCosts;
 struct DetourSettings;
 
@@ -22,23 +17,9 @@ std::ostream& operator<<(std::ostream& stream, const TileBounds& value);
 
 std::ostream& operator<<(std::ostream& stream, Status value);
 
-std::ostream& operator<<(std::ostream& s, const Water& v);
-
-std::ostream& operator<<(std::ostream& s, const CellWater& v);
-
-std::ostream& operator<<(std::ostream& s, const FlatHeightfield& v);
-
-std::ostream& operator<<(std::ostream& s, const Heightfield& v);
-
 std::ostream& operator<<(std::ostream& s, CollisionShapeType v);
 
 std::ostream& operator<<(std::ostream& s, const AgentBounds& v);
-
-struct WriteDtStatus {
-    dtStatus mStatus;
-};
-
-std::ostream& operator<<(std::ostream& stream, const WriteDtStatus& value);
 
 std::ostream& operator<<(std::ostream& stream, const Flag value);
 
@@ -50,11 +31,7 @@ std::ostream& operator<<(std::ostream& stream, const WriteFlags& value);
 
 std::ostream& operator<<(std::ostream& stream, AreaType value);
 
-std::ostream& operator<<(std::ostream& stream, ChangeType value);
-
-std::ostream& operator<<(std::ostream& stream, const Version& value);
-
-std::ostream& operator<<(std::ostream& stream, const TilesPositionsRange& value);
+std::ostream& operator<<(std::ostream& stream, const TileRange& value);
 
 std::ostream& operator<<(std::ostream& stream, const AreaCosts& value);
 

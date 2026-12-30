@@ -42,7 +42,6 @@
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/status.hpp>
-#include <components/nav/types/waitconditiontype.hpp>
 #include <components/settings/values.hpp>
 
 #include "stager.hpp"
@@ -118,10 +117,13 @@ std::int32_t middleOf(const std::int32_t cell) {
 void awaitMesh() {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     Nav::Navigator& navigator = *world.getNavigator();
-    navigator.update(placeOf(world.getPlayerPtr()), nullptr);
+    {
+        Nav::SceneEdit edit = navigator.edit();
+        navigator.update(edit, placeOf(world.getPlayerPtr()));
+    }
     // No hang, as long as it takes: a cold store builds here.
     const Crash::HangPause waiting;
-    navigator.wait(Nav::WaitConditionType::allJobsDone, nullptr);
+    navigator.awaitAll();
 }
 
 /// Whether `walker` has a way between two places, which goes into `way`. Over the ground alone, without the links that

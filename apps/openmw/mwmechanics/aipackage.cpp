@@ -15,7 +15,6 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/misc/coordinateconverter.hpp>
-#include <components/nav/navigator/navigator.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
 

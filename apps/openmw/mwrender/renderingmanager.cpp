@@ -4,7 +4,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
-#include <iterator>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -35,6 +34,7 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/imagemanager.hpp>
@@ -1262,23 +1262,25 @@ void RenderingManager::updateNavMesh() {
         return;
     }
 
-    const auto navMeshes = mNavigator.getNavMeshes();
-
-    auto it = navMeshes.end();
+    std::shared_ptr<const Nav::NavMesh> navMesh;
     if (mNavigationView.mChosen.has_value()) {
         const MWWorld::Ptr chosen = MWBase::Environment::get().getWorldModel()->getPtr(*mNavigationView.mChosen);
         if (!chosen.isEmpty()) {
-            it = navMeshes.find(MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(chosen));
+            navMesh = mNavigator.getNavMesh(MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(chosen));
         }
     }
-    if (it == navMeshes.end() && mNavigationView.mMeshNumber < navMeshes.size()) {
-        it = std::next(navMeshes.begin(), static_cast<std::ptrdiff_t>(mNavigationView.mMeshNumber));
+    if (navMesh == nullptr) {
+        std::vector<Nav::AgentBounds> sizes;
+        mNavigator.collectSizes(sizes);
+        if (mNavigationView.mMeshNumber < sizes.size()) {
+            navMesh = mNavigator.getNavMesh(sizes[mNavigationView.mMeshNumber]);
+        }
     }
-    if (it == navMeshes.end()) {
+    if (navMesh == nullptr) {
         mNavMesh->reset();
     } else {
         try {
-            mNavMesh->update(it->second, mNavigator.getSettings());
+            mNavMesh->update(navMesh, mNavigator.getSettings());
         } catch (const std::exception& e) {
             Log(Debug::Error) << "NavMesh render update exception: " << e.what();
         }
@@ -1290,7 +1292,7 @@ void RenderingManager::updateRecastMesh() {
         return;
     }
 
-    mRecastMesh->update(mNavigator.getRecastMeshTiles(), mNavigator.getSettings());
+    mRecastMesh->update(mNavigator.getScene(), mNavigator.getRange(), mNavigator.getSettings().mRecast);
 }
 
 void RenderingManager::setActiveGrid(const osg::Vec4i& grid) {

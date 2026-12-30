@@ -5,39 +5,23 @@
 #include <components/misc/framestats.hpp>
 
 namespace Nav {
-namespace {
-void reportStats(const AsyncNavMeshUpdaterStats& stats, std::uint32_t frameNumber, Misc::FrameStats& out) {
-    out.setAttribute(frameNumber, "NavMesh Jobs", static_cast<double>(stats.mJobs));
-    out.setAttribute(frameNumber, "NavMesh Removing", static_cast<double>(stats.mWaiting.mRemoving));
-    out.setAttribute(frameNumber, "NavMesh Updating", static_cast<double>(stats.mWaiting.mUpdating));
-    out.setAttribute(frameNumber, "NavMesh Delayed", static_cast<double>(stats.mWaiting.mDelayed));
-    out.setAttribute(frameNumber, "NavMesh Pushed", static_cast<double>(stats.mPushed));
-    out.setAttribute(frameNumber, "NavMesh Processing", static_cast<double>(stats.mProcessing));
-    out.setAttribute(frameNumber, "NavMesh Posted", static_cast<double>(stats.mPosted));
+void reportStats(const Stats& stats, const std::uint32_t frameNumber, Misc::FrameStats& out) {
+    out.setAttribute(frameNumber, "NavMesh Waiting", static_cast<double>(stats.mSchedule.mWaiting));
+    out.setAttribute(frameNumber, "NavMesh Delayed", static_cast<double>(stats.mSchedule.mDelayed));
+    out.setAttribute(frameNumber, "NavMesh Processing", static_cast<double>(stats.mSchedule.mAtWork));
+    out.setAttribute(frameNumber, "NavMesh Processed", static_cast<double>(stats.mSchedule.mTaken));
 
-    if (stats.mStore.has_value()) {
-        out.setAttribute(frameNumber, "NavMesh Store Reading", static_cast<double>(stats.mStore->mReading));
-        out.setAttribute(frameNumber, "NavMesh Store Read", static_cast<double>(stats.mStore->mReads));
-        out.setAttribute(frameNumber, "NavMesh Store Hit", static_cast<double>(stats.mStoreHits));
-        out.setAttribute(frameNumber, "NavMesh Store Written", static_cast<double>(stats.mStoreWrites));
-    }
+    out.setAttribute(frameNumber, "NavMesh Store Read", static_cast<double>(stats.mStoreReads));
+    out.setAttribute(frameNumber, "NavMesh Store Hit", static_cast<double>(stats.mStoreHits));
+    out.setAttribute(frameNumber, "NavMesh Store Written", static_cast<double>(stats.mStoreWrites));
 
     out.setAttribute(frameNumber, "NavMesh CacheSize", static_cast<double>(stats.mCache.mBytes));
     out.setAttribute(frameNumber, "NavMesh CachedTiles", static_cast<double>(stats.mCache.mTiles));
     out.setAttribute(frameNumber, "NavMesh Cache Get", static_cast<double>(stats.mCache.mGetCount));
     out.setAttribute(frameNumber, "NavMesh Cache Hit", static_cast<double>(stats.mCache.mHitCount));
-}
 
-void reportStats(const TileCachedRecastMeshManagerStats& stats, std::uint32_t frameNumber, Misc::FrameStats& out) {
-    out.setAttribute(frameNumber, "NavMesh Recast Tiles", static_cast<double>(stats.mTiles));
-    out.setAttribute(frameNumber, "NavMesh Recast Objects", static_cast<double>(stats.mObjects));
-    out.setAttribute(frameNumber, "NavMesh Recast Heightfields", static_cast<double>(stats.mHeightfields));
-    out.setAttribute(frameNumber, "NavMesh Recast Water", static_cast<double>(stats.mWater));
-}
-} // namespace
-
-void reportStats(const Stats& stats, std::uint32_t frameNumber, Misc::FrameStats& out) {
-    reportStats(stats.mUpdater, frameNumber, out);
-    reportStats(stats.mRecast, frameNumber, out);
+    out.setAttribute(frameNumber, "NavMesh Objects", static_cast<double>(stats.mScene.mObjects));
+    out.setAttribute(frameNumber, "NavMesh Heightfields", static_cast<double>(stats.mScene.mLands));
+    out.setAttribute(frameNumber, "NavMesh Water", static_cast<double>(stats.mScene.mWaters));
 }
 } // namespace Nav

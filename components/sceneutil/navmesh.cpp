@@ -134,19 +134,6 @@ void drawPolyBoundaries(
     dd->end();
 }
 
-float getHeat(std::uint32_t salt, std::uint32_t minSalt, std::uint32_t maxSalt) {
-    if (salt < minSalt) {
-        return 0;
-    }
-    if (salt > maxSalt) {
-        return 1;
-    }
-    if (maxSalt <= minSalt) {
-        return 0.5;
-    }
-    return static_cast<float>(salt - minSalt) / static_cast<float>(maxSalt - minSalt);
-}
-
 std::int32_t getRgbaComponent(float v, std::int32_t base) {
     return static_cast<std::int32_t>(std::round(v * static_cast<float>(base)));
 }
@@ -307,8 +294,7 @@ osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const Nav::Settings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     std::uint8_t flags,
-    std::uint32_t minSalt,
-    std::uint32_t maxSalt
+    float heat
 ) {
     if (meshTile.header == nullptr) {
         return nullptr;
@@ -319,7 +305,7 @@ osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     DebugDraw debugDraw(*group, debugDrawStateSet, osg::Vec3f(0, 0, shift), 1.0f / settings.mRecast.mRecastScaleFactor);
     dtNavMeshQuery navMeshQuery;
     navMeshQuery.init(&navMesh, settings.mDetour.mMaxNavMeshQueryNodes);
-    drawMeshTile(&debugDraw, navMesh, &navMeshQuery, &meshTile, flags, getHeat(meshTile.salt, minSalt, maxSalt));
+    drawMeshTile(&debugDraw, navMesh, &navMeshQuery, &meshTile, flags, heat);
 
     return group;
 }

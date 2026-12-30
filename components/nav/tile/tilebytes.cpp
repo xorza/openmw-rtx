@@ -13,10 +13,11 @@
 
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/link.hpp>
 
 #include "agentvoxels.hpp"
 #include "buildsettings.hpp"
-#include "offmeshconnection.hpp"
+#include "settingsutils.hpp"
 #include "tilemesh.hpp"
 
 namespace Nav {
@@ -43,7 +44,7 @@ void DetourFree::operator()(std::uint8_t* const bytes) const {
 
 Result<TileBytes, BuildError> makeTileBytes(
     const TileMesh& mesh,
-    const std::span<const OffMeshConnection> links,
+    const std::span<const Link> links,
     const AgentVoxels& size,
     const TilePosition& position,
     const BuildSettings& settings
@@ -71,12 +72,13 @@ Result<TileBytes, BuildError> makeTileBytes(
     linkEnds.reserve(6 * links.size());
     linkAreas.reserve(links.size());
     linkFlags.reserve(links.size());
-    for (const OffMeshConnection& link : links) {
-        for (const osg::Vec3f& end : { link.mStart, link.mEnd }) {
+    for (const Link& link : links) {
+        for (const osg::Vec3f& place : { link.mStart, link.mEnd }) {
+            const osg::Vec3f end = toNavMeshCoordinates(settings, place);
             linkEnds.insert(linkEnds.end(), { end.x(), end.y(), end.z() });
         }
-        linkAreas.push_back(link.mAreaType);
-        linkFlags.push_back(getFlags(link.mAreaType));
+        linkAreas.push_back(link.mArea);
+        linkFlags.push_back(getFlags(link.mArea));
     }
     const std::vector<float> linkRadii(links.size(), radius);
     const std::vector<std::uint8_t> linkWays(links.size(), 0);

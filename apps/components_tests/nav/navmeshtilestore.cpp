@@ -1,13 +1,15 @@
 #include <array>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <ios>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
-#include <string_view>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -17,26 +19,22 @@
 
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
-#include <components/esm/refid.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/compression.hpp>
-#include <components/nav/scene/gathergeometry.hpp>
-#include <components/nav/scene/tilecachedrecastmeshmanager.hpp>
+#include <components/nav/scene/scene.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
 #include <components/nav/store/tilekey.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildsettings.hpp>
-#include <components/nav/tile/recastmesh.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/heightfieldshape.hpp>
 #include <components/nav/types/objectid.hpp>
 #include <components/nav/types/objectplacement.hpp>
-#include <components/resource/bulletshape.hpp>
 #include <components/testing/util.hpp>
 
-#include "rest.hpp"
 #include "settings.hpp"
 #include "voxelscene.hpp"
 
@@ -46,73 +44,59 @@ namespace {
 struct TileInput {
     Settings mSettings = Tests::makeSettings();
     AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
-    ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
-    TilePosition mTilePosition{ 0, 0 };
     std::array<float, 4> mHeights{ 0, 10, 20, 30 };
     float mWaterLevel = -25;
     btVector3 mBoxHalfExtents{ 100, 100, 20 };
     float mBoxX = 0;
-    AreaType mAreaType = AreaType_ground;
+    bool mIsAvoided = false;
     float mScale = 1;
 };
 
-/// A model's collision as the game hands the navigator one: the shape, and the file it was read from.
-CollisionShape collisionOf(const btCollisionShape& shape, std::string_view path, std::string_view hash) {
-    auto source = std::make_shared<Resource::BulletShape>();
-    source->mFileName = VFS::Path::Normalized(path);
-    source->mFileHash = hash;
-    return CollisionShape(std::make_shared<Resource::BulletShapeInstance>(source), shape);
+btTransform at(const btScalar x, const btScalar y = 0, const btScalar z = 0) {
+    return btTransform(btMatrix3x3::getIdentity(), btVector3(x, y, z));
 }
 
-/// A manager over `input`'s land and water in cell (0, 0), as the game's holds them.
-void addLand(TileCachedRecastMeshManager& manager, const TileInput& input) {
-    manager.setWorldspace(input.mWorldspace, nullptr);
+/// `input`'s land and water in cell (0, 0), as the game's scene holds them.
+void addLand(Scene& scene, const TileInput& input) {
     const std::int32_t cellSize = 8192;
-    manager.addHeightfield(
-        osg::Vec2i(0, 0), cellSize,
-        HeightfieldSurface{ .mHeights = input.mHeights.data(), .mSize = 2, .mMinHeight = 0, .mMaxHeight = 30 }, nullptr
-    );
-    manager.addWater(osg::Vec2i(0, 0), cellSize, input.mWaterLevel, nullptr);
+    SceneEdit edit = scene.edit();
+    edit.addHeights(osg::Vec2i(0, 0), cellSize, HeightfieldSurface{ .mHeights = input.mHeights.data(), .mSize = 2 });
+    edit.addWater(osg::Vec2i(0, 0), cellSize, input.mWaterLevel);
 }
 
-ContentStore::Key keyOfMesh(const TileInput& input, const RecastMesh& mesh) {
+TileGeometry gatherTile(const Scene& scene) {
+    GatherBuffers buffers;
+    TileGeometry geometry;
+    EXPECT_TRUE(scene.gather(TilePosition(0, 0), buffers, geometry));
+    return geometry;
+}
+
+ContentStore::Key keyOfGround(const TileInput& input, const Scene& scene) {
     const BuildSettings& settings = input.mSettings.mRecast;
-    return makeTileKey(
-        digestGeometry(gatherGeometry(mesh, input.mTilePosition, settings), settings),
-        toVoxels(input.mAgentBounds, settings).value()
-    );
+    return makeTileKey(digestGeometry(gatherTile(scene), settings), toVoxels(input.mAgentBounds, settings).value());
 }
 
-/// The recast mesh `input` makes, as the game's manager makes it: a heightfield surface, a cell's water and a
-/// box.
-std::shared_ptr<RecastMesh> meshOf(const TileInput& input) {
-    TileCachedRecastMeshManager manager(input.mSettings.mRecast);
-    addLand(manager, input);
+/// What `input` comes to: a cell's land and water, and a box.
+TileGeometry groundOf(const TileInput& input) {
+    Scene scene(input.mSettings.mRecast, input.mSettings.mMinUpdateInterval);
+    addLand(scene, input);
     // Scaled as the game scales an object's collision, by the shape's own scaling.
-    btBoxShape box(input.mBoxHalfExtents);
-    box.setLocalScaling(btVector3(input.mScale, input.mScale, input.mScale));
-    const CollisionShape collision = collisionOf(box, "meshes/box.nif", "box hash");
-    manager.addObject(
-        ObjectId(&box), collision, btTransform(btMatrix3x3::getIdentity(), btVector3(input.mBoxX, 0, 0)),
-        input.mAreaType, ObjectPlacement::Placed, nullptr
-    );
-    return manager.getMesh(input.mWorldspace, input.mTilePosition);
+    const auto box = std::make_shared<btBoxShape>(input.mBoxHalfExtents);
+    box->setLocalScaling(btVector3(input.mScale, input.mScale, input.mScale));
+    const ObjectShape shape{ .mGround = box, .mAvoid = input.mIsAvoided ? box : nullptr };
+    scene.edit().add(ObjectId(box.get()), shape, at(input.mBoxX), ObjectPlacement::Placed);
+    return gatherTile(scene);
 }
 
 ContentStore::Key keyOf(const TileInput& input) {
-    const std::shared_ptr<RecastMesh> mesh = meshOf(input);
-    EXPECT_NE(mesh, nullptr);
-    return keyOfMesh(input, *mesh);
+    const BuildSettings& settings = input.mSettings.mRecast;
+    return makeTileKey(digestGeometry(groundOf(input), settings), toVoxels(input.mAgentBounds, settings).value());
 }
 
 /// The polygons `input` comes to.
 TileMesh buildOf(const TileInput& input) {
-    const std::shared_ptr<RecastMesh> mesh = meshOf(input);
-    EXPECT_NE(mesh, nullptr);
     const BuildSettings& settings = input.mSettings.mRecast;
-    return Tests::build(
-        gatherGeometry(*mesh, input.mTilePosition, settings), toVoxels(input.mAgentBounds, settings).value(), settings
-    );
+    return Tests::build(groundOf(input), toVoxels(input.mAgentBounds, settings).value(), settings);
 }
 
 /// **One input is one key, and every part of a tile's input moves it**: the settings, the walker's voxels, and every
@@ -132,7 +116,7 @@ TEST(DetourNavigatorTileStoreTest, eachPartOfATilesInputMovesItsKey) {
         { "the water", [](TileInput& v) { v.mWaterLevel += 1; } },
         { "the object's size", [](TileInput& v) { v.mBoxHalfExtents.setZ(21); } },
         { "where the object stands", [](TileInput& v) { v.mBoxX = 50; } },
-        { "the area", [](TileInput& v) { v.mAreaType = AreaType_null; } },
+        { "the area", [](TileInput& v) { v.mIsAvoided = true; } },
         { "the scale", [](TileInput& v) { v.mScale = 2; } },
     };
     for (const auto& [name, change] : changes) {
@@ -142,12 +126,11 @@ TEST(DetourNavigatorTileStoreTest, eachPartOfATilesInputMovesItsKey) {
     }
 }
 
-/// **What no polygon depends on moves no key**: the worldspace, a size that comes to the same voxels, and how many
-/// polygons a tile may have.
+/// **What no polygon depends on moves no key**: a size that comes to the same voxels, and how many polygons a tile may
+/// have.
 TEST(DetourNavigatorTileStoreTest, whatNoPolygonDependsOnMovesNoKey) {
     const TileInput base;
     const std::vector<std::pair<const char*, std::function<void(TileInput&)>>> changes{
-        { "the worldspace", [](TileInput& v) { v.mWorldspace = ESM::RefId::stringRefId("other"); } },
         { "a hair on the walker", [](TileInput& v) { v.mAgentBounds.mHalfExtents += osg::Vec3f(0.1f, 0.1f, 0.1f); } },
         { "a tile's bound", [](TileInput& v) { v.mSettings.mRecast.mMaxPolygons = 512; } },
     };
@@ -159,80 +142,50 @@ TEST(DetourNavigatorTileStoreTest, whatNoPolygonDependsOnMovesNoKey) {
     }
 }
 
-/// **A model's file is no part of the key, and its triangles are**: two models of one shape key one tile,
-/// whatever their paths and file hashes, and one with no file hash is keyed as well, where a key of names
-/// handed a replaced file the tile of the one before it and stored nothing for a model with no hash.
-TEST(DetourNavigatorTileStoreTest, aModelsFileIsNoPartOfTheKeyAndItsTrianglesAre) {
-    const TileInput input;
-    const btBoxShape box(input.mBoxHalfExtents);
-    const auto keyFrom = [&](std::string_view path, std::string_view hash) {
-        TileCachedRecastMeshManager manager(input.mSettings.mRecast);
-        addLand(manager, input);
-        manager.addObject(
-            ObjectId(&box), collisionOf(box, path, hash), btTransform::getIdentity(), input.mAreaType,
-            ObjectPlacement::Placed, nullptr
-        );
-        return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition));
-    };
-    const ContentStore::Key key = keyFrom("meshes/box.nif", "box hash");
-    EXPECT_EQ(keyFrom("meshes/crate.nif", "crate hash"), key);
-    EXPECT_EQ(keyFrom("meshes/box.nif", ""), key);
-}
-
 /// **The objects' order is no part of the key**: two starts that load one content add a tile's objects in
-/// different orders, and the builder sorts the triangles they make. Two crates added in either order key
-/// one tile.
+/// different orders, and the triangles they make are sorted.
 TEST(DetourNavigatorTileStoreTest, theOrderObjectsWereAddedInIsNoPartOfTheKey) {
     const TileInput input;
-    const btBoxShape first(btVector3(100, 100, 20));
-    const btBoxShape second(btVector3(40, 40, 60));
-    const auto keyAdding = [&](const btBoxShape& a, const btBoxShape& b) {
-        TileCachedRecastMeshManager manager(input.mSettings.mRecast);
-        manager.setWorldspace(input.mWorldspace, nullptr);
-        const auto add = [&](const btBoxShape& box) {
-            const float x = &box == &first ? 0.f : 300.f;
-            manager.addObject(
-                ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"),
-                btTransform(btMatrix3x3::getIdentity(), btVector3(x, 0, 0)), AreaType_ground, ObjectPlacement::Placed,
-                nullptr
+    const auto first = std::make_shared<btBoxShape>(btVector3(100, 100, 20));
+    const auto second = std::make_shared<btBoxShape>(btVector3(40, 40, 60));
+    const auto keyAdding = [&](const std::shared_ptr<btBoxShape>& a, const std::shared_ptr<btBoxShape>& b) {
+        Scene scene(input.mSettings.mRecast, input.mSettings.mMinUpdateInterval);
+        for (const std::shared_ptr<btBoxShape>& box : { a, b }) {
+            scene.edit().add(
+                ObjectId(box.get()), { .mGround = box }, at(box == first ? 0 : 300), ObjectPlacement::Placed
             );
-        };
-        add(a);
-        add(b);
-        return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition));
+        }
+        return keyOfGround(input, scene);
     };
     EXPECT_EQ(keyAdding(first, second), keyAdding(second, first));
 }
 
 /// **An animated part's pose moves the key, and the pose it had keys the tile it had**: a model whose
-/// collision has a moving part, a door's leaf or a lift, stands at one transform through every pose, and
-/// the key of its file and transform read a tile built in one pose back for every other. The part is a box
+/// collision has a moving part, a door's leaf or a lift, stands at one transform through every pose. The part is a box
 /// inside a compound, moved 200 units up and back as an animation moves it.
 TEST(DetourNavigatorTileStoreTest, anAnimatedPartsPoseMovesTheKeyAndItsFormerPoseKeysTheFormerTile) {
     const TileInput input;
-    const btBoxShape part(btVector3(100, 100, 20));
-    btCompoundShape compound;
-    compound.addChildShape(btTransform::getIdentity(), const_cast<btBoxShape*>(&part));
-    TileCachedRecastMeshManager manager(input.mSettings.mRecast);
-    addLand(manager, input);
-    const ObjectId id(&compound);
-    manager.addObject(
-        id, collisionOf(compound, "meshes/lift.nif", "lift hash"), btTransform::getIdentity(), AreaType_ground,
-        ObjectPlacement::Placed, nullptr
-    );
-    const auto key = [&] { return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition)); };
-    const ContentStore::Key down = key();
+    btBoxShape part(btVector3(100, 100, 20));
+    const auto lift = std::make_shared<btCompoundShape>();
+    lift->addChildShape(at(0), &part);
+    Scene scene(input.mSettings.mRecast, input.mSettings.mMinUpdateInterval);
+    addLand(scene, input);
+    const ObjectId id(lift.get());
+    scene.edit().add(id, { .mGround = lift }, at(0), ObjectPlacement::Placed);
+    const auto poseAt = [&](const btScalar height) {
+        lift->updateChildTransform(0, at(0, 0, height));
+        SceneEdit edit = scene.edit();
+        edit.move(id, at(0));
+        edit.settle(std::chrono::nanoseconds::zero());
+        edit.settle(input.mSettings.mMinUpdateInterval);
+    };
+    const ContentStore::Key down = keyOfGround(input, scene);
 
-    compound.updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 200)));
-    ASSERT_TRUE(manager.updateObject(id, btTransform::getIdentity(), AreaType_ground, nullptr));
-    Tests::letRest(manager);
-    const ContentStore::Key up = key();
-    EXPECT_NE(up, down);
+    poseAt(200);
+    EXPECT_NE(keyOfGround(input, scene), down);
 
-    compound.updateChildTransform(0, btTransform::getIdentity());
-    ASSERT_TRUE(manager.updateObject(id, btTransform::getIdentity(), AreaType_ground, nullptr));
-    Tests::letRest(manager);
-    EXPECT_EQ(key(), down);
+    poseAt(0);
+    EXPECT_EQ(keyOfGround(input, scene), down);
 }
 
 /// **An object a script brings moves the key, and taking it away again keys the tile without it**, as a
@@ -240,26 +193,16 @@ TEST(DetourNavigatorTileStoreTest, anAnimatedPartsPoseMovesTheKeyAndItsFormerPos
 /// tile, and the tile without it the one stored before it came.
 TEST(DetourNavigatorTileStoreTest, anObjectAScriptAddsMovesTheKeyAndItsRemovalRestoresIt) {
     const TileInput input;
-    const btBoxShape box(input.mBoxHalfExtents);
-    const btBoxShape house(btVector3(300, 300, 200));
-    TileCachedRecastMeshManager manager(input.mSettings.mRecast);
-    addLand(manager, input);
-    manager.addObject(
-        ObjectId(&box), collisionOf(box, "meshes/box.nif", "box hash"), btTransform::getIdentity(), input.mAreaType,
-        ObjectPlacement::Placed, nullptr
-    );
-    const auto key = [&] { return keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition)); };
-    const ContentStore::Key without = key();
+    const auto house = std::make_shared<btBoxShape>(btVector3(300, 300, 200));
+    Scene scene(input.mSettings.mRecast, input.mSettings.mMinUpdateInterval);
+    addLand(scene, input);
+    const ContentStore::Key without = keyOfGround(input, scene);
 
-    ASSERT_TRUE(manager.addObject(
-        ObjectId(&house), collisionOf(house, "meshes/house.nif", "house hash"),
-        btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 1000, 0)), AreaType_ground, ObjectPlacement::Placed,
-        nullptr
-    ));
-    EXPECT_NE(key(), without);
+    scene.edit().add(ObjectId(house.get()), { .mGround = house }, at(1000, 1000), ObjectPlacement::Placed);
+    EXPECT_NE(keyOfGround(input, scene), without);
 
-    manager.removeObject(ObjectId(&house), nullptr);
-    EXPECT_EQ(key(), without);
+    scene.edit().remove(ObjectId(house.get()));
+    EXPECT_EQ(keyOfGround(input, scene), without);
 }
 
 /// **A tile written is read back whole by another store on the same folder**, one with no mesh like any other, and a
@@ -323,9 +266,9 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     ContentStore::Digest digest("guard", 0);
     digest.add(made.getBytes());
 
-    constexpr std::uint32_t recordedVersion = 5;
+    constexpr std::uint32_t recordedVersion = 6;
     constexpr std::uint64_t recordedTile = 0xd12f8f467e58d3eb;
-    constexpr std::uint64_t recordedKey = 0xe5f9b866f1ead54f;
+    constexpr std::uint64_t recordedKey = 0xa203eb422f5a9d92;
     EXPECT_EQ(NavMeshTileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
     EXPECT_EQ(digest.getKey().mHash[0], recordedTile) << "the tile moved under version " << NavMeshTileStore::sVersion
                                                       << ", 0x" << std::hex << digest.getKey().mHash[0];

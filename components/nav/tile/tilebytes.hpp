@@ -12,7 +12,7 @@
 namespace Nav {
 struct AgentVoxels;
 struct BuildSettings;
-struct OffMeshConnection;
+struct Link;
 class TileMesh;
 
 struct DetourFree {
@@ -25,10 +25,10 @@ struct TileBytes {
     std::int32_t mSize = 0;
 };
 
-/// The tile `mesh` makes at `position`, with those of `links` that start in it. `mesh` has something to walk on.
+/// The tile `mesh` makes at `position`, with `links`, which start in it. `mesh` has something to walk on.
 Result<TileBytes, BuildError> makeTileBytes(
     const TileMesh& mesh,
-    std::span<const OffMeshConnection> links,
+    std::span<const Link> links,
     const AgentVoxels& size,
     const TilePosition& position,
     const BuildSettings& settings

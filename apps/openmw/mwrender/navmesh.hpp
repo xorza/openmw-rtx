@@ -1,18 +1,15 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <vector>
 
 #include <osg/ref_ptr>
 
-#include <components/misc/guarded.hpp>
-#include <components/nav/navigator/version.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/settings/navmeshrendermode.hpp>
-
-class dtNavMesh;
 
 namespace osg {
 class Group;
@@ -21,7 +18,7 @@ class StateSet;
 } // namespace osg
 
 namespace Nav {
-class NavMeshCacheItem;
+class NavMesh;
 struct Settings;
 } // namespace Nav
 
@@ -44,10 +41,7 @@ public:
 
     bool toggle();
 
-    void update(
-        const std::shared_ptr<Misc::ScopeGuarded<Nav::NavMeshCacheItem>>& navMesh,
-        const Nav::Settings& settings
-    );
+    void update(const std::shared_ptr<const Nav::NavMesh>& navMesh, const Nav::Settings& settings);
 
     void reset();
 
@@ -61,7 +55,8 @@ public:
 
 private:
     struct Tile {
-        Nav::Version mVersion;
+        /// The mesh's, as the tile was last put.
+        std::uint64_t mRevision = 0;
         osg::ref_ptr<osg::Group> mGroup;
     };
 
@@ -76,8 +71,8 @@ private:
     Settings::NavMeshRenderMode mMode;
 
     /// The mesh drawn, which another size's differs from however the sizes are counted.
-    std::weak_ptr<Misc::ScopeGuarded<Nav::NavMeshCacheItem>> mShown;
-    Nav::Version mVersion;
+    std::weak_ptr<const Nav::NavMesh> mShown;
+    std::uint64_t mRevision = 0;
     std::map<Nav::TilePosition, Tile> mTiles;
     std::vector<std::shared_ptr<CreateNavMeshTileGroups>> mWorkItems;
 };

@@ -256,7 +256,7 @@ testing.registerLocalTest('findPath',
         testing.expectLessOrEqual((path[#path] - dst):length(), 1,
             'Last path point '  .. testing.formatActualExpected(path[#path], dst))
         testing.expectThat(path, matchers.equalTo({
-            matchers.closeToVector(util.vector3(4096, 4096, 1750.83740234375), 1e-1),
+            matchers.closeToVector(util.vector3(4096, 4096, 1753.1387939453125), 1e-1),
             matchers.closeToVector(util.vector3(4500, 4500, 1745.732666015625), 1e-1),
         }))
     end)
@@ -306,8 +306,8 @@ testing.registerLocalTest('findPath with checkpoints',
         testing.expectLessOrEqual((path[#path] - dst):length(), 1,
             'Last path point '  .. testing.formatActualExpected(path[#path], dst))
         testing.expectThat(path, matchers.equalTo({
-            matchers.closeToVector(util.vector3(4096, 4096, 1750.83740234375), 1e-1),
-            matchers.closeToVector(util.vector3(4200, 4100, 1753.512451171875), 1e-1),
+            matchers.closeToVector(util.vector3(4096, 4096, 1753.1387939453125), 1e-1),
+            matchers.closeToVector(util.vector3(4200, 4100, 1760.1507568359375), 1e-1),
             matchers.closeToVector(util.vector3(4500, 4500, 1745.732666015625), 1e-1),
         }))
     end)
@@ -347,7 +347,7 @@ testing.registerLocalTest('findNearestNavMeshPosition',
             searchAreaHalfExtents = util.vector3(1000, 1000, 1000),
         }
         local result = nearby.findNearestNavMeshPosition(position, options)
-        local expected = util.vector3(4096, 4096, 1750.83740234375)
+        local expected = util.vector3(4096, 4096, 1753.1387939453125)
         testing.expectLessOrEqual((result - expected):length(), 1,
             'Navigation mesh position ' .. testing.formatActualExpected(result, expected))
     end)

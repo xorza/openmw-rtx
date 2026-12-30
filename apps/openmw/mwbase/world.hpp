@@ -80,7 +80,7 @@ struct Movement;
 }
 
 namespace Nav {
-struct Navigator;
+class Navigator;
 struct AgentBounds;
 } // namespace Nav
 

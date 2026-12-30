@@ -23,7 +23,7 @@ public:
     /// What a key and the tile it names are made by: the key's layout, the gathering of a tile's ground, the stages of
     /// its build, and Recast. `DetourNavigatorTileVersionTest` holds it, and the folder the tiles stand in is named by
     /// it.
-    static constexpr std::uint32_t sVersion = 5;
+    static constexpr std::uint32_t sVersion = 6;
 
     /// @param directory where the store stands, made if it is not there.
     explicit NavMeshTileStore(const std::filesystem::path& directory);

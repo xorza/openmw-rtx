@@ -233,7 +233,9 @@ TEST(NavTileBuildTest, whatCannotBeCountedInVoxelsIsAnError) {
     const auto fill = [&](const float height) {
         std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground,
             .mVertices = { osg::Vec3f(0, 0, height), osg::Vec3f(0, 9, 0), osg::Vec3f() } } };
-        return fillVoxels(makeTileGeometry(std::move(triangles), {}, false), settings);
+        TileGeometry geometry;
+        setGround(geometry, triangles);
+        return fillVoxels(geometry, settings);
     };
     EXPECT_TRUE(fill(1000.0f).isOk());
     for (const float height : { 1e9f, -1e9f, std::numeric_limits<float>::infinity() }) {
@@ -277,12 +279,12 @@ TEST(NavTileGeometryTest, aSharedCornerIsKeptOnceAndATriangleOfNoNumberLeftOut) 
     std::vector<GroundTriangle> triangles{ { .mArea = AreaType_ground, .mVertices = { b, d, c } },
         { .mArea = AreaType_ground, .mVertices = { a, none, c } },
         { .mArea = AreaType_null, .mVertices = { osg::Vec3f(-0.0f, 0, 0), b, c } } };
-    const TileGeometry geometry = makeTileGeometry(std::move(triangles), {}, true);
-    EXPECT_EQ(geometry.mVertices, (std::vector<float>{ 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 1, 5 }));
-    EXPECT_FALSE(std::signbit(geometry.mVertices[0]));
+    TileGeometry geometry;
+    setGround(geometry, triangles);
+    EXPECT_EQ(geometry.mVertices, (std::vector<osg::Vec3f>{ { 0, 0, 0 }, { 0, 1, 0 }, { 1, 0, 0 }, { 1, 1, 5 } }));
+    EXPECT_FALSE(std::signbit(geometry.mVertices[0].x()));
     EXPECT_EQ(geometry.mIndices, (std::vector<std::int32_t>{ 0, 2, 1, 2, 3, 1 }));
     EXPECT_EQ(geometry.mAreas, (std::vector<AreaType>{ AreaType_null, AreaType_ground }));
-    EXPECT_TRUE(geometry.mHoldsMoved);
 }
 
 TEST(NavAgentVoxelsTest, aSizeIsTakenUpToWholeVoxelsAndItsSwimDepthDown) {

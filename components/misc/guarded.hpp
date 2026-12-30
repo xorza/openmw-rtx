@@ -1,11 +1,11 @@
 #pragma once
 
 #include <condition_variable>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <type_traits>
-
-#include <components/nav/mesh/navmeshcacheitem.hpp>
+#include <utility>
 
 namespace Misc {
 template <class T>

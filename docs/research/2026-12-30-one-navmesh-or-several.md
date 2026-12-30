@@ -135,5 +135,16 @@ All 164,478 tiles of vanilla's bake; the shares are of a sample of 24,000.
 | a compact tile, 89 a file, LZ4 | 130 MiB, 111 at its high setting |
 | a compact tile, 89 a file, zstd | 92 MiB |
 
+The same day, on 20,000 tiles of the new build (`TileMesh`, 1.5 KB unpacked at the mean), taken in the order they were
+written, on a laptop's NVMe drive. The reads are cold for the files' bytes and warm for their names:
+
+| a tile | a file a tile, LZ4 | 89 a file, LZ4 | 89 a file, high setting |
+|---|---|---|---|
+| compress | 2.5 us | 2.1 us | 37.4 us |
+| write | 17.0 us | | 0.4 us |
+| read | 15.5 us | | 1.2 us |
+| decompress | 0.8 us | 0.3 us | 0.3 us |
+| all 20,000 on disk | 83.8 MB | 15.2 MB | 11.9 MB |
+
 The compact tile keeps local 16-bit vertices, trimmed arrays, and an equal tile of the same file once. The files would
 be 2,875. Grouping was by the tile's coordinates, so interiors stood mixed in it.

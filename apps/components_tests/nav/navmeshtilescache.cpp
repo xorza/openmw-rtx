@@ -6,7 +6,6 @@
 #include <gtest/gtest.h>
 
 #include <components/contentstore/key.hpp>
-#include <components/nav/navigator/stats.hpp>
 #include <components/nav/store/navmeshtilescache.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/types/areatype.hpp>

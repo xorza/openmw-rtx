@@ -1,33 +1,35 @@
+#include <algorithm>
 #include <array>
 #include <chrono>
-#include <condition_variable>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
-#include <limits>
+#include <filesystem>
+#include <functional>
 #include <memory>
-#include <mutex>
+#include <optional>
 #include <span>
 #include <thread>
+#include <vector>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
+#include <BulletCollision/CollisionShapes/btBvhTriangleMeshShape.h>
 #include <BulletCollision/CollisionShapes/btCompoundShape.h>
-#include <BulletCollision/CollisionShapes/btHeightfieldTerrainShape.h>
+#include <BulletCollision/CollisionShapes/btScaledBvhTriangleMeshShape.h>
+#include <BulletCollision/CollisionShapes/btTriangleMesh.h>
 #include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
 
-#include <components/bullethelpers/heightfield.hpp>
-#include <components/esm3/loadcell.hpp>
+#include <apps/components_tests/rtx/support/death.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/esm3/loadpgrd.hpp>
-#include <components/loadinglistener/loadinglistener.hpp>
 #include <components/misc/rng.hpp>
-#include <components/nav/navigator/navigatorimpl.hpp>
+#include <components/nav/mesh/navmesh.hpp>
+#include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/navigatorutils.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
-#include <components/resource/bulletshape.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
 
@@ -56,11 +58,8 @@ constexpr std::int32_t heightfieldTileSize = ESM::Land::REAL_SIZE / (ESM::Land::
 struct DetourNavigatorNavigatorTest : Test {
     Settings mSettings = makeSettings();
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-    std::unique_ptr<Navigator> mNavigator = std::make_unique<NavigatorImpl>(
-        mSettings,
-        std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"),
-        mBudget
-    );
+    NavMeshTileStore mStore{ TestingOpenMW::currentTestDirPath() / "navmesh" };
+    std::unique_ptr<Navigator> mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
     const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
@@ -69,7 +68,6 @@ struct DetourNavigatorNavigatorTest : Test {
     std::deque<osg::Vec3f> mPath;
     std::back_insert_iterator<std::deque<osg::Vec3f>> mOut{ mPath };
     AreaCosts mAreaCosts;
-    Loading::Listener mListener;
     const osg::Vec2i mCellPosition{ 0, 0 };
     const float mEndTolerance = 0;
     const btTransform mTransform{ btMatrix3x3::getIdentity(), btVector3(256, 256, 0) };
@@ -91,64 +89,64 @@ constexpr std::array<btScalar, 5 * 5> defaultHeightfieldDataScalar{ {
     0, -25, -100, -100, -100 // row 4
 } };
 
-template <class T, std::size_t size>
-std::pair<T, T> getMinMaxHeight(const std::array<T, size>& values) {
-    const auto [min, max] = std::minmax_element(values.begin(), values.end());
-    if (*min == *max) {
-        return { *min, *min + 1 };
-    }
-    return { *min, *max };
-}
-
-template <std::size_t size>
-std::unique_ptr<btHeightfieldTerrainShape> makeSquareHeightfieldTerrainShape(
-    const std::array<btScalar, size>& values,
-    btScalar heightScale = 1,
-    std::int32_t upAxis = 2,
-    PHY_ScalarType heightDataType = PHY_FLOAT,
-    bool flipQuadEdges = false
-) {
-    const auto width = static_cast<std::int32_t>(std::sqrt(size));
-    const auto [minHeight, maxHeight] = getMinMaxHeight(values);
-    return std::make_unique<btHeightfieldTerrainShape>(
-        width, width, values.data(), heightScale, minHeight, maxHeight, upAxis, heightDataType, flipQuadEdges
-    );
-}
-
 template <std::size_t size>
 HeightfieldSurface makeSquareHeightfieldSurface(const std::array<float, size>& values) {
-    const auto [minHeight, maxHeight] = getMinMaxHeight(values);
-    return HeightfieldSurface{
-        .mHeights = values.data(),
-        .mSize = static_cast<std::size_t>(std::sqrt(size)),
-        .mMinHeight = minHeight,
-        .mMaxHeight = maxHeight,
-    };
+    return HeightfieldSurface{ .mHeights = values.data(), .mSize = static_cast<std::size_t>(std::sqrt(size)) };
 }
 
-template <class T>
-std::shared_ptr<const Resource::BulletShapeInstance> makeBulletShapeInstance(std::unique_ptr<T>&& shape) {
-    auto bulletShape = std::make_shared<Resource::BulletShape>();
-    bulletShape->mCollisionShape.reset(std::move(shape).release());
-    return std::make_shared<Resource::BulletShapeInstance>(bulletShape);
-}
-
-template <class T>
-class CollisionShapeInstance {
+/// A mesh of the squares of `heights`, 128 to a side, about the middle of them, as the land's are cut.
+class HeightMesh {
 public:
-    explicit CollisionShapeInstance(std::unique_ptr<T>&& shape)
-        : mInstance(makeBulletShapeInstance(std::move(shape))) {}
+    explicit HeightMesh(const std::array<btScalar, 5 * 5>& heights) {
+        const auto [lowest, highest] = std::ranges::minmax(heights);
+        const btScalar middle = (lowest + highest) / 2;
+        const auto at = [&](const std::int32_t x, const std::int32_t y) {
+            return btVector3(
+                (x - 2) * 128, (y - 2) * 128,
+                heights[static_cast<std::size_t>(y) * 5 + static_cast<std::size_t>(x)] - middle
+            );
+        };
+        for (std::int32_t y = 0; y < 4; ++y) {
+            for (std::int32_t x = 0; x < 4; ++x) {
+                const btVector3 low = at(x, y);
+                const btVector3 high = at(x + 1, y + 1);
+                const btVector3 left = at(x, y + 1);
+                const btVector3 right = at(x + 1, y);
+                const bool isEven = (x + y) % 2 == 0;
+                mTriangles.addTriangle(low, isEven ? high : right, left);
+                mTriangles.addTriangle(isEven ? low : left, right, high);
+            }
+        }
+        mMesh = std::make_unique<btBvhTriangleMeshShape>(&mTriangles, true);
+        mShape = std::make_unique<btScaledBvhTriangleMeshShape>(mMesh.get(), btVector3(1, 1, 1));
+    }
 
-    T& shape() const { return static_cast<T&>(*mInstance->mCollisionShape); }
-
-    const std::shared_ptr<const Resource::BulletShapeInstance>& instance() const { return mInstance; }
+    static std::shared_ptr<const btCollisionShape> make(const std::array<btScalar, 5 * 5>& heights) {
+        const auto mesh = std::make_shared<HeightMesh>(heights);
+        return { mesh, mesh->mShape.get() };
+    }
 
 private:
-    std::shared_ptr<const Resource::BulletShapeInstance> mInstance;
+    btTriangleMesh mTriangles;
+    std::unique_ptr<btBvhTriangleMeshShape> mMesh;
+    std::unique_ptr<btScaledBvhTriangleMeshShape> mShape;
 };
 
-btVector3 getHeightfieldShift(const osg::Vec2i& cellPosition, std::int32_t cellSize, float minHeight, float maxHeight) {
-    return BulletHelpers::getHeightfieldShift(cellPosition.x(), cellPosition.x(), cellSize, minHeight, maxHeight);
+void update(Navigator& navigator, const osg::Vec3f& player) {
+    SceneEdit edit = navigator.edit();
+    navigator.update(edit, player);
+}
+
+void awaitRequired(Navigator& navigator) {
+    ASSERT_TRUE(navigator.awaitRequired(std::chrono::minutes(1)).isDone());
+}
+
+std::vector<TilePosition> getUsedTiles(const NavMesh& navMesh) {
+    std::vector<TilePuts> puts;
+    navMesh.collectTiles(puts);
+    std::vector<TilePosition> result(puts.size());
+    std::ranges::transform(puts, result.begin(), &TilePuts::mTile);
+    return result;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_for_empty_should_return_empty) {
@@ -182,11 +180,9 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    auto updateGuard = mNavigator->makeUpdateGuard();
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, updateGuard.get());
-    mNavigator->update(mPlayerPosition, updateGuard.get());
-    updateGuard.reset();
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -195,31 +191,28 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(460, 56.66664886474609375, 0.129629)))
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(460, 56.66664886474609375, 0)))
         << mPath;
 }
 
 /// A path says it goes over the pathgrid where one of its links is a part of it: over two floors, 300 across and 200
 /// apart, that a link alone joins. In the leg to a checkpoint as in the last.
 TEST_F(DetourNavigatorNavigatorTest, find_path_should_say_whether_it_goes_over_the_pathgrid) {
-    const CollisionShapeInstance here(std::make_unique<btBoxShape>(btVector3(150, 150, 100)));
-    const CollisionShapeInstance there(std::make_unique<btBoxShape>(btVector3(150, 150, 100)));
+    const auto here = std::make_shared<btBoxShape>(btVector3(150, 150, 100));
+    const auto there = std::make_shared<btBoxShape>(btVector3(150, 150, 100));
     const auto at = [](const float x) { return btTransform(btMatrix3x3::getIdentity(), btVector3(x, 250, -100)); };
-    ESM::Pathgrid pathgrid;
-    pathgrid.mPoints = { { 200, 250, 0 }, { 600, 250, 0 } };
-    pathgrid.mEdges = { { .mV0 = 0, .mV1 = 1 }, { .mV0 = 1, .mV1 = 0 } };
+    const osg::Vec3f thisEnd(200, 250, 0);
+    const osg::Vec3f thatEnd(600, 250, 0);
+    const Link links[] = { { .mStart = thisEnd, .mEnd = thatEnd, .mArea = AreaType_pathgrid },
+        { .mStart = thatEnd, .mEnd = thisEnd, .mArea = AreaType_pathgrid } };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&here.shape()), ObjectShapes(here.instance()), at(150), ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->addObject(
-        ObjectId(&there.shape()), ObjectShapes(there.instance()), at(650), ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->addPathgrid(ESM::Cell(), pathgrid);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(ObjectId(here.get()), { .mGround = here }, at(150), ObjectPlacement::Placed);
+    mNavigator->edit().add(ObjectId(there.get()), { .mGround = there }, at(650), ObjectPlacement::Placed);
+    mNavigator->edit().setLinks(ObjectId(&links), links);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     const osg::Vec3f start(100, 250, 0);
     const osg::Vec3f sameFloor(200, 200, 0);
@@ -254,38 +247,33 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    auto updateGuard = mNavigator->makeUpdateGuard();
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, updateGuard.get());
-    mNavigator->update(mPlayerPosition, updateGuard.get());
-    updateGuard.reset();
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mStart, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
         Status::Success
     );
 
-    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(56.66666412353515625, 460, 0.129629))) << mPath;
+    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(56.66666412353515625, 460, 0))) << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
     mSettings.mWaitUntilMinDistanceToPlayer = 0;
-    mNavigator = std::make_unique<NavigatorImpl>(
-        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget
-    );
+    mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
-    compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
-    );
+    btBoxShape box(btVector3(20, 20, 100));
+    const auto compound = std::make_shared<btCompoundShape>();
+    compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), &box);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -294,19 +282,16 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66666412353515625, 460, 0.129629),
-            Vec3fEq(460, 56.66666412353515625, 0.129629)))
+            Vec3fEq(56.66666412353515625, 460, 0),
+            Vec3fEq(460, 56.66666412353515625, 0)))
         << mPath;
 
     {
-        auto updateGuard = mNavigator->makeUpdateGuard();
-        mNavigator->addObject(
-            ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed,
-            updateGuard.get()
-        );
-        mNavigator->update(mPlayerPosition, updateGuard.get());
+        SceneEdit edit = mNavigator->edit();
+        edit.add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
+        mNavigator->update(edit, mPlayerPosition);
     }
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->awaitAll();
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
@@ -317,67 +302,26 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -45.3333),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -45.3333),
             Vec3fEq(460, 56.66664886474609375, 0.0)))
         << mPath;
-}
-
-/// A box, a door and a second box, each in a tile of its own a tile from the next. The first two are handed over
-/// as moved, one by each way in, and the third as placed: the meshes of the first two tiles hold what moved and
-/// the third's does not.
-TEST_F(DetourNavigatorNavigatorTest, a_mesh_holds_what_was_added_moved) {
-    const float tile = getTileSize(mSettings.mRecast) / mSettings.mRecast.mRecastScaleFactor;
-    const auto at = [&](const float tiles) {
-        return btTransform(btMatrix3x3::getIdentity(), btVector3(tile * tiles, tile / 2, 0));
-    };
-    const CollisionShapeInstance box(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
-    const CollisionShapeInstance door(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
-    const CollisionShapeInstance standing(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
-
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&box.shape()), ObjectShapes(box.instance()), at(0.5f), ObjectPlacement::Moved, nullptr
-    );
-    mNavigator->addObject(
-        ObjectId(&door.shape()),
-        DoorShapes(door.instance(), osg::Vec3f(tile * 2.5f, 0, 0), osg::Vec3f(tile * 2.5f, tile, 0)), at(2.5f),
-        ObjectPlacement::Moved, nullptr
-    );
-    mNavigator->addObject(
-        ObjectId(&standing.shape()), ObjectShapes(standing.instance()), at(4.5f), ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    const RecastMeshTiles tiles = mNavigator->getRecastMeshTiles();
-    const auto holdsMoved = [&](const TilePosition& tilePosition) {
-        const auto found = tiles.find(tilePosition);
-        EXPECT_NE(found, tiles.end()) << tilePosition;
-        return found != tiles.end() && found->second->holdsMoved();
-    };
-    EXPECT_TRUE(holdsMoved(TilePosition(0, 0)));
-    EXPECT_TRUE(holdsMoved(TilePosition(2, 0)));
-    EXPECT_FALSE(holdsMoved(TilePosition(4, 0)));
 }
 
 TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh) {
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
-    compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
-    );
+    btBoxShape box(btVector3(20, 20, 100));
+    const auto compound = std::make_shared<btCompoundShape>();
+    compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), &box);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -386,22 +330,22 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -45.3333),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -45.3333),
             Vec3fEq(460, 56.66664886474609375, 0.0)))
         << mPath;
 
-    compound.shape().updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 0, 0)));
+    compound->updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 0, 0)));
 
-    mNavigator->updateObject(ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, nullptr);
+    mNavigator->edit().move(ObjectId(compound.get()), mTransform);
     // The step that sees the telling, a step of a paused world, and one that ends a nanosecond of the world's
     // time short of the rest time: the mesh stands as it was built.
-    mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
-    mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
-    mNavigator->settle(mSettings.mMinUpdateInterval - std::chrono::nanoseconds(1), nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().settle(std::chrono::nanoseconds::zero());
+    mNavigator->edit().settle(std::chrono::nanoseconds::zero());
+    mNavigator->edit().settle(mSettings.mMinUpdateInterval - std::chrono::nanoseconds(1));
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
@@ -412,15 +356,15 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -45.3333),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -45.3333),
             Vec3fEq(460, 56.66664886474609375, 0.0)))
         << mPath;
 
-    mNavigator->settle(std::chrono::nanoseconds(1), nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().settle(std::chrono::nanoseconds(1));
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
@@ -431,14 +375,13 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(460, 56.66664886474609375, 0.129629)))
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(460, 56.66664886474609375, 0)))
         << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should_use_higher) {
-    CollisionShapeInstance heightfield1(makeSquareHeightfieldTerrainShape(defaultHeightfieldDataScalar));
-    heightfield1.shape().setLocalScaling(btVector3(128, 128, 1));
+    const auto heightfield1 = HeightMesh::make(defaultHeightfieldDataScalar);
 
     const std::array<btScalar, 5 * 5> heightfieldData2{ {
         -25, -25, -25, -25, -25, // row 0
@@ -447,22 +390,19 @@ TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should
         -25, -25, -25, -25, -25, // row 3
         -25, -25, -25, -25, -25 // row 4
     } };
-    CollisionShapeInstance heightfield2(makeSquareHeightfieldTerrainShape(heightfieldData2));
-    heightfield2.shape().setLocalScaling(btVector3(128, 128, 1));
+    const auto heightfield2 = HeightMesh::make(heightfieldData2);
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&heightfield1.shape()), ObjectShapes(heightfield1.instance()), transform, ObjectPlacement::Placed,
-        nullptr
+    mNavigator->edit().add(
+        ObjectId(heightfield1.get()), { .mGround = heightfield1 }, transform, ObjectPlacement::Placed
     );
-    mNavigator->addObject(
-        ObjectId(&heightfield2.shape()), ObjectShapes(heightfield2.instance()), transform, ObjectPlacement::Placed,
-        nullptr
+    mNavigator->edit().add(
+        ObjectId(heightfield2.get()), { .mGround = heightfield2 }, transform, ObjectPlacement::Placed
     );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -471,37 +411,9 @@ TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(460, 56.66664886474609375, 0.129629)))
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(460, 56.66664886474609375, 0)))
         << mPath;
-}
-
-TEST_F(DetourNavigatorNavigatorTest, only_one_heightfield_per_cell_is_allowed) {
-    const HeightfieldSurface surface1 = makeSquareHeightfieldSurface(defaultHeightfieldData);
-    const std::int32_t cellSize1 = heightfieldTileSize * static_cast<std::int32_t>(surface1.mSize - 1);
-
-    const std::array<float, 5 * 5> heightfieldData2{ {
-        -25, -25, -25, -25, -25, // row 0
-        -25, -25, -25, -25, -25, // row 1
-        -25, -25, -25, -25, -25, // row 2
-        -25, -25, -25, -25, -25, // row 3
-        -25, -25, -25, -25, -25 // row 4
-    } };
-    const HeightfieldSurface surface2 = makeSquareHeightfieldSurface(heightfieldData2);
-    const std::int32_t cellSize2 = heightfieldTileSize * static_cast<std::int32_t>(surface2.mSize - 1);
-
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize1, surface1, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    const Version version = mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion();
-
-    mNavigator->addHeightfield(mCellPosition, cellSize2, surface2, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion(), version);
 }
 
 constexpr std::array<btScalar, 5 * 5> avoidedHeights{ {
@@ -514,26 +426,18 @@ constexpr std::array<btScalar, 5 * 5> avoidedHeights{ {
 
 /// The default ground with an avoid area across it: the way from the start to the end goes over four points round the
 /// area, and over two where there is none.
-std::shared_ptr<const Resource::BulletShapeInstance> makeAvoidedGround() {
-    auto bulletShape = std::make_shared<Resource::BulletShape>();
-    auto ground = makeSquareHeightfieldTerrainShape(defaultHeightfieldDataScalar);
-    ground->setLocalScaling(btVector3(128, 128, 1));
-    bulletShape->mCollisionShape.reset(ground.release());
-    auto avoided = makeSquareHeightfieldTerrainShape(avoidedHeights);
-    avoided->setLocalScaling(btVector3(128, 128, 1));
-    bulletShape->mAvoidCollisionShape.reset(avoided.release());
-    return std::make_shared<const Resource::BulletShapeInstance>(bulletShape);
+ObjectShape makeAvoidedGround() {
+    return ObjectShape{ .mGround = HeightMesh::make(defaultHeightfieldDataScalar),
+        .mAvoid = HeightMesh::make(avoidedHeights) };
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
-    const auto instance = makeAvoidedGround();
+    const ObjectShape shape = makeAvoidedGround();
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), mTransform, ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(ObjectId(shape.mGround.get()), shape, mTransform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -542,21 +446,21 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 45.462963),
-            Vec3fEq(204, 249.3333282470703125, 0),
-            Vec3fEq(249.3333282470703125, 204, 0),
-            Vec3fEq(460, 56.66664886474609375, 45.462963)))
+            Vec3fEq(56.66664886474609375, 460, 45.3333),
+            Vec3fEq(192.6667, 226.6667, 11.3333),
+            Vec3fEq(226.6667, 192.6667, 11.3333),
+            Vec3fEq(460, 56.66664886474609375, 45.3333)))
         << mPath;
 
     // Moved up by 50, the ground takes its avoid area along: the same way round, higher by 50
     // to the voxel, which is 11.3 here.
     btTransform lifted = mTransform;
     lifted.getOrigin().setZ(50);
-    mNavigator->updateObject(ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), lifted, nullptr);
-    mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
-    mNavigator->settle(mSettings.mMinUpdateInterval, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().move(ObjectId(shape.mGround.get()), lifted);
+    mNavigator->edit().settle(std::chrono::nanoseconds::zero());
+    mNavigator->edit().settle(mSettings.mMinUpdateInterval);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mPath.clear();
     mOut = std::back_inserter(mPath);
@@ -568,8 +472,8 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
     EXPECT_THAT(mPath,
         ElementsAre( //
             Vec3fEq(56.66664886474609375, 460, 102),
-            Vec3fEq(192.666656494140625, 249.3333282470703125, 56.666664),
-            Vec3fEq(249.3333282470703125, 192.666656494140625, 56.666664),
+            Vec3fEq(192.666656494140625, 226.6667, 56.666664),
+            Vec3fEq(226.6667, 192.666656494140625, 56.666664),
             Vec3fEq(460, 56.66664886474609375, 102)))
         << mPath;
 }
@@ -577,8 +481,8 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
 /// **An object that is gone holds no avoid area**: one added again under its id with another area leaves alone what
 /// was made since where the old area stood, as a shape's freed address is given out again.
 TEST_F(DetourNavigatorNavigatorTest, removed_object_should_forget_its_avoid_shape) {
-    const auto here = makeAvoidedGround();
-    const auto away = makeAvoidedGround();
+    const ObjectShape here = makeAvoidedGround();
+    const ObjectShape away = makeAvoidedGround();
     const std::int32_t firstOwner = 0;
     const std::int32_t secondOwner = 0;
     const ObjectId first(&firstOwner);
@@ -586,12 +490,12 @@ TEST_F(DetourNavigatorNavigatorTest, removed_object_should_forget_its_avoid_shap
     const btTransform far(btMatrix3x3::getIdentity(), btVector3(4096, 4096, 0));
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(first, ObjectShapes(here), mTransform, ObjectPlacement::Placed, nullptr);
-    mNavigator->removeObject(first, nullptr);
-    mNavigator->addObject(second, ObjectShapes(here), mTransform, ObjectPlacement::Placed, nullptr);
-    mNavigator->addObject(first, ObjectShapes(away), far, ObjectPlacement::Placed, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(first, here, mTransform, ObjectPlacement::Placed);
+    mNavigator->edit().remove(first);
+    mNavigator->edit().add(second, here, mTransform, ObjectPlacement::Placed);
+    mNavigator->edit().add(first, away, far, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -603,50 +507,28 @@ TEST_F(DetourNavigatorNavigatorTest, removed_object_should_forget_its_avoid_shap
 /// **An object the navigator was never given is nothing to move or to remove**: the scene keeps out what actors walk
 /// through, and says of every object alike that it moved or went. The avoid area across the way stays another's.
 TEST_F(DetourNavigatorNavigatorTest, object_never_added_should_be_nothing_to_update_or_remove) {
-    const auto ground = makeAvoidedGround();
-    const auto unknown = makeAvoidedGround();
+    const ObjectShape ground = makeAvoidedGround();
+    const ObjectShape unknown = makeAvoidedGround();
     const std::int32_t owner = 0;
     const std::int32_t unknownOwner = 0;
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(ObjectId(&owner), ObjectShapes(ground), mTransform, ObjectPlacement::Placed, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-    const Version version = mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion();
+    mNavigator->edit().add(ObjectId(&owner), ground, mTransform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
+    const std::uint64_t revision = mNavigator->getNavMesh(mAgentBounds)->getRevision();
 
-    mNavigator->updateObject(ObjectId(&unknownOwner), ObjectShapes(unknown), mTransform, nullptr);
-    mNavigator->removeObject(ObjectId(&unknownOwner), nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().move(ObjectId(&unknownOwner), mTransform);
+    mNavigator->edit().remove(ObjectId(&unknownOwner));
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion(), version);
+    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->getRevision(), revision);
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
         Status::Success
     );
     EXPECT_EQ(mPath.size(), 4u) << mPath;
-}
-
-/// **An id added again without a removal takes its new avoid area for the old one**: the area across the way goes,
-/// and the one away is the id's.
-TEST_F(DetourNavigatorNavigatorTest, object_added_again_should_replace_its_avoid_shape) {
-    const auto here = makeAvoidedGround();
-    const auto away = makeAvoidedGround();
-    const std::int32_t owner = 0;
-    const ObjectId id(&owner);
-    const btTransform far(btMatrix3x3::getIdentity(), btVector3(4096, 4096, 0));
-
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(id, ObjectShapes(here), mTransform, ObjectPlacement::Placed, nullptr);
-    mNavigator->addObject(id, ObjectShapes(away), far, ObjectPlacement::Placed, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
-    EXPECT_EQ(mPath.size(), 2u) << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than_water_with_only_swim_flag) {
@@ -661,10 +543,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addWater(mCellPosition, cellSize, 300, nullptr);
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addWater(mCellPosition, cellSize, 300);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mStart.x() = 256;
     mStart.z() = 300;
@@ -696,10 +578,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addWater(mCellPosition, cellSize, -25, nullptr);
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addWater(mCellPosition, cellSize, -25);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mStart.x() = 256;
     mEnd.x() = 256;
@@ -712,7 +594,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -134.426804), Vec3fEq(256, 56.66664886474609375, -26.645166)))
+            Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34)))
         << mPath;
 }
 
@@ -733,10 +615,10 @@ TEST_F(
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->addWater(mCellPosition, std::numeric_limits<std::int32_t>::max(), -25, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    mNavigator->edit().addWater(mCellPosition, std::numeric_limits<std::int32_t>::max(), -25);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mStart.x() = 256;
     mEnd.x() = 256;
@@ -747,8 +629,7 @@ TEST_F(
         Status::Success
     );
 
-    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -134.426804), Vec3fEq(256, 56.66664886474609375, -26.645166)))
-        << mPath;
+    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34))) << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cross_water_with_only_walk_flag) {
@@ -765,10 +646,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addWater(mCellPosition, cellSize, -25, nullptr);
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addWater(mCellPosition, cellSize, -25);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     mStart.x() = 256;
     mEnd.x() = 256;
@@ -780,34 +661,27 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -134.426804), Vec3fEq(256, 56.66664886474609375, -26.645166)))
+            Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34)))
         << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_path_should_return_path) {
-    CollisionShapeInstance heightfield(makeSquareHeightfieldTerrainShape(defaultHeightfieldDataScalar));
-    heightfield.shape().setLocalScaling(btVector3(128, 128, 1));
+    const auto heightfield = HeightMesh::make(defaultHeightfieldDataScalar);
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(256, 256, -50) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform, ObjectPlacement::Placed,
-        nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(ObjectId(heightfield.get()), { .mGround = heightfield }, transform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    mNavigator->removeObject(ObjectId(&heightfield.shape()), nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().remove(ObjectId(heightfield.get()));
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    mNavigator->addObject(
-        ObjectId(&heightfield.shape()), ObjectShapes(heightfield.instance()), transform, ObjectPlacement::Placed,
-        nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(ObjectId(heightfield.get()), { .mGround = heightfield }, transform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -816,8 +690,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_p
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(460, 56.66664886474609375, 0.129629)))
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(460, 56.66664886474609375, 0)))
         << mPath;
 }
 
@@ -826,17 +700,17 @@ TEST_F(DetourNavigatorNavigatorTest, update_heightfield_remove_and_update_then_f
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    mNavigator->removeHeightfield(mCellPosition, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().removeHeights(mCellPosition);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -845,8 +719,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_heightfield_remove_and_update_then_f
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(460, 56.66664886474609375, 0.129629)))
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(460, 56.66664886474609375, 0)))
         << mPath;
 }
 
@@ -863,9 +737,9 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     Misc::Rng::init(42);
 
@@ -875,56 +749,50 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
 
     ASSERT_TRUE(result.has_value());
 
-    EXPECT_THAT(*result, Vec3fEq(70.35845947265625, 335.592041015625, -6.845932)) << *result;
+    EXPECT_THAT(*result, Vec3fEq(83.8, 521.8958, 0)) << *result;
 
     const auto distance = (*result - mStart).length();
 
-    EXPECT_NEAR(distance, 125.80865478515625, 1) << distance;
+    EXPECT_NEAR(distance, 69.594, 1e-3) << distance;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     mSettings.mAsyncNavMeshUpdaterThreads = 2;
-    mNavigator = std::make_unique<NavigatorImpl>(
-        mSettings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), mBudget
-    );
+    mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
 
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
-    const btVector3 shift = getHeightfieldShift(mCellPosition, cellSize, surface.mMinHeight, surface.mMaxHeight);
+    const btVector3 shift(256, 256, 0);
 
-    std::vector<CollisionShapeInstance<btBoxShape>> boxes;
+    std::vector<std::shared_ptr<const btBoxShape>> boxes;
     std::generate_n(std::back_inserter(boxes), 100, [] {
-        return CollisionShapeInstance<btBoxShape>(std::make_unique<btBoxShape>(btVector3(20, 20, 100)));
+        return std::make_shared<btBoxShape>(btVector3(20, 20, 100));
     });
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
 
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
 
     for (std::size_t i = 0; i < boxes.size(); ++i) {
         const btScalar diameter = static_cast<btScalar>(i) * 10;
         const btTransform transform(
             btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter)
         );
-        mNavigator->addObject(
-            ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform, ObjectPlacement::Placed, nullptr
-        );
+        mNavigator->edit().add(ObjectId(boxes[i].get()), { .mGround = boxes[i] }, transform, ObjectPlacement::Placed);
     }
-
-    std::this_thread::sleep_for(std::chrono::microseconds(1));
 
     for (std::size_t i = 0; i < boxes.size(); ++i) {
         const btScalar diameter = static_cast<btScalar>(i) * 10 + 1;
         const btTransform transform(
             btMatrix3x3::getIdentity(), btVector3(shift.x() + diameter, shift.y() + diameter, diameter)
         );
-        mNavigator->updateObject(ObjectId(&boxes[i].shape()), ObjectShapes(boxes[i].instance()), transform, nullptr);
+        mNavigator->edit().move(ObjectId(boxes[i].get()), transform);
     }
 
-    mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
-    mNavigator->settle(mSettings.mMinUpdateInterval, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().settle(std::chrono::nanoseconds::zero());
+    mNavigator->edit().settle(mSettings.mMinUpdateInterval);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -933,10 +801,10 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129629),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
-            Vec3fEq(460, 56.66664886474609375, 0.129629)))
+            Vec3fEq(56.66664886474609375, 460, 0),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -45.3333),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -45.3333),
+            Vec3fEq(460, 56.66664886474609375, 0)))
         << mPath;
 }
 
@@ -945,62 +813,43 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_raycast_should_return_position)
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     const osg::Vec3f start(57, 460, 1);
     const osg::Vec3f end(460, 57, 1);
     const auto result = raycast(*mNavigator, mAgentBounds, start, end, Flag_walk);
 
-    ASSERT_THAT(result, Optional(Vec3fEq(end.x(), end.y(), 0.076056))) << (result ? *result : osg::Vec3f());
+    ASSERT_THAT(result, Optional(Vec3fEq(end.x(), end.y(), -0.0471))) << (result ? *result : osg::Vec3f());
 }
 
-TEST_F(
-    DetourNavigatorNavigatorTest,
-    update_for_oscillating_object_that_does_not_change_navmesh_should_not_trigger_navmesh_update
-) {
+/// Told of again before it has rested, however often, an object leaves the mesh as it was. Once left alone it does not.
+TEST_F(DetourNavigatorNavigatorTest, an_object_that_goes_on_moving_should_not_change_the_mesh) {
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
-
-    CollisionShapeInstance oscillatingBox(std::make_unique<btBoxShape>(btVector3(20, 20, 20)));
-    const btVector3 oscillatingBoxShapePosition(288, 288, 400);
-    CollisionShapeInstance borderBox(std::make_unique<btBoxShape>(btVector3(50, 50, 50)));
+    const auto box = std::make_shared<btBoxShape>(btVector3(20, 20, 100));
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->addObject(
-        ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()),
-        btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition), ObjectPlacement::Placed, nullptr
-    );
-    // add this box to make navmesh bound box independent from oscillatingBoxShape rotations
-    mNavigator->addObject(
-        ObjectId(&borderBox.shape()), ObjectShapes(borderBox.instance()),
-        btTransform(btMatrix3x3::getIdentity(), oscillatingBoxShapePosition + btVector3(0, 0, 200)),
-        ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    mNavigator->edit().add(ObjectId(box.get()), { .mGround = box }, mTransform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
+    const std::uint64_t revision = mNavigator->getNavMesh(mAgentBounds)->getRevision();
 
-    const Version expectedVersion{ .mGeneration = 1, .mRevision = 4 };
-
-    const auto navMeshes = mNavigator->getNavMeshes();
-    ASSERT_EQ(navMeshes.size(), 1);
-    ASSERT_EQ(navMeshes.begin()->second->lockConst()->getVersion(), expectedVersion);
-
-    for (std::int32_t n = 0; n < 10; ++n) {
-        const btTransform transform(
-            btQuaternion(btVector3(0, 0, 1), n * 2 * osg::PI / 10), oscillatingBoxShapePosition
-        );
-        mNavigator->updateObject(
-            ObjectId(&oscillatingBox.shape()), ObjectShapes(oscillatingBox.instance()), transform, nullptr
-        );
-        mNavigator->update(mPlayerPosition, nullptr);
-        mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    for (std::int32_t n = 1; n <= 10; ++n) {
+        const btTransform turned(btQuaternion(btVector3(0, 0, 1), n * osg::PI / 10), mTransform.getOrigin());
+        mNavigator->edit().move(ObjectId(box.get()), turned);
+        mNavigator->edit().settle(mSettings.mMinUpdateInterval);
+        update(*mNavigator, mPlayerPosition);
+        mNavigator->awaitAll();
     }
+    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->getRevision(), revision);
 
-    ASSERT_EQ(navMeshes.size(), 1);
-    ASSERT_EQ(navMeshes.begin()->second->lockConst()->getVersion(), expectedVersion);
+    mNavigator->edit().settle(mSettings.mMinUpdateInterval);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
+    EXPECT_GT(mNavigator->getNavMesh(mAgentBounds)->getRevision(), revision);
 }
 
 TEST_F(DetourNavigatorNavigatorTest, should_provide_path_over_flat_heightfield) {
@@ -1008,9 +857,9 @@ TEST_F(DetourNavigatorNavigatorTest, should_provide_path_over_flat_heightfield) 
     const std::int32_t cellSize = heightfieldTileSize * 4;
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, plane, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, plane);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -1027,18 +876,15 @@ TEST_F(DetourNavigatorNavigatorTest, for_not_reachable_destination_find_path_sho
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
-    compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), new btBoxShape(btVector3(200, 200, 1000))
-    );
+    btBoxShape box(btVector3(200, 200, 1000));
+    const auto compound = std::make_shared<btCompoundShape>();
+    compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), &box);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     EXPECT_EQ(
         findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
@@ -1047,7 +893,7 @@ TEST_F(DetourNavigatorNavigatorTest, for_not_reachable_destination_find_path_sho
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129628), Vec3fEq(222, 290, -68.66674)))
+            Vec3fEq(56.66664886474609375, 460, 0), Vec3fEq(222, 290, -68.66674)))
         << mPath;
 }
 
@@ -1055,18 +901,15 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
     const HeightfieldSurface surface = makeSquareHeightfieldSurface(defaultHeightfieldData);
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
-    CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
-    compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), new btBoxShape(btVector3(100, 100, 1000))
-    );
+    btBoxShape box(btVector3(100, 100, 1000));
+    const auto compound = std::make_shared<btCompoundShape>();
+    compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(204, -204, 0)), &box);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), mTransform, ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, mTransform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     // The end is looked for in a box four half extents wide, 4 * 29 = 116 units, and the tolerance wider. Without one,
     // or with too short a one, the box misses the ground nearest the end, and the path ends at ground farther off.
@@ -1080,7 +923,7 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
         );
         EXPECT_THAT(mPath,
             ElementsAre( //
-                Vec3fEq(56.66664886474609375, 460, 0.129628),
+                Vec3fEq(56.66664886474609375, 460, 0),
                 Vec3fEq(324, 188.000030517578125, -45.999992)))
             << mPath;
     }
@@ -1094,136 +937,244 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 0.129628),
+            Vec3fEq(56.66664886474609375, 460, 0),
             Vec3fEq(305.999969482421875, 56.66664886474609375, 0.0)))
         << mPath;
 }
 
-TEST_F(DetourNavigatorNavigatorTest, only_one_water_per_cell_is_allowed) {
-    const std::int32_t cellSize1 = 100;
-    const float level1 = 1;
-    const std::int32_t cellSize2 = 200;
-    const float level2 = 2;
-
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addWater(mCellPosition, cellSize1, level1, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    const Version version = mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion();
-
-    mNavigator->addWater(mCellPosition, cellSize2, level2, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion(), version);
-}
-
-std::pair<TilePosition, TilePosition> getMinMax(const RecastMeshTiles& tiles) {
-    const auto lessByX = [](const auto& l, const auto& r) { return l.first.x() < r.first.x(); };
-    const auto lessByY = [](const auto& l, const auto& r) { return l.first.y() < r.first.y(); };
-
-    const auto [minX, maxX] = std::ranges::minmax_element(tiles, lessByX);
-    const auto [minY, maxY] = std::ranges::minmax_element(tiles, lessByY);
-
-    return { TilePosition(minX->first.x(), minY->first.y()), TilePosition(maxX->first.x(), maxY->first.y()) };
-}
-
-TEST_F(DetourNavigatorNavigatorTest, update_for_very_big_object_should_be_limited) {
+/// **The mesh has as many tiles as it has room for, never more, and none of a cell that is not loaded.** The widest
+/// circle of whole tiles with at most 1,024 of them has a radius of 18 and 1,009 tiles. Three cells a side of 8,192 are
+/// tiles -12 to 21, as one is 725.3 to a side: 842 of the circle's.
+TEST_F(DetourNavigatorNavigatorTest, a_mesh_covers_the_circle_round_the_player_that_is_loaded) {
     const auto size = static_cast<float>((1 << 22) - 1);
-    CollisionShapeInstance bigBox(std::make_unique<btBoxShape>(btVector3(size, size, 1)));
-    const std::optional<CellGridBounds> cellGridBounds = std::nullopt;
+    const auto ground = std::make_shared<btBoxShape>(btVector3(size, size, 1));
     const osg::Vec3f playerPosition(32, 1024, 0);
-
-    mNavigator->updateBounds(mWorldspace, cellGridBounds, playerPosition, nullptr);
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(), ObjectPlacement::Placed,
-        nullptr
-    );
 
-    bool updated = false;
-    std::condition_variable updateFinished;
-    std::mutex mutex;
-
-    std::thread thread([&] {
-        auto guard = mNavigator->makeUpdateGuard();
-        mNavigator->update(playerPosition, guard.get());
-        std::scoped_lock lock(mutex);
-        updated = true;
-        updateFinished.notify_all();
-    });
-
-    {
-        std::unique_lock lock(mutex);
-        updateFinished.wait_for(lock, std::chrono::seconds(10), [&] { return updated; });
-        ASSERT_TRUE(updated);
-    }
-
-    thread.join();
-
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
-
-    const auto recastMeshTiles = mNavigator->getRecastMeshTiles();
-    ASSERT_EQ(recastMeshTiles.size(), 1033);
-    EXPECT_EQ(getMinMax(recastMeshTiles), std::pair(TilePosition(-18, -17), TilePosition(18, 19)));
-
-    const auto navMesh = mNavigator->getNavMesh(mAgentBounds);
-    ASSERT_NE(navMesh, nullptr);
-
-    std::size_t usedNavMeshTiles = 0;
-    navMesh->lockConst()->forEachUsedTile([&](const auto&...) { ++usedNavMeshTiles; });
-    EXPECT_EQ(usedNavMeshTiles, 1024);
-}
-
-TEST_F(DetourNavigatorNavigatorTest, update_should_be_limited_by_cell_grid_bounds) {
-    const auto size = static_cast<float>((1 << 22) - 1);
-    CollisionShapeInstance bigBox(std::make_unique<btBoxShape>(btVector3(size, size, 1)));
-    const CellGridBounds cellGridBounds{
-        .mCenter = osg::Vec2i(0, 0),
-        .mHalfSize = 1,
+    const struct {
+        std::optional<CellGridBounds> mBounds;
+        std::size_t mTiles = 0;
+        TilePosition mLowest;
+        TilePosition mHighest;
+    } cases[] = {
+        { std::nullopt, 1009, { -18, -17 }, { 18, 19 } },
+        { CellGridBounds{ .mCenter = osg::Vec2i(0, 0), .mHalfSize = 1, .mCellSize = 8192 }, 842, { -12, -12 },
+            { 18, 19 } },
     };
-    const osg::Vec3f playerPosition(32, 1024, 0);
 
-    mNavigator->updateBounds(mWorldspace, cellGridBounds, playerPosition, nullptr);
-    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&bigBox.shape()), ObjectShapes(bigBox.instance()), btTransform::getIdentity(), ObjectPlacement::Placed,
-        nullptr
-    );
+    for (const auto& [bounds, count, lowest, highest] : cases) {
+        SCOPED_TRACE(count);
+        {
+            SceneEdit edit = mNavigator->edit();
+            mNavigator->enter(edit, mWorldspace, bounds);
+            edit.add(
+                ObjectId(ground.get()), { .mGround = ground }, btTransform::getIdentity(), ObjectPlacement::Placed
+            );
+            mNavigator->update(edit, playerPosition);
+        }
+        mNavigator->awaitAll();
 
-    bool updated = false;
-    std::condition_variable updateFinished;
-    std::mutex mutex;
-
-    std::thread thread([&] {
-        auto guard = mNavigator->makeUpdateGuard();
-        mNavigator->update(playerPosition, guard.get());
-        std::scoped_lock lock(mutex);
-        updated = true;
-        updateFinished.notify_all();
-    });
-
-    {
-        std::unique_lock lock(mutex);
-        updateFinished.wait_for(lock, std::chrono::seconds(10), [&] { return updated; });
-        ASSERT_TRUE(updated);
+        const std::vector<TilePosition> tiles = getUsedTiles(*mNavigator->getNavMesh(mAgentBounds));
+        ASSERT_EQ(tiles.size(), count);
+        TilePosition least = tiles.front();
+        TilePosition most = tiles.front();
+        for (const TilePosition& tile : tiles) {
+            least = TilePosition(std::min(least.x(), tile.x()), std::min(least.y(), tile.y()));
+            most = TilePosition(std::max(most.x(), tile.x()), std::max(most.y(), tile.y()));
+        }
+        EXPECT_EQ(least, lowest);
+        EXPECT_EQ(most, highest);
     }
+}
 
-    thread.join();
+/// **A tile is built once: the cache answers the next to ask, and the store the next session**, one with nothing to
+/// walk on like any other. **One that holds what moved is asked of neither the store nor kept in either**, as its
+/// ground is one moment's.
+TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) {
+    mSettings.mMaxTilesNumber = 1;
+    const auto floor = std::make_shared<btBoxShape>(btVector3(300, 300, 10));
+    const auto pebble = std::make_shared<btBoxShape>(btVector3(10, 10, 10));
+    const btTransform middle(btMatrix3x3::getIdentity(), btVector3(362, 362, 0));
 
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    const struct {
+        const char* mName;
+        std::shared_ptr<const btBoxShape> mShape;
+        ObjectPlacement mPlacement;
+        bool mIsWalkable;
+        std::size_t mKept;
+    } cases[] = {
+        { "placed", floor, ObjectPlacement::Placed, true, 1 },
+        { "with nothing to walk on", pebble, ObjectPlacement::Placed, false, 1 },
+        { "moved", floor, ObjectPlacement::Moved, true, 0 },
+    };
 
-    const auto recastMeshTiles = mNavigator->getRecastMeshTiles();
-    ASSERT_EQ(recastMeshTiles.size(), 854);
-    EXPECT_EQ(getMinMax(recastMeshTiles), std::pair(TilePosition(-12, -12), TilePosition(18, 19)));
+    for (const auto& [name, shape, placement, isWalkable, kept] : cases) {
+        SCOPED_TRACE(name);
+        const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
+        for (const bool isFirst : { true, false }) {
+            SCOPED_TRACE(isFirst ? "the first session" : "the next");
+            NavMeshTileStore store(folder);
+            Navigator navigator(mSettings, &store, mBudget);
+            ASSERT_TRUE(navigator.addAgent(mAgentBounds));
+            navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
+            update(navigator, mPlayerPosition);
+            navigator.awaitAll();
+            EXPECT_EQ(getUsedTiles(*navigator.getNavMesh(mAgentBounds)).size(), isWalkable ? 1u : 0u);
 
-    const auto navMesh = mNavigator->getNavMesh(mAgentBounds);
-    ASSERT_NE(navMesh, nullptr);
+            Stats stats = navigator.getStats();
+            EXPECT_EQ(stats.mStoreReads, kept);
+            EXPECT_EQ(stats.mStoreHits, isFirst ? 0 : kept);
+            EXPECT_EQ(stats.mStoreWrites, isFirst ? kept : 0) << "a tile the store answered is not written again";
+            EXPECT_EQ(stats.mCache.mHitCount, 0u);
+            EXPECT_EQ(stats.mCache.mTiles, kept);
 
-    std::size_t usedNavMeshTiles = 0;
-    navMesh->lockConst()->forEachUsedTile([&](const auto&...) { ++usedNavMeshTiles; });
-    EXPECT_EQ(usedNavMeshTiles, 854);
+            navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
+            update(navigator, mPlayerPosition);
+            navigator.awaitAll();
+            stats = navigator.getStats();
+            EXPECT_EQ(stats.mStoreReads, kept) << "the cache answered";
+            EXPECT_EQ(stats.mCache.mGetCount, 2u);
+            EXPECT_EQ(stats.mCache.mHitCount, kept);
+            store.flush();
+        }
+    }
+}
+
+/// **A wait ends once the tiles near the player are there, and tells how many it waits on.**
+TEST_F(DetourNavigatorNavigatorTest, a_wait_tells_how_many_tiles_are_left) {
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    EXPECT_TRUE(mNavigator->awaitRequired(std::chrono::milliseconds::zero()).isDone()) << "nothing was asked for";
+
+    mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
+    update(*mNavigator, osg::Vec3f(4096, 4096, 0));
+    Misc::JobProgress progress = mNavigator->awaitRequired(std::chrono::milliseconds::zero());
+    EXPECT_GT(progress.mCount, 0u);
+    std::uint32_t made = progress.mMade;
+    while (!progress.isDone()) {
+        progress = mNavigator->awaitRequired(std::chrono::milliseconds(1));
+        EXPECT_GE(progress.mMade, made);
+        made = progress.mMade;
+    }
+    // A cell of 8,192 is 11.3 tiles of 725.33 to a side.
+    EXPECT_EQ(getUsedTiles(*mNavigator->getNavMesh(mAgentBounds)).size(), 12u * 12u);
+}
+
+/// **Another worldspace has none of the ground of the one before**, though a thread was building it as the player left.
+TEST_F(DetourNavigatorNavigatorTest, another_worldspace_starts_empty) {
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    const ESM::RefId other = ESM::RefId::stringRefId("another");
+    for (std::int32_t i = 0; i < 20; ++i) {
+        {
+            SceneEdit edit = mNavigator->edit();
+            mNavigator->enter(edit, mWorldspace, std::nullopt);
+            edit.addHeights(mCellPosition, 2048, HeightfieldPlane{ static_cast<float>(i) });
+            mNavigator->update(edit, mPlayerPosition);
+        }
+        std::this_thread::sleep_for(std::chrono::microseconds(50 * i));
+        {
+            SceneEdit edit = mNavigator->edit();
+            mNavigator->enter(edit, other, std::nullopt);
+            mNavigator->update(edit, mPlayerPosition);
+        }
+        mNavigator->awaitAll();
+        ASSERT_EQ(getUsedTiles(*mNavigator->getNavMesh(mAgentBounds)), std::vector<TilePosition>());
+    }
+}
+
+/// **A size has a mesh while a walker of it is there**, and there are at most 32 at once.
+TEST_F(DetourNavigatorNavigatorTest, a_size_has_a_mesh_while_it_has_walkers) {
+    const auto sized = [](const std::int32_t size) {
+        const float half = static_cast<float>(size) * 12;
+        return AgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, half } };
+    };
+    for (std::int32_t size = 1; size <= 32; ++size) {
+        ASSERT_TRUE(mNavigator->addAgent(sized(size))) << size;
+    }
+    EXPECT_FALSE(mNavigator->addAgent(sized(33)));
+    std::vector<AgentBounds> sizes;
+    mNavigator->collectSizes(sizes);
+    EXPECT_EQ(sizes.size(), 32u);
+
+    mNavigator->removeAgent(sized(7));
+    EXPECT_NE(mNavigator->getNavMesh(sized(7)), nullptr) << "until the next update";
+    update(*mNavigator, mPlayerPosition);
+    EXPECT_EQ(mNavigator->getNavMesh(sized(7)), nullptr);
+    EXPECT_TRUE(mNavigator->addAgent(sized(33)));
+}
+
+/// **A tile that all has gone from is walked on no more**, with ground on both sides that keeps it in the loaded range.
+TEST_F(DetourNavigatorNavigatorTest, a_tile_everything_has_gone_from_is_empty) {
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    const float side = getRealTileSize(mSettings.mRecast);
+    const auto shape = std::make_shared<btBoxShape>(btVector3(100, 100, 10));
+    const std::array<std::int32_t, 3> places{ -2, 0, 2 };
+    {
+        SceneEdit edit = mNavigator->edit();
+        for (const std::int32_t& place : places) {
+            const btVector3 middle((static_cast<float>(place) + 0.5f) * side, 0.5f * side, 0);
+            edit.add(
+                ObjectId(&place), { .mGround = shape }, btTransform(btMatrix3x3::getIdentity(), middle),
+                ObjectPlacement::Placed
+            );
+        }
+        mNavigator->update(edit, mPlayerPosition);
+    }
+    mNavigator->awaitAll();
+    const std::shared_ptr<const NavMesh> mesh = mNavigator->getNavMesh(mAgentBounds);
+    EXPECT_THAT(getUsedTiles(*mesh), UnorderedElementsAre(TilePosition(-2, 0), TilePosition(0, 0), TilePosition(2, 0)));
+
+    mNavigator->edit().remove(ObjectId(&places[1]));
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
+    EXPECT_THAT(getUsedTiles(*mesh), UnorderedElementsAre(TilePosition(-2, 0), TilePosition(2, 0)));
+}
+
+/// **A wait stands on a tile that was found empty and that ground has come to since**, as where a game begins over one
+/// that has just been cleared, with a job left to run in between.
+TEST_F(DetourNavigatorNavigatorTest, a_wait_stands_on_an_empty_tile_that_ground_came_to) {
+    const HeightfieldPlane plane{ 0 };
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    {
+        // The threads gather once the edit has ended, and find nothing.
+        SceneEdit edit = mNavigator->edit();
+        edit.addHeights(mCellPosition, 8192, plane);
+        mNavigator->update(edit, mPlayerPosition);
+        edit.removeHeights(mCellPosition);
+    }
+    mNavigator->awaitAll();
+    {
+        SceneEdit edit = mNavigator->edit();
+        edit.addHeights(mCellPosition, 8192, plane);
+        mNavigator->update(edit, mPlayerPosition);
+    }
+    awaitRequired(*mNavigator);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
+        Status::Success
+    );
+}
+
+/// A wait inside an edit would never end, as the threads wait for the edit.
+TEST_F(DetourNavigatorNavigatorTest, a_wait_inside_an_edit_dies) {
+    Rtx::Testing::expectAssertDies(
+        [&] {
+            const SceneEdit edit = mNavigator->edit();
+            mNavigator->awaitAll();
+        },
+        "the threads waited for wait for the edit"
+    );
+}
+
+/// **A navigator that is off takes the scene and every walker, and has no mesh.**
+TEST_F(DetourNavigatorNavigatorTest, one_that_is_off_has_no_mesh) {
+    mSettings.mEnabled = false;
+    mNavigator = std::make_unique<Navigator>(mSettings, nullptr, mBudget);
+    EXPECT_TRUE(mNavigator->addAgent(mAgentBounds));
+    mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
+    update(*mNavigator, mPlayerPosition);
+    EXPECT_TRUE(mNavigator->awaitRequired(std::chrono::minutes(1)).isDone());
+    mNavigator->awaitAll();
+    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds), nullptr);
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_mountains) {
@@ -1238,9 +1189,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_m
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
@@ -1271,9 +1222,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_c
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
@@ -1304,9 +1255,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_with_checkpoin
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     const std::vector<osg::Vec3f> checkpoints = {
         osg::Vec3f(400, 70, 12),
@@ -1342,9 +1293,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_skip_unreachable_checkpoin
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, nullptr);
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
     const std::vector<osg::Vec3f> checkpoints = {
         osg::Vec3f(400, 70, 10000),
@@ -1375,7 +1326,7 @@ struct DetourNavigatorNavigatorNotSupportedAgentBoundsTest : TestWithParam<Agent
 TEST_P(DetourNavigatorNavigatorNotSupportedAgentBoundsTest, on_add_agent) {
     const Settings settings = makeSettings();
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    NavigatorImpl navigator(settings, nullptr, budget);
+    Navigator navigator(settings, nullptr, budget);
     EXPECT_FALSE(navigator.addAgent(GetParam()));
 }
 
@@ -1413,17 +1364,15 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    auto updateGuard = mNavigator->makeUpdateGuard();
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, updateGuard.get());
-    mNavigator->update(mPlayerPosition, updateGuard.get());
-    updateGuard.reset();
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     const osg::Vec3f position(250, 250, 0);
     const osg::Vec3f searchAreaHalfExtents(1000, 1000, 1000);
     EXPECT_THAT(
         findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_walk),
-        Optional(Vec3fEq(250, 250, -64.5186))
+        Optional(Vec3fEq(250, 250, -71.0938))
     );
 }
 
@@ -1432,11 +1381,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    auto updateGuard = mNavigator->makeUpdateGuard();
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, updateGuard.get());
-    mNavigator->update(mPlayerPosition, updateGuard.get());
-    updateGuard.reset();
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     const osg::Vec3f position(250, 250, 250);
     const osg::Vec3f searchAreaHalfExtents(100, 100, 100);
@@ -1450,11 +1397,9 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    auto updateGuard = mNavigator->makeUpdateGuard();
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, updateGuard.get());
-    mNavigator->update(mPlayerPosition, updateGuard.get());
-    updateGuard.reset();
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     const osg::Vec3f position(250, 250, 0);
     const osg::Vec3f searchAreaHalfExtents(1000, 1000, 1000);
@@ -1464,44 +1409,38 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
 }
 
 TEST_F(DetourNavigatorNavigatorTest, should_not_post_jobs_for_tiles_outside_processing_range) {
-    CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
-    compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
-    );
+    btBoxShape box(btVector3(20, 20, 100));
+    const auto compound = std::make_shared<btCompoundShape>();
+    compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), &box);
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, transform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    EXPECT_EQ(mNavigator->getStats().mUpdater.mPosted, 0);
+    EXPECT_EQ(mNavigator->getStats().mSchedule.mTaken, 0);
 }
 
 TEST_F(DetourNavigatorNavigatorTest, should_add_jobs_for_tiles_when_they_get_in_range) {
-    CollisionShapeInstance compound(std::make_unique<btCompoundShape>());
-    compound.shape().addChildShape(
-        btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), new btBoxShape(btVector3(20, 20, 100))
-    );
+    btBoxShape box(btVector3(20, 20, 100));
+    const auto compound = std::make_shared<btCompoundShape>();
+    compound->addChildShape(btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 0)), &box);
 
     const btTransform transform{ btMatrix3x3::getIdentity(), btVector3(100512, 256, 0) };
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    mNavigator->addObject(
-        ObjectId(&compound.shape()), ObjectShapes(compound.instance()), transform, ObjectPlacement::Placed, nullptr
-    );
-    mNavigator->update(mPlayerPosition, nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    mNavigator->edit().add(ObjectId(compound.get()), { .mGround = compound }, transform, ObjectPlacement::Placed);
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
 
-    EXPECT_EQ(mNavigator->getStats().mUpdater.mPosted, 0);
+    EXPECT_EQ(mNavigator->getStats().mSchedule.mTaken, 0);
 
-    mNavigator->update(osg::Vec3f(100512, 256, 0), nullptr);
-    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    update(*mNavigator, osg::Vec3f(100512, 256, 0));
+    mNavigator->awaitAll();
 
-    EXPECT_EQ(mNavigator->getStats().mUpdater.mPosted, 1);
+    EXPECT_EQ(mNavigator->getStats().mSchedule.mTaken, 1);
 }
 
 TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
@@ -1517,11 +1456,9 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
     const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    auto updateGuard = mNavigator->makeUpdateGuard();
-    mNavigator->addHeightfield(mCellPosition, cellSize, surface, updateGuard.get());
-    mNavigator->update(mPlayerPosition, updateGuard.get());
-    updateGuard.reset();
-    mNavigator->wait(WaitConditionType::requiredTilesPresent, &mListener);
+    mNavigator->edit().addHeights(mCellPosition, cellSize, surface);
+    update(*mNavigator, mPlayerPosition);
+    awaitRequired(*mNavigator);
 
     const osg::Vec3f start{ 52, 460, 1001 };
     const osg::Vec3f end{ 460, 52, 1001 };
@@ -1533,151 +1470,117 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1019.870361328125),
-            Vec3fEq(460, 56.66664886474609375, 1019.870361328125)))
+            Vec3fEq(56.66664886474609375, 460, 1019.9999),
+            Vec3fEq(460, 56.66664886474609375, 1019.9999)))
         << mPath;
 }
 
 struct DetourNavigatorUpdateTest : TestWithParam<std::function<void(Navigator&)>> {};
 
-std::vector<TilePosition> getUsedTiles(const NavMeshCacheItem& navMesh) {
-    std::vector<TilePosition> result;
-    navMesh.forEachUsedTile([&](const TilePosition& position, const auto&...) { result.push_back(position); });
-    return result;
-}
-
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves) {
-    Loading::Listener listener;
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 5;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    NavigatorImpl navigator(settings, nullptr, budget);
+    Navigator navigator(settings, nullptr, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
     GetParam()(navigator);
 
-    {
-        auto updateGuard = navigator.makeUpdateGuard();
-        navigator.update(osg::Vec3f(3000, 3000, 0), updateGuard.get());
-    }
-
-    navigator.wait(WaitConditionType::allJobsDone, &listener);
+    update(navigator, osg::Vec3f(3000, 3000, 0));
+    navigator.awaitAll();
 
     {
         const auto navMesh = navigator.getNavMesh(agentBounds);
         ASSERT_NE(navMesh, nullptr);
 
         const TilePosition expectedTiles[] = { { 3, 4 }, { 4, 3 }, { 4, 4 }, { 4, 5 }, { 5, 4 } };
-        const auto usedTiles = getUsedTiles(*navMesh->lockConst());
+        const auto usedTiles = getUsedTiles(*navMesh);
         EXPECT_THAT(usedTiles, UnorderedElementsAreArray(expectedTiles)) << usedTiles;
     }
 
-    {
-        auto updateGuard = navigator.makeUpdateGuard();
-        navigator.update(osg::Vec3f(4000, 3000, 0), updateGuard.get());
-    }
-
-    navigator.wait(WaitConditionType::allJobsDone, &listener);
+    update(navigator, osg::Vec3f(4000, 3000, 0));
+    navigator.awaitAll();
 
     {
         const auto navMesh = navigator.getNavMesh(agentBounds);
         ASSERT_NE(navMesh, nullptr);
 
         const TilePosition expectedTiles[] = { { 4, 4 }, { 5, 3 }, { 5, 4 }, { 5, 5 }, { 6, 4 } };
-        const auto usedTiles = getUsedTiles(*navMesh->lockConst());
+        const auto usedTiles = getUsedTiles(*navMesh);
         EXPECT_THAT(usedTiles, UnorderedElementsAreArray(expectedTiles)) << usedTiles;
     }
 }
 
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves_without_waiting_for_all) {
-    Loading::Listener listener;
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 1;
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    NavigatorImpl navigator(settings, nullptr, budget);
+    Navigator navigator(settings, nullptr, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
     GetParam()(navigator);
 
-    {
-        auto updateGuard = navigator.makeUpdateGuard();
-        navigator.update(osg::Vec3f(3000, 3000, 0), updateGuard.get());
-    }
-
-    navigator.wait(WaitConditionType::requiredTilesPresent, &listener);
+    update(navigator, osg::Vec3f(3000, 3000, 0));
+    awaitRequired(navigator);
 
     {
         const auto navMesh = navigator.getNavMesh(agentBounds);
         ASSERT_NE(navMesh, nullptr);
 
         const TilePosition expectedTile(4, 4);
-        const auto usedTiles = getUsedTiles(*navMesh->lockConst());
+        const auto usedTiles = getUsedTiles(*navMesh);
         EXPECT_THAT(usedTiles, Contains(expectedTile)) << usedTiles;
     }
 
-    {
-        auto updateGuard = navigator.makeUpdateGuard();
-        navigator.update(osg::Vec3f(6000, 3000, 0), updateGuard.get());
-    }
-
-    navigator.wait(WaitConditionType::requiredTilesPresent, &listener);
+    update(navigator, osg::Vec3f(6000, 3000, 0));
+    awaitRequired(navigator);
 
     {
         const auto navMesh = navigator.getNavMesh(agentBounds);
         ASSERT_NE(navMesh, nullptr);
 
         const TilePosition expectedTile(8, 4);
-        const auto usedTiles = getUsedTiles(*navMesh->lockConst());
+        const auto usedTiles = getUsedTiles(*navMesh);
         EXPECT_THAT(usedTiles, Contains(expectedTile)) << usedTiles;
     }
 }
 
 TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_moves_with_db) {
-    Loading::Listener listener;
     Settings settings = makeSettings();
     settings.mMaxTilesNumber = 1;
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    NavigatorImpl navigator(
-        settings, std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh"), budget
-    );
+    NavMeshTileStore store(TestingOpenMW::currentTestDirPath() / "navmesh");
+    Navigator navigator(settings, &store, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));
 
     GetParam()(navigator);
 
-    {
-        auto updateGuard = navigator.makeUpdateGuard();
-        navigator.update(osg::Vec3f(3000, 3000, 0), updateGuard.get());
-    }
-
-    navigator.wait(WaitConditionType::requiredTilesPresent, &listener);
+    update(navigator, osg::Vec3f(3000, 3000, 0));
+    awaitRequired(navigator);
 
     {
         const auto navMesh = navigator.getNavMesh(agentBounds);
         ASSERT_NE(navMesh, nullptr);
 
         const TilePosition expectedTile(4, 4);
-        const auto usedTiles = getUsedTiles(*navMesh->lockConst());
+        const auto usedTiles = getUsedTiles(*navMesh);
         EXPECT_THAT(usedTiles, Contains(expectedTile)) << usedTiles;
     }
 
-    {
-        auto updateGuard = navigator.makeUpdateGuard();
-        navigator.update(osg::Vec3f(6000, 3000, 0), updateGuard.get());
-    }
-
-    navigator.wait(WaitConditionType::requiredTilesPresent, &listener);
+    update(navigator, osg::Vec3f(6000, 3000, 0));
+    awaitRequired(navigator);
 
     {
         const auto navMesh = navigator.getNavMesh(agentBounds);
         ASSERT_NE(navMesh, nullptr);
 
         const TilePosition expectedTile(8, 4);
-        const auto usedTiles = getUsedTiles(*navMesh->lockConst());
+        const auto usedTiles = getUsedTiles(*navMesh);
         EXPECT_THAT(usedTiles, Contains(expectedTile)) << usedTiles;
     }
 }
@@ -1691,11 +1594,9 @@ struct AddHeightfieldSurface {
         const HeightfieldSurface surface{
             .mHeights = sHeights,
             .mSize = sSize,
-            .mMinHeight = -1,
-            .mMaxHeight = 1,
         };
         const std::int32_t cellSize = heightfieldTileSize * static_cast<std::int32_t>(surface.mSize - 1);
-        navigator.addHeightfield(cellPosition, cellSize, surface, nullptr);
+        navigator.edit().addHeights(cellPosition, cellSize, surface);
     }
 };
 
@@ -1704,7 +1605,7 @@ struct AddHeightfieldPlane {
         const osg::Vec2i cellPosition(0, 0);
         const HeightfieldPlane plane{ .mHeight = 0 };
         const std::int32_t cellSize = 8192;
-        navigator.addHeightfield(cellPosition, cellSize, plane, nullptr);
+        navigator.edit().addHeights(cellPosition, cellSize, plane);
     }
 };
 
@@ -1713,18 +1614,17 @@ struct AddWater {
         const osg::Vec2i cellPosition(0, 0);
         const float level = 0;
         const std::int32_t cellSize = 8192;
-        navigator.addWater(cellPosition, cellSize, level, nullptr);
+        navigator.edit().addWater(cellPosition, cellSize, level);
     }
 };
 
 struct AddObject {
     const float mSize = 8192;
-    CollisionShapeInstance<btBoxShape> mBox{ std::make_unique<btBoxShape>(btVector3(mSize, mSize, 1)) };
+    std::shared_ptr<const btBoxShape> mBox = std::make_shared<btBoxShape>(btVector3(mSize, mSize, 1));
 
     void operator()(Navigator& navigator) const {
-        navigator.addObject(
-            ObjectId(&mBox.shape()), ObjectShapes(mBox.instance()), btTransform::getIdentity(), ObjectPlacement::Placed,
-            nullptr
+        navigator.edit().add(
+            ObjectId(mBox.get()), { .mGround = mBox }, btTransform::getIdentity(), ObjectPlacement::Placed
         );
     }
 };

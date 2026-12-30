@@ -14,6 +14,7 @@
 #include <DetourNavMeshQuery.h>
 #include <osg/Vec3f>
 
+#include <components/misc/convert.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/types/areatype.hpp>

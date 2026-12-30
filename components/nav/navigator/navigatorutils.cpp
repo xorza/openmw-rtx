@@ -1,7 +1,5 @@
 #include "navigatorutils.hpp"
 
-#include <components/debug/debuglog.hpp>
-#include <components/nav/debugdraw/debug.hpp>
 #include <components/nav/mesh/findrandompointaroundcircle.hpp>
 #include <components/nav/mesh/raycast.hpp>
 
@@ -21,9 +19,9 @@ std::optional<osg::Vec3f> findRandomPointAroundCircle(
         return std::nullopt;
     }
     const Settings& settings = navigator.getSettings();
-    const auto locked = navMesh->lock();
+    const auto query = navMesh->query();
     const auto result = Nav::findRandomPointAroundCircle(
-        locked->getQuery(), toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
+        *query, toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
         toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, maxRadius), includeFlags,
         prng
     );
@@ -45,9 +43,9 @@ std::optional<osg::Vec3f> raycast(
         return std::nullopt;
     }
     const Settings& settings = navigator.getSettings();
-    const auto locked = navMesh->lock();
+    const auto query = navMesh->query();
     const auto result = Nav::raycast(
-        locked->getQuery(), toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
+        *query, toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
         toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, end), includeFlags
     );
     if (!result) {
@@ -70,15 +68,6 @@ std::optional<osg::Vec3f> findNearestNavMeshPosition(
 
     const auto& settings = navigator.getSettings();
     const osg::Vec3f navMeshPosition = toNavMeshCoordinates(settings.mRecast, position);
-    const auto lockedNavMesh = navMesh->lockConst();
-
-    dtNavMeshQuery navMeshQuery;
-    if (const dtStatus status = navMeshQuery.init(&lockedNavMesh->getImpl(), settings.mDetour.mMaxNavMeshQueryNodes);
-        dtStatusFailed(status)) {
-        Log(Debug::Error) << "Failed to init dtNavMeshQuery for findNearestNavMeshPosition: "
-                          << WriteDtStatus{ status };
-        return std::nullopt;
-    }
 
     dtQueryFilter queryFilter;
     queryFilter.setIncludeFlags(includeFlags);
@@ -86,7 +75,7 @@ std::optional<osg::Vec3f> findNearestNavMeshPosition(
     osg::Vec3f nearestNavMeshPos;
     const osg::Vec3f endPolyHalfExtents = toNavMeshCoordinates(settings.mRecast, searchAreaHalfExtents);
     dtPolyRef polyRef = 0;
-    if (const dtStatus status = navMeshQuery.findNearestPoly(
+    if (const dtStatus status = navMesh->query()->findNearestPoly(
             navMeshPosition.ptr(), endPolyHalfExtents.ptr(), &queryFilter, &polyRef, nearestNavMeshPos.ptr()
         );
         dtStatusFailed(status) || polyRef == 0) {

@@ -32,7 +32,10 @@ ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettin
     digest.add(settings.mTileSize);
 
     // The triangles themselves, whatever made them: a model's file, where its object stands, a part's pose.
-    digest.add(std::span<const float>(geometry.mVertices));
+    digest.add(
+        geometry.mVertices.empty() ? std::span<const float>()
+                                   : std::span(geometry.mVertices.front().ptr(), 3 * geometry.mVertices.size())
+    );
     digest.add(std::span<const std::int32_t>(geometry.mIndices));
     digest.add(std::span<const AreaType>(geometry.mAreas));
     digest.add(std::span<const WaterPlane>(geometry.mWater));

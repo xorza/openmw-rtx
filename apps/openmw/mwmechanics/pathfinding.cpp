@@ -490,8 +490,7 @@ void PathFinder::buildLimitedPath(
     PathType pathType
 ) {
     const auto navigator = MWBase::Environment::get().getWorld()->getNavigator();
-    const auto maxDistance
-        = std::min(navigator->getMaxNavmeshAreaRealRadius(), static_cast<float>(Constants::CellSizeInUnits));
+    const auto maxDistance = std::min(navigator->getReach(), static_cast<float>(Constants::CellSizeInUnits));
     const auto startToEnd = endPoint - startPoint;
     const auto distance = startToEnd.length();
     if (distance <= maxDistance) {

@@ -16,6 +16,7 @@ struct DetourSettings {
 };
 
 struct Settings {
+    bool mEnabled = true;
     bool mEnableNavMeshDiskCache = false;
     BuildSettings mRecast;
     DetourSettings mDetour;

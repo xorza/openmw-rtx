@@ -104,14 +104,10 @@ std::vector<std::string> generateAllStatNames() {
     };
 
     constexpr std::string_view navMesh[] = {
-        "NavMesh Jobs",
-        "NavMesh Removing",
-        "NavMesh Updating",
+        "NavMesh Waiting",
         "NavMesh Delayed",
-        "NavMesh Pushed",
         "NavMesh Processing",
-        "NavMesh Posted",
-        "NavMesh Store Reading",
+        "NavMesh Processed",
         "NavMesh Store Read",
         "NavMesh Store Hit",
         "NavMesh Store Written",
@@ -119,10 +115,9 @@ std::vector<std::string> generateAllStatNames() {
         "NavMesh CachedTiles",
         "NavMesh Cache Get",
         "NavMesh Cache Hit",
-        "NavMesh Recast Tiles",
-        "NavMesh Recast Objects",
-        "NavMesh Recast Heightfields",
-        "NavMesh Recast Water",
+        "NavMesh Objects",
+        "NavMesh Heightfields",
+        "NavMesh Water",
     };
 
     std::vector<std::string> statNames;

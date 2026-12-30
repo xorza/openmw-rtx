@@ -37,8 +37,8 @@ class Listener;
 }
 
 namespace Nav {
-struct Navigator;
-class UpdateGuard;
+class Navigator;
+class SceneEdit;
 } // namespace Nav
 
 namespace MWRender {
@@ -105,7 +105,7 @@ private:
 
     std::optional<ChangeCellGridRequest> mChangeCellGridRequest;
 
-    void insertCell(CellStore& cell, Loading::Listener* loadingListener, const Nav::UpdateGuard* navigatorUpdateGuard);
+    void insertCell(CellStore& cell, Loading::Listener* loadingListener, Nav::SceneEdit& navigatorEdit);
 
     osg::Vec2i mCurrentGridCenter;
 
@@ -125,13 +125,13 @@ private:
     osg::Vec4i gridCenterToBounds(const osg::Vec2i& centerCell) const;
     osg::Vec2i getNewGridCenter(const osg::Vec3f& pos, const osg::Vec2i* currentGridCenter = nullptr) const;
 
-    void unloadCell(CellStore* cell, const Nav::UpdateGuard* navigatorUpdateGuard);
+    void unloadCell(CellStore* cell, Nav::SceneEdit& navigatorEdit);
     void loadCell(
         CellStore& cell,
         Loading::Listener* loadingListener,
         bool respawn,
         const osg::Vec3f& position,
-        const Nav::UpdateGuard* navigatorUpdateGuard
+        Nav::SceneEdit& navigatorEdit
     );
 
 public:
@@ -194,7 +194,7 @@ public:
 
     void updateLowestPoint(const MWPhysics::Object& object);
 
-    void addPostponedPhysicsObjects(const Nav::UpdateGuard* navigatorUpdateGuard = nullptr);
+    void addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit);
 
     void removeFromPagedRefs(const Ptr& ptr);
 

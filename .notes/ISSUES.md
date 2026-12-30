@@ -3,8 +3,6 @@
 - **An actor's drawn path outlives its walk.** With `tap` on, `ActorsPaths` keeps a copy an actor. `AiPackage::pathTo`
   returns ahead of `updateActorPath` when no path is found, and a package that is removed or stops walking calls no
   `removeActorPath`, so the old line stays until the actor walks again, dies or is unloaded.
-- **A tile's mesh can stay stale.** `TileCachedRecastMeshManager::getMesh` builds outside the lock and then puts its
-  result over the cache entry. A change taken in between had raised that entry's version, and the raise is lost.
 - **A path that exists can be missed on land.** Detour's search stops at `max nav mesh query nodes`, 2,048, and returns
   a partial path. Of 12,000 questions over four blocks of land, a person's search missed 400 paths and a large
   creature's 892.

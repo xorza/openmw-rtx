@@ -1,8 +1,9 @@
 #pragma once
 
-#include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <limits>
+#include <utility>
 
 #include <osg/Vec2f>
 #include <osg/Vec3f>
@@ -11,6 +12,7 @@
 
 #include "tilebounds.hpp"
 #include "tileposition.hpp"
+#include "tilerange.hpp"
 
 namespace Nav {
 inline float toNavMeshCoordinates(const BuildSettings& settings, float value) {
@@ -87,10 +89,6 @@ inline float getRealTileSize(const BuildSettings& settings) {
     return static_cast<float>(settings.mTileSize) * settings.mCellSize / settings.mRecastScaleFactor;
 }
 
-inline float getMaxNavmeshAreaRadius(const Settings& settings) {
-    return std::floor(std::sqrt(static_cast<float>(settings.mMaxTilesNumber) / osg::PIf)) - 1;
-}
-
 // Returns tile bounds in real coordinates
 inline TileBounds makeRealTileBoundsWithBorder(const BuildSettings& settings, const TilePosition& tilePosition) {
     TileBounds result = makeTileBounds(settings, tilePosition);
@@ -100,5 +98,15 @@ inline TileBounds makeRealTileBoundsWithBorder(const BuildSettings& settings, co
     result.mMin /= settings.mRecastScaleFactor;
     result.mMax /= settings.mRecastScaleFactor;
     return result;
+}
+
+/// The tiles that what lies in `bounds`, in the game's units, is part of: those whose border it reaches among them.
+inline TileRange getTilesReaching(const BuildSettings& settings, const TileBounds& bounds) {
+    const float border = getBorderSize(settings);
+    const osg::Vec2f reach(border, border);
+    return TileRange{
+        .mBegin = getTilePosition(settings, toNavMeshCoordinates(settings, bounds.mMin) - reach),
+        .mEnd = getTilePosition(settings, toNavMeshCoordinates(settings, bounds.mMax) + reach) + TilePosition(1, 1),
+    };
 }
 } // namespace Nav

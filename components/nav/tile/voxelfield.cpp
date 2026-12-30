@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <utility>
@@ -38,20 +37,20 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
 
     // As Recast has them: its height is the second axis.
     rcTempVector<float> vertices;
-    if (!vertices.reserve(static_cast<rcSizeType>(geometry.mVertices.size()))) {
+    if (!vertices.reserve(static_cast<rcSizeType>(3 * geometry.mVertices.size()))) {
         return Err{ BuildError::OutOfMemory };
     }
     float lowest = 0.0f;
     float highest = 0.0f;
-    for (std::size_t i = 0; i < geometry.mVertices.size(); i += 3) {
-        const float x = geometry.mVertices[i] * scale;
-        const float y = geometry.mVertices[i + 1] * scale;
-        const float z = geometry.mVertices[i + 2] * scale;
+    for (const osg::Vec3f& vertex : geometry.mVertices) {
+        const float x = vertex.x() * scale;
+        const float y = vertex.y() * scale;
+        const float z = vertex.z() * scale;
         if (!(std::abs(x) < sCoordinateMost) || !(std::abs(y) < sCoordinateMost) || !(std::abs(z) < sCoordinateMost)) {
             return Err{ BuildError::OutOfRange };
         }
-        lowest = i == 0 ? z : std::min(lowest, z);
-        highest = i == 0 ? z : std::max(highest, z);
+        lowest = vertices.empty() ? z : std::min(lowest, z);
+        highest = vertices.empty() ? z : std::max(highest, z);
         vertices.push_back(x);
         vertices.push_back(z);
         vertices.push_back(y);
@@ -81,7 +80,7 @@ Result<VoxelField, BuildError> fillVoxels(const TileGeometry& geometry, const Bu
     for (const AreaType area : geometry.mAreas) {
         areas.push_back(area);
     }
-    const auto vertexCount = static_cast<std::int32_t>(geometry.mVertices.size() / 3);
+    const auto vertexCount = static_cast<std::int32_t>(geometry.mVertices.size());
     const auto triangleCount = static_cast<std::int32_t>(geometry.mAreas.size());
     rcClearUnwalkableTriangles(
         &context, settings.mMaxSlope, vertices.data(), vertexCount, geometry.mIndices.data(), triangleCount,

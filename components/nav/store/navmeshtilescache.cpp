@@ -6,8 +6,6 @@
 #include <iterator>
 #include <optional>
 
-#include <components/nav/navigator/stats.hpp>
-
 namespace Nav {
 NavMeshTilesCache::NavMeshTilesCache(Resource::CacheBudget& budget)
     : mBudget(budget) {

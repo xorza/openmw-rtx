@@ -16,17 +16,16 @@ target_sources(
         crashcatcher/crashnote.cpp
         crashcatcher/crashpackage.cpp
         crashcatcher/crashsummary.cpp
-        nav/asyncnavmeshupdater.cpp
-        nav/gettilespositions.cpp
         nav/navigator.cpp
+        nav/navmesh.cpp
         nav/navmeshtilescache.cpp
         nav/navmeshtilestore.cpp
-        nav/recastmeshbuilder.cpp
-        nav/recastmeshobject.cpp
+        nav/scene.cpp
         nav/settingsutils.cpp
+        nav/tilearea.cpp
         nav/tilebuild.cpp
-        nav/tilecachedrecastmeshmanager.cpp
         nav/tilemesh.cpp
+        nav/tileschedule.cpp
         esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp

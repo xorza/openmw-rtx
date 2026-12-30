@@ -248,22 +248,16 @@ target_sources(
     PRIVATE
         nav/debugdraw/debug.cpp
         nav/mesh/findrandompointaroundcircle.cpp
-        nav/mesh/navmeshcacheitem.cpp
-        nav/mesh/navmeshtileview.cpp
+        nav/mesh/navmesh.cpp
         nav/mesh/raycast.cpp
-        nav/navigator/asyncnavmeshupdater.cpp
         nav/navigator/navigator.cpp
-        nav/navigator/navigatorimpl.cpp
         nav/navigator/navigatorutils.cpp
-        nav/navigator/navmeshmanager.cpp
         nav/navigator/settings.cpp
         nav/navigator/stats.cpp
-        nav/scene/gathergeometry.cpp
-        nav/scene/gettilespositions.cpp
-        nav/scene/offmeshconnectionsmanager.cpp
-        nav/scene/recastmeshbuilder.cpp
-        nav/scene/recastmeshobject.cpp
-        nav/scene/tilecachedrecastmeshmanager.cpp
+        nav/navigator/tileschedule.cpp
+        nav/scene/collecttriangles.cpp
+        nav/scene/scene.cpp
+        nav/scene/shapeparts.cpp
         nav/store/navmeshtilescache.cpp
         nav/store/navmeshtilestore.cpp
         nav/store/tilekey.cpp
@@ -271,7 +265,7 @@ target_sources(
         nav/tile/builderror.cpp
         nav/tile/buildpolygons.cpp
         nav/tile/recastcontext.cpp
-        nav/tile/recastmesh.cpp
+        nav/tile/tilearea.cpp
         nav/tile/tilebytes.cpp
         nav/tile/tilegeometry.cpp
         nav/tile/tilemesh.cpp
@@ -283,55 +277,39 @@ target_sources(
                 nav/debugdraw/debug.hpp
                 nav/mesh/findrandompointaroundcircle.hpp
                 nav/mesh/findsmoothpath.hpp
-                nav/mesh/guardednavmeshcacheitem.hpp
-                nav/mesh/navmeshcacheitem.hpp
-                nav/mesh/navmeshtileview.hpp
+                nav/mesh/navmesh.hpp
                 nav/mesh/raycast.hpp
-                nav/mesh/sharednavmeshcacheitem.hpp
-                nav/navigator/asyncnavmeshupdater.hpp
-                nav/navigator/clock.hpp
                 nav/navigator/navigator.hpp
-                nav/navigator/navigatorimpl.hpp
-                nav/navigator/navigatorstub.hpp
                 nav/navigator/navigatorutils.hpp
-                nav/navigator/navmeshmanager.hpp
                 nav/navigator/settings.hpp
-                nav/navigator/shouldaddtile.hpp
                 nav/navigator/stats.hpp
-                nav/navigator/version.hpp
-                nav/scene/changetype.hpp
-                nav/scene/gathergeometry.hpp
-                nav/scene/gettilespositions.hpp
-                nav/scene/offmeshconnectionsmanager.hpp
-                nav/scene/recastmeshbuilder.hpp
-                nav/scene/recastmeshobject.hpp
-                nav/scene/recastmeshtiles.hpp
-                nav/scene/tilecachedrecastmeshmanager.hpp
-                nav/scene/updateguard.hpp
+                nav/navigator/tileschedule.hpp
+                nav/scene/collecttriangles.hpp
+                nav/scene/scene.hpp
+                nav/scene/scenestats.hpp
+                nav/scene/shapeparts.hpp
                 nav/store/navmeshtilescache.hpp
+                nav/store/navmeshtilescachestats.hpp
                 nav/store/navmeshtilestore.hpp
                 nav/store/tilekey.hpp
                 nav/tile/agentvoxels.hpp
-                nav/tile/bounds.hpp
                 nav/tile/builderror.hpp
                 nav/tile/buildpolygons.hpp
                 nav/tile/buildsettings.hpp
-                nav/tile/exceptions.hpp
-                nav/tile/offmeshconnection.hpp
                 nav/tile/recastallocutils.hpp
                 nav/tile/recastcontext.hpp
                 nav/tile/recastglobalallocator.hpp
-                nav/tile/recastmesh.hpp
                 nav/tile/recastparams.hpp
                 nav/tile/recasttempallocator.hpp
-                nav/tile/ref.hpp
                 nav/tile/settingsutils.hpp
+                nav/tile/tilearea.hpp
                 nav/tile/tilebounds.hpp
                 nav/tile/tilebytes.hpp
                 nav/tile/tilegeometry.hpp
                 nav/tile/tilemesh.hpp
                 nav/tile/tileposition.hpp
-                nav/tile/tilespositionsrange.hpp
+                nav/tile/tilerange.hpp
+                nav/tile/tilewindow.hpp
                 nav/tile/voxelfield.hpp
                 nav/types/agentbounds.hpp
                 nav/types/areatype.hpp
@@ -339,9 +317,10 @@ target_sources(
                 nav/types/collisionshapetype.hpp
                 nav/types/flags.hpp
                 nav/types/heightfieldshape.hpp
+                nav/types/link.hpp
                 nav/types/objectid.hpp
+                nav/types/objectplacement.hpp
                 nav/types/status.hpp
-                nav/types/waitconditiontype.hpp
 )
 
 target_sources(

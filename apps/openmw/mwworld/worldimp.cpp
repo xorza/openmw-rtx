@@ -63,6 +63,7 @@
 #include <components/files/collections.hpp>
 #include <components/files/conversion.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/loadinglistener/screenwait.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/mathutil.hpp>
@@ -73,7 +74,8 @@
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/nav/navigator/stats.hpp>
-#include <components/nav/scene/updateguard.hpp>
+#include <components/nav/scene/scene.hpp>
+#include <components/nav/store/navmeshtilestore.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -245,13 +247,15 @@ void World::init(
         }
     );
 
-    if (Settings::navigator().mEnable) {
-        auto navigatorSettings = Nav::makeSettingsFromSettingsManager(maxRecastLogLevel);
-        navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
-        mNavigator = Nav::makeNavigator(navigatorSettings, mCachePath, mResourceSystem->getCacheBudget());
-    } else {
-        mNavigator = Nav::makeNavigatorStub();
+    auto navigatorSettings = Nav::makeSettingsFromSettingsManager(maxRecastLogLevel);
+    navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
+    if (navigatorSettings.mEnabled && navigatorSettings.mEnableNavMeshDiskCache) {
+        const std::filesystem::path folder = mCachePath / Nav::sNavMeshTileStoreFolder;
+        Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
+        mNavigatorTiles = std::make_unique<Nav::NavMeshTileStore>(folder);
     }
+    mNavigator
+        = std::make_unique<Nav::Navigator>(navigatorSettings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());
 
     mRendering = std::make_unique<MWRender::RenderingManager>(
         renderer, rootNode, mResourceSystem, workQueue, *mNavigator, mGroundcoverStore, unrefQueue
@@ -485,7 +489,7 @@ World::~World() {
 
     if (Settings::navigator().mWaitForAllJobsOnExit && mNavigator != nullptr) {
         Log(Debug::Verbose) << "Waiting for all navmesh jobs to be done...";
-        mNavigator->wait(Nav::WaitConditionType::allJobsDone, nullptr);
+        mNavigator->awaitAll();
     }
 }
 
@@ -754,7 +758,8 @@ void World::disable(const Ptr& reference) {
     if (std::ranges::find(mWorldScene->getActiveCells(), reference.getCell()) != mWorldScene->getActiveCells().end()
         && reference.getCellRef().getCount()) {
         mWorldScene->removeObjectFromScene(reference);
-        mWorldScene->addPostponedPhysicsObjects();
+        Nav::SceneEdit edit = mNavigator->edit();
+        mWorldScene->addPostponedPhysicsObjects(edit);
     }
 }
 
@@ -1370,34 +1375,52 @@ void World::doPhysics(
 }
 
 void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
-    auto navigatorUpdateGuard = mNavigator->makeUpdateGuard();
+    Nav::SceneEdit edit = mNavigator->edit();
 
     mPhysics->forEachAnimatedObject([&](const auto& pair) {
         const auto [object, changed] = pair;
         if (changed) {
-            collisionObjectChanged(*object, navigatorUpdateGuard.get());
+            collisionObjectChanged(*object, edit);
         }
     });
 
     for (const auto& door : mDoorStates) {
         if (const auto object = mPhysics->getObject(door.first)) {
-            updateNavigatorObject(*object, navigatorUpdateGuard.get());
+            edit.move(Nav::ObjectId(object), object->getTransform());
         }
     }
 
-    mNavigator->settle(elapsed, navigatorUpdateGuard.get());
+    edit.settle(elapsed);
 
-    mNavigator->update(getPlayerPtr().getRefData().getPosition().asVec3(), navigatorUpdateGuard.get());
+    mNavigator->update(edit, getPlayerPtr().getRefData().getPosition().asVec3());
 }
 
-void World::collisionObjectChanged(const MWPhysics::Object& object, const Nav::UpdateGuard* navigatorUpdateGuard) {
+void World::awaitNavigator() {
+    // The screen is only for a wait there is.
+    if (mNavigator->awaitRequired(std::chrono::milliseconds::zero()).isDone()) {
+        return;
+    }
+    Loading::Listener* const listener = MWBase::Environment::get().getWindowManager()->getLoadingScreen();
+    const Loading::ScopedLoad load(listener);
+    Loading::awaitOnScreen(
+        *listener,
+        Loading::ScreenWaitAsk{
+            .mLabel = "#{OMWEngine:BuildingNavigationMesh}",
+            .mNote = {},
+            .mAwait = [&](const std::chrono::milliseconds patience) { return mNavigator->awaitRequired(patience); },
+            .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); },
+        }
+    );
+}
+
+void World::collisionObjectChanged(const MWPhysics::Object& object) {
+    Nav::SceneEdit edit = mNavigator->edit();
+    collisionObjectChanged(object, edit);
+}
+
+void World::collisionObjectChanged(const MWPhysics::Object& object, Nav::SceneEdit& navigatorEdit) {
     mWorldScene->updateLowestPoint(object);
-    updateNavigatorObject(object, navigatorUpdateGuard);
-}
-
-void World::updateNavigatorObject(const MWPhysics::Object& object, const Nav::UpdateGuard* navigatorUpdateGuard) {
-    const Nav::ObjectShapes shapes(object.getShapeInstance());
-    mNavigator->updateObject(Nav::ObjectId(&object), shapes, object.getTransform(), navigatorUpdateGuard);
+    navigatorEdit.move(Nav::ObjectId(&object), object.getTransform());
 }
 
 const MWPhysics::RayCastingInterface* World::getRayCasting() const {
@@ -1566,10 +1589,7 @@ void World::update(float duration, bool paused) {
     }
 
     if (mWorldScene->hasCellLoaded()) {
-        mNavigator->wait(
-            Nav::WaitConditionType::requiredTilesPresent,
-            MWBase::Environment::get().getWindowManager()->getLoadingScreen()
-        );
+        awaitNavigator();
         mWorldScene->resetCellLoaded();
     }
 }

@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
-#include <limits>
 #include <utility>
 
 #include <DetourNavMesh.h>
@@ -12,8 +11,7 @@
 #include <osg/StateSet>
 
 #include <apps/openmw/mwbase/environment.hpp>
-#include <components/nav/mesh/guardednavmeshcacheitem.hpp>
-#include <components/nav/mesh/navmeshcacheitem.hpp>
+#include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -43,11 +41,16 @@ osg::ref_ptr<osg::StateSet> makeDebugDrawStateSet() {
 
     return stateSet;
 }
+
+/// How often a tile was put, from the least of them at nought to the most at one.
+float getHeat(const std::uint32_t puts, const std::uint32_t fewest, const std::uint32_t most) {
+    return most == fewest ? 0.5f : static_cast<float>(puts - fewest) / static_cast<float>(most - fewest);
+}
 } // namespace
 
 struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
-    Nav::Version mVersion;
-    const std::weak_ptr<Nav::GuardedNavMeshCacheItem> mNavMesh;
+    std::uint64_t mRevision;
+    const std::weak_ptr<const Nav::NavMesh> mNavMesh;
     const osg::ref_ptr<osg::StateSet> mGroupStateSet;
     const osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
     const Nav::Settings mSettings;
@@ -60,15 +63,15 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
     std::vector<Nav::TilePosition> mRemovedTiles;
 
     explicit CreateNavMeshTileGroups(
-        Nav::Version version,
-        std::weak_ptr<Nav::GuardedNavMeshCacheItem> navMesh,
+        std::uint64_t revision,
+        std::weak_ptr<const Nav::NavMesh> navMesh,
         const osg::ref_ptr<osg::StateSet>& groupStateSet,
         const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
         Nav::Settings settings,
         const std::map<Nav::TilePosition, Tile>& tiles,
         Settings::NavMeshRenderMode mode
     )
-        : mVersion(version)
+        : mRevision(revision)
         , mNavMesh(std::move(navMesh))
         , mGroupStateSet(groupStateSet)
         , mDebugDrawStateSet(debugDrawStateSet)
@@ -78,7 +81,6 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
 
     void doWork() final {
         using Nav::TilePosition;
-        using Nav::Version;
 
         const std::scoped_lock lock(mMutex);
         mStarted = true;
@@ -92,29 +94,20 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             return;
         }
 
-        std::vector<std::pair<Nav::TilePosition, Version>> existingTiles;
-        std::uint32_t minSalt = std::numeric_limits<std::uint32_t>::max();
-        std::uint32_t maxSalt = 0;
-
-        navMeshPtr->lockConst()->forEachUsedTile([&](const TilePosition& position, const Version& version,
-                                                     const dtMeshTile& meshTile) {
-            existingTiles.emplace_back(position, version);
-            minSalt = std::min(minSalt, meshTile.salt);
-            maxSalt = std::max(maxSalt, meshTile.salt);
-        });
+        std::vector<Nav::TilePuts> existingTiles;
+        navMeshPtr->collectTiles(existingTiles);
 
         if (mAborted.load(std::memory_order_acquire)) {
             return;
         }
 
-        std::ranges::sort(existingTiles);
+        std::ranges::sort(existingTiles, std::less(), &Nav::TilePuts::mTile);
+        const auto [fewestPuts, mostPuts] = std::ranges::minmax_element(existingTiles, {}, &Nav::TilePuts::mPuts);
 
         std::vector<Nav::TilePosition> removedTiles;
 
         for (const auto& [position, tile] : mTiles) {
-            if (!std::ranges::binary_search(existingTiles, position, std::less<>{}, [](const auto& known) {
-                    return known.first;
-                })) {
+            if (!std::ranges::binary_search(existingTiles, position, std::less(), &Nav::TilePuts::mTile)) {
                 removedTiles.push_back(position);
             }
         }
@@ -125,17 +118,19 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             | SceneUtil::NavMeshTileDrawFlagsClosedList
             | (mMode == Settings::NavMeshRenderMode::UpdateFrequency ? SceneUtil::NavMeshTileDrawFlagsHeat : 0);
 
-        for (const auto& [position, version] : existingTiles) {
+        for (const Nav::TilePuts& existing : existingTiles) {
+            const TilePosition& position = existing.mTile;
             const auto it = mTiles.find(position);
-            if (it != mTiles.end() && it->second.mGroup != nullptr && it->second.mVersion == version
+            if (it != mTiles.end() && it->second.mGroup != nullptr && it->second.mRevision == existing.mRevision
                 && mMode != Settings::NavMeshRenderMode::UpdateFrequency) {
                 continue;
             }
 
             osg::ref_ptr<osg::Group> group;
             {
-                const auto navMesh = navMeshPtr->lockConst();
-                const dtMeshTile* meshTile = Nav::getTile(navMesh->getImpl(), position);
+                const auto query = navMeshPtr->query();
+                const dtNavMesh& navMesh = *query->getAttachedNavMesh();
+                const dtMeshTile* meshTile = navMesh.getTileAt(position.x(), position.y(), 0);
                 if (meshTile == nullptr) {
                     continue;
                 }
@@ -145,7 +140,8 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
                 }
 
                 group = SceneUtil::createNavMeshTileGroup(
-                    navMesh->getImpl(), *meshTile, mSettings, mDebugDrawStateSet, flags, minSalt, maxSalt
+                    navMesh, *meshTile, mSettings, mDebugDrawStateSet, flags,
+                    getHeat(existing.mPuts, fewestPuts->mPuts, mostPuts->mPuts)
                 );
             }
             if (group == nullptr) {
@@ -157,7 +153,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             group->setDataVariance(osg::Object::STATIC);
             group->setStateSet(mGroupStateSet);
             MWBase::Environment::get().getResourceSystem()->getSceneManager()->recreateShaders(group, "debug");
-            updatedTiles.emplace_back(position, Tile{ version, std::move(group) });
+            updatedTiles.emplace_back(position, Tile{ existing.mRevision, std::move(group) });
         }
 
         if (mAborted.load(std::memory_order_acquire)) {
@@ -210,9 +206,8 @@ bool NavMesh::toggle() {
     return mEnabled;
 }
 
-void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMesh, const Nav::Settings& settings) {
+void NavMesh::update(const std::shared_ptr<const Nav::NavMesh>& navMesh, const Nav::Settings& settings) {
     using Nav::TilePosition;
-    using Nav::Version;
 
     if (!mEnabled) {
         return;
@@ -225,7 +220,7 @@ void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMes
                 ++it;
                 continue;
             }
-            if (latestCandidate == nullptr || latestCandidate->mVersion < (*it)->mVersion) {
+            if (latestCandidate == nullptr || latestCandidate->mRevision < (*it)->mRevision) {
                 std::swap(latestCandidate, *it);
             }
             if (*it != nullptr) {
@@ -259,10 +254,10 @@ void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMes
         }
     }
 
-    const auto version = navMesh->lock()->getVersion();
+    const std::uint64_t revision = navMesh->getRevision();
 
     const bool same = mShown.lock() == navMesh;
-    if (!mTiles.empty() && same && mVersion == version) {
+    if (!mTiles.empty() && same && mRevision == revision) {
         return;
     }
 
@@ -271,7 +266,7 @@ void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMes
         mShown = navMesh;
     }
 
-    mVersion = version;
+    mRevision = revision;
 
     for (auto& workItem : mWorkItems) {
         const std::unique_lock lock(workItem->mMutex, std::try_to_lock);
@@ -284,7 +279,7 @@ void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMes
             continue;
         }
 
-        workItem->mVersion = version;
+        workItem->mRevision = revision;
         workItem->mTiles = mTiles;
         workItem->mMode = mMode;
 
@@ -292,7 +287,7 @@ void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMes
     }
 
     auto workItem = std::make_shared<CreateNavMeshTileGroups>(
-        version, navMesh, mGroupStateSet, mDebugDrawStateSet, settings, mTiles, mMode
+        revision, navMesh, mGroupStateSet, mDebugDrawStateSet, settings, mTiles, mMode
     );
     mWorkQueue->addWorkItem(workItem);
     mWorkItems.push_back(std::move(workItem));

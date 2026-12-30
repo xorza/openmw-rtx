@@ -11,9 +11,9 @@
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/resource/cachebudget.hpp>
 
-namespace Nav {
-struct NavMeshTilesCacheStats;
+#include "navmeshtilescachestats.hpp"
 
+namespace Nav {
 /// The tiles read or built of late, each under the key the tile store files it by (`makeTileKey`). They stay until the
 /// caches pass their byte budget (`Resource::CacheBudget`), when the least recently used goes before any other cache's
 /// entry (`docs/memory.md`, "The navigator's tiles stand under the one budget and yield first").
@@ -26,7 +26,7 @@ public:
         TileMesh mMesh;
 
         /// The budget's stamp of its last use, which orders the items.
-        std::uint64_t mUsed;
+        std::uint64_t mUsed = 0;
 
         std::size_t getSize() const { return sizeof(Item) + mMesh.getBytes().size(); }
     };

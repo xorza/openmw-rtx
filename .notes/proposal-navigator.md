@@ -19,7 +19,8 @@ and `baking-the-navigators-tiles`. *(user)* marks a decision the user made.
 - **A build cannot be tested alone.** Width, headroom, step height, slope and the seam between two tiles are held by no
   test.
 - **A write says whether it holds the lock by a pointer** that is null when it does not, in 48 lines of headers.
-- **The stored tile is Recast's memory written out**, a file each: 656 MiB on vanilla for what packs into 111.
+- **The stored tile is Recast's memory written out**, a file each: 656 MiB on vanilla, most of it the unused end of each
+  file's last block, for what fits in about 120.
 - **A far goal on land can be lost.** Detour gives up after 2,048 nodes. Over four blocks of land, 3 to 8% of the paths
   that exist were not found, and most of the time went into goals that nothing leads to.
 - **It is no library.** Settings include its types and it includes settings, and `misc/guarded.hpp` pulls Detour into
@@ -72,7 +73,7 @@ start:   load data ─ compile kernels ─ prepare content ─ prepare navigatio
 
 | first start | today's preparation | the bake adds | on disk, today's tiles | on disk, packed |
 |---|---|---|---|---|
-| vanilla | about 5 s | 69 to 89 s | 656 MiB | 111 MiB |
+| vanilla | about 5 s | 69 to 89 s | 656 MiB | about 120 MiB |
 | vanilla, a handheld | not measured | 398 s | | |
 | Fullrest Repack | about 320 s | 270 s | 2.2 GiB | about 0.4 GiB, by vanilla's ratio |
 
@@ -604,6 +605,9 @@ A verb, `nav`:
   it. Where a floor used to be cut by what lay lowest in its tile, its height moves by up to a voxel. A steep way that a
   voxel decides may go either way. Moved by fifths of a voxel over the whole game, the grid left a person 2,350 to
   2,366 edges of 77,999 with no way, where the old build left 2,357.
+- **A room's water covers all of it, and some edges lose their way to it.** The largest walker loses 54 edges in rooms
+  and finds 20, a person 19 and 7. With the water put back over its old quarter, two edges of the whole game differ
+  from the build before.
 - **A swimmer's depth is rounded down.** Rounded to the nearest, the surface it swims on lay a voxel lower than
   before.
 - **The view no longer tells a stored tile from a built one.** Both are the same block, and the stats count the two.
@@ -624,6 +628,14 @@ A verb, `nav`:
 - **The game goes on asking for tiles at the loaded grid's edge.** They are built in the background and nothing waits
   for them. Refused: asking only for tiles whose cells are all loaded, which cuts the mesh at about 6,190 units where
   actors move out to 7,168.
+- **A change to the scene is a member of `SceneEdit`**, the lock it is made under, and an edit ends before any wait.
+- **An edit opened inside another is part of it**, by a lock that nests. Loading a cell runs the game's own code, and a
+  creature list places its creature there. A wait inside an edit fails an assert. Refused: an edit handed through every
+  call that may place an object, scripts' among them.
+- **Adding what is already there replaces it**: land, water or an object under one id. Refused: upstream's way,
+  which leaves the first standing.
+- **A navigator that is off is the same class with no threads.** Refused: a stub behind an interface.
+- **`World` owns the tile store and lends it to the navigator** from this batch on, as the bake needs it too.
 
 **The store**
 
@@ -636,7 +648,10 @@ A verb, `nav`:
   through the scene, the job and the store.
 - **A place is named by its tiles' keys**, so after a content change the places that did not change are found and not
   written again. A place that did is baked whole.
-- **LZ4 at its high setting for a bake.** zstd saves 19 MiB more on vanilla, and is a second codec for the store.
+- **A place is compressed as a tile is, by LZ4 at its normal setting.** One file a place is written and read over ten
+  times faster than its tiles apart, and takes a sixth of the disk
+  (`docs/research/2026-12-30-one-navmesh-or-several.md`). Refused: LZ4's high setting, 18 times slower to save about
+  27 MB on vanilla; zstd, a second codec for the store.
 - **The index stands for "prepared"**, under a key of the tile's version, the settings, the default size, and the stamps
   of the content files and of every model that a colliding record or an actor names: 4,318 on vanilla and 30,397 on the
   Repack. It is written last. A wrong stamp costs a build, never a wrong tile.
@@ -732,12 +747,8 @@ A verb, `nav`:
 
 ## Found
 
-- **The circle round the player holds more tiles than the mesh has room for.** At the shipped `max tiles number` of 1,024
-  it holds 1,033, and Detour refuses the nine added last (`shouldAddTile`, `NavMeshCacheItem::updateTile`). `TileArea`
-  removes it.
-- **The mesh's land is cut along other diagonals than the physics' land.** `HeightField` sets Bullet's diamond pattern
-  and the navigator's `makeMesh` does not, so half of all land squares differ between their corners. The new gathering
-  of land removes it.
+- **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
+  the renderer (`World::setWaterHeight`) and never the navigator, so walkers go on by the old water.
 - **`--content-cache` does not reach the navigator's tiles.** A harness run told to keep off the game's cache, or to use
   a folder of its own, still reads and writes `navmesh` under the user's cache directory (`makeNavigator`). It joins the
   batch that lends the store by `World`.
@@ -747,11 +758,10 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The old
-   containers go, and with them the triangles that went stale and the store's reading thread. In parts, each a commit:
-    1. The scene, the schedule, the mesh and the navigator, as drawn below.
-    2. A worker's buffers are kept between tiles, held by a test that counts allocations.
-    3. A library a folder.
+7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The first
+   part is in, as drawn below. Left, each a commit:
+    1. A worker's buffers are kept between tiles, held by a test that counts allocations.
+    2. A library a folder.
 
     ```
     Navigator ── owns ── Scene            its own lock, held by an Edit

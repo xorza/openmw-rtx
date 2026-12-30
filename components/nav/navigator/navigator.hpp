@@ -1,239 +1,180 @@
 #pragma once
 
-#include <cassert>
+#include <array>
+#include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <memory>
+#include <mutex>
 #include <optional>
+#include <string_view>
+#include <thread>
+#include <vector>
+
+#include <osg/Vec3f>
 
 #include <components/esm/refid.hpp>
-#include <components/nav/mesh/sharednavmeshcacheitem.hpp>
-#include <components/nav/scene/recastmeshtiles.hpp>
-#include <components/nav/scene/updateguard.hpp>
+#include <components/misc/jobprogress.hpp>
+#include <components/nav/scene/scene.hpp>
+#include <components/nav/store/navmeshtilescache.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
+#include <components/nav/tile/tilearea.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/cellgridbounds.hpp>
-#include <components/nav/types/heightfieldshape.hpp>
-#include <components/nav/types/objectid.hpp>
-#include <components/nav/types/objectplacement.hpp>
-#include <components/nav/types/waitconditiontype.hpp>
-#include <components/resource/bulletshape.hpp>
 
-namespace ESM {
-struct Cell;
-struct Pathgrid;
-class RefId;
-} // namespace ESM
-
-namespace Loading {
-class Listener;
-}
+#include "settings.hpp"
+#include "stats.hpp"
+#include "tileschedule.hpp"
 
 namespace Resource {
 class CacheBudget;
 }
 
 namespace Nav {
-struct Settings;
-struct Stats;
+class NavMesh;
+enum class TileState : std::uint8_t;
+class NavMeshTileStore;
 
-struct ObjectShapes {
-    std::shared_ptr<const Resource::BulletShapeInstance> mShapeInstance;
+/// The ground each size of walker can walk on round the player, kept in step with the scene by threads of its own.
+///
+/// All but `getNavMesh` and the figures is the main thread's. **An edit is ended before a wait**, as the threads read
+/// the scene under the lock it holds. Locks nest one way: an edit's, this one's, a mesh's.
+class Navigator {
+public:
+    /// @param store where tiles are kept across sessions, or null for nowhere. Outlives this.
+    /// @param budget what the caches of the process may hold. Outlives this.
+    Navigator(const Settings& settings, NavMeshTileStore* store, Resource::CacheBudget& budget);
+    ~Navigator();
 
-    explicit ObjectShapes(const std::shared_ptr<const Resource::BulletShapeInstance>& shapeInstance)
-        : mShapeInstance(shapeInstance) {
-        assert(mShapeInstance != nullptr);
-    }
+    Navigator(const Navigator&) = delete;
+    Navigator& operator=(const Navigator&) = delete;
+
+    SceneEdit edit() { return mScene.edit(); }
+
+    /// The player is in `worldspace` now, with no cells but those of `bounds` loaded where it has a grid. Another
+    /// worldspace empties the scene.
+    void enter(SceneEdit& edit, ESM::RefId worldspace, const std::optional<CellGridBounds>& bounds);
+
+    /// Asks for the tiles that changed in the scene and those that came near `player`.
+    void update(SceneEdit& edit, const osg::Vec3f& player);
+
+    /// One more walker of this size, or false for a size no mesh can be built for. One that is off takes any and has a
+    /// mesh for none.
+    bool addAgent(const AgentBounds& bounds);
+
+    /// One less. Its mesh goes with the next `update` where that was the last.
+    void removeAgent(const AgentBounds& bounds);
+
+    /// Waits up to `patience` for the tiles near the player that are to be built where a mesh has no ground (`wait
+    /// until min distance to player`), and tells how many are there of those lacking since the last `update`.
+    Misc::JobProgress awaitRequired(std::chrono::milliseconds patience);
+
+    /// Waits until every tile is as the scene is.
+    void awaitAll();
+
+    /// The mesh for walkers of this size, or null where there is none. Any thread's.
+    std::shared_ptr<const NavMesh> getNavMesh(const AgentBounds& bounds) const;
+
+    /// Fills `sizes` with those in use, in order.
+    void collectSizes(std::vector<AgentBounds>& sizes) const;
+
+    /// How far from the player, in the game's units, the mesh is sure to reach.
+    float getReach() const;
+
+    /// The box of tiles kept round the player.
+    TileRange getRange() const;
+
+    const Scene& getScene() const { return mScene; }
+
+    const Settings& getSettings() const { return mSettings; }
+
+    Stats getStats() const;
+
+private:
+    struct Walker {
+        /// As the first of this size came.
+        AgentBounds mBounds{};
+        AgentVoxels mSize;
+        std::uint32_t mUsers = 0;
+
+        /// Null where no size stands. Shared with the jobs at work, which may outlive the size.
+        std::shared_ptr<NavMesh> mMesh;
+    };
+
+    struct Target {
+        AgentVoxels mSize;
+        std::shared_ptr<NavMesh> mMesh;
+    };
+
+    /// A thread's own, kept from one job to the next.
+    struct Work {
+        TileJob mJob;
+        std::vector<Target> mTargets;
+        GatherBuffers mGathering;
+        TileGeometry mGeometry;
+    };
+
+    const Settings mSettings;
+    const TileReach mReach;
+    Scene mScene;
+    NavMeshTileStore* const mStore;
+    NavMeshTilesCache mCache;
+
+    ESM::RefId mWorldspace;
+    std::optional<CellGridBounds> mBounds;
+    std::vector<TileRange> mChanged;
+
+    mutable std::mutex mMutex;
+    std::condition_variable mHasWork;
+    std::condition_variable mHasEnded;
+
+    TileSchedule mSchedule;
+
+    /// Each at the place of its bit in a `SizeMask`.
+    std::array<Walker, 32> mWalkers;
+    TileArea mArea;
+    bool mLacksTiles = false;
+    std::size_t mRequiredMost = 0;
+
+    /// Those with tiles that left the area to let go of, and those that are gone, which a thread destroys.
+    std::vector<std::shared_ptr<NavMesh>> mLeavings;
+    std::size_t mClearing = 0;
+    bool mStops = false;
+
+    std::atomic<std::size_t> mStoreReads = 0;
+    std::atomic<std::size_t> mStoreHits = 0;
+    std::atomic<std::size_t> mStoreWrites = 0;
+
+    /// None where the navigator is off.
+    std::vector<std::jthread> mThreads;
+
+    TileArea makeArea(const osg::Vec3f& player, const TileRange& stands) const;
+
+    /// The place of the walker of `size`, or the count of places where there is none.
+    std::size_t findWalker(const AgentVoxels& size) const;
+
+    /// Those of the walkers whose mesh has no more of `tile` than `most`.
+    SizeMask findLacking(const TilePosition& tile, TileState most) const;
+
+    SizeMask getSizes() const;
+
+    void postTiles(const TileRange& tiles, bool unknownAlone, TimePoint now);
+
+    /// Hands `mesh` to a thread, which takes out of it what left the area.
+    void clearLater(const std::shared_ptr<NavMesh>& mesh);
+
+    void dropWalker(std::size_t index);
+
+    void run() noexcept;
+
+    void makeTile(Work& work);
+
+    /// The tile of `target` on the ground gathered, or an empty one where it cannot be built.
+    void makeTile(const Target& target, const TileMesh& mesh, const Work& work) const;
+
+    void warn(const TilePosition& tile, const AgentVoxels& size, std::string_view reason) const;
 };
-
-struct DoorShapes : ObjectShapes {
-    osg::Vec3f mConnectionStart;
-    osg::Vec3f mConnectionEnd;
-
-    DoorShapes(
-        const std::shared_ptr<const Resource::BulletShapeInstance>& shapeInstance,
-        const osg::Vec3f& connectionStart,
-        const osg::Vec3f& connectionEnd
-    )
-        : ObjectShapes(shapeInstance)
-        , mConnectionStart(connectionStart)
-        , mConnectionEnd(connectionEnd) {}
-};
-
-/**
- * @brief Top level interface of the navigator. Navigator allows to build a scene with navmesh and find
- * a path for an agent there. Scene contains agents, geometry objects and water. Agent are distinguished only by
- * half extents. Each object has unique identifier and could be added, updated or removed. Water could be added once
- * for each world cell at given level of height. Navmesh builds asynchronously in separate threads. To start build
- * navmesh call update method.
- */
-struct Navigator {
-    virtual ~Navigator() = default;
-
-    virtual ScopedUpdateGuard makeUpdateGuard() = 0;
-
-    /**
-     * @brief addAgent should be called for each agent even if all of them has same half extents.
-     * @param agentBounds allows to setup bounding cylinder for each agent, for each different half extents
-     * there is different navmesh.
-     * @return true if agent is successfully added or false if agent bounds are not supported.
-     */
-    virtual bool addAgent(const AgentBounds& agentBounds) = 0;
-
-    /**
-     * @brief removeAgent should be called for each agent even if all of them has same half extents
-     * @param agentBounds allows determine which agent to remove
-     */
-    virtual void removeAgent(const AgentBounds& agentBounds) = 0;
-
-    // Updates bounds for recast mesh and navmesh tiles, removes tiles outside the range.
-    virtual void updateBounds(
-        ESM::RefId worldspace,
-        const std::optional<CellGridBounds>& cellGridBounds,
-        const osg::Vec3f& playerPosition,
-        const UpdateGuard* guard
-    ) = 0;
-
-    /**
-     * @brief addObject is used to add complex object with allowed to walk and avoided to walk shapes
-     * @param id is used to distinguish different objects
-     * @param shape members must live until object is updated by another shape removed from Navigator
-     * @param transform allows to setup objects geometry according to its world state
-     * @param placement whether that is where the content placed the object
-     */
-    virtual void addObject(
-        const ObjectId id,
-        const ObjectShapes& shapes,
-        const btTransform& transform,
-        ObjectPlacement placement,
-        const UpdateGuard* guard
-    ) = 0;
-
-    /**
-     * @brief addObject is used to add doors.
-     * @param id is used to distinguish different objects.
-     * @param shape members must live until object is updated by another shape or removed from Navigator.
-     * @param transform allows to setup objects geometry according to its world state.
-     * @param placement whether that is where the content placed the door.
-     */
-    virtual void addObject(
-        const ObjectId id,
-        const DoorShapes& shapes,
-        const btTransform& transform,
-        ObjectPlacement placement,
-        const UpdateGuard* guard
-    ) = 0;
-
-    /**
-     * @brief updateObject tells where an object stands now. The navmesh holds it where it last rested until
-     * settle finds it at rest again.
-     * @param id is used to find object.
-     * @param shape members must live until object is updated by another shape removed from Navigator.
-     * @param transform allows to setup objects geometry according to its world state.
-     */
-    virtual void updateObject(
-        const ObjectId id,
-        const ObjectShapes& shapes,
-        const btTransform& transform,
-        const UpdateGuard* guard
-    ) = 0;
-
-    /**
-     * @brief updateObject replace object geometry by given data.
-     * @param id is used to find object.
-     * @param shape members must live until object is updated by another shape removed from Navigator.
-     * @param transform allows to setup objects geometry according to its world state.
-     */
-    virtual void updateObject(
-        const ObjectId id,
-        const DoorShapes& shapes,
-        const btTransform& transform,
-        const UpdateGuard* guard
-    ) = 0;
-
-    /**
-     * @brief settle lets every object told elsewhere that has gone the min update interval of the world's time
-     * without another telling rest where it stands, and its tiles are built once. Called once a step of the
-     * world, after the step's updateObject calls.
-     * @param elapsed is the time the world ran over the step, none while it is paused.
-     */
-    virtual void settle(std::chrono::nanoseconds elapsed, const UpdateGuard* guard) = 0;
-
-    /**
-     * @brief removeObject to make it no more available at the scene.
-     * @param id is used to find object.
-     */
-    virtual void removeObject(const ObjectId id, const UpdateGuard* guard) = 0;
-
-    /**
-     * @brief addWater is used to set water level at given world cell.
-     * @param cellPosition allows to distinguish cells if there is many in current world.
-     * @param cellSize set cell borders. std::numeric_limits<int>::max() disables cell borders.
-     * @param shift set global shift of cell center.
-     */
-    virtual void addWater(const osg::Vec2i& cellPosition, std::int32_t cellSize, float level, const UpdateGuard* guard)
-        = 0;
-
-    /**
-     * @brief removeWater to make it no more available at the scene.
-     * @param cellPosition allows to find cell.
-     */
-    virtual void removeWater(const osg::Vec2i& cellPosition, const UpdateGuard* guard) = 0;
-
-    virtual void addHeightfield(
-        const osg::Vec2i& cellPosition,
-        std::int32_t cellSize,
-        const HeightfieldShape& shape,
-        const UpdateGuard* guard
-    ) = 0;
-
-    virtual void removeHeightfield(const osg::Vec2i& cellPosition, const UpdateGuard* guard) = 0;
-
-    virtual void addPathgrid(const ESM::Cell& cell, const ESM::Pathgrid& pathgrid) = 0;
-
-    virtual void removePathgrid(const ESM::Pathgrid& pathgrid) = 0;
-
-    /**
-     * @brief update starts background navmesh update using current scene state.
-     * @param playerPosition setup initial point to order build tiles of navmesh.
-     */
-    virtual void update(const osg::Vec3f& playerPosition, const UpdateGuard* guard) = 0;
-
-    /**
-     * @brief wait locks thread until tiles are updated from last update call based on passed condition type.
-     * @param waitConditionType defines when waiting will stop
-     * @param listener optional listener for a progress bar
-     */
-    virtual void wait(WaitConditionType waitConditionType, Loading::Listener* listener) = 0;
-
-    /**
-     * @brief getNavMesh returns navmesh for specific agent half extents
-     * @return navmesh
-     */
-    virtual SharedNavMeshCacheItem getNavMesh(const AgentBounds& agentBounds) const = 0;
-
-    /**
-     * @brief getNavMeshes returns all current navmeshes
-     * @return map of agent half extents to navmesh
-     */
-    virtual std::map<AgentBounds, SharedNavMeshCacheItem> getNavMeshes() const = 0;
-
-    virtual const Settings& getSettings() const = 0;
-
-    virtual Stats getStats() const = 0;
-
-    virtual RecastMeshTiles getRecastMeshTiles() const = 0;
-
-    virtual float getMaxNavmeshAreaRealRadius() const = 0;
-};
-
-/// A navigator whose tiles are kept under `cachePath` where `settings` ask for the disk cache, and in memory as
-/// `budget`, which outlives it, holds the caches of the process.
-std::unique_ptr<Navigator> makeNavigator(
-    const Settings& settings,
-    const std::filesystem::path& cachePath,
-    Resource::CacheBudget& budget
-);
-
-std::unique_ptr<Navigator> makeNavigatorStub();
 } // namespace Nav

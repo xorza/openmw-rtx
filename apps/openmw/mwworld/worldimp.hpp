@@ -49,6 +49,11 @@ namespace Files {
 class Collections;
 }
 
+namespace Nav {
+class NavMeshTileStore;
+class SceneEdit;
+} // namespace Nav
+
 namespace MWRender {
 class SkyManager;
 class Animation;
@@ -90,6 +95,9 @@ private:
 
     std::unique_ptr<MWWorld::Player> mPlayer;
     std::unique_ptr<MWPhysics::PhysicsSystem> mPhysics;
+
+    /// Null where the navigator keeps no tiles on disk.
+    std::unique_ptr<Nav::NavMeshTileStore> mNavigatorTiles;
     std::unique_ptr<Nav::Navigator> mNavigator;
     std::unique_ptr<MWRender::RenderingManager> mRendering;
     std::unique_ptr<MWWorld::Scene> mWorldScene;
@@ -197,12 +205,11 @@ private:
     void updateNavigator(std::chrono::nanoseconds elapsed);
 
     // After a collision object's transform or shape changed.
-    void collisionObjectChanged(
-        const MWPhysics::Object& object,
-        const Nav::UpdateGuard* navigatorUpdateGuard = nullptr
-    );
+    void collisionObjectChanged(const MWPhysics::Object& object);
+    void collisionObjectChanged(const MWPhysics::Object& object, Nav::SceneEdit& navigatorEdit);
 
-    void updateNavigatorObject(const MWPhysics::Object& object, const Nav::UpdateGuard* navigatorUpdateGuard = nullptr);
+    /// Waits under the loading screen for the navigator's tiles round the player, or until the player quits.
+    void awaitNavigator();
 
     void ensureNeededRecords();
 

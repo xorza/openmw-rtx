@@ -9,7 +9,6 @@
 #include <benchmark/benchmark.h> // IWYU pragma: keep: the macros this source registers its benchmarks with
 
 #include <components/contentstore/key.hpp>
-#include <components/nav/navigator/stats.hpp>
 #include <components/nav/store/navmeshtilescache.hpp>
 #include <components/nav/tile/tilemesh.hpp>
 #include <components/resource/cachebudget.hpp>

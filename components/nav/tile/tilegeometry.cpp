@@ -3,11 +3,9 @@
 #include <algorithm>
 #include <cassert>
 #include <cmath>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <tuple>
-#include <utility>
 #include <vector>
 
 namespace Nav {
@@ -24,19 +22,20 @@ osg::Vec3f withOneNought(const osg::Vec3f& vertex) {
 }
 } // namespace
 
-std::size_t TileGeometry::getSize() const {
-    return mVertices.size() * sizeof(float) + mIndices.size() * sizeof(std::int32_t) + mAreas.size() * sizeof(AreaType)
-        + mWater.size() * sizeof(WaterPlane);
+void TileGeometry::clear() {
+    mVertices.clear();
+    mIndices.clear();
+    mAreas.clear();
+    mWater.clear();
+    mLinks.clear();
+    mHoldsMoved = false;
 }
 
-TileGeometry makeTileGeometry(
-    std::vector<GroundTriangle>&& triangles,
-    std::vector<WaterPlane>&& water,
-    const bool holdsMoved
-) {
+void setGround(TileGeometry& geometry, std::vector<GroundTriangle>& triangles) {
     std::erase_if(triangles, [](const GroundTriangle& triangle) { return !isNumber(triangle); });
 
-    std::vector<osg::Vec3f> vertices;
+    std::vector<osg::Vec3f>& vertices = geometry.mVertices;
+    vertices.clear();
     vertices.reserve(3 * triangles.size());
     for (GroundTriangle& triangle : triangles) {
         for (osg::Vec3f& vertex : triangle.mVertices) {
@@ -52,13 +51,9 @@ TileGeometry makeTileGeometry(
     const auto repeated = std::ranges::unique(vertices);
     vertices.erase(repeated.begin(), repeated.end());
 
-    TileGeometry geometry;
-    geometry.mHoldsMoved = holdsMoved;
-    geometry.mVertices.reserve(3 * vertices.size());
-    for (const osg::Vec3f& vertex : vertices) {
-        geometry.mVertices.insert(geometry.mVertices.end(), { vertex.x(), vertex.y(), vertex.z() });
-    }
+    geometry.mIndices.clear();
     geometry.mIndices.reserve(3 * triangles.size());
+    geometry.mAreas.clear();
     geometry.mAreas.reserve(triangles.size());
     for (const GroundTriangle& triangle : triangles) {
         geometry.mAreas.push_back(triangle.mArea);
@@ -69,10 +64,8 @@ TileGeometry makeTileGeometry(
         }
     }
 
-    std::ranges::sort(water, [](const WaterPlane& lhs, const WaterPlane& rhs) {
+    std::ranges::sort(geometry.mWater, [](const WaterPlane& lhs, const WaterPlane& rhs) {
         return std::tie(lhs.mMin, lhs.mMax, lhs.mLevel) < std::tie(rhs.mMin, rhs.mMax, rhs.mLevel);
     });
-    geometry.mWater = std::move(water);
-    return geometry;
 }
 } // namespace Nav

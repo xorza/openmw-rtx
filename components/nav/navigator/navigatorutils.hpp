@@ -4,9 +4,8 @@
 #include <optional>
 #include <span>
 
-#include <components/misc/guarded.hpp>
 #include <components/nav/mesh/findsmoothpath.hpp>
-#include <components/nav/mesh/navmeshcacheitem.hpp>
+#include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/types/flags.hpp>
 
 #include "navigator.hpp"
@@ -42,9 +41,9 @@ inline FoundPath findPath(
     }
     const Settings& settings = navigator.getSettings();
     FromNavMeshCoordinatesIterator outTransform(out, settings.mRecast);
-    const auto locked = navMesh->lock();
+    const auto query = navMesh->query();
     return findSmoothPath(
-        locked->getQuery(), toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
+        *query, toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
         toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, end), includeFlags,
         areaCosts, settings.mDetour, toNavMeshCoordinates(settings.mRecast, endTolerance),
         ToNavMeshCoordinatesSpan(checkpoints, settings.mRecast), outTransform
