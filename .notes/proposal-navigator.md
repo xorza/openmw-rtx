@@ -139,8 +139,8 @@ debugdraw              the mesh and its ground as an overlay draws them, over ti
 | `mesh` | `scene`, `store`, Bullet |
 | `navigator` | the settings' values, the loading listener, ESM but for `RefId` |
 
-About 9,700 lines come to an estimated 6,700. `mwworld/navigatorsettings` reads the settings. `JobProgress` moves to `components/misc` and `awaitOnScreen` to `components/loadinglistener`,
-since neither is the renderer's.
+About 9,700 lines come to an estimated 6,700. `mwworld/navigatorsettings` reads the settings. `JobProgress` moves to
+`components/misc` and `awaitOnScreen` to `components/loadinglistener`, since neither is the renderer's.
 
 ### The stages
 
@@ -291,38 +291,6 @@ struct Area { std::mutex mMutex; TileSchedule mSchedule; std::array<Walker, 32> 
 Another worldspace is another `Area`. A worker keeps the area and the meshes of the job it took, so a job that outlives
 them ends in meshes nobody reads.
 
-### The store
-
-```cpp
-// store/tilekey.hpp: the ground is digested once for all sizes
-ContentStore::Key digestGeometry(const TileGeometry&, const BuildSettings&);
-ContentStore::Key makeTileKey(const ContentStore::Key& geometry, const AgentVoxels&);
-
-// store/tilestore.hpp
-enum class EntryKind : std::uint32_t { Tile, Place, Index };
-struct StoredTile { ContentStore::Key mKey; TileMesh mMesh; };
-struct IndexedTile { ContentStore::Key mKey; std::uint32_t mPlace; };
-struct TileIndex {
-    std::vector<ContentStore::Key> mPlaces;
-    std::vector<IndexedTile> mTiles;            // sorted by key, an equal tile once
-};
-class TileStore {
-public:
-    explicit TileStore(const std::filesystem::path& directory);
-    bool readIndex(const ContentStore::Key& content);                   // whether this content is prepared
-    void writeIndex(const ContentStore::Key& content, TileIndex index);
-    bool holdsPlace(const ContentStore::Key& place);
-    void writePlace(const ContentStore::Key& place, std::span<const StoredTile>);
-    bool read(const ContentStore::Key& tile, std::vector<StoredTile>& found);   // with all of its place
-    void write(const ContentStore::Key& tile, const TileMesh&);
-};
-```
-
-- `Tile` is one tile, written in play. `Place` is all a bake made of one place, in one file. `Index` says which place
-  holds a tile, and that the bake for this content is done. It stays in memory: 4 MB on vanilla, 13 MB on the Repack.
-- **A place is read whole, once**: the first tile asked of it brings the rest into the memory cache.
-- A tile is found by its content in each, so a stale or missing file costs a build and never gives a wrong tile.
-
 ### The navigator
 
 ```cpp
@@ -355,12 +323,6 @@ struct PathRequest {
     std::span<const osg::Vec3f> mCheckpoints;
 };
 FoundPath findPath(const Navigator&, const AgentBounds&, const PathRequest&, std::vector<osg::Vec3f>& path);
-
-// navigator/bakeplace.hpp
-struct BakedPlace { ContentStore::Key mPlace; std::vector<ContentStore::Key> mTiles; };     // what the index takes
-/// Keys every tile of `tiles` at each size, and builds and writes the place unless the store holds it. None if stopped.
-std::optional<BakedPlace> bakePlace(const Scene&, const TileRange& tiles, std::span<const AgentVoxels> sizes,
-    const BuildSettings&, TileStore&, const std::stop_token&);
 ```
 
 The other queries take the same shape. `Scene` in `mwworld` hands its `Edit&` down where it hands a guard today.
@@ -383,65 +345,6 @@ Below it, each called by the scene's path and by the bake:
 ```cpp
 // mwphysics/objectcollision.hpp, which stands: loadObjectCollision, none for what does not collide
 // mwphysics/actorshape.hpp, which stands: loadActorShape and getActorHalfExtents
-```
-
-### The bake
-
-In `apps/openmw/mwworld/`:
-
-```cpp
-// navmeshplaces.hpp
-struct InteriorPlace { const ESM::Cell* mCell; };                       // every tile of it, at each size it holds
-struct ExteriorPlace { osg::Vec2i mCell; };                             // the tiles centred in it, of nine cells
-using NavMeshPlace = std::variant<InteriorPlace, ExteriorPlace>;
-
-/// Every interior, and every outdoor cell with a record or land and each cell beside one: the open sea off a shore.
-/// ESM4's cells are left out.
-std::vector<NavMeshPlace> collectNavMeshPlaces(const ESMStore& store);
-
-// navmeshpreparation.hpp
-class NavMeshPreparation {
-public:
-    struct Setup {
-        const ESMStore& mStore;
-        ESM::ReadersCache& mReaders;                                    // under mReading: it has no lock
-        Resource::ResourceSystem& mResources;
-        const Nav::Settings& mSettings;
-        Nav::TileStore& mTiles;                                         // outlives this
-        std::size_t mHands;                                             // every usable CPU but one
-    };
-    explicit NavMeshPreparation(const Setup& setup);
-    ~NavMeshPreparation();                                              // stops each hand after its tile
-    Misc::JobProgress await(std::chrono::milliseconds patience);        // places done, of all
-    void finish(const ContentStore::Key& content);                      // once all are done: writes the index
-
-private:
-    const Setup mSetup;
-    const std::vector<NavMeshPlace> mPlaces;
-    std::vector<Nav::BakedPlace> mBaked;                                // one a place, each written by its hand
-    Resource::BulletShapeManager mShapes;                               // held to the game's cache budget
-    std::mutex mReading;
-    std::atomic<std::size_t> mNext = 0;
-    std::vector<std::jthread> mThreads;                                 // last: joined first
-};
-
-// worldimp.hpp: Engine calls it after prepareContent
-void prepareNavigation(Debug::Level maxRecastLogLevel, Loading::Listener& listener);
-```
-
-```
-World ── owns ── Nav::TileStore                   declared before the navigator, so it goes after it
-  ├─ prepareNavigation
-  │    nothing where the navigator or its disk cache is off, a quit was asked, or readIndex(content)
-  │    └─ NavMeshPreparation                      lives for the call, under awaitOnScreen
-  │         each hand: take a place
-  │                    ├─ load its cells          CellStore of its own, under mReading
-  │                    ├─ sizes                   collectAgentSizes indoors, else the default
-  │                    ├─ ground, shapes          a Nav::Scene of its own
-  │                    └─ bakePlace ─► Nav::TileStore
-  └─ init ── Nav::Navigator                       borrows the store
-       ├─ owns   Scene, the memory cache, the threads
-       └─ shares Area with the job at work        a worldspace may be left while its tile is built
 ```
 
 ## Seeing it
@@ -604,39 +507,7 @@ A verb, `nav`:
 - **The worker reads a tile itself**, where a thread of its own reads today. A read costs less than the build it saves,
   and one read brings a whole place. Without that thread a job has no second state and goes through one queue. The tour
   on the handheld's card has to bear it out: if waits grow there, the thread stays.
-- **A place's tiles are one file, and play still writes a tile a file.** Unreal cuts its mesh by place too. Refused:
-  one large pack, which must be rewritten or grow; tiles shared across the world, as packing saves the same without it.
-- **An index in memory finds a tile's place.** Refused: asking by the cell a tile lies in, which carries the cell
-  through the scene, the job and the store.
-- **A place is named by its tiles' keys**, so after a content change the places that did not change are found and not
-  written again. A place that did is baked whole.
-- **A place is compressed as a tile is, by LZ4 at its normal setting.** One file a place is written and read over ten
-  times faster than its tiles apart, and takes a sixth of the disk
-  (`docs/research/2026-12-30-one-navmesh-or-several.md`). Refused: LZ4's high setting, 18 times slower to save about
-  27 MB on vanilla; zstd, a second codec for the store.
-- **The index stands for "prepared"**, under a key of the tile's version, the settings, the default size, and the stamps
-  of the content files and of every model that a colliding record or an actor names: 4,318 on vanilla and 30,397 on the
-  Repack. It is written last. A wrong stamp costs a build, never a wrong tile.
-
-**The bake**
-
-- **The whole world is baked** *(user)*. Refused: interiors and the ground around arrivals alone, a quarter to a third
-  of the time, which leaves the open country to be built as it is crossed.
-- **Creatures' sizes are baked where the creatures are** *(user)*. Entering a room waits for every size in it, and 27 of
-  74 interiors visited held one that is not a person's. Refused: every size in every room,
-  21 more of them on vanilla, nearly all for tiles never asked. Refused: a person's size alone, which leaves those
-  rooms waiting.
-- **A place is loaded as the game loads it.** The tiles centred in a cell lie well inside its nine, so none is cut off
-  at an edge. Refused: the whole exterior in one mesh, as the tool has it, which makes other tiles near a cell's edge
-  and holds every shape of the world at once, 3.6 GiB at the Repack's peak.
-- **A hand does a place from end to end.** What is held is at most a place a hand. Refused: one thread that gathers for
-  the rest, which needs a queue and a bound for it, and was still gathering when the measured bakes ended.
-- **Cells are read through the game's `CellStore`**, so moved and deleted references follow the game's reading. An ESM4
-  cell is left to play: loading one registers its objects with the world.
-- **The shapes are held to the game's cache budget**, which a thread of its own keeps on the loading screen too.
-- **After a content change every place is gathered again.** Refused: a record a place, since one new plugin can change
-  any record and so any place.
-- **World code owns the preparation, not the renderer**: the tiles are the game's, whichever renderer runs.
+The rest, and those of the bake, stand in `docs/navigator.md`.
 
 **The move**
 
@@ -724,28 +595,21 @@ A verb, `nav`:
 - **`areJoined` is handed the mesh and may number the islands as it answers**, so it is no const member: the first
   question after a change pays, and a run of changes with none between them pays once.
 
-- **`loadObjectCollision` says what an object collides with and as what, in one value.** Two calls, one for the shape and
-  one for the type, each had a "none" of its own, and the shape has the last word on the type.
+- **`loadObjectCollision` says what an object collides with and as what, in one value.** Two calls, one for the shape
+  and one for the type, each had a "none" of its own, and the shape has the last word on the type.
+
+- **What a content is made of is read off `World`'s own files**, so `prepareNavigation` takes the collection of them.
+  The store's kinds stay inside it, and its index is built from the places it is handed.
+- **Equal tiles are rare outside a flooded room.** A tile is as wide as no number of land's squares, so level land is
+  cut differently in each. They are still found once a place, as a place's file may hold a key once.
 
 ## Found
-
-- **A run writes a dozen or two tiles that no later run finds.** Three `nav` runs over a store that holds the rest of
-  vanilla wrote 18, 20 and 12, and none twice. Which objects are in them, and why they count as resting, is not known.
-
 
 ## Plan
 
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-10. **The store**: `Place` and `Index` entries. Equal tiles are written once; a file cut short is a miss.
-11. **The bake**: the store lent by `World`, `bakePlace`, `NavMeshPreparation`, the engine's call.
-    - A cell set gathered by the scene and by a hand gives the same keys: flooded, dry, without land, with a fixed
-      light, a carried light, a swinging door, an avoid shape, a moved and a deleted reference.
-    - An interior gives its sizes: none but the default, a placed creature, a scaled one, a list, a list in a list, one
-      that names itself, one the navigator does not support.
-    - A second start builds nothing; a stopped one resumes; a changed model bakes only the places it stands in.
-    - The exterior places' tiles cover the land once: no tile belongs to two cells, and none between two is left out.
 12. **Proof**: a tour over a fresh preparation builds no tile indoors, and outdoors only tiles that touch a cell not
     loaded, or that an object in one reaches into. With every core busy no leg stops for a tile. The preparation is
     timed on the laptop, the handheld and Windows, with its peak memory on the Repack.

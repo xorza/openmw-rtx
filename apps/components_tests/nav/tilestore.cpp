@@ -205,6 +205,54 @@ TEST(DetourNavigatorTileStoreTest, anObjectAScriptAddsMovesTheKeyAndItsRemovalRe
     EXPECT_EQ(keyOfGround(input, scene), without);
 }
 
+/// The tile `store` holds under `key`, with nothing of what came with it.
+std::optional<TileMesh> readTile(TileStore& store, const ContentStore::Key& key) {
+    std::vector<StoredTile> found;
+    const TileMesh* const mesh = store.read(key, found);
+    return mesh != nullptr ? std::optional(*mesh) : std::nullopt;
+}
+
+ContentStore::Key makeKey(const std::uint64_t first) {
+    return ContentStore::Key{ .mHash = { first, 0 } };
+}
+
+/// The kinds a store's entries have on the disk.
+constexpr std::uint32_t sTileKind = 0;
+constexpr std::uint32_t sPlaceKind = 1;
+constexpr std::uint32_t sIndexKind = 2;
+
+/// The content store under a tile store's folder, for what only a fault would write there.
+ContentStore::Store openRaw(const std::filesystem::path& folder) {
+    static constexpr std::array sVersions{ TileStore::sVersion, TileStore::sVersion, TileStore::sVersion };
+    return ContentStore::Store(folder, ContentStore::Policy{ .mVersions = sVersions });
+}
+
+void writeRaw(
+    const std::filesystem::path& folder,
+    const ContentStore::Key& key,
+    const std::uint32_t kind,
+    const std::span<const std::byte> payload
+) {
+    ContentStore::Store raw = openRaw(folder);
+    raw.write(
+        ContentStore::Filed{ .mKey = key,
+            .mKind = kind,
+            .mVersion = TileStore::sVersion,
+            .mPayload = Misc::ByteBuffer(payload.begin(), payload.end()),
+            .mSegmentEnds = {} }
+    );
+}
+
+bool holdsRaw(const std::filesystem::path& folder, const ContentStore::Key& key, const std::uint32_t kind) {
+    return openRaw(folder).holds(key, kind);
+}
+
+/// Payloads of a whole length and digest that hold no tile, as a fault in this code would write one: the first states a
+/// size past what it could hold, the other unpacks to bytes that are no block.
+std::vector<std::vector<std::byte>> makeSpoiltPayloads() {
+    return { std::vector<std::byte>(64, std::byte{ 7 }), Misc::compress(std::vector<std::byte>(64, std::byte{ 7 })) };
+}
+
 /// **A tile written is read back whole by another store on the same folder**, one with no mesh like any other, and a
 /// payload that does not read is discarded, its file gone, so the tile made again is written in its place.
 TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotReadIsDiscarded) {
@@ -218,40 +266,164 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
     {
         TileStore store(folder);
-        EXPECT_FALSE(store.holds(key));
+        EXPECT_EQ(readTile(store, key), std::nullopt);
         store.write(key, made);
         store.write(keyOfNone, TileMesh());
     }
 
     TileStore store(folder);
-    ASSERT_TRUE(store.holds(key));
-    EXPECT_EQ(store.read(key), made);
-    EXPECT_EQ(store.read(keyOfNone), TileMesh());
+    EXPECT_EQ(readTile(store, key), made);
+    EXPECT_EQ(readTile(store, keyOfNone), TileMesh());
 
-    // Payloads of a whole length and digest that are no tile, as a fault in this code would write one: the store's
-    // own file, under the key and the version. The one states a size past what it could hold, the other unpacks to
-    // bytes that are no block.
-    const std::vector<std::byte> packed = Misc::compress(std::vector<std::byte>(64, std::byte{ 7 }));
-    const Misc::ByteBuffer payloads[]
-        = { Misc::ByteBuffer(64, std::byte{ 7 }), Misc::ByteBuffer(packed.begin(), packed.end()) };
-    for (std::size_t i = 0; i < std::size(payloads); ++i) {
+    const std::vector<std::vector<std::byte>> payloads = makeSpoiltPayloads();
+    for (std::size_t i = 0; i < payloads.size(); ++i) {
         const std::filesystem::path spoilt = TestingOpenMW::currentTestDirPath() / ("spoilt" + std::to_string(i));
+        writeRaw(spoilt, key, sTileKind, payloads[i]);
         {
-            static constexpr std::array<std::uint32_t, 1> sVersions{ TileStore::sVersion };
-            ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
-            raw.write(
-                ContentStore::Filed{ .mKey = key,
-                    .mKind = 0,
-                    .mVersion = TileStore::sVersion,
-                    .mPayload = payloads[i],
-                    .mSegmentEnds = {} }
-            );
+            TileStore refusing(spoilt);
+            EXPECT_EQ(readTile(refusing, key), std::nullopt);
         }
-        TileStore refusing(spoilt);
-        ASSERT_TRUE(refusing.holds(key));
-        EXPECT_EQ(refusing.read(key), std::nullopt);
-        refusing.flush();
-        EXPECT_FALSE(refusing.holds(key)) << "the file stands";
+        EXPECT_FALSE(holdsRaw(spoilt, key, sTileKind)) << "the file stands";
+    }
+}
+
+/// **A place comes whole with any of its tiles, and only by the index**: a store that was not told the content reads
+/// play's own files alone. A tile two places hold is read off the first.
+TEST(DetourNavigatorTileStoreTest, aPlaceIsReadWholeByTheIndexOfItsContent) {
+    const TileMesh made = buildOf(TileInput{});
+    const StoredTile shared{ .mKey = makeKey(5), .mMesh = made };
+    const std::vector<StoredTile> room{ { .mKey = makeKey(3), .mMesh = TileMesh() }, shared };
+    const std::vector<StoredTile> field{ shared, { .mKey = makeKey(9), .mMesh = made } };
+    const std::vector<StoredPlace> places{
+        { .mKey = makeKey(100), .mTiles = { makeKey(3), makeKey(5) } },
+        { .mKey = ContentStore::Key{}, .mTiles = {} },
+        { .mKey = makeKey(101), .mTiles = { makeKey(5), makeKey(9) } },
+    };
+    const ContentStore::Key content = makeKey(1000);
+    const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
+
+    const auto expectPlaces = [&](TileStore& store) {
+        std::vector<StoredTile> found;
+        const TileMesh* mesh = store.read(makeKey(5), found);
+        ASSERT_NE(mesh, nullptr);
+        EXPECT_EQ(*mesh, made);
+        ASSERT_EQ(found.size(), 2u);
+        EXPECT_EQ(found[0].mKey, makeKey(3));
+        EXPECT_EQ(found[0].mMesh, TileMesh());
+        EXPECT_EQ(found[1].mKey, makeKey(5));
+
+        mesh = store.read(makeKey(9), found);
+        ASSERT_NE(mesh, nullptr);
+        EXPECT_EQ(mesh, &found[1].mMesh);
+        EXPECT_EQ(found[0].mKey, makeKey(5));
+
+        EXPECT_EQ(store.read(makeKey(4), found), nullptr);
+        EXPECT_TRUE(found.empty());
+    };
+    {
+        TileStore store(folder);
+        EXPECT_FALSE(store.holdsPlace(makeKey(100)));
+        store.writePlace(makeKey(100), room);
+        store.writePlace(makeKey(101), field);
+        store.flush();
+        EXPECT_TRUE(store.holdsPlace(makeKey(100)));
+        EXPECT_EQ(readTile(store, makeKey(5)), std::nullopt) << "no index says where it is";
+        store.writeIndex(content, places);
+        expectPlaces(store);
+    }
+
+    TileStore store(folder);
+    EXPECT_FALSE(store.readIndex(makeKey(1001))) << "another content";
+    EXPECT_EQ(readTile(store, makeKey(5)), std::nullopt);
+    ASSERT_TRUE(store.readIndex(content));
+    expectPlaces(store);
+}
+
+/// **A place whose file is gone, spoilt or without the tile is a miss, and its tile is then play's own**, read from a
+/// file of its own once it is built.
+TEST(DetourNavigatorTileStoreTest, aPlaceThatDoesNotReadLeavesItsTilesToPlay) {
+    const TileMesh made = buildOf(TileInput{});
+    const ContentStore::Key content = makeKey(1000);
+    const ContentStore::Key place = makeKey(100);
+    const std::vector<StoredPlace> places{ { .mKey = place, .mTiles = { makeKey(3) } } };
+
+    // A place that reads and does not hold what the index says it holds, and one cut short of its last block.
+    const std::uint64_t one = 1;
+    const std::array<std::uint64_t, 4> cut{ one, 3, 0, 64 };
+    std::vector<std::vector<std::byte>> payloads = makeSpoiltPayloads();
+    const std::span<const std::byte> cutBytes = std::as_bytes(std::span(cut));
+    payloads.push_back(Misc::compress(std::vector<std::byte>(cutBytes.begin(), cutBytes.end())));
+    payloads.emplace_back();
+    for (std::size_t i = 0; i < payloads.size(); ++i) {
+        SCOPED_TRACE(i);
+        const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / ("place" + std::to_string(i));
+        const bool isGone = payloads[i].empty();
+        if (!isGone) {
+            writeRaw(folder, place, sPlaceKind, payloads[i]);
+        }
+        {
+            TileStore store(folder);
+            store.writeIndex(content, places);
+            EXPECT_EQ(readTile(store, makeKey(3)), std::nullopt);
+            store.write(makeKey(3), made);
+            store.flush();
+            EXPECT_EQ(readTile(store, makeKey(3)), made);
+        }
+        EXPECT_FALSE(holdsRaw(folder, place, sPlaceKind));
+    }
+
+    const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "other";
+    TileStore store(folder);
+    store.writePlace(place, std::vector<StoredTile>{ { .mKey = makeKey(4), .mMesh = made } });
+    store.writeIndex(content, places);
+    store.flush();
+    std::vector<StoredTile> found;
+    EXPECT_EQ(store.read(makeKey(3), found), nullptr);
+    EXPECT_TRUE(found.empty()) << "nothing of a place that was no answer";
+}
+
+/// **An index that does not read says the content is not prepared**, so it is prepared again: one cut short, one whose
+/// tiles are out of order, and one that names a place there is not.
+TEST(DetourNavigatorTileStoreTest, anIndexThatDoesNotReadIsDiscarded) {
+    // The counts of places and tiles, a place, two tiles, and which place each is in.
+    const auto makeIndex = [](const std::uint64_t second, const std::uint32_t place) {
+        const std::array<std::uint64_t, 8> words{ 1, 2, 100, 0, 5, 0, second, 0 };
+        const std::array<std::uint32_t, 2> numbers{ 0, place };
+        std::vector<std::byte> bytes;
+        const std::span<const std::byte> first = std::as_bytes(std::span(words));
+        const std::span<const std::byte> last = std::as_bytes(std::span(numbers));
+        bytes.insert(bytes.end(), first.begin(), first.end());
+        bytes.insert(bytes.end(), last.begin(), last.end());
+        return bytes;
+    };
+    std::vector<std::byte> cut = makeIndex(9, 0);
+    cut.pop_back();
+    std::vector<std::byte> longer = makeIndex(9, 0);
+    longer.push_back(std::byte{ 0 });
+
+    const struct {
+        const char* mName = nullptr;
+        std::vector<std::byte> mPayload;
+        bool mReads = false;
+    } cases[] = {
+        { "whole", makeIndex(9, 0), true },
+        { "cut", cut, false },
+        { "longer", longer, false },
+        { "a tile twice", makeIndex(5, 0), false },
+        { "out of order", makeIndex(4, 0), false },
+        { "no such place", makeIndex(9, 1), false },
+    };
+
+    const ContentStore::Key content = makeKey(1000);
+    for (const auto& [name, payload, reads] : cases) {
+        SCOPED_TRACE(name);
+        const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
+        writeRaw(folder, content, sIndexKind, payload);
+        {
+            TileStore store(folder);
+            EXPECT_EQ(store.readIndex(content), reads);
+        }
+        EXPECT_EQ(holdsRaw(folder, content, sIndexKind), reads);
     }
 }
 

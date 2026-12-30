@@ -79,7 +79,6 @@
 #include "localscripts.hpp"
 #include "lowestpoints.hpp"
 #include "navigatorcontent.hpp"
-#include "navigatorplacement.hpp"
 #include "player.hpp"
 #include "positioncellgrid.hpp"
 #include "store.hpp"
@@ -206,14 +205,11 @@ void addObject(
     if (const auto object = physics.getObject(ptr)) {
         setLowestPoint(lowestPoints, *object);
 
-        if (!MWWorld::standsInNavMesh(*object->getShapeInstance())) {
+        if (!MWWorld::addNavigatorObject(
+                navigatorEdit, Nav::ObjectId(object), ptr, object->getShapeInstance(), object->getTransform()
+            )) {
             return;
         }
-
-        navigatorEdit.add(
-            Nav::ObjectId(object), MWWorld::makeNavigatorShape(object->getShapeInstance()), object->getTransform(),
-            MWWorld::getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData())
-        );
 
         if (ptr.getClass().isDoor() && !ptr.getCellRef().getTeleport()) {
             btVector3 aabbMin;
@@ -514,13 +510,7 @@ void Scene::loadCell(
     }
 
     // The land the heights are a view of is kept by the physics' height field.
-    const NavigatorGround ground = makeNavigatorGround(cellVariant, cell.getWaterLevel(), data);
-    if (ground.mHeights.has_value()) {
-        navigatorEdit.addHeights(ground.mCell, ground.mCellSize, *ground.mHeights);
-    }
-    if (ground.mWaterLevel.has_value()) {
-        navigatorEdit.addWater(ground.mCell, ground.mCellSize, *ground.mWaterLevel);
-    }
+    addNavigatorGround(navigatorEdit, cellVariant, cell.getWaterLevel(), data);
 
     ESM::visit(
         ESM::VisitOverload{

@@ -99,6 +99,19 @@ inline TileBounds makeRealTileBoundsWithBorder(const BuildSettings& settings, co
     return result;
 }
 
+/// The tiles whose middle lies in `bounds`, in the game's units: two that meet at an edge have no tile in common, and
+/// leave none between them.
+inline TileRange getTilesCentredIn(const BuildSettings& settings, const TileBounds& bounds) {
+    const auto getFirstPast = [&](const osg::Vec2f& corner) {
+        const osg::Vec2f position = toNavMeshCoordinates(settings, corner) / getTileSize(settings);
+        return TilePosition(
+            static_cast<std::int32_t>(std::ceil(position.x() - 0.5f)),
+            static_cast<std::int32_t>(std::ceil(position.y() - 0.5f))
+        );
+    };
+    return TileRange{ .mBegin = getFirstPast(bounds.mMin), .mEnd = getFirstPast(bounds.mMax) };
+}
+
 /// The tiles that what lies in `bounds`, in the game's units, is part of: those whose border it reaches among them.
 inline TileRange getTilesReaching(const BuildSettings& settings, const TileBounds& bounds) {
     const float border = getBorderSize(settings);

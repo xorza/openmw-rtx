@@ -19,6 +19,11 @@ PreparingContentNote: |-
     The ray tracer prepares every model and texture before you play, so that the game does not stutter later. The first start takes a few seconds, or several minutes with many mods. Later starts redo only the files that changed.
 
     Technical: meshes are cleaned, textures are analysed and new mipmap chains are built. The results stay in the rtx-content cache folder.
+PreparingNavigation: "Preparing Navigation"
+PreparingNavigationNote: |-
+    The game works out where people and creatures can walk, everywhere in the world, before you play, so that you do not wait for it later. The first start takes up to several minutes, more with many mods. Later starts redo only the places that changed.
+
+    Technical: a navigation mesh is built for every cell. The results stay in the navmesh cache folder.
 InitializingData: "Initializing Data..."
 LoadingExterior: "Loading Area"
 LoadingFailed: "Failed to load saved game"

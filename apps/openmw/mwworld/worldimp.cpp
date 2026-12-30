@@ -42,6 +42,7 @@
 #include <apps/openmw/mwrender/skystate.hpp>
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw/mwscript/globalscripts.hpp>
+#include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
@@ -75,7 +76,10 @@
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/tilestore.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/agentbounds.hpp>
+#include <components/platform/heap.hpp>
+#include <components/platform/process.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -93,6 +97,8 @@
 #include "manualref.hpp"
 #include "navigatorcontent.hpp"
 #include "navigatorsettings.hpp"
+#include "navmeshcontent.hpp"
+#include "navmeshpreparation.hpp"
 #include "player.hpp"
 #include "projectilemanager.hpp"
 #include "weather.hpp"
@@ -230,8 +236,71 @@ void World::loadData(
     mSwimHeightScale = mStore.get<ESM::GameSetting>().find("fSwimHeightScale")->mValue.getFloat();
 }
 
+void World::prepareNavigation(
+    const Files::Collections& fileCollections,
+    const Debug::Level maxRecastLogLevel,
+    Loading::Listener& listener
+) {
+    Nav::Settings settings = makeNavigatorSettings(maxRecastLogLevel);
+    settings.mRecast.mSwimHeightScale = mSwimHeightScale;
+    if (mStoresFolder.has_value() && settings.mEnabled && settings.mEnableNavMeshDiskCache) {
+        const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
+        Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
+        mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
+        prepareNavMesh(fileCollections, settings.mRecast, listener);
+    }
+    mNavigator = std::make_unique<Nav::Navigator>(settings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());
+}
+
+void World::prepareNavMesh(
+    const Files::Collections& fileCollections,
+    const Nav::BuildSettings& settings,
+    Loading::Listener& listener
+) {
+    const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
+    if (quits()) {
+        return;
+    }
+    std::vector<std::filesystem::path> files;
+    files.reserve(mContentFiles.size());
+    for (const std::string& file : mContentFiles) {
+        files.push_back(fileCollections.getPath(file));
+    }
+    const ContentStore::Key content
+        = makeNavMeshContentKey(mStore, files, *mResourceSystem->getVFS(), settings, getDefaultAgentBounds());
+    if (mNavigatorTiles->readIndex(content)) {
+        return;
+    }
+
+    {
+        // Every CPU but the main thread's, which draws the screen and sleeps, as the content's preparation takes.
+        NavMeshPreparation preparation(
+            { .mStore = mStore,
+                .mReaders = mReaders,
+                .mResources = *mResourceSystem,
+                .mSettings = settings,
+                .mTiles = *mNavigatorTiles,
+                .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1) }
+        );
+        const Loading::ScreenWait waited = Loading::awaitOnScreen(
+            listener,
+            Loading::ScreenWaitAsk{
+                .mLabel = "#{OMWEngine:PreparingNavigation}",
+                .mNote = "#{OMWEngine:PreparingNavigationNote}",
+                .mAwait = [&](const std::chrono::milliseconds patience) { return preparation.await(patience); },
+                .mQuits = quits,
+            }
+        );
+        if (waited == Loading::ScreenWait::Done) {
+            preparation.finish(content);
+        }
+    }
+    mResourceSystem->clearCache();
+    // glibc keeps what the threads' arenas freed until a trim.
+    Platform::trimHeap();
+}
+
 void World::init(
-    Debug::Level maxRecastLogLevel,
     MWRender::Renderer& renderer,
     const osg::ref_ptr<osg::Group>& rootNode,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
@@ -247,16 +316,6 @@ void World::init(
             return animation->getNodeTransformRelativeToBase(nifRecordIndex);
         }
     );
-
-    auto navigatorSettings = makeNavigatorSettings(maxRecastLogLevel);
-    navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
-    if (mStoresFolder.has_value() && navigatorSettings.mEnabled && navigatorSettings.mEnableNavMeshDiskCache) {
-        const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
-        Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
-        mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
-    }
-    mNavigator
-        = std::make_unique<Nav::Navigator>(navigatorSettings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());
 
     mRendering = std::make_unique<MWRender::RenderingManager>(
         renderer, rootNode, mResourceSystem, workQueue, *mNavigator, mGroundcoverStore, unrefQueue

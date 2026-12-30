@@ -923,6 +923,9 @@ target_sources(
         mwworld/navigatorcontent.cpp
         mwworld/navigatorplacement.cpp
         mwworld/navigatorsettings.cpp
+        mwworld/navmeshcontent.cpp
+        mwworld/navmeshplaces.cpp
+        mwworld/navmeshpreparation.cpp
         mwworld/player.cpp
         mwworld/positioncellgrid.cpp
         mwworld/projectilemanager.cpp
@@ -981,6 +984,9 @@ target_sources(
                 mwworld/navigatorcontent.hpp
                 mwworld/navigatorplacement.hpp
                 mwworld/navigatorsettings.hpp
+                mwworld/navmeshcontent.hpp
+                mwworld/navmeshplaces.hpp
+                mwworld/navmeshpreparation.hpp
                 mwworld/nullaction.hpp
                 mwworld/player.hpp
                 mwworld/positioncellgrid.hpp

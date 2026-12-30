@@ -11,11 +11,13 @@ openmw_rtx_library(
     LINKS
         Threads::Threads
     SOURCES
+        bakeplace.cpp
         navigator.cpp
         queries.cpp
         stats.cpp
         tileschedule.cpp
     HEADERS
+        bakeplace.hpp
         navigator.hpp
         queries.hpp
         settings.hpp

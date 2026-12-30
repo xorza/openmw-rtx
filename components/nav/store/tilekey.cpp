@@ -11,11 +11,8 @@
 #include "tilestore.hpp"
 
 namespace Nav {
-ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettings& settings) {
-    ContentStore::Digest digest("navmesh ground", TileStore::sVersion);
-
-    // Each a run of its own, so no struct's padding reaches the key. The swim height is in the walker's voxels, and
-    // the most polygons only refuses a tile.
+void addSettings(ContentStore::Digest& digest, const BuildSettings& settings) {
+    // Each a run of its own, so no struct's padding reaches the key.
     digest.add(settings.mCellHeight);
     digest.add(settings.mCellSize);
     digest.add(settings.mDetailSampleDist);
@@ -30,6 +27,11 @@ ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettin
     digest.add(settings.mRegionMergeArea);
     digest.add(settings.mRegionMinArea);
     digest.add(settings.mTileSize);
+}
+
+ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettings& settings) {
+    ContentStore::Digest digest("navmesh ground", TileStore::sVersion);
+    addSettings(digest, settings);
 
     // The triangles themselves, whatever made them: a model's file, where its object stands, a part's pose.
     digest.add(
@@ -48,6 +50,12 @@ ContentStore::Key makeTileKey(const ContentStore::Key& geometry, const AgentVoxe
     digest.add(size.mRadius);
     digest.add(size.mHeight);
     digest.add(size.mSwimDepth);
+    return digest.getKey();
+}
+
+ContentStore::Key makePlaceKey(const std::span<const ContentStore::Key> tiles) {
+    ContentStore::Digest digest("navmesh place", TileStore::sVersion);
+    digest.add(tiles);
     return digest.getKey();
 }
 } // namespace Nav

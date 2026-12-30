@@ -377,10 +377,13 @@ void Navigator::makeTile(Work& work) {
             const bool isKept = !geometry.mHoldsMoved;
             if (isKept && mStore != nullptr) {
                 mStoreReads.fetch_add(1, std::memory_order_relaxed);
-                if (std::optional<TileMesh> stored = mStore->read(key)) {
+                if (const TileMesh* const stored = mStore->read(key, work.mStored); stored != nullptr) {
                     mStoreHits.fetch_add(1, std::memory_order_relaxed);
-                    mCache.set(key, *stored);
                     makeTile(target, *stored, work);
+                    // The tiles about it came with it, which are asked for next.
+                    for (const StoredTile& kept : work.mStored) {
+                        mCache.set(kept.mKey, kept.mMesh);
+                    }
                     continue;
                 }
             }

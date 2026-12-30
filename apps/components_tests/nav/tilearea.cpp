@@ -116,5 +116,24 @@ TEST(NavTileRangeTest, whatReachesATilesBorderIsPartOfIt) {
         EXPECT_EQ(getTilesReaching(settings, bounds), tiles) << name;
     }
 }
+
+/// **Each tile has one cell its middle is in**: a cell is 8,192 units, 11.294 tiles, so the first has the tiles whose
+/// middle, half past their number, is under that, the second goes on where it ended, and the one below nought ends
+/// where the first began. A tile whose middle lies on the edge is the upper one's.
+TEST(NavTileRangeTest, cellsShareTheTilesByTheirMiddle) {
+    const BuildSettings settings = Tests::makeSettings().mRecast;
+    const auto getOfCells = [&](const float from, const float to) {
+        return getTilesCentredIn(settings, { { from * 8192, 0 }, { to * 8192, 8192 } });
+    };
+    EXPECT_EQ(getOfCells(0, 1), makeRange(0, 0, 11, 11));
+    EXPECT_EQ(getOfCells(1, 2), makeRange(11, 0, 23, 11));
+    EXPECT_EQ(getOfCells(-1, 0), makeRange(-11, 0, 0, 11));
+
+    BuildSettings whole = settings;
+    whole.mRecastScaleFactor = 1;
+    whole.mCellSize = 1;
+    EXPECT_EQ(getTilesCentredIn(whole, { { 0, 0 }, { 32, 96 } }), makeRange(0, 0, 0, 1));
+    EXPECT_EQ(getTilesCentredIn(whole, { { 32, 96 }, { 33, 97 } }), makeRange(0, 1, 1, 2));
+}
 } // namespace
 } // namespace Nav

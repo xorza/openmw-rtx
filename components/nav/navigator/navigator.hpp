@@ -19,6 +19,7 @@
 #include <components/misc/jobprogress.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/navmeshtilescache.hpp>
+#include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/tilearea.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
@@ -36,7 +37,6 @@ class CacheBudget;
 namespace Nav {
 class NavMesh;
 enum class TileState : std::uint8_t;
-class TileStore;
 
 /// The ground each size of walker can walk on round the player, kept in step with the scene by threads of its own.
 ///
@@ -115,6 +115,7 @@ private:
         std::vector<Target> mTargets;
         Scene::GatherBuffers mGathering;
         TileGeometry mGeometry;
+        std::vector<StoredTile> mStored;
     };
 
     const Settings mSettings;

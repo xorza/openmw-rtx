@@ -88,8 +88,9 @@ each ray costs about what the first one does. It says nothing with `indirect lig
   writes a report and asks whether to end the game. The watch begins at the first frame. Zero turns it off.
 - **`[GUI] scaling factor`, `font size`**: apply while the game runs, and are offered in game under Options > Video.
 - **`[Navigator] enable nav mesh disk cache`**: keeps navmesh tiles across sessions in the `navmesh` folder of the
-  user's cache directory, shared by every profile. A tile a mod changed is generated again. Upstream's `write to
-  navmeshdb` and `max navmeshdb file size` are gone.
+  user's cache directory, shared by every profile, and builds the whole world's on the loading screen. After a mod
+  changed something only the places it touched are built again. Off, every tile is built as it is needed. Upstream's
+  `write to navmeshdb` and `max navmeshdb file size` are gone.
 
 ## What the ray tracer declines
 

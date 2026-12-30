@@ -1,11 +1,15 @@
+#include <chrono>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <optional>
 #include <string_view>
 #include <variant>
 
 #include <gtest/gtest.h>
 
+#include <BulletCollision/CollisionShapes/btBoxShape.h>
+#include <LinearMath/btTransform.h>
 #include <osg/Vec2i>
 
 #include <apps/openmw/mwclass/static.hpp>
@@ -19,7 +23,10 @@
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/esm3/loadstat.hpp>
+#include <components/nav/scene/scene.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/heightfieldshape.hpp>
+#include <components/nav/types/objectid.hpp>
 #include <components/resource/bulletshape.hpp>
 
 namespace MWWorld {
@@ -92,12 +99,35 @@ TEST(NavigatorContentTest, aHiddenMarkerHasNoModel) {
 
 /// **Actors walk through what only the eye or the camera meets.**
 TEST(NavigatorContentTest, onlyWhatAnActorMeetsStandsInTheMesh) {
-    Resource::BulletShape shape;
-    EXPECT_TRUE(standsInNavMesh(shape));
-    shape.mVisualCollisionType = Resource::VisualCollisionType::Default;
-    EXPECT_FALSE(standsInNavMesh(shape));
-    shape.mVisualCollisionType = Resource::VisualCollisionType::Camera;
-    EXPECT_FALSE(standsInNavMesh(shape));
+    MWClass::Static::registerSelf();
+    ESM::Static record;
+    record.blank();
+    ESM::CellRef cellRef;
+    cellRef.blank();
+    LiveCellRef<ESM::Static> reference(cellRef, &record);
+    for (const Resource::VisualCollisionType type : { Resource::VisualCollisionType::None,
+             Resource::VisualCollisionType::Default, Resource::VisualCollisionType::Camera }) {
+        const bool stands = type == Resource::VisualCollisionType::None;
+        SCOPED_TRACE(stands);
+        auto shape = std::make_shared<Resource::BulletShape>();
+        shape->mCollisionShape = Resource::CollisionShapePtr(new btBoxShape(btVector3(1, 1, 1)));
+        shape->mVisualCollisionType = type;
+        Nav::BuildSettings settings;
+        settings.mCellSize = 0.2f;
+        settings.mRecastScaleFactor = 0.03f;
+        settings.mTileSize = 64;
+        settings.mBorderSize = 16;
+        Nav::Scene scene(settings, std::chrono::nanoseconds::zero());
+        Nav::SceneEdit edit = scene.edit();
+        EXPECT_EQ(
+            addNavigatorObject(
+                edit, Nav::ObjectId(&reference), Ptr(&reference), Resource::makeInstance(shape),
+                btTransform::getIdentity()
+            ),
+            stands
+        );
+        EXPECT_EQ(scene.getStats().mObjects, stands ? 1u : 0u);
+    }
 }
 } // namespace
 } // namespace MWWorld

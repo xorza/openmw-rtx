@@ -50,6 +50,7 @@ class Collections;
 }
 
 namespace Nav {
+struct BuildSettings;
 class TileStore;
 class SceneEdit;
 } // namespace Nav
@@ -208,6 +209,14 @@ private:
     void collisionObjectChanged(const MWPhysics::Object& object);
     void collisionObjectChanged(const MWPhysics::Object& object, Nav::SceneEdit& navigatorEdit);
 
+    /// Builds and stores the tiles of every place under the loading screen, unless `mNavigatorTiles` holds them
+    /// already. A quit leaves it where it stands.
+    void prepareNavMesh(
+        const Files::Collections& fileCollections,
+        const Nav::BuildSettings& settings,
+        Loading::Listener& listener
+    );
+
     /// Waits under the loading screen for the navigator's tiles round the player, or until the player quits.
     void awaitNavigator();
 
@@ -262,9 +271,16 @@ public:
         Loading::Listener* listener
     );
 
-    // Must be called after `loadData`.
-    void init(
+    /// Makes the navigator, and before it, under the loading screen, the navigation mesh of the whole content where
+    /// the store does not hold it. Called after `loadData`.
+    void prepareNavigation(
+        const Files::Collections& fileCollections,
         Debug::Level maxRecastLogLevel,
+        Loading::Listener& listener
+    );
+
+    // Must be called after `prepareNavigation`.
+    void init(
         MWRender::Renderer& renderer,
         const osg::ref_ptr<osg::Group>& rootNode,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,

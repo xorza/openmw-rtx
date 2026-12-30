@@ -141,9 +141,10 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   budgeted manager has none, so every exterior crossing preloaded the terrain again.
 - A model's texture holds the file's header and not its texels where the renderer reads texels itself
   (`ImageManager::getModelImage` in the NIF loader's `getTextureImage`, the COLLADA post-load visitor's `addTexture`,
-  the scene manager's image reader, `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`): cached models held 7.6 GiB of texels under the
-  PBR replacers. `ImageManager::setModelImages` takes the renderer's `Resource::HeaderDeriver`, so a file is keyed where
-  it is read and never read twice. `SceneUtil::getGlowTextureNames` lists the glow's sheets for the preparation.
+  the scene manager's image reader, `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`): cached models held
+  7.6 GiB of texels under the PBR replacers. `ImageManager::setModelImages` takes the renderer's
+  `Resource::HeaderDeriver`, so a file is keyed where it is read and never read twice. `SceneUtil::getGlowTextureNames`
+  lists the glow's sheets for the preparation.
 - A model is handed to the renderer where it is loaded, once a template (`SceneManager::setModelDeriver`), so each
   geometry carries its fold.
 - What a load states of its entry is counted in the fork's `resource/entrybytes.{hpp,cpp}`, which the four loads call in
@@ -224,11 +225,11 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   failed, whatever the reason, and logged. A path's end tolerance is in the game's units (`findPath`), where 1 meant 34
   of them.
 - The updater's threads run at the normal priority, where upstream lowers them to idle (`docs/navigator.md`).
-- A path is asked for with one value (`Nav::PathRequest`) and goes into a vector, so `PathFinder` keeps its points in one
-  where it had a deque. `Nav::Reach` stands in place of `PathType`. `max nav mesh query nodes` is 65,535 in
+- A path is asked for with one value (`Nav::PathRequest`) and goes into a vector, so `PathFinder` keeps its points in
+  one where it had a deque. `Nav::Reach` stands in place of `PathType`. `max nav mesh query nodes` is 65,535 in
   `settings-default.cfg`, for 2,048, as a goal out of reach is known without a search (`docs/navigator.md`). A script's
-  `nearby.findPath` to such a goal looks at 1,024 polygons for the nearest place. Cost: a conflict where upstream changes
-  a call that builds a path in `mwmechanics`.
+  `nearby.findPath` to such a goal looks at 1,024 polygons for the nearest place. Cost: a conflict where upstream
+  changes a call that builds a path in `mwmechanics`.
 - What actors walk through, a shape for the eye or the camera alone, stays out of the navigator where it is a door as
   well, as the bake tool has it. `addObject` in `scene.cpp` decides that alone, and the scene updates and removes every
   object alike: such a door was added, then never updated or removed. The integration suite holds it
@@ -236,14 +237,14 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - `ObstacleCheck::update` keeps the way it chose to dodge, where it chose one each time and dropped it, so a stuck actor
   always went left and forward. It takes a position and a speed in place of the actor, which a test can hand it.
 - An actor's path is shown by a view that reads the actors (`MWRender::ActorsPaths`), where the AI told the renderer of
-  each. `PathFinder` keeps what a path was asked for and how it was found (`PathAnswer`), `findPath` says whether it goes
-  over the pathgrid, and `addPointToPath` is `buildStraightPath` or `extendStraightTo`. A fight that ended or a path not
-  found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and `RenderingManager`, and
-  `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in `aipackage.cpp` or to
-  `PathFinder::buildPath`.
+  each. `PathFinder` keeps what a path was asked for and how it was found (`PathAnswer`), `findPath` says whether it
+  goes over the pathgrid, and `addPointToPath` is `buildStraightPath` or `extendStraightTo`. A fight that ended or a
+  path not found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and
+  `RenderingManager`, and `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in
+  `aipackage.cpp` or to `PathFinder::buildPath`.
 - An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorBounds`), which
-  `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the size
-  of a creature that stands nowhere. Cost: a conflict where upstream changes either.
+  `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the
+  size of a creature that stands nowhere. Cost: a conflict where upstream changes either.
 - The host says where stores are kept (`EngineHost::getStoresFolder`), and `World` takes that folder, or none, in place
   of the cache path. A harness run told to use a folder of its own wrote the navigator's tiles into the player's.
 - What stands in a cell is asked of one place by whoever needs it: `Class::getCollisionType` in place of the
@@ -253,6 +254,10 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   so a class overrides it only for more. An outdoor cell of a later game that is not flagged as holding water took it
   into the navigator and left it there; unloading takes out the water of every cell. Cost: a conflict where upstream
   adds a class with collisions of its own, or changes how a cell loads its ground.
+- `World::prepareNavigation` makes the navigator, and before it the tiles of the whole world under the loading screen
+  (`docs/navigator.md`). `Engine` calls it after `Renderer::prepareContent`, and `World::init` no longer takes Recast's
+  log level. Six language files have a label and a note for it. Cost: a conflict where upstream changes how
+  `World::init` makes the navigator.
 - `World::setWaterHeight` tells the navigator too, where the water a script raised or lowered left the mesh as it was. A
   candidate for upstream.
 - The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in

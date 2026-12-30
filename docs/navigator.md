@@ -63,8 +63,33 @@ debugdraw              the mesh and its ground as an overlay draws them
 - **What a cell puts into the mesh is told in one place** (`mwworld/navigatorcontent`,
   `MWPhysics::loadObjectCollision`), which knows no loaded cell. The retired tool had a reading of its own, and filed a
   flooded room's water where the game never asked for it.
-- **The running game goes on writing the navigator's tiles** *(user)*. Refused: a store written only by a bake before
-  play, which costs every tile of every agent size up front.
+- **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
+  the content, so play reads what it would have built. Vanilla takes two minutes on fifteen threads and 240 MB, and two
+  seconds where all of it stands. Refused: a tool and a button for it, a second route with a reading of its own.
+- **The whole world is built** *(user)*. Refused: rooms and the ground around arrivals alone, which leaves the open
+  country to be built as it is crossed.
+- **A creature's size is built where the creature is** *(user)* (`MWWorld::collectAgentSizes`), placed there or brought
+  by a list at any level, as entering a room waits for every size in it. Refused: every size in every room, nearly all
+  for tiles never asked; a person's size alone, which leaves those rooms waiting.
+- **A place is loaded as the game loads it**: a room by itself, and an outdoor cell with the eight about it, of which
+  the tiles centred in the middle one are kept. Refused: the whole land in one mesh, which makes other tiles near a
+  cell's edge and holds every shape of the world at once.
+- **A thread does a place from end to end**, so what is held is at most a place a thread. Refused: one thread that
+  gathers for the rest, which needs a queue and a bound for it.
+- **Cells are read through the game's `CellStore`**, so moved and deleted references follow the game's reading. A cell
+  of a later game is left to play, as loading one registers its objects with the world.
+- **A place's tiles are one file, and what play builds a file a tile.** The first tile asked of a place brings the rest
+  into memory. A place's file is written and read ten times faster than its tiles apart, and takes a sixth of the disk
+  (`research/2026-12-30-one-navmesh-or-several.md`). Refused: one large pack, which must be rewritten or grow; LZ4's
+  high setting, 18 times slower to save a tenth.
+- **A place is named by its tiles' keys.** After a content change every place is gathered again, and only those that
+  changed are built. Refused: a record a place of what it was made from, since one plugin can change any record.
+- **An index in memory finds a tile's place, and stands for "prepared"** (`Nav::TileStore::readIndex`). It is written
+  last, under a key of the settings and of the stamps of the content files and models
+  (`MWWorld::makeNavMeshContentKey`). A stamp that lies costs a build and never gives a wrong tile. Refused: asking by
+  the cell a tile lies in, which carries the cell through the scene, the job and the store.
+- **The running game goes on writing the navigator's tiles** *(user)*: those a script changed, those of a creature a
+  script brought, and those at the edge of the loaded cells. Refused: building each of these up front, at every size.
 - **The navigator's worker serves what a wait stands on first** *(user)* (`Nav::TileSchedule::take`).
   Refused: the mesh's absent tiles first by the straight line, which is not the wait's distance; upstream's draft
   [!5517](https://gitlab.com/OpenMW/openmw/-/merge_requests/5517), which orders nothing until a wait has begun; and,
