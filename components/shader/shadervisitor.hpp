@@ -1,15 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
+#include <string>
 
 #include <osg/NodeVisitor>
 #include <osg/Program>
-
-#include "automaps.hpp"
-
-namespace Resource {
-class ImageManager;
-}
 
 namespace SceneUtil {
 class Material;
@@ -22,7 +18,7 @@ class ShaderManager;
 /// @brief Adjusts the given subgraph to render using shaders.
 class ShaderVisitor : public osg::NodeVisitor {
 public:
-    ShaderVisitor(ShaderManager& shaderManager, Resource::ImageManager& imageManager, std::string defaultShaderPrefix);
+    ShaderVisitor(ShaderManager& shaderManager, std::string defaultShaderPrefix);
 
     void setProgramTemplate(const osg::Program* programTemplate) { mProgramTemplate = programTemplate; }
 
@@ -32,9 +28,6 @@ public:
     /// @par This option is useful when the ShaderVisitor is run on a "live" subgraph that may have already been
     /// submitted for rendering.
     void setAllowedToModifyStateSets(bool allowed);
-
-    /// Automatically use the normal and specular maps a diffuse map's file name leads to.
-    void setAutoMaps(const AutoMapRules& rules);
 
     void setConvertAlphaTestToAlphaToCoverage(bool convert);
     void setAdjustCoverageForAlphaTest(bool adjustCoverage);
@@ -56,8 +49,6 @@ public:
 private:
     bool mAllowedToModifyStateSets = true;
 
-    AutoMapRules mAutoMaps;
-
     bool mConvertAlphaTestToAlphaToCoverage = false;
     bool mAdjustCoverageForAlphaTest = false;
 
@@ -65,7 +56,6 @@ private:
     bool mWeatherParticleOcclusion = false;
 
     ShaderManager& mShaderManager;
-    Resource::ImageManager& mImageManager;
 
     struct ShaderRequirements {
         ShaderRequirements();

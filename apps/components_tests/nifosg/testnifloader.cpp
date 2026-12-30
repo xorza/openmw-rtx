@@ -372,6 +372,38 @@ TEST_F(NifOsgLoaderTest, shouldApplyAgeAffectorsToSavedParticlesOnLoad) {
     }
 }
 
+TEST_F(NifOsgLoaderTest, ppLightingShouldIgnoreVertexAlpha) {
+    Nif::BSShaderPPLightingProperty property;
+    property.mRecordType = Nif::RC_BSShaderPPLightingProperty;
+    property.mTextureSet = nullptr;
+    property.mController = nullptr;
+
+    Nif::NiTriShapeData data;
+    data.mRecordType = Nif::RC_NiTriShapeData;
+    data.mVertices = { osg::Vec3f(0, 0, 0), osg::Vec3f(1, 0, 0), osg::Vec3f(0, 1, 0) };
+    data.mColors.assign(3, osg::Vec4f(1.f, 1.f, 1.f, 0.5f));
+    data.mNumTriangles = 1;
+    data.mTriangles = { 0, 1, 2 };
+
+    Nif::NiTriShape shape;
+    init(shape);
+    shape.mShaderProperty = Nif::BSShaderPropertyPtr(nullptr);
+    shape.mAlphaProperty = Nif::NiAlphaPropertyPtr(nullptr);
+    shape.mData = Nif::NiGeometryDataPtr(&data);
+    shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&property));
+
+    Nif::NIFFile file(testNif);
+    file.mRoots.push_back(&shape);
+    auto result = Loader::load(file, &mImageManager, &mMaterialManager);
+
+    const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
+    ASSERT_NE(stateSet, nullptr);
+    const auto* material
+        = static_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL));
+    ASSERT_NE(material, nullptr);
+    EXPECT_EQ(material->getVertexColorMode(), SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha);
+}
+
 struct NifOsgLoaderMaterialTest : NifOsgLoaderTest {
     TestingOpenMW::VFSTestFile mTexture{ "" };
     std::unique_ptr<VFS::Manager> mTextures = TestingOpenMW::createTestVFS(
@@ -386,7 +418,8 @@ struct NifOsgLoaderMaterialTest : NifOsgLoaderTest {
     osg::ref_ptr<const SceneUtil::Material> loadMaterial(
         const std::string& texture,
         std::uint32_t userVersion = 11,
-        std::uint32_t bethVersion = 11
+        std::uint32_t bethVersion = 11,
+        std::uint32_t version = Nif::NIFFile::VER_OB
     ) {
         Nif::NiMaterialProperty material;
         material.mRecordType = Nif::RC_NiMaterialProperty;
@@ -427,7 +460,7 @@ struct NifOsgLoaderMaterialTest : NifOsgLoaderTest {
         shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(&texturing));
 
         Nif::NIFFile file(testNif);
-        file.mVersion = Nif::NIFFile::VER_OB;
+        file.mVersion = version;
         file.mUserVersion = userVersion;
         file.mBethVersion = bethVersion;
         file.mRoots.push_back(&shape);
@@ -460,8 +493,9 @@ TEST_F(NifOsgLoaderMaterialTest, oblivionShouldUseAmbientAndDiffuseButNoSpecular
     EXPECT_EQ(material->getEmission(), osg::Vec4f(0.f, 1.f, 0.f, 1.f));
 }
 
-TEST_F(NifOsgLoaderMaterialTest, plainGamebryoFileShouldUseItsMaterialWithNormalMap) {
-    const osg::ref_ptr<const SceneUtil::Material> material = loadMaterial("textures\\bumpy.dds", 0, 0);
+TEST_F(NifOsgLoaderMaterialTest, postOblivionFileShouldUseItsMaterialWithNormalMap) {
+    const osg::ref_ptr<const SceneUtil::Material> material
+        = loadMaterial("textures\\bumpy.dds", 0, 0, Nif::NIFFile::VER_BGS);
     ASSERT_NE(material, nullptr);
     EXPECT_EQ(material->getAmbient(), osg::Vec4f(0.f, 0.f, 0.f, 1.f));
     EXPECT_EQ(material->getDiffuse(), osg::Vec4f(0.f, 0.f, 0.f, 0.5f));

@@ -1,6 +1,9 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
+#include <iterator>
+#include <string_view>
 
 #include <osg/StateAttribute>
 
@@ -30,4 +33,26 @@ public:
         return 0;
     }
 };
+
+// This list is used both for detecting known texture types and setting the shader defines.
+// Normal height maps get sent to the shader as a normal map, so they must be detected separately.
+inline constexpr std::string_view sDefaultTextureTypes[] = {
+    "diffuseMap",
+    "normalMap",
+    "emissiveMap",
+    "darkMap",
+    "detailMap",
+    "envMap",
+    "specularMap",
+    "decalMap",
+    "bumpMap",
+    "glossMap",
+};
+
+inline bool isTextureTypeRecognized(std::string_view type) {
+    if (std::ranges::find(sDefaultTextureTypes, type) != std::ranges::end(sDefaultTextureTypes)) {
+        return true;
+    }
+    return type == "normalHeightMap";
+}
 } // namespace SceneUtil

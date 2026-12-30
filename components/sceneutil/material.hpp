@@ -15,9 +15,10 @@ enum class VertexColorModes : std::int32_t {
     None = 0,
     Emission = 1,
     AmbientAndDiffuse = 2,
-    Ambient = 3,
-    Diffuse = 4,
-    Specular = 5,
+    AmbientAndDiffuseNoAlpha = 3,
+    Ambient = 4,
+    Diffuse = 5,
+    Specular = 6,
 };
 
 struct MaterialConfig {

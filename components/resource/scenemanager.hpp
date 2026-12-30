@@ -103,12 +103,14 @@ public:
     /// afterwards.
     void reinstateRemovedState(const osg::ref_ptr<osg::Node>& node);
 
-    /// Which companion maps a loaded model's diffuse maps lead to. Attached at load whether or not
-    /// shaders are enabled: by the shader visitor, or by `Shader::MapVisitor` where shaders are
-    /// off, which builds the tangents a normal map is read through as well.
-    void setAutoMaps(const Shader::AutoMapRules& rules) { mAutoMaps = rules; }
+    /// Which companion maps a loaded model's diffuse maps lead to, in place of upstream's five setters:
+    /// handed to `NifOsg::Loader`, whose loaders attach them whether or not shaders are enabled, by the
+    /// game's rules for the file (`NifOsg::Loader::setAutoUseNormalMaps`). Where shaders are off,
+    /// `Shader::MapVisitor` builds the tangents a normal map is read through.
+    void setAutoMaps(const Shader::AutoMapRules& rules);
 
-    const Shader::AutoMapRules& getAutoMaps() const { return mAutoMaps; }
+    /// The rules `NifOsg::Loader` holds, as `setAutoMaps` last handed them over.
+    Shader::AutoMapRules getAutoMaps() const;
 
     void setSupportsClusteredLighting(bool supported);
     bool isClusteredLightingSupported() const;
@@ -250,7 +252,6 @@ private:
     mutable std::mutex mSharedStateMutex;
 
     std::unique_ptr<Shader::ShaderManager> mShaderManager;
-    Shader::AutoMapRules mAutoMaps;
     std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;
     std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueColorTex;
 

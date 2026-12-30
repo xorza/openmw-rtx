@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -71,6 +72,17 @@ VFS::Path::Normalized getLODMeshName(
     VFS::Path::NormalizedView resPath,
     const VFS::Manager& vfs,
     std::uint8_t lod = 0
+);
+
+std::optional<VFS::Path::Normalized> getAutoMapName(
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs,
+    std::string_view pattern
+);
+
+std::optional<VFS::Path::Normalized> getAutoNormalMapNameForTES4(
+    VFS::Path::NormalizedView resPath,
+    const VFS::Manager& vfs
 );
 } // namespace ResourceHelpers
 } // namespace Misc

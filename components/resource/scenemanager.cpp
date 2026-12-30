@@ -10,10 +10,12 @@
 #include <istream>
 #include <iterator>
 #include <mutex>
+#include <optional>
 #include <span>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -62,6 +64,7 @@
 #include <components/misc/algorithm.hpp>
 #include <components/misc/osguservalues.hpp>
 #include <components/misc/pathhelpers.hpp>
+#include <components/misc/resourcehelpers.hpp>
 #include <components/misc/strings/algorithm.hpp>
 #include <components/misc/strings/conversion.hpp>
 #include <components/nif/niffile.hpp>
@@ -76,6 +79,7 @@
 #include <components/sceneutil/riggeometryosgaextension.hpp>
 #include <components/sceneutil/serialize.hpp>
 #include <components/sceneutil/templateref.hpp>
+#include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/sceneutil/visitor.hpp>
 #include <components/shader/automaps.hpp>
@@ -291,11 +295,12 @@ private:
     float mMaxAnisotropy;
 };
 
-// Check Collada extra descriptions
-class ColladaDescriptionVisitor : public osg::NodeVisitor {
+// Check Collada extra descriptions, depth-writes and auto-use maps
+class ColladaPostLoadVisitor : public osg::NodeVisitor {
 public:
-    ColladaDescriptionVisitor()
-        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
+    explicit ColladaPostLoadVisitor(Resource::ImageManager& imageManager)
+        : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
+        , mImageManager(imageManager) {}
 
     osg::AlphaFunc::ComparisonFunction getTestMode(const std::string& mode) {
         if (mode == "ALWAYS") {
@@ -339,6 +344,10 @@ public:
                 depth->setWriteMask(true);
 
                 stateset->setAttributeAndModes(depth, osg::StateAttribute::ON);
+            }
+
+            if (mVisitedStateSets.insert(stateset).second) {
+                addAutoTextureMaps(*stateset);
             }
         }
         /* Check if the <node> has <extra type="Node"> <technique profile="OpenSceneGraph"> <Descriptions>
@@ -396,7 +405,87 @@ public:
     }
 
 private:
+    static bool hasNamesakeTexture(const osg::StateSet& stateset, VFS::Path::NormalizedView texturePath) {
+        const osg::StateSet::TextureAttributeList& texAttributes = stateset.getTextureAttributeList();
+        for (std::uint32_t unit = 0; unit < texAttributes.size(); ++unit) {
+            const osg::StateAttribute* attribute = stateset.getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
+            if (attribute == nullptr) {
+                continue;
+            }
+            const osg::Texture* texture = attribute->asTexture();
+            if (texture == nullptr || texture->getImage(0) == nullptr || texture->getImage(0)->getFileName().empty()) {
+                continue;
+            }
+            if (VFS::Path::Normalized(texture->getImage(0)->getFileName()) == texturePath) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    void addAutoTextureMaps(osg::StateSet& stateset) const {
+        const bool autoNormalMaps = NifOsg::Loader::getAutoUseNormalMaps();
+        const bool autoSpecularMaps = NifOsg::Loader::getAutoUseSpecularMaps();
+        if (!autoNormalMaps && !autoSpecularMaps) {
+            return;
+        }
+
+        const osg::StateAttribute* attribute = stateset.getTextureAttribute(0, osg::StateAttribute::TEXTURE);
+        if (attribute == nullptr) {
+            return;
+        }
+
+        const osg::Texture* diffuseMap = attribute->asTexture();
+        if (diffuseMap == nullptr || diffuseMap->getImage(0) == nullptr
+            || diffuseMap->getImage(0)->getFileName().empty()) {
+            return;
+        }
+
+        const VFS::Path::Normalized diffuseMapPath(diffuseMap->getImage(0)->getFileName());
+        const VFS::Manager& vfs = *mImageManager.getVFS();
+
+        if (autoNormalMaps) {
+            bool normalHeight = false;
+            std::optional<VFS::Path::Normalized> mapPath = Misc::ResourceHelpers::getAutoMapName(
+                diffuseMapPath, vfs, NifOsg::Loader::getNormalHeightMapPattern()
+            );
+            if (mapPath) {
+                normalHeight = true;
+            } else {
+                mapPath
+                    = Misc::ResourceHelpers::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getNormalMapPattern());
+            }
+            if (mapPath && !hasNamesakeTexture(stateset, *mapPath)) {
+                addTexture(stateset, *diffuseMap, *mapPath, normalHeight ? "normalHeightMap" : "normalMap");
+            }
+        }
+        if (autoSpecularMaps) {
+            if (const auto specularMap
+                = Misc::ResourceHelpers::getAutoMapName(diffuseMapPath, vfs, NifOsg::Loader::getSpecularMapPattern())) {
+                addTexture(stateset, *diffuseMap, *specularMap, "specularMap");
+            }
+        }
+    }
+
+    void addTexture(
+        osg::StateSet& stateset,
+        const osg::Texture& diffuseMap,
+        VFS::Path::NormalizedView path,
+        const std::string& type
+    ) const {
+        osg::ref_ptr<osg::Image> image = mImageManager.getModelImage(path);
+        osg::ref_ptr<osg::Texture2D> texture = new osg::Texture2D(image);
+        texture->setTextureSize(image->s(), image->t());
+        texture->setWrap(osg::Texture::WRAP_S, diffuseMap.getWrap(osg::Texture::WRAP_S));
+        texture->setWrap(osg::Texture::WRAP_T, diffuseMap.getWrap(osg::Texture::WRAP_T));
+        const auto unit = static_cast<std::uint32_t>(stateset.getTextureAttributeList().size());
+        stateset.setTextureAttribute(unit, texture, osg::StateAttribute::ON);
+        stateset.setTextureAttribute(unit, new SceneUtil::TextureType(type), osg::StateAttribute::ON);
+    }
+
     std::vector<std::string> mDescriptions;
+    Resource::ImageManager& mImageManager;
+    std::unordered_set<const osg::StateSet*> mVisitedStateSets;
 
 public:
     osgAnimation::Skeleton* mSkeleton = nullptr; // pointer is valid only if the model is a bodypart,
@@ -516,6 +605,26 @@ void SceneManager::reinstateRemovedState(const osg::ref_ptr<osg::Node>& node) {
     osg::ref_ptr<Shader::ReinstateRemovedStateVisitor> reinstateRemovedStateVisitor
         = new Shader::ReinstateRemovedStateVisitor(false);
     node->accept(*reinstateRemovedStateVisitor);
+}
+
+void SceneManager::setAutoMaps(const Shader::AutoMapRules& rules) {
+    // The loaders attach the maps, a NIF's and a COLLADA file's alike, so the rules live where upstream
+    // keeps them, and nowhere else.
+    NifOsg::Loader::setAutoUseNormalMaps(rules.mNormalMaps);
+    NifOsg::Loader::setNormalMapPattern(rules.mNormalMapPattern);
+    NifOsg::Loader::setNormalHeightMapPattern(rules.mNormalHeightMapPattern);
+    NifOsg::Loader::setAutoUseSpecularMaps(rules.mSpecularMaps);
+    NifOsg::Loader::setSpecularMapPattern(rules.mSpecularMapPattern);
+}
+
+Shader::AutoMapRules SceneManager::getAutoMaps() const {
+    return Shader::AutoMapRules{
+        .mNormalMaps = NifOsg::Loader::getAutoUseNormalMaps(),
+        .mNormalMapPattern = NifOsg::Loader::getNormalMapPattern(),
+        .mNormalHeightMapPattern = NifOsg::Loader::getNormalHeightMapPattern(),
+        .mSpecularMaps = NifOsg::Loader::getAutoUseSpecularMaps(),
+        .mSpecularMapPattern = NifOsg::Loader::getSpecularMapPattern(),
+    };
 }
 
 void SceneManager::setSupportsClusteredLighting(bool supported) {
@@ -703,14 +812,14 @@ osg::ref_ptr<osg::Node> loadNonNif(
     }
 
     if (isColladaFile) {
-        Resource::ColladaDescriptionVisitor colladaDescriptionVisitor;
-        node->accept(colladaDescriptionVisitor);
+        Resource::ColladaPostLoadVisitor colladaPostLoadVisitor(*imageManager);
+        node->accept(colladaPostLoadVisitor);
 
-        if (colladaDescriptionVisitor.mSkeleton) {
+        if (colladaPostLoadVisitor.mSkeleton) {
             if (auto* group = dynamic_cast<osg::Group*>(node)) {
                 group->removeChildren(0, group->getNumChildren());
                 for (const osg::ref_ptr<SceneUtil::RigGeometryHolder>& newRiggeometryHolder :
-                    colladaDescriptionVisitor.mRigGeometryHolders) {
+                    colladaPostLoadVisitor.mRigGeometryHolders) {
                     osg::ref_ptr<osg::MatrixTransform> backToOriginTrans = new osg::MatrixTransform();
 
                     newRiggeometryHolder->getOrCreateUserDataContainer()->addUserObject(
@@ -1019,7 +1128,7 @@ osg::ref_ptr<osg::Node> SceneManager::loadTemplate(VFS::Path::NormalizedView pat
         osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(createShaderVisitor());
         loaded->accept(*shaderVisitor);
     } else {
-        Shader::MapVisitor maps(mAutoMaps, *mImageManager);
+        Shader::MapVisitor maps;
         loaded->accept(maps);
     }
 
@@ -1245,10 +1354,7 @@ void SceneManager::reportStats(std::uint32_t frameNumber, osg::Stats* stats) con
 }
 
 osg::ref_ptr<Shader::ShaderVisitor> SceneManager::createShaderVisitor(const std::string& shaderPrefix) {
-    osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(
-        new Shader::ShaderVisitor(*mShaderManager.get(), *mImageManager, shaderPrefix)
-    );
-    shaderVisitor->setAutoMaps(mAutoMaps);
+    osg::ref_ptr<Shader::ShaderVisitor> shaderVisitor(new Shader::ShaderVisitor(*mShaderManager.get(), shaderPrefix));
     shaderVisitor->setConvertAlphaTestToAlphaToCoverage(mConvertAlphaTestToAlphaToCoverage);
     shaderVisitor->setAdjustCoverageForAlphaTest(mAdjustCoverageForAlphaTest);
     shaderVisitor->setSupportsNormalsRT(mSupportsNormalsRT);

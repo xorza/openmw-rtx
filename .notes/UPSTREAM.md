@@ -48,9 +48,13 @@ conflict here resolves by keeping the seam:
   (`MWWorld::MoonModel::phaseEighths`);
 - the ripple's and the sea's rules (`ripplerules.hpp`, `searules.hpp`), which `RippleSimulation` reads;
 - the grass's density (`DensityCalculator` in `groundcoverdensity.hpp`, out of `groundcover.cpp`);
-- the auto normal and specular maps (`components/shader/automaps`, `setAutoMaps` in place of the five pattern setters),
-  which also fixes `recreateShaders`, where the specular map took the normal map's unit and unit 7 stood in for unit 0's
-  coordinates;
+- the auto normal and specular maps: upstream's loaders attach them (the NIF loader, the COLLADA post-load visitor and
+  the terrain storage, by the game's rules for the file), and `SceneManager::setAutoMaps` stands in place of the five
+  pattern setters, handing `NifOsg::Loader` the rules so the ray tracer's switches reach the loaders, and
+  `getAutoMaps` reads them back from there, the one place they are kept. What remains in
+  `components/shader/automaps` is the fork's: the tangents `MapVisitor` builds where no shader visitor runs, the unit
+  rule both renderers read (`coordinatesFor`), and the companion files the preparation keys on
+  (`appendCompanionPaths`, which follows the loaders' rules, Oblivion's among them);
 - the reference walk `ObjectPaging` hands the ray tracer (`visitESM3References`, `visitESM4References`,
   `Terrain::RefKinds`, `Terrain::PagedCellRef`), filtered by what each renderer takes;
 - the terrain storage's making (`makeTerrainStorage` in `terrainsettings.hpp`), so the content's preparation asks for
@@ -136,8 +140,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - `CellPreloader::isTerrainLoaded` reads the resource system's expiry delay, where it read the scene manager's: a
   budgeted manager has none, so every exterior crossing preloaded the terrain again.
 - A model's texture holds the file's header and not its texels where the renderer reads texels itself
-  (`ImageManager::getModelImage` in the NIF loader's `getTextureImage`, `attachAutoMaps`, the scene manager's image
-  reader, `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`): cached models held 7.6 GiB of texels under the
+  (`ImageManager::getModelImage` in the NIF loader's `getTextureImage`, the COLLADA post-load visitor's `addTexture`,
+  the scene manager's image reader, `SceneUtil::addEnchantedGlow` and `MWRender::overrideTexture`): cached models held 7.6 GiB of texels under the
   PBR replacers. `ImageManager::setModelImages` takes the renderer's `Resource::HeaderDeriver`, so a file is keyed where
   it is read and never read twice. `SceneUtil::getGlowTextureNames` lists the glow's sheets for the preparation.
 - A model is handed to the renderer where it is loaded, once a template (`SceneManager::setModelDeriver`), so each

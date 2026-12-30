@@ -336,10 +336,12 @@ TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
         = PreparationManifest::read(ContentPreparation::manifestOf(store), ContentPreparation::signatureOf(setup));
     const std::vector<PreparationManifest::Entry> entries = filed.entriesOf("meshes/colour.nif");
     ASSERT_EQ(entries.size(), 1u);
+    // The texture at rest is a diffuse, so the files its companions would be stand beside it: with every switch
+    // off, the normal map an Oblivion model's loader looks for (`Shader::appendCompanionPaths`).
     EXPECT_EQ(
         entries[0].mFiles,
-        (std::vector<std::string>{
-            "meshes/colour.nif", "textures/tx_frame0.dds", "textures/tx_frame1.dds", "textures/tx_rest.dds" })
+        (std::vector<std::string>{ "meshes/colour.nif", "textures/tx_frame0.dds", "textures/tx_frame1.dds",
+            "textures/tx_n.dds", "textures/tx_rest.dds" })
     );
     const std::set<std::string> letGo = content.takeLetGo();
     for (const char* file : { "textures/tx_frame0.dds", "textures/tx_frame1.dds" }) {

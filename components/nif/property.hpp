@@ -98,6 +98,7 @@ enum class BSShaderType : std::uint32_t {
 
 enum BSShaderFlags1 : std::uint32_t {
     BSSFlag1_Specular = 0x00000001,
+    BSSFlag1_VertexAlpha = 0x00000008, // unused?
     BSSFlag1_Refraction = 0x00008000,
     BSSFlag1_FireRefraction = 0x00010000,
     BSSFlag1_Decal = 0x04000000,

@@ -9,6 +9,7 @@
 
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/exteriorcelllocation.hpp>
+#include <components/esm/gameformat.hpp>
 #include <components/esm3/loadltex.hpp>
 #include <components/terrain/defs.hpp>
 #include <components/terrain/storage.hpp>
@@ -154,8 +155,9 @@ public:
     std::int32_t getTextureTileCount(float chunkSize, ESM::RefId worldspace) override;
 
     /// The files a ground layer of `texture` is drawn with: its diffuse, or the specular map that
-    /// stands for it, and its normal map, as the auto-use settings find them beside it. Thread-safe.
-    Terrain::LayerInfo getLayerInfo(VFS::Path::NormalizedView texture);
+    /// stands for it, and its normal map, as the auto-use settings find them beside it for a file of
+    /// `gameFormat`'s rules. Thread-safe.
+    Terrain::LayerInfo getLayerInfo(VFS::Path::NormalizedView texture, ESM::GameFormat gameFormat);
 
     float getVertexHeight(const ESM::LandData* data, std::int32_t x, std::int32_t y) {
         const std::int32_t landSize = data->getLandSize();
