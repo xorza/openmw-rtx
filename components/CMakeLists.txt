@@ -247,12 +247,14 @@ target_sources(
     openmw-components
     PRIVATE
         nav/debugdraw/debug.cpp
+        nav/debugdraw/detourdebugdraw.cpp
+        nav/debugdraw/navmeshtilegroup.cpp
+        nav/debugdraw/recastmeshgroup.cpp
         nav/mesh/findrandompointaroundcircle.cpp
         nav/mesh/navmesh.cpp
         nav/mesh/raycast.cpp
         nav/navigator/navigator.cpp
         nav/navigator/navigatorutils.cpp
-        nav/navigator/settings.cpp
         nav/navigator/stats.cpp
         nav/navigator/tileschedule.cpp
         nav/scene/collecttriangles.cpp
@@ -275,6 +277,11 @@ target_sources(
         FILE_SET HEADERS
             FILES
                 nav/debugdraw/debug.hpp
+                nav/debugdraw/detourdebugdraw.hpp
+                nav/debugdraw/navigationcolours.hpp
+                nav/debugdraw/navmeshtilegroup.hpp
+                nav/debugdraw/recastmeshgroup.hpp
+                nav/mesh/detoursettings.hpp
                 nav/mesh/findrandompointaroundcircle.hpp
                 nav/mesh/findsmoothpath.hpp
                 nav/mesh/navmesh.hpp
@@ -1216,7 +1223,6 @@ target_sources(
         sceneutil/color.cpp
         sceneutil/controller.cpp
         sceneutil/depth.cpp
-        sceneutil/detourdebugdraw.cpp
         sceneutil/extradata.cpp
         sceneutil/fog.cpp
         sceneutil/glextensions.cpp
@@ -1228,13 +1234,11 @@ target_sources(
         sceneutil/material.cpp
         sceneutil/morphgeometry.cpp
         sceneutil/mwshadowtechnique.cpp
-        sceneutil/navmesh.cpp
         sceneutil/optimizer.cpp
         sceneutil/osgacontroller.cpp
         sceneutil/paintedtexture.cpp
         sceneutil/pathgridutil.cpp
         sceneutil/positionattitudetransform.cpp
-        sceneutil/recastmesh.cpp
         sceneutil/riggeometry.cpp
         sceneutil/riggeometryosgaextension.cpp
         sceneutil/rtt.cpp
@@ -1266,7 +1270,6 @@ target_sources(
                 sceneutil/cullsafeboundsvisitor.hpp
                 sceneutil/defines.hpp
                 sceneutil/depth.hpp
-                sceneutil/detourdebugdraw.hpp
                 sceneutil/embeddedimage.hpp
                 sceneutil/extradata.hpp
                 sceneutil/fog.hpp
@@ -1283,8 +1286,6 @@ target_sources(
                 sceneutil/memorybarrier.hpp
                 sceneutil/morphgeometry.hpp
                 sceneutil/mwshadowtechnique.hpp
-                sceneutil/navigationcolours.hpp
-                sceneutil/navmesh.hpp
                 sceneutil/nodecallback.hpp
                 sceneutil/offscreenframing.hpp
                 sceneutil/optimizer.hpp
@@ -1292,7 +1293,6 @@ target_sources(
                 sceneutil/paintedtexture.hpp
                 sceneutil/pathgridutil.hpp
                 sceneutil/positionattitudetransform.hpp
-                sceneutil/recastmesh.hpp
                 sceneutil/riggeometry.hpp
                 sceneutil/riggeometryosgaextension.hpp
                 sceneutil/rtt.hpp

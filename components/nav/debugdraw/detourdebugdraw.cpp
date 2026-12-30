@@ -6,10 +6,11 @@
 #include <osg/Group>
 #include <osg/PolygonOffset>
 
-#include "depth.hpp"
-#include "material.hpp"
-#include "util.hpp"
+#include <components/sceneutil/depth.hpp>
+#include <components/sceneutil/material.hpp>
+#include <components/sceneutil/util.hpp>
 
+namespace Nav {
 namespace {
 osg::PrimitiveSet::Mode toOsgPrimitiveSetMode(duDebugDrawPrimitives value) {
     switch (value) {
@@ -26,10 +27,8 @@ osg::PrimitiveSet::Mode toOsgPrimitiveSetMode(duDebugDrawPrimitives value) {
         "Can't convert duDebugDrawPrimitives to osg::PrimitiveSet::Mode, value=" + std::to_string(value)
     );
 }
-
 } // namespace
 
-namespace SceneUtil {
 DebugDraw::DebugDraw(
     osg::Group& group,
     const osg::ref_ptr<osg::StateSet>& stateSet,
@@ -109,4 +108,4 @@ osg::ref_ptr<osg::StateSet> makeDetourGroupStateSet() {
     stateSet->setAttributeAndModes(polygonOffset);
     return stateSet;
 }
-} // namespace SceneUtil
+} // namespace Nav

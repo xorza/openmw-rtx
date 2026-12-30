@@ -8,7 +8,7 @@
 
 #include <apps/openmw/mwmechanics/pathfinding.hpp>
 #include <components/misc/constants.hpp>
-#include <components/sceneutil/navigationcolours.hpp>
+#include <components/nav/debugdraw/navigationcolours.hpp>
 #include <components/sceneutil/util.hpp>
 
 namespace MWRender {
@@ -58,7 +58,7 @@ private:
 
 std::uint32_t colourOf(MWMechanics::PathOrigin origin) {
     using MWMechanics::PathOrigin;
-    using namespace SceneUtil::NavigationColours;
+    using namespace Nav::NavigationColours;
     switch (origin) {
         case PathOrigin::Mesh:
             return sPath;
@@ -92,7 +92,7 @@ void appendPathLines(
         return;
     }
 
-    using SceneUtil::NavigationColours::withAlpha;
+    using Nav::NavigationColours::withAlpha;
     const std::uint32_t colour = withAlpha(colourOf(answer.mOrigin), alpha);
     Pen pen(colour, vertices, colours);
 

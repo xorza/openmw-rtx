@@ -16,6 +16,9 @@
 #include "tilegeometry.hpp"
 
 namespace Nav {
+static_assert(AreaType_null == RC_NULL_AREA);
+static_assert(AreaType_ground == RC_WALKABLE_AREA);
+
 VoxelField::VoxelField(std::unique_ptr<rcHeightfield> field, const std::int32_t bottom, const std::int32_t top)
     : mField(std::move(field))
     , mBottom(bottom)

@@ -4,7 +4,7 @@
 
 /// What the navigator's overlay paints each thing it shows, the mesh and the paths over it: no two are alike, as they
 /// are drawn over one another. Eight bits a channel, red lowest, as Detour's drawing takes them (`colourFromRGBA`).
-namespace SceneUtil::NavigationColours {
+namespace Nav::NavigationColours {
 constexpr std::uint32_t pack(std::uint32_t red, std::uint32_t green, std::uint32_t blue) {
     return red | (green << 8) | (blue << 16) | (0xFFu << 24);
 }
@@ -35,4 +35,4 @@ inline constexpr std::uint32_t sPathNodes = pack(255, 140, 0);
 inline constexpr std::uint32_t sPathStraight = pack(200, 200, 200);
 /// No path, or one straight on for want of a mesh.
 inline constexpr std::uint32_t sPathMissing = pack(255, 30, 30);
-} // namespace SceneUtil::NavigationColours
+} // namespace Nav::NavigationColours

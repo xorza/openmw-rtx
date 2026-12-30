@@ -1,4 +1,4 @@
-#include "navmesh.hpp"
+#include "navmeshtilegroup.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -11,16 +11,17 @@
 #include <osg/Group>
 #include <osg/ref_ptr>
 
-#include <components/nav/navigator/settings.hpp>
+#include <components/nav/mesh/detoursettings.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/types/areatype.hpp>
 
 #include "detourdebugdraw.hpp"
 #include "navigationcolours.hpp"
 
+namespace Nav {
 namespace {
 std::uint32_t colourOfArea(const std::uint8_t area) {
-    using namespace Nav;
-    namespace Colours = SceneUtil::NavigationColours;
+    namespace Colours = NavigationColours;
 
     switch (area) {
         case AreaType_water:
@@ -88,9 +89,9 @@ void drawPolyBoundaries(
                         }
                     }
                     if (con) {
-                        c = SceneUtil::NavigationColours::withAlpha(SceneUtil::NavigationColours::sBorderJoined, 48);
+                        c = NavigationColours::withAlpha(NavigationColours::sBorderJoined, 48);
                     } else {
-                        c = SceneUtil::NavigationColours::withAlpha(SceneUtil::NavigationColours::sBorderAlone, 160);
+                        c = NavigationColours::withAlpha(NavigationColours::sBorderAlone, 160);
                     }
                 } else {
                     c = duRGBA(0, 48, 64, 32);
@@ -163,8 +164,6 @@ void drawMeshTile(
     std::uint8_t flags,
     float heat
 ) {
-    using namespace SceneUtil;
-
     dtPolyRef base = mesh.getPolyRefBase(tile);
 
     auto tileNum = static_cast<std::int32_t>(mesh.decodePolyIdTile(base));
@@ -287,11 +286,11 @@ void drawMeshTile(
 }
 } // namespace
 
-namespace SceneUtil {
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const dtNavMesh& navMesh,
     const dtMeshTile& meshTile,
-    const Nav::Settings& settings,
+    const BuildSettings& settings,
+    const DetourSettings& detour,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     std::uint8_t flags,
     float heat
@@ -302,11 +301,11 @@ osg::ref_ptr<osg::Group> createNavMeshTileGroup(
 
     osg::ref_ptr<osg::Group> group(new osg::Group);
     constexpr float shift = 10.0f;
-    DebugDraw debugDraw(*group, debugDrawStateSet, osg::Vec3f(0, 0, shift), 1.0f / settings.mRecast.mRecastScaleFactor);
+    DebugDraw debugDraw(*group, debugDrawStateSet, osg::Vec3f(0, 0, shift), 1.0f / settings.mRecastScaleFactor);
     dtNavMeshQuery navMeshQuery;
-    navMeshQuery.init(&navMesh, settings.mDetour.mMaxNavMeshQueryNodes);
+    navMeshQuery.init(&navMesh, detour.mMaxNavMeshQueryNodes);
     drawMeshTile(&debugDraw, navMesh, &navMeshQuery, &meshTile, flags, heat);
 
     return group;
 }
-} // namespace SceneUtil
+} // namespace Nav

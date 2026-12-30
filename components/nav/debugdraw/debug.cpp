@@ -6,7 +6,7 @@
 
 #include <osg/io_utils>
 
-#include <components/nav/navigator/settings.hpp>
+#include <components/nav/mesh/detoursettings.hpp>
 #include <components/nav/tile/tilerange.hpp>
 
 namespace Nav {

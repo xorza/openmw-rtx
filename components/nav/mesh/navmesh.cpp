@@ -5,21 +5,22 @@
 #include <stdexcept>
 #include <utility>
 
-#include <components/nav/navigator/settings.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 
+#include "detoursettings.hpp"
+
 namespace Nav {
-NavMesh::NavMesh(const Settings& settings)
-    : mTilesMost(static_cast<std::size_t>(settings.mMaxTilesNumber))
-    , mArea{ .mReach = TileReach::holdingAtMost(settings.mMaxTilesNumber) }
+NavMesh::NavMesh(const BuildSettings& settings, const DetourSettings& detour, const std::int32_t tilesMost)
+    : mTilesMost(static_cast<std::size_t>(tilesMost))
+    , mArea{ .mReach = TileReach::holdingAtMost(tilesMost) }
     , mSlots(mArea.mReach) {
     dtNavMeshParams params{};
-    params.tileWidth = getTileSize(settings.mRecast);
-    params.tileHeight = getTileSize(settings.mRecast);
-    params.maxTiles = settings.mMaxTilesNumber;
-    params.maxPolys = settings.mRecast.mMaxPolygons;
-    if (dtStatusFailed(mMesh.init(&params))
-        || dtStatusFailed(mQuery.init(&mMesh, settings.mDetour.mMaxNavMeshQueryNodes))) {
+    params.tileWidth = getTileSize(settings);
+    params.tileHeight = getTileSize(settings);
+    params.maxTiles = tilesMost;
+    params.maxPolys = settings.mMaxPolygons;
+    if (dtStatusFailed(mMesh.init(&params)) || dtStatusFailed(mQuery.init(&mMesh, detour.mMaxNavMeshQueryNodes))) {
         throw std::runtime_error("Failed to make a navigation mesh");
     }
 }

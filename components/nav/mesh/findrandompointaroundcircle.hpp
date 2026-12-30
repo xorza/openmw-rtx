@@ -9,7 +9,6 @@
 class dtNavMeshQuery;
 
 namespace Nav {
-struct DetourSettings;
 
 std::optional<osg::Vec3f> findRandomPointAroundCircle(
     const dtNavMeshQuery& navMeshQuery,

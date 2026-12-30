@@ -15,7 +15,8 @@
 #include <components/nav/tile/tilewindow.hpp>
 
 namespace Nav {
-struct Settings;
+struct BuildSettings;
+struct DetourSettings;
 
 /// A tile the mesh has, for who draws it.
 struct TilePuts {
@@ -37,7 +38,7 @@ enum class TileState : std::uint8_t { Unknown, Empty, Walkable };
 class NavMesh {
 public:
     /// Empty, and of no area.
-    explicit NavMesh(const Settings& settings);
+    NavMesh(const BuildSettings& settings, const DetourSettings& detour, std::int32_t tilesMost);
     ~NavMesh() = default;
 
     NavMesh(const NavMesh&) = delete;

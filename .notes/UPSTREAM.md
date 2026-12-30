@@ -199,6 +199,9 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   where it covered a quarter of the plane; a change that came while a tile's triangles were made is no longer lost; the
   water of an ESM4 worldspace's cells is as wide as they are, where it was a Morrowind cell's; `mwrender/pathgrid.hpp`
   loses a declaration nothing used.
+- What draws the mesh and its ground stands beside the navigator (`components/nav/debugdraw`): `sceneutil/navmesh`,
+  `sceneutil/recastmesh` and `sceneutil/detourdebugdraw`, moved as they were. `mwworld/navigatorsettings` reads the
+  player's settings for it. Cost: an upstream change to one of the moved files follows it by git's rename detection.
 - A tile is built in stages over plain values (`components/nav/tile`): `setGround`, `fillVoxels`, `buildPolygons`,
   `makeTileBytes`. `makenavmesh`, `preparednavmeshdata`, `recast`, `navmeshdata` and `serialization` are gone, with the
   tests' `generate.hpp`. One voxel field serves every size, and a tile is one checked block (`TileMesh`) in memory and
@@ -235,7 +238,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the size
   of a creature that stands nowhere. Cost: a conflict where upstream changes either.
 - The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in
-  their own colour (`SceneUtil::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
+  their own colour (`Nav::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
   group is marked `STATIC`, which lets the ray tracer keep it on the card. Cost: a conflict where upstream changes
   `drawMeshTile`.
 - What the navigator shows is one value, `RenderingManager::getNavigationView`, which `togglenavmesh`, `tap` and

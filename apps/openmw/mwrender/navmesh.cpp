@@ -11,13 +11,13 @@
 #include <osg/StateSet>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <components/nav/debugdraw/detourdebugdraw.hpp>
+#include <components/nav/debugdraw/navmeshtilegroup.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
-#include <components/sceneutil/detourdebugdraw.hpp>
-#include <components/sceneutil/navmesh.hpp>
 #include <components/sceneutil/workqueue.hpp>
 
 #include "vismask.hpp"
@@ -114,9 +114,8 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
 
         std::vector<std::pair<TilePosition, Tile>> updatedTiles;
 
-        const std::uint8_t flags = SceneUtil::NavMeshTileDrawFlagsOffMeshConnections
-            | SceneUtil::NavMeshTileDrawFlagsClosedList
-            | (mMode == Settings::NavMeshRenderMode::UpdateFrequency ? SceneUtil::NavMeshTileDrawFlagsHeat : 0);
+        const std::uint8_t flags = Nav::NavMeshTileDrawFlagsOffMeshConnections | Nav::NavMeshTileDrawFlagsClosedList
+            | (mMode == Settings::NavMeshRenderMode::UpdateFrequency ? Nav::NavMeshTileDrawFlagsHeat : 0);
 
         for (const Nav::TilePuts& existing : existingTiles) {
             const TilePosition& position = existing.mTile;
@@ -139,8 +138,8 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
                     return;
                 }
 
-                group = SceneUtil::createNavMeshTileGroup(
-                    navMesh, *meshTile, mSettings, mDebugDrawStateSet, flags,
+                group = Nav::createNavMeshTileGroup(
+                    navMesh, *meshTile, mSettings.mRecast, mSettings.mDetour, mDebugDrawStateSet, flags,
                     getHeat(existing.mPuts, fewestPuts->mPuts, mostPuts->mPuts)
                 );
             }
@@ -182,7 +181,7 @@ NavMesh::NavMesh(
 )
     : mRootNode(root)
     , mWorkQueue(workQueue)
-    , mGroupStateSet(SceneUtil::makeDetourGroupStateSet())
+    , mGroupStateSet(Nav::makeDetourGroupStateSet())
     , mDebugDrawStateSet(makeDebugDrawStateSet())
     , mEnabled(enabled)
     , mMode(mode) {}

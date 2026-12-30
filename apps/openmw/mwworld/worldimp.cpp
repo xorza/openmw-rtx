@@ -72,7 +72,6 @@
 #include <components/misc/rng.hpp>
 #include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: the sizes' operator<<, which a log line calls
 #include <components/nav/navigator/navigator.hpp>
-#include <components/nav/navigator/settings.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/scene/scene.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
@@ -92,6 +91,7 @@
 #include "esmloader.hpp"
 #include "inventorystore.hpp"
 #include "manualref.hpp"
+#include "navigatorsettings.hpp"
 #include "player.hpp"
 #include "projectilemanager.hpp"
 #include "weather.hpp"
@@ -247,7 +247,7 @@ void World::init(
         }
     );
 
-    auto navigatorSettings = Nav::makeSettingsFromSettingsManager(maxRecastLogLevel);
+    auto navigatorSettings = makeNavigatorSettings(maxRecastLogLevel);
     navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
     if (navigatorSettings.mEnabled && navigatorSettings.mEnableNavMeshDiskCache) {
         const std::filesystem::path folder = mCachePath / Nav::sNavMeshTileStoreFolder;

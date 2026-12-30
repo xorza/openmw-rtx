@@ -8,8 +8,7 @@
 #include <osg/Vec2f>
 #include <osg/Vec3f>
 
-#include <components/nav/navigator/settings.hpp>
-
+#include "buildsettings.hpp"
 #include "tilebounds.hpp"
 #include "tileposition.hpp"
 #include "tilerange.hpp"

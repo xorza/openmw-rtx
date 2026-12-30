@@ -9,7 +9,7 @@ namespace osg {
 class Group;
 }
 
-namespace SceneUtil {
+namespace Nav {
 class DebugDraw : public duDebugDraw {
 public:
     explicit DebugDraw(
@@ -60,4 +60,4 @@ private:
 };
 
 osg::ref_ptr<osg::StateSet> makeDetourGroupStateSet();
-} // namespace SceneUtil
+} // namespace Nav

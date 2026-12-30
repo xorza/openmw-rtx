@@ -156,6 +156,8 @@ private:
     /// The place of the walker of `size`, or the count of places where there is none.
     std::size_t findWalker(const AgentVoxels& size) const;
 
+    std::shared_ptr<NavMesh> makeMesh() const;
+
     /// Those of the walkers whose mesh has no more of `tile` than `most`.
     SizeMask findLacking(const TilePosition& tile, TileState most) const;
 

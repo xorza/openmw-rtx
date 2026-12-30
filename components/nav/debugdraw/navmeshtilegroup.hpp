@@ -13,10 +13,9 @@ class StateSet;
 } // namespace osg
 
 namespace Nav {
-struct Settings;
-}
+struct BuildSettings;
+struct DetourSettings;
 
-namespace SceneUtil {
 enum NavMeshTileDrawFlags : std::uint8_t {
     NavMeshTileDrawFlagsOffMeshConnections = 1,
     NavMeshTileDrawFlagsClosedList = 1 << 1,
@@ -28,9 +27,10 @@ enum NavMeshTileDrawFlags : std::uint8_t {
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const dtNavMesh& navMesh,
     const dtMeshTile& meshTile,
-    const Nav::Settings& settings,
+    const BuildSettings& settings,
+    const DetourSettings& detour,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     std::uint8_t flags,
     float heat
 );
-} // namespace SceneUtil
+} // namespace Nav

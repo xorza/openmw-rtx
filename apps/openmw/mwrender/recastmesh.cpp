@@ -8,12 +8,12 @@
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <components/nav/debugdraw/detourdebugdraw.hpp>
+#include <components/nav/debugdraw/recastmeshgroup.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilerange.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/sceneutil/detourdebugdraw.hpp>
-#include <components/sceneutil/recastmesh.hpp>
 
 #include "vismask.hpp"
 
@@ -21,7 +21,7 @@ namespace MWRender {
 RecastMesh::RecastMesh(const osg::ref_ptr<osg::Group>& root, bool enabled)
     : mRootNode(root)
     , mEnabled(enabled)
-    , mGroupStateSet(SceneUtil::makeDetourGroupStateSet())
+    , mGroupStateSet(Nav::makeDetourGroupStateSet())
     , mDebugDrawStateSet(new osg::StateSet) {}
 
 RecastMesh::~RecastMesh() {
@@ -81,7 +81,7 @@ void RecastMesh::draw(
     }
     const float side = Nav::getRealTileSize(settings);
     const osg::Vec3f corner(static_cast<float>(tile.x()) * side, static_cast<float>(tile.y()) * side, 0);
-    group.mValue = SceneUtil::createRecastMeshGroup(mGeometry, corner, settings, mDebugDrawStateSet);
+    group.mValue = Nav::createRecastMeshGroup(mGeometry, corner, settings, mDebugDrawStateSet);
     group.mValue->setNodeMask(Mask_Debug);
     group.mValue->setStateSet(mGroupStateSet);
     MWBase::Environment::get().getResourceSystem()->getSceneManager()->recreateShaders(group.mValue, "debug");

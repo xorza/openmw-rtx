@@ -25,7 +25,7 @@ struct NavMeshTest : testing::Test {
         settings.mMaxTilesNumber = 5;
         return settings;
     }();
-    NavMesh mMesh{ mSettings };
+    NavMesh mMesh{ mSettings.mRecast, mSettings.mDetour, mSettings.mMaxTilesNumber };
     TileMesh mFloor = [] {
         Tests::VoxelScene scene;
         scene.addFloor({ -16, 144 }, { -16, 144 }, 0);

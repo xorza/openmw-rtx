@@ -11,7 +11,7 @@
 
 #include <apps/openmw/mwmechanics/pathfinding.hpp>
 #include <apps/openmw/mwrender/pathlines.hpp>
-#include <components/sceneutil/navigationcolours.hpp>
+#include <components/nav/debugdraw/navigationcolours.hpp>
 #include <components/sceneutil/util.hpp>
 
 namespace MWRender {
@@ -44,7 +44,7 @@ osg::Vec4f colour(std::uint32_t packed) {
 /// Each origin has a colour of its own, over every vertex: but for a path not found and one with no mesh under it,
 /// which are both what is missing.
 TEST(MWRenderPathLinesTest, theColourSaysHowThePathWasFound) {
-    using namespace SceneUtil::NavigationColours;
+    using namespace Nav::NavigationColours;
 
     const struct {
         PathOrigin mOrigin;
@@ -124,14 +124,14 @@ TEST(MWRenderPathLinesTest, aPathNotFoundIsACrossAndAFaintLine) {
         (std::vector<osg::Vec3f>{
             { -24, -24, 34 }, { 24, 24, 34 }, { -24, 24, 34 }, { 24, -24, 34 }, { 0, 0, 34 }, { 500, 0, 34 } })
     );
-    const osg::Vec4f red = colour(SceneUtil::NavigationColours::sPathMissing);
+    const osg::Vec4f red = colour(Nav::NavigationColours::sPathMissing);
     const osg::Vec4f faint(red.x(), red.y(), red.z(), 127.0f / 255.0f);
     EXPECT_EQ(drawn.mColours, (std::vector<osg::Vec4f>{ red, red, red, red, faint, faint }));
 }
 
 /// A path drawn paler is the same lines at the alpha asked for, and the line to a goal not found at half of it.
 TEST(MWRenderPathLinesTest, aPalePathKeepsItsColour) {
-    using namespace SceneUtil::NavigationColours;
+    using namespace Nav::NavigationColours;
 
     PathAnswer answer{ .mOrigin = PathOrigin::Mesh, .mGoal = { 9, 0, 0 } };
     EXPECT_EQ(

@@ -15,11 +15,12 @@
 #include <osg/Vec3f>
 
 #include <components/misc/convert.hpp>
-#include <components/nav/navigator/settings.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/status.hpp>
+
+#include "detoursettings.hpp"
 
 namespace Nav {
 template <std::output_iterator<osg::Vec3f> OutputIterator>

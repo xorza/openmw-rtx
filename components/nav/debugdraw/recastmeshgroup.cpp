@@ -1,4 +1,4 @@
-#include "recastmesh.hpp"
+#include "recastmeshgroup.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,11 +13,11 @@
 
 #include "detourdebugdraw.hpp"
 
-namespace SceneUtil {
+namespace Nav {
 osg::ref_ptr<osg::Group> createRecastMeshGroup(
-    const Nav::TileGeometry& geometry,
+    const TileGeometry& geometry,
     const osg::Vec3f& corner,
-    const Nav::BuildSettings& settings,
+    const BuildSettings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet
 ) {
     osg::ref_ptr<osg::Group> group(new osg::Group);
@@ -47,4 +47,4 @@ osg::ref_ptr<osg::Group> createRecastMeshGroup(
     );
     return group;
 }
-} // namespace SceneUtil
+} // namespace Nav

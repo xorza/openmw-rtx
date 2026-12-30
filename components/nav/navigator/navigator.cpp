@@ -84,7 +84,7 @@ void Navigator::enter(SceneEdit& edit, const ESM::RefId worldspace, const std::o
     for (Walker& walker : mWalkers) {
         if (walker.mMesh != nullptr) {
             clearLater(walker.mMesh);
-            walker.mMesh = std::make_shared<NavMesh>(mSettings);
+            walker.mMesh = makeMesh();
         }
     }
     mHasWork.notify_all();
@@ -152,7 +152,7 @@ bool Navigator::addAgent(const AgentBounds& bounds) {
     if (free->mMesh != nullptr) {
         dropWalker(static_cast<std::size_t>(free - mWalkers.begin()));
     }
-    *free = Walker{ .mBounds = bounds, .mSize = *size, .mUsers = 1, .mMesh = std::make_shared<NavMesh>(mSettings) };
+    *free = Walker{ .mBounds = bounds, .mSize = *size, .mUsers = 1, .mMesh = makeMesh() };
     free->mMesh->setArea(mArea);
     mLacksTiles = true;
     return true;
@@ -254,6 +254,10 @@ std::size_t Navigator::findWalker(const AgentVoxels& size) const {
         return candidate.mMesh != nullptr && candidate.mSize == size;
     });
     return static_cast<std::size_t>(walker - mWalkers.begin());
+}
+
+std::shared_ptr<NavMesh> Navigator::makeMesh() const {
+    return std::make_shared<NavMesh>(mSettings.mRecast, mSettings.mDetour, mSettings.mMaxTilesNumber);
 }
 
 SizeMask Navigator::findLacking(const TilePosition& tile, const TileState most) const {
