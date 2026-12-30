@@ -70,6 +70,13 @@ RTX_SHADER float decodeSrgb(float encoded) {
     return pow((encoded + 0.055f) / 1.055f, 2.4f);
 }
 
+/// A display value as the light an SDR display shows it in, white at one: a power of 2.2, and past white,
+/// which an HDR picture alone holds, `decodeSrgb`, so a highlight keeps the light the tone curve gave it.
+/// The two meet at one. `docs/interface.md`, "Up to white, HDR shows the light an SDR display does".
+RTX_SHADER float shownLight(float encoded) {
+    return encoded <= 1.0f ? pow(max(encoded, 0.0f), 2.2f) : decodeSrgb(encoded);
+}
+
 /// What a blend in display values draws of a glow `glow`, linear and at most one, at a coverage of
 /// `alpha` over black, as a share of what a blend in linear light draws: `decode(alpha encode(glow))`
 /// over `alpha glow`. **`objects.frag` adds a see-through surface's glow to its colour and blends the
@@ -276,6 +283,10 @@ RTX_SHADER vec3 encodePq(vec3 share) {
 
 RTX_SHADER vec3 decodeSrgb(vec3 encoded) {
     return vec3(decodeSrgb(encoded.x), decodeSrgb(encoded.y), decodeSrgb(encoded.z));
+}
+
+RTX_SHADER vec3 shownLight(vec3 encoded) {
+    return vec3(shownLight(encoded.x), shownLight(encoded.y), shownLight(encoded.z));
 }
 
 RTX_SHADER vec3 displayBlendShare(vec3 glow, float alpha) {

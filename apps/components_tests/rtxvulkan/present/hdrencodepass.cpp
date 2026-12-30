@@ -45,9 +45,11 @@ struct RtxHdrEncodePassTest : Testing::DeviceTest {
     }
 };
 
-/// **Each value at the light it stands for**: white at 200 nits, the display's peak of 800 at the headroom and
-/// for whatever passes it, black for what fell under it, and a red in Rec. 2020's primaries. Within the dither,
-/// a ten-bit step either way, and the step of the halves the frame is held in, a 2048th.
+/// **Each value at the light it stands for**: up to white an SDR display's, so a value of 0.05 is
+/// 200 × 0.05^2.2 = 0.2746 nits, where the sRGB curve makes it 0.787; white at 200 nits, the display's peak of
+/// 800 at the headroom and for whatever passes it, black for what fell under it, and a red in Rec. 2020's
+/// primaries. Within the dither, a ten-bit step either way, and the step of the halves the frame is held in, a
+/// 2048th.
 TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     struct Row {
         std::array<float, 3> mShown;
@@ -55,11 +57,13 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     };
 
     const float red = sDisplay.mWhiteNits;
-    const float half = Shaders::decodeSrgb(0.5f) * sDisplay.mWhiteNits;
+    const float dark = 0.274640f;
+    const float half = 43.527528f;
     const float over = Shaders::decodeSrgb(1.5f) * sDisplay.mWhiteNits;
     const std::array rows{
         Row{ { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f } },
         Row{ { -0.5f, -0.5f, -0.5f }, { 0.0f, 0.0f, 0.0f } },
+        Row{ { 0.05f, 0.05f, 0.05f }, { dark, dark, dark } },
         Row{ { 0.5f, 0.5f, 0.5f }, { half, half, half } },
         Row{ { 1.0f, 1.0f, 1.0f }, { 200.0f, 200.0f, 200.0f } },
         Row{ { 1.5f, 1.5f, 1.5f }, { over, over, over } },
@@ -105,7 +109,7 @@ TEST_F(RtxHdrEncodePassTest, theDitherTurnsAndKeepsTheMean) {
         most = std::max(most, first[at]);
     }
     const double mean = sum / (static_cast<double>(extent.width) * extent.height);
-    const float value = Shaders::encodePq(Shaders::decodeSrgb(0.5f) * sDisplay.mWhiteNits / Shaders::PQ_PEAK_NITS);
+    const float value = Shaders::encodePq(Shaders::shownLight(0.5f) * sDisplay.mWhiteNits / Shaders::PQ_PEAK_NITS);
     EXPECT_NEAR(mean, value, 0.05 * Shaders::HDR_DITHER_STEP);
     EXPECT_GT(most - least, Shaders::HDR_DITHER_STEP) << "a frame of one value was not dithered";
     EXPECT_NE(first, second) << "the dither stood still";

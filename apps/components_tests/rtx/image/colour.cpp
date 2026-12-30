@@ -263,6 +263,21 @@ TEST(RtxDisplayGammaTest, oneIsTheValueTheEndsHoldAndBetweenIsThePower) {
         << "a greater gamma did not lift the value further";
 }
 
+/// **An SDR display's light up to white and the tone curve's past it.** 0.05 to the power of 2.2 is 0.0013732,
+/// where the sRGB curve gives 0.0039359, and a half is 0.2176376 against its 0.2140411. Black and white stay
+/// where they are, and what fell under black is black. Past white the value decodes as it was encoded, 1.5 to
+/// 2.5371552 where the power gives 2.4400615, and the first value past white falls no lower than white.
+TEST(RtxShownLightTest, anSdrDisplaysPowerUpToWhiteAndTheEncodingsInversePastIt) {
+    EXPECT_EQ(Shaders::shownLight(0.0f), 0.0f);
+    EXPECT_EQ(Shaders::shownLight(-0.5f), 0.0f);
+    EXPECT_FLOAT_EQ(Shaders::shownLight(0.05f), 0.0013732007f);
+    EXPECT_FLOAT_EQ(Shaders::shownLight(0.5f), 0.21763764f);
+    EXPECT_EQ(Shaders::shownLight(1.0f), 1.0f);
+    EXPECT_FLOAT_EQ(Shaders::shownLight(1.5f), 2.5371552f);
+    EXPECT_FLOAT_EQ(Shaders::shownLight(Shaders::encodeSrgb(4.0f)), 4.0f);
+    EXPECT_GE(Shaders::shownLight(std::nextafter(1.0f, 2.0f)), 1.0f);
+}
+
 /// **A glow blended in display values, as a share of the linear blend**, `decode(a encode(g)) / (a g)`, by
 /// hand in each of the curve's stretches. A glow card's texel of 145 at an alpha of two levels lands in the
 /// curve's straight foot, 2 × 145 / 255² = 0.0045 under 0.04045, so it decodes as itself over 12.92 and the
