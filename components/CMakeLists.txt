@@ -219,11 +219,13 @@ target_sources(
     PRIVATE
         contentstore/key.cpp
         contentstore/store.cpp
+        contentstore/vfsstamp.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 contentstore/key.hpp
                 contentstore/store.hpp
+                contentstore/vfsstamp.hpp
 )
 
 target_sources(

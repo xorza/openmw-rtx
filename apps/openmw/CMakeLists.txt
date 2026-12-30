@@ -987,6 +987,7 @@ target_sources(
                 mwworld/projectilemanager.hpp
                 mwworld/ptr.hpp
                 mwworld/ptrregistry.hpp
+                mwworld/recordmodels.hpp
                 mwworld/refdata.hpp
                 mwworld/registeredclass.hpp
                 mwworld/scene.hpp
