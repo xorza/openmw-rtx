@@ -69,7 +69,49 @@ own. The same 9,000 pairs of points for each size:
 - **Height changes the widths.** For heights of 9, 20 and 29 voxels, 46% of polygons keep one row of widths, 34% need
   two and 20% three.
 - **One row for every polygon cost 63 s of CPU**, by code written to be right and not fast, beside 73 s for the mesh.
-- **Not tried**: the path's line round a corner, rays, random points, water, the world outdoors.
+- **Not tried, here or below**: rays, random points, water, the world outdoors.
+
+## The bare mesh held against the voxels
+
+The trial above guessed which voxels belong to a polygon. This one is told, and is judged by the voxels: a body may go
+from one point to another if a flood over cells far enough from a wall, across the tiles' seams, joins the two. The same
+9,000 pairs of points a size, 150 interiors.
+
+| walker | one bare mesh, right | a mesh of its own, right |
+|---|---|---|
+| small (4, 9) | 9,000 | 8,972: 4 paths lost, 24 that are not there |
+| a person (7, 20) | 9,000 | 9,000 |
+| large (13, 29) | 9,000 | 9,000 |
+
+Three things made it exact. Each cell belongs to one polygon. The width between two ways out is read off the cells. A
+border shared by two polygons counts as two openings wherever one of them joins its two parts less widely.
+
+**A path keeps its distance.** The line is first led through the widest cell of each opening, then cut short wherever a
+straight walk over the cells is wide enough all along.
+
+| walker | paths | nearer a wall than the body by over one voxel | the same, a mesh of its own |
+|---|---|---|---|
+| small | 3,653 | 0 | 1,349 of 3,673 |
+| a person | 3,122 | 0 | 1,216 of 3,122 |
+| large | 1,684 | 0 | 512 of 1,698 |
+
+The paths are 1 to 3% longer at the median, and up to 21% at the 99th percentile.
+
+**It is much slower than the inexact trial said.** Means, in µs:
+
+| walker | search | the line after it | search on a mesh of its own |
+|---|---|---|---|
+| small | 110 to 136 | 71 to 76 | 10 to 17 |
+| a person | 73 to 143 | 85 to 168 | 6 |
+| large | 32 to 50 | 105 to 134 | 7 |
+
+- The worst search took 6.2 ms, and one on a mesh of its own 0.4 ms.
+- 19 µs of a search are floods over the cells of the first and last polygon. A person's settles 474 openings.
+- None of it was written to be fast. The search on a mesh of its own also finds the nearest polygon, which the other
+  leaves out, and its line was not timed.
+
+**It needs the wall distances kept**, a byte a cell: 75 million cells for the 150 interiors, 30 to 34 MiB packed with
+LZ4. The widths are 3 to 4 MiB more. Both were made for one height a run: another height needs its own.
 
 ## Where a build's time goes
 

@@ -45,28 +45,30 @@ worker          TileGeometry ── triangles, sorted; the key is made here, onc
 
 ## One mesh for every size
 
-**It is possible, and it is the better end if two things are proved.** The mesh is the bare floor, and each polygon
-keeps how wide a body passes between each two of its edges. A search asks for its walker's width and height. Tried over
-every vanilla interior, three sizes asked:
+**It is possible and exact, and too slow as tried.** The mesh is the bare floor. Each polygon keeps how wide a body
+passes between each two of its openings, and each cell of floor its distance to the nearest wall. A search asks for its
+walker's width. Held against the voxels over 150 vanilla interiors:
 
 | | a mesh a size | one bare mesh |
 |---|---|---|
-| polygons | 756,000 for three sizes | 754,000 for any |
-| a person's search, mean | 6 to 11 µs | 8 to 15 µs |
-| answers that differ, of 9,000 a size | | 116 to 183 |
-| a size nobody has met yet | is built, and may be waited for | is answered |
+| right answers, of 27,000 | 26,972 | 27,000 |
+| paths nearer a wall than the body, by over a voxel | about a third | none |
+| a person's search, mean | 6 µs | 73 to 143 µs |
+| the worst search | 0.4 ms | 6.2 ms |
+| polygons | 756,000 for three sizes | 754,000 for any width |
 | polygons where people alone walk | 244,000 | 754,000 |
-| search, corners, rays, random points | Detour's | ours |
+| kept beside the mesh | | widths and wall distances, for each height |
+| a size nobody has met yet | is built, and may be waited for | is answered, once its height is there |
+| search, lines, rays, random points | Detour's | ours |
 
-**To be proved first**, over the same interiors: that every answer agrees with the voxels themselves, and that a path
-keeps its distance round a corner. Until then the form below is a mesh a size. The scene, the voxels, the schedule and
-the store are the same for both; `buildPolygons`, `TileMesh` and `mesh` are what would change.
+The form below is a mesh a size. The scene, the voxels, the schedule and the store are the same for both;
+`buildPolygons`, `TileMesh` and `mesh` are what would change.
 
 Refused: marking each patch with the largest of three or four sizes. A person's search takes three to six times as long,
 1% of paths are lost, and every creature is rounded up to one of the sizes.
 
 A patent, US 8,810,566, covers one mesh for many sizes by lines set off from its walls, or arcs round its corners, at
-the walker's radius. Widths measured from voxels are neither, but rounding a corner comes near the second.
+the walker's radius. What was tried uses neither, and whether that is enough is a lawyer's question.
 
 ## Final form
 
@@ -306,8 +308,9 @@ A verb, `nav`:
 
 ### Open
 
-1. **A mesh a size, or the bare mesh with widths.** My pick is to prove the bare mesh before batch 4, and to build that
-   one if it holds.
+1. **A mesh a size, or the bare mesh with widths.** My pick is a mesh a size. The bake knows each room's creatures, so
+   a size nobody has met is rare, and the bare mesh pays for it in every search. It is worth another look if its search
+   comes within about twice Detour's.
 2. **Whether the `nav` verb walks, or only asks.** My pick is both, the asking first.
 
 ## Plan
