@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <vector>
@@ -122,6 +123,11 @@ std::size_t toSize(const std::int32_t count) {
     return static_cast<std::size_t>(count);
 }
 
+/// Of Recast's types this one alone does not free what it holds.
+struct FreeDetail {
+    void operator()(rcPolyMeshDetail* detail) const { rcFreePolyMeshDetail(detail); }
+};
+
 TileMesh makeTileMesh(const rcPolyMesh& mesh, const rcPolyMeshDetail& detail) {
     const std::size_t corners = toSize(mesh.nvp);
     std::vector<std::uint16_t> polygons(toSize(mesh.npolys) * 2 * TileMesh::sPolygonVertices, TileMesh::sNoVertex);
@@ -193,12 +199,15 @@ Result<TileMesh, BuildError> buildPolygons(
         return Err{ BuildError::TooManyPolygons };
     }
 
-    rcPolyMeshDetail detail;
-    const float distance = settings.mDetailSampleDist < 0.9f ? 0.0f : settings.mCellSize * settings.mDetailSampleDist;
-    const float error = settings.mCellHeight * settings.mDetailSampleMaxError;
-    if (!rcBuildPolyMeshDetail(&context, mesh, open, distance, error, detail)) {
+    const std::unique_ptr<rcPolyMeshDetail, FreeDetail> detail(rcAllocPolyMeshDetail());
+    if (detail == nullptr) {
         return Err{ BuildError::RecastFailed };
     }
-    return makeTileMesh(mesh, detail);
+    const float distance = settings.mDetailSampleDist < 0.9f ? 0.0f : settings.mCellSize * settings.mDetailSampleDist;
+    const float error = settings.mCellHeight * settings.mDetailSampleMaxError;
+    if (!rcBuildPolyMeshDetail(&context, mesh, open, distance, error, *detail)) {
+        return Err{ BuildError::RecastFailed };
+    }
+    return makeTileMesh(mesh, *detail);
 }
 } // namespace Nav
