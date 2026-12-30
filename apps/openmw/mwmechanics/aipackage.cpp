@@ -134,14 +134,7 @@ bool MWMechanics::AiPackage::pathTo(
         if (!mIsShortcutting) {
             if (wasShortcutting || doesPathNeedRecalc(dest, actor)) // if need to rebuild path
             {
-                const ESM::Pathgrid* pathgrid
-                    = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
-                const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
-                const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
-                mPathFinder.buildLimitedPath(
-                    actor, position, dest, getPathGridGraph(pathgrid), agentBounds, navigatorFlags, areaCosts,
-                    endTolerance, pathType
-                );
+                lookForPath(actor, dest, endTolerance, pathType);
                 mRotateOnTheRunChecks = 3;
 
                 // give priority to go directly on target if there is minimal opportunity
@@ -442,6 +435,22 @@ bool MWMechanics::AiPackage::isReachableRotatingOnTheRun(const MWWorld::Ptr& act
     // if pathpoint is reachable for the actor rotating on the run:
     // no points of actor's circle should be farther from the center than destination point
     return (radius <= distToDest);
+}
+
+void MWMechanics::AiPackage::lookForPath(
+    const MWWorld::Ptr& actor,
+    const osg::Vec3f& dest,
+    const float endTolerance,
+    const PathType pathType
+) {
+    const MWBase::World* world = MWBase::Environment::get().getWorld();
+    const ESM::Pathgrid* pathgrid = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
+    const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
+    mPathFinder.buildLimitedPath(
+        actor, actor.getRefData().getPosition().asVec3(), dest, getPathGridGraph(pathgrid),
+        world->getPathfindingAgentBounds(actor), navigatorFlags, getAreaCosts(actor, navigatorFlags), endTolerance,
+        pathType
+    );
 }
 
 DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::Ptr& actor) const {

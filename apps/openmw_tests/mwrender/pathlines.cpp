@@ -24,10 +24,15 @@ struct Drawn {
     std::vector<osg::Vec4f> mColours;
 };
 
-Drawn draw(const osg::Vec3f& position, const std::deque<osg::Vec3f>& points, const PathAnswer& answer) {
+Drawn draw(
+    const osg::Vec3f& position,
+    const std::deque<osg::Vec3f>& points,
+    const PathAnswer& answer,
+    const std::uint32_t alpha = 255
+) {
     const osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
     const osg::ref_ptr<osg::Vec4Array> colours = new osg::Vec4Array;
-    appendPathLines(position, points, answer, *vertices, *colours);
+    appendPathLines(position, points, answer, alpha, *vertices, *colours);
     return Drawn{ .mVertices = { vertices->begin(), vertices->end() },
         .mColours = { colours->begin(), colours->end() } };
 }
@@ -120,8 +125,23 @@ TEST(MWRenderPathLinesTest, aPathNotFoundIsACrossAndAFaintLine) {
             { -24, -24, 34 }, { 24, 24, 34 }, { -24, 24, 34 }, { 24, -24, 34 }, { 0, 0, 34 }, { 500, 0, 34 } })
     );
     const osg::Vec4f red = colour(SceneUtil::NavigationColours::sPathMissing);
-    const osg::Vec4f faint(red.x(), red.y(), red.z(), 128.0f / 255.0f);
+    const osg::Vec4f faint(red.x(), red.y(), red.z(), 127.0f / 255.0f);
     EXPECT_EQ(drawn.mColours, (std::vector<osg::Vec4f>{ red, red, red, red, faint, faint }));
+}
+
+/// A path drawn paler is the same lines at the alpha asked for, and the line to a goal not found at half of it.
+TEST(MWRenderPathLinesTest, aPalePathKeepsItsColour) {
+    using namespace SceneUtil::NavigationColours;
+
+    PathAnswer answer{ .mOrigin = PathOrigin::Mesh, .mGoal = { 9, 0, 0 } };
+    EXPECT_EQ(
+        draw({}, { { 9, 0, 0 } }, answer, 100).mColours, std::vector<osg::Vec4f>(2, colour(withAlpha(sPath, 100)))
+    );
+
+    answer.mOrigin = PathOrigin::NotFound;
+    std::vector<osg::Vec4f> cross(4, colour(withAlpha(sPathMissing, 100)));
+    cross.insert(cross.end(), 2, colour(withAlpha(sPathMissing, 50)));
+    EXPECT_EQ(draw({}, {}, answer, 100).mColours, cross);
 }
 
 /// A path walked to its end, one with no point left and one whose walker has arrived are drawn as nothing.
@@ -138,8 +158,8 @@ TEST(MWRenderPathLinesTest, linesAreAppendedToThoseThere) {
     const osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
     const osg::ref_ptr<osg::Vec4Array> colours = new osg::Vec4Array;
     const PathAnswer answer{ .mOrigin = PathOrigin::Mesh, .mGoal = { 9, 0, 0 } };
-    appendPathLines({}, { { 9, 0, 0 } }, answer, *vertices, *colours);
-    appendPathLines({ 0, 1, 0 }, { { 9, 1, 0 } }, answer, *vertices, *colours);
+    appendPathLines({}, { { 9, 0, 0 } }, answer, 255, *vertices, *colours);
+    appendPathLines({ 0, 1, 0 }, { { 9, 1, 0 } }, answer, 255, *vertices, *colours);
     ASSERT_EQ(vertices->size(), 4u);
     ASSERT_EQ(colours->size(), 4u);
     EXPECT_EQ((*vertices)[2], osg::Vec3f(0, 1, 34));

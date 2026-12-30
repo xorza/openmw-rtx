@@ -50,6 +50,7 @@ openmw_rtx_library(
         tour.cpp
         tourwatch.cpp
         viewfile.cpp
+        walk.cpp
     HEADERS
         benchrun.hpp
         benchspec.hpp
@@ -89,4 +90,5 @@ openmw_rtx_library(
         tour.hpp
         tourwatch.hpp
         viewfile.hpp
+        walk.hpp
 )

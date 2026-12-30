@@ -741,6 +741,7 @@ target_sources(
                 mwrender/offscreenview.hpp
                 mwrender/opaqueblit.hpp
                 mwrender/pathgrid.hpp
+                mwrender/navigationview.hpp
                 mwrender/pathlines.hpp
                 mwrender/pingpongcanvas.hpp
                 mwrender/pingpongcull.hpp

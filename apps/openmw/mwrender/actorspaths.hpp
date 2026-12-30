@@ -18,19 +18,19 @@ class SceneManager;
 }
 
 namespace MWRender {
-/// Shows the path each active actor walks, over the world. Read off the actors every frame it is shown and nothing
-/// kept of one, so no line outlives its walk; no actor is read while it is hidden.
+struct NavigationView;
+
+/// Shows the paths actors walk, over the world. Read off the actors every frame it is shown and nothing kept of one,
+/// so no line outlives its walk; no actor is read while it is hidden.
 class ActorsPaths {
 public:
-    ActorsPaths(osg::ref_ptr<osg::Group> root, Resource::SceneManager& sceneManager, bool enabled);
+    ActorsPaths(osg::ref_ptr<osg::Group> root, Resource::SceneManager& sceneManager);
     ~ActorsPaths();
     ActorsPaths(const ActorsPaths&) = delete;
     ActorsPaths& operator=(const ActorsPaths&) = delete;
 
-    /// Whether the paths are shown from here on.
-    bool toggle();
-
-    void update();
+    /// Each frame: refills the lines with the paths `view` shows, the chosen actor's the brightest.
+    void update(const NavigationView& view);
 
 private:
     osg::ref_ptr<osg::Group> mRootNode;
@@ -39,6 +39,6 @@ private:
     osg::ref_ptr<osg::DrawArrays> mLines;
     osg::ref_ptr<osg::Geometry> mGeometry;
     std::vector<MWWorld::Ptr> mActors;
-    bool mEnabled = false;
+    bool mShown = false;
 };
 } // namespace MWRender

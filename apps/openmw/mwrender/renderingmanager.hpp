@@ -17,6 +17,7 @@
 
 #include "framedescriber.hpp"
 #include "ground.hpp"
+#include "navigationview.hpp"
 #include "objects.hpp"
 #include "objectstorage.hpp"
 #include "renderer.hpp"
@@ -313,6 +314,9 @@ public:
 
     void setNavMeshNumber(const std::size_t value);
 
+    /// What the overlay shows of the navigator, from the next update on.
+    NavigationView& getNavigationView() { return mNavigationView; }
+
     void setActiveGrid(const osg::Vec4i& grid);
 
     bool pagingEnableObject(std::int32_t type, const MWWorld::ConstPtr& ptr, bool enabled);
@@ -375,8 +379,8 @@ private:
 
     DetourNavigator::Navigator& mNavigator;
     std::unique_ptr<NavMesh> mNavMesh;
-    std::size_t mNavMeshNumber = 0;
     std::unique_ptr<ActorsPaths> mActorsPaths;
+    NavigationView mNavigationView;
     std::unique_ptr<RecastMesh> mRecastMesh;
     std::unique_ptr<Pathgrid> mPathgrid;
     std::unique_ptr<Objects> mObjects;

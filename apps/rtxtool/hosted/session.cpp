@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <exception>
 #include <format>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -148,15 +149,22 @@ bool Session::watchesWindow() const {
 std::string_view Session::describeTitle() {
     const std::string_view note = mNote.describeTitle(mUpscaler);
     const Stop* stop = standingStop();
-    if (!mWatch.has_value() || stop == nullptr) {
+    if (stop == nullptr) {
         return note;
     }
 
-    const auto [end, length] = std::format_to_n(
-        mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()), "{} - {} findings - {}", stop->mPlace.mName,
-        mWatch->getTable().getFindings().size(), note
-    );
-    return std::string_view(mTitle.data(), std::min(static_cast<std::size_t>(length), mTitle.size()));
+    mTitle.clear();
+    if (mWatch.has_value()) {
+        std::format_to(
+            std::back_inserter(mTitle), "{} - {} findings - ", stop->mPlace.mName,
+            mWatch->getTable().getFindings().size()
+        );
+    }
+    mTitle += note;
+    if (mRequest.mPlayed) {
+        mWalkers.describe(mTitle);
+    }
+    return mTitle;
 }
 
 void Session::writeSoFar(const Stop& stop) {
@@ -464,6 +472,12 @@ void Session::beforeFrame() {
         if (const SkyPress press = mSkyKeys.listen(); press.mSteps != 0) {
             mCamera.turnSkyBy(stop, press.mSteps, press.mAtOnce);
         }
+        if (const Place* const left = mNote.getLeft(); left != nullptr) {
+            mWalkers.take(mNavigationKeys.listen(), *left);
+        }
+    }
+    if (const Place* const left = mNote.getLeft(); mRequest.mPlayed && left != nullptr) {
+        mWalkers.step(*left);
     }
     mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep));
 

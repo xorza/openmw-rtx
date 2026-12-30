@@ -488,26 +488,13 @@ In `openmw-rtxtool view`:
   stays chosen when the crosshair moves off, and its path is drawn brighter. Indoors that shows its own size's mesh.
   Outdoors everyone paths at one size, so only the path changes.
 - **The sizes come from the content that is loaded**, so a mod's giant is found without naming it.
-- **A finished walk prints a line** that `files/rtx/walks.cfg` takes, so a fault found by hand becomes a test.
+- **A finished walk prints a section** that `files/rtx/walks.cfg` takes, so a fault found by hand becomes a test.
 
 ### The paths of everyone else
 
 The console's `tap` draws them. `ActorsPaths` goes over the active actors each frame, reads the path of the package
-each is at (`PathFinder::getAnswer`), and refills one list of lines. It keeps nothing of an actor. The harness adds whom
-to show:
-
-```cpp
-// mwrender/actorspaths.hpp
-enum class PathsShown : std::uint8_t { None, Chosen, All };
-struct ShownActors {                            // by number and not by pointer: one that is gone is not met
-    std::optional<ESM::RefNum> mChosen;
-    std::span<const ESM::RefNum> mWalkers;
-};
-class ActorsPaths {
-public:
-    void update(PathsShown, const ShownActors&);                        // each frame: refills the lines
-};
-```
+each is at (`PathFinder::getAnswer`), and refills one list of lines. It keeps nothing of an actor. Whom it shows is one
+value on `RenderingManager`, `NavigationView`, which the console and the harness's keys both set.
 
 | path | drawn |
 |---|---|
@@ -697,16 +684,23 @@ A verb, `nav`:
   goes out of step on the first frame that is dropped.
 - **An origin is told a path, not a point.** Paths come whole from one source, but for the leg added past the end.
 - **`togglenavmesh`, `tap` and `setnavmeshnumber` stay**, and set the same view the keys do. The number picks from the
-  sizes in use, which the navigator lists.
+  sizes in use, which the navigator lists, and lets the chosen actor go.
+- **A walker is an ordinary creature of the content, told to travel.** Its path is then the game's own, with nothing
+  written for the harness between them. It neither greets, fights nor flees, so only the ground turns it aside.
+- **A planned path is asked by the package itself** (`AiPackage::lookForPath`), so what is drawn before the walk is what
+  the walk will ask. Refused: a question put together by the harness, which would drift from the AI's flags and costs.
+- **A walker is measured without being stood**, over every unscripted creature of the content that walks, at the first
+  key. Refused: a list of names, which a mod's content would not have.
+- **A walk is stuck once ten seconds move it no more than 64 units.** The AI itself gives up on nothing: it dodges for
+  as long as it is told to travel.
 
 ## Plan
 
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-3. **Eyes**: the keys and the walkers.
-    - Each origin is seen once in `view`, at a place noted for it.
-4. **The `nav` verb**, asking and walking. The rest is judged by it.
+4. **The `nav` verb**, asking and walking. The rest is judged by it. It names a place for each origin a path can have,
+   and each is seen there once.
 5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.
 6. **The stages** and `Misc::Result`, with their tests, held against the old build over captured cells. The tile's
    version goes up here, with the block and the tile-local ground. `toVoxels` holds a very wide creature to the widest

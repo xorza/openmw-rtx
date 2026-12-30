@@ -6,7 +6,6 @@
 
 #include <apps/openmw/mwmechanics/creaturestats.hpp>
 #include <apps/openmw/mwworld/class.hpp>
-#include <components/debug/debuglog.hpp>
 #include <components/misc/convert.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/sceneutil/positionattitudetransform.hpp>

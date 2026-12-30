@@ -188,6 +188,7 @@ target_sources(
         rtxtool/model/tour.cpp
         rtxtool/model/tourwatch.cpp
         rtxtool/model/viewfile.cpp
+        rtxtool/model/walk.cpp
         rtxtool/pictures/noise.cpp
         rtxtool/line/numbervalue.cpp
         rtxtool/line/options.cpp

@@ -11,9 +11,11 @@ openmw_rtx_library(
         SDL3::SDL3
     SOURCES
         homekey.cpp
+        navigationkeys.cpp
         skykeys.cpp
     HEADERS
         homekey.hpp
         keyedge.hpp
+        navigationkeys.hpp
         skykeys.hpp
 )

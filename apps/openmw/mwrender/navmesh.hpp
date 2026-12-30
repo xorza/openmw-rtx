@@ -46,7 +46,6 @@ public:
 
     void update(
         const std::shared_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>>& navMesh,
-        std::size_t id,
         const DetourNavigator::Settings& settings
     );
 
@@ -75,7 +74,9 @@ private:
     osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
     bool mEnabled;
     Settings::NavMeshRenderMode mMode;
-    std::size_t mId;
+
+    /// The mesh drawn, which another size's differs from however the sizes are counted.
+    std::weak_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>> mShown;
     DetourNavigator::Version mVersion;
     std::map<DetourNavigator::TilePosition, Tile> mTiles;
     std::vector<std::shared_ptr<CreateNavMeshTileGroups>> mWorkItems;

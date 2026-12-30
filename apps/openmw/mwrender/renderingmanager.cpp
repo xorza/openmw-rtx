@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iterator>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -28,6 +29,7 @@
 #include <apps/openmw/mwworld/groundcoverstore.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <apps/openmw/mwworld/weather.hpp>
+#include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/debug/debugdraw.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/detournavigator/navigator.hpp>
@@ -140,9 +142,9 @@ RenderingManager::RenderingManager(
     mNavMesh = std::make_unique<NavMesh>(
         mRootNode, mWorkQueue, Settings::navigator().mEnableNavMeshRender, Settings::navigator().mNavMeshRenderMode
     );
-    mActorsPaths = std::make_unique<ActorsPaths>(
-        mRootNode, *mResourceSystem->getSceneManager(), Settings::navigator().mEnableAgentsPathsRender
-    );
+    mActorsPaths = std::make_unique<ActorsPaths>(mRootNode, *mResourceSystem->getSceneManager());
+    mNavigationView.mMesh = Settings::navigator().mEnableNavMeshRender;
+    mNavigationView.mEveryPath = Settings::navigator().mEnableAgentsPathsRender;
     mRecastMesh = std::make_unique<RecastMesh>(mRootNode, Settings::navigator().mEnableRecastMeshRender);
     mPathgrid = std::make_unique<Pathgrid>(mRootNode);
 
@@ -405,10 +407,10 @@ bool RenderingManager::toggleRenderMode(RenderMode mode) {
     }
     // NOLINTEND(bugprone-branch-clone)
     if (mode == Render_NavMesh) {
-        return mNavMesh->toggle();
+        return mNavigationView.mMesh = !mNavigationView.mMesh;
     }
     if (mode == Render_ActorsPaths) {
-        return mActorsPaths->toggle();
+        return mNavigationView.mEveryPath = !mNavigationView.mEveryPath;
     }
     if (mode == Render_RecastMesh) {
         return mRecastMesh->toggle();
@@ -449,7 +451,7 @@ void RenderingManager::update(float dt, bool paused) {
 
     updateNavMesh();
     updateRecastMesh();
-    mActorsPaths->update();
+    mActorsPaths->update(mNavigationView);
 
     if (mUpdateProjectionMatrix || mRenderer.getPresentation().mFrame != mProjectedFrame) {
         mUpdateProjectionMatrix = false;
@@ -1248,25 +1250,35 @@ LandManager* RenderingManager::getLandManager() const {
 }
 
 void RenderingManager::setNavMeshNumber(const std::size_t value) {
-    mNavMeshNumber = value;
+    mNavigationView.mMeshNumber = value;
+    mNavigationView.mChosen.reset();
 }
 
 void RenderingManager::updateNavMesh() {
+    if (mNavigationView.mMesh != mNavMesh->isEnabled()) {
+        mNavMesh->toggle();
+    }
     if (!mNavMesh->isEnabled()) {
         return;
     }
 
     const auto navMeshes = mNavigator.getNavMeshes();
 
-    auto it = navMeshes.begin();
-    for (std::size_t i = 0; it != navMeshes.end() && i < mNavMeshNumber; ++i) {
-        ++it;
+    auto it = navMeshes.end();
+    if (mNavigationView.mChosen.has_value()) {
+        const MWWorld::Ptr chosen = MWBase::Environment::get().getWorldModel()->getPtr(*mNavigationView.mChosen);
+        if (!chosen.isEmpty()) {
+            it = navMeshes.find(MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(chosen));
+        }
+    }
+    if (it == navMeshes.end() && mNavigationView.mMeshNumber < navMeshes.size()) {
+        it = std::next(navMeshes.begin(), static_cast<std::ptrdiff_t>(mNavigationView.mMeshNumber));
     }
     if (it == navMeshes.end()) {
         mNavMesh->reset();
     } else {
         try {
-            mNavMesh->update(it->second, mNavMeshNumber, mNavigator.getSettings());
+            mNavMesh->update(it->second, mNavigator.getSettings());
         } catch (const std::exception& e) {
             Log(Debug::Error) << "NavMesh render update exception: " << e.what();
         }

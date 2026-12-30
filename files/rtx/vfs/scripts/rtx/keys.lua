@@ -6,8 +6,8 @@ local self = require('openmw.self')
 local ui = require('openmw.ui')
 
 -- Every key a script turns the world by, named once, and all unbound in the game's defaults. The
--- keys a window answers that are not here (Home, End and the brackets) are read off SDL by the harness,
--- which no script can reach (`RtxTool::MemoryKey`, `RtxTool::SkyKeys`).
+-- keys a window answers that are not here (Home, End, the brackets and the navigator's) are read off SDL
+-- by the harness, which no script can reach (`RtxTool::MemoryKey`, `RtxTool::SkyKeys`, `RtxTool::NavigationKeys`).
 local keys = {
     [input.KEY.Slash] = { event = 'RtxPauseClock' },
     [input.KEY.Comma] = { event = 'RtxSpeedClock', steps = -1 },

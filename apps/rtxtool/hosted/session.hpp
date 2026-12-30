@@ -17,6 +17,7 @@
 #include <apps/rtxtool/model/runphase.hpp>
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <apps/rtxtool/window/homekey.hpp>
+#include <apps/rtxtool/window/navigationkeys.hpp>
 #include <apps/rtxtool/window/skykeys.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -30,6 +31,7 @@
 #include "stager.hpp"
 #include "standingnote.hpp"
 #include "stopwriter.hpp"
+#include "walkers.hpp"
 #include "worldwatch.hpp"
 
 namespace MWRender {
@@ -171,8 +173,9 @@ private:
     /// What a tour meets, where the request watches for findings (`SessionRequest::mWatching`).
     std::optional<TourWatch> mWatch;
 
-    /// The tour's title, which the leg's name and the note are written into.
-    std::array<char, 160> mTitle{};
+    /// The title, where more than the note is in it: a tour's leg, or what the navigator shows. Written once a second
+    /// into the room it has.
+    std::string mTitle;
 
     /// Whether the log's listener is this run's (`TourWatch::getLog`).
     bool mListening = false;
@@ -203,6 +206,8 @@ private:
     HomeKey mHome;
     SkyKeys mSkyKeys;
     MemoryKey mMemoryKey;
+    NavigationKeys mNavigationKeys;
+    Walkers mWalkers;
     Measurer mMeasurer;
     StopWriter mWriter;
 };

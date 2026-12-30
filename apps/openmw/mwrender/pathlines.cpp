@@ -25,9 +25,6 @@ constexpr float sDashesMax = 128.0f;
 /// Half the width of the cross where a path is not found.
 constexpr float sCross = 24.0f;
 
-/// What the line to a goal nothing leads to is painted over the picture at.
-constexpr std::uint32_t sFaint = 128;
-
 class Pen {
 public:
     Pen(std::uint32_t colour, osg::Vec3Array& vertices, osg::Vec4Array& colours)
@@ -85,6 +82,7 @@ void appendPathLines(
     const osg::Vec3f& position,
     const std::deque<osg::Vec3f>& points,
     const MWMechanics::PathAnswer& answer,
+    const std::uint32_t alpha,
     osg::Vec3Array& vertices,
     osg::Vec4Array& colours
 ) {
@@ -94,14 +92,15 @@ void appendPathLines(
         return;
     }
 
-    const std::uint32_t colour = colourOf(answer.mOrigin);
+    using SceneUtil::NavigationColours::withAlpha;
+    const std::uint32_t colour = withAlpha(colourOf(answer.mOrigin), alpha);
     Pen pen(colour, vertices, colours);
 
     if (answer.mOrigin == PathOrigin::NotFound) {
         const osg::Vec3f at = position + sLift;
         pen.line(at - osg::Vec3f(sCross, sCross, 0.0f), at + osg::Vec3f(sCross, sCross, 0.0f));
         pen.line(at - osg::Vec3f(sCross, -sCross, 0.0f), at + osg::Vec3f(sCross, -sCross, 0.0f));
-        Pen(SceneUtil::NavigationColours::withAlpha(colour, sFaint), vertices, colours).line(at, answer.mGoal + sLift);
+        Pen(withAlpha(colour, alpha / 2), vertices, colours).line(at, answer.mGoal + sLift);
         return;
     }
 

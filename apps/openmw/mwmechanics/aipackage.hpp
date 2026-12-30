@@ -128,6 +128,14 @@ public:
 
     const PathFinder& getPathFinder() const { return mPathFinder; }
 
+    /// Looks for the way from where `actor` stands to `dest`, as the package does when it sets out.
+    void lookForPath(
+        const MWWorld::Ptr& actor,
+        const osg::Vec3f& dest,
+        float endTolerance = 0.0f,
+        PathType pathType = PathType::Full
+    );
+
     float getNextPathPointTolerance(float speed, float duration, const osg::Vec3f& halfExtents) const;
 
 protected:

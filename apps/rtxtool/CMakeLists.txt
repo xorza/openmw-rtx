@@ -22,6 +22,8 @@ target_sources(
         hosted/stager.cpp
         hosted/standingnote.cpp
         hosted/stopwriter.cpp
+        hosted/walkerchoice.cpp
+        hosted/walkers.cpp
         hosted/worldmap.cpp
         hosted/worldwatch.cpp
     PRIVATE
@@ -38,6 +40,8 @@ target_sources(
                 hosted/stager.hpp
                 hosted/standingnote.hpp
                 hosted/stopwriter.hpp
+                hosted/walkerchoice.hpp
+                hosted/walkers.hpp
                 hosted/worldmap.hpp
                 hosted/worldwatch.hpp
 )

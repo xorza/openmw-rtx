@@ -225,6 +225,11 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   their own colour (`SceneUtil::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
   group is marked `STATIC`, which lets the ray tracer keep it on the card. Cost: a conflict where upstream changes
   `drawMeshTile`.
+- What the navigator shows is one value, `RenderingManager::getNavigationView`, which `togglenavmesh`, `tap` and
+  `setnavmeshnumber` set and the harness's keys too. `NavMesh` tells the mesh it draws by the mesh and not by its number
+  in the list, which moves when a size comes in, and an actor chosen has its own size's drawn. `AiPackage::lookForPath`
+  is the question `pathTo` asked in place, so a path can be shown before it is walked. Cost: a conflict where upstream
+  changes that call or `updateNavMesh`.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 
