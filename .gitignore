@@ -4,8 +4,9 @@
 # A desk's own CMake presets, which CMake reads beside the tree's and never shares.
 /CMakeUserPresets.json
 
-# Python's caches, the driver's tests' among them.
+# Python's caches, the driver's tests' among them, and its linter's.
 __pycache__/
+.ruff_cache/
 
 # Editors' and the system's own files.
 /.cache/
