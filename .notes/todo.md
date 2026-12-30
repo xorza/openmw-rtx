@@ -5,6 +5,7 @@ refractive crystals
 navmesh visualization
 concat loading screens into one
 one navmesh for all sizes
+openmw_rtx_library( - for nav projest . fix cmake func
 
 ## Prompts
 
