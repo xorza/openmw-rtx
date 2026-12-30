@@ -50,7 +50,8 @@ conflict here resolves by keeping the seam:
 - the grass's density (`DensityCalculator` in `groundcoverdensity.hpp`, out of `groundcover.cpp`);
 - the auto normal and specular maps: upstream's loaders attach them (the NIF loader, the COLLADA post-load visitor and
   the terrain storage, by the game's rules for the file), and `SceneManager::setAutoMaps` stands in place of the five
-  pattern setters, handing `NifOsg::Loader` the rules so the ray tracer's switches reach the loaders. What remains in
+  pattern setters, handing `NifOsg::Loader` the rules so the ray tracer's switches reach the loaders, and
+  `getAutoMaps` reads them back from there, the one place they are kept. What remains in
   `components/shader/automaps` is the fork's: the tangents `MapVisitor` builds where no shader visitor runs, the unit
   rule both renderers read (`coordinatesFor`), and the companion files the preparation keys on
   (`appendCompanionPaths`, which follows the loaders' rules, Oblivion's among them);

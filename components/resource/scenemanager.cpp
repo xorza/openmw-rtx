@@ -478,7 +478,7 @@ private:
         texture->setTextureSize(image->s(), image->t());
         texture->setWrap(osg::Texture::WRAP_S, diffuseMap.getWrap(osg::Texture::WRAP_S));
         texture->setWrap(osg::Texture::WRAP_T, diffuseMap.getWrap(osg::Texture::WRAP_T));
-        const std::uint32_t unit = static_cast<std::uint32_t>(stateset.getTextureAttributeList().size());
+        const auto unit = static_cast<std::uint32_t>(stateset.getTextureAttributeList().size());
         stateset.setTextureAttribute(unit, texture, osg::StateAttribute::ON);
         stateset.setTextureAttribute(unit, new SceneUtil::TextureType(type), osg::StateAttribute::ON);
     }
@@ -608,15 +608,23 @@ void SceneManager::reinstateRemovedState(const osg::ref_ptr<osg::Node>& node) {
 }
 
 void SceneManager::setAutoMaps(const Shader::AutoMapRules& rules) {
-    mAutoMaps = rules;
-
-    // The loaders attach the maps, a NIF's and a COLLADA file's alike, so they read the rules from where
-    // upstream keeps them.
+    // The loaders attach the maps, a NIF's and a COLLADA file's alike, so the rules live where upstream
+    // keeps them, and nowhere else.
     NifOsg::Loader::setAutoUseNormalMaps(rules.mNormalMaps);
     NifOsg::Loader::setNormalMapPattern(rules.mNormalMapPattern);
     NifOsg::Loader::setNormalHeightMapPattern(rules.mNormalHeightMapPattern);
     NifOsg::Loader::setAutoUseSpecularMaps(rules.mSpecularMaps);
     NifOsg::Loader::setSpecularMapPattern(rules.mSpecularMapPattern);
+}
+
+Shader::AutoMapRules SceneManager::getAutoMaps() const {
+    return Shader::AutoMapRules{
+        .mNormalMaps = NifOsg::Loader::getAutoUseNormalMaps(),
+        .mNormalMapPattern = NifOsg::Loader::getNormalMapPattern(),
+        .mNormalHeightMapPattern = NifOsg::Loader::getNormalHeightMapPattern(),
+        .mSpecularMaps = NifOsg::Loader::getAutoUseSpecularMaps(),
+        .mSpecularMapPattern = NifOsg::Loader::getSpecularMapPattern(),
+    };
 }
 
 void SceneManager::setSupportsClusteredLighting(bool supported) {

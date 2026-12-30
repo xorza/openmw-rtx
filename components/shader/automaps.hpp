@@ -23,10 +23,6 @@ namespace Shader {
 /// Good for as long as the state set is.
 std::string_view textureNameAt(const osg::StateSet& stateSet, const osg::Texture& texture, std::uint32_t unit);
 
-/// `node`'s state set to change: the node's own where it has none yet, and a shallow copy set on
-/// the node where it has one, because that one may be shared or already drawn.
-osg::StateSet* getWritableStateSet(osg::Node& node);
-
 /// The `[Shaders]` switches and patterns that lead from a diffuse texture's file name to its
 /// companion maps: `foo.dds` to `foo_nh.dds`, or to `foo_n.dds` where there is no `_nh`, and to
 /// `foo_spec.dds`. The loaders attach the maps, by these rules and the game's the file is of

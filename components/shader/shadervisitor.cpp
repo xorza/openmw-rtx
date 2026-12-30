@@ -155,6 +155,16 @@ void ShaderVisitor::apply(osg::Node& node) {
 }
 
 namespace {
+osg::StateSet* getWritableStateSet(osg::Node& node) {
+    if (!node.getStateSet()) {
+        return node.getOrCreateStateSet();
+    }
+
+    osg::ref_ptr<osg::StateSet> newStateSet = new osg::StateSet(*node.getStateSet(), osg::CopyOp::SHALLOW_COPY);
+    node.setStateSet(newStateSet);
+    return newStateSet.get();
+}
+
 osg::UserDataContainer* getWritableUserDataContainer(osg::Object& object) {
     if (!object.getUserDataContainer()) {
         return object.getOrCreateUserDataContainer();

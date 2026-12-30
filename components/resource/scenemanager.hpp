@@ -109,7 +109,8 @@ public:
     /// `Shader::MapVisitor` builds the tangents a normal map is read through.
     void setAutoMaps(const Shader::AutoMapRules& rules);
 
-    const Shader::AutoMapRules& getAutoMaps() const { return mAutoMaps; }
+    /// The rules `NifOsg::Loader` holds, as `setAutoMaps` last handed them over.
+    Shader::AutoMapRules getAutoMaps() const;
 
     void setSupportsClusteredLighting(bool supported);
     bool isClusteredLightingSupported() const;
@@ -251,7 +252,6 @@ private:
     mutable std::mutex mSharedStateMutex;
 
     std::unique_ptr<Shader::ShaderManager> mShaderManager;
-    Shader::AutoMapRules mAutoMaps;
     std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueDepthTex;
     std::array<osg::ref_ptr<osg::Texture>, 2> mOpaqueColorTex;
 

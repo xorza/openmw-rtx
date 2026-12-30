@@ -24,6 +24,7 @@
 #include <apps/openmw/mwrender/rtx/run/framereport.hpp>
 #include <apps/openmw/mwrender/rtx/run/runsetup.hpp>
 #include <apps/openmw/mwrender/sceneframe.hpp>
+#include <components/nifosg/nifloader.hpp>
 #include <components/resource/bgsmfilemanager.hpp>
 #include <components/resource/objectcache.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -182,12 +183,19 @@ TEST(RtxRendererTest, theCompanionMapsAreFoundWhateverTheRasterizersSwitchesSay)
             .mSpecularMapPattern = "_spec" }
     );
     RtxRenderer::setAutoMaps(scene);
-    const Shader::AutoMapRules& maps = scene.getAutoMaps();
+    const Shader::AutoMapRules maps = scene.getAutoMaps();
     EXPECT_TRUE(maps.mNormalMaps);
     EXPECT_TRUE(maps.mSpecularMaps);
     EXPECT_EQ(maps.mNormalMapPattern, "_n");
     EXPECT_EQ(maps.mNormalHeightMapPattern, "_nh");
     EXPECT_EQ(maps.mSpecularMapPattern, "_spec");
+
+    // The loaders, which attach the maps, read what the scene manager was handed.
+    EXPECT_TRUE(NifOsg::Loader::getAutoUseNormalMaps());
+    EXPECT_TRUE(NifOsg::Loader::getAutoUseSpecularMaps());
+    EXPECT_EQ(NifOsg::Loader::getNormalMapPattern(), "_n");
+    EXPECT_EQ(NifOsg::Loader::getNormalHeightMapPattern(), "_nh");
+    EXPECT_EQ(NifOsg::Loader::getSpecularMapPattern(), "_spec");
 }
 
 /// What the infinite delay promises of a cache: an item nothing references, last used at

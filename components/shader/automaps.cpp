@@ -7,7 +7,6 @@
 #include <utility>
 
 #include <osg/Array>
-#include <osg/CopyOp>
 #include <osg/Drawable>
 #include <osg/Geometry>
 #include <osg/Node>
@@ -66,16 +65,6 @@ std::string_view textureNameAt(const osg::StateSet& stateSet, const osg::Texture
         return "diffuseMap";
     }
     return name;
-}
-
-osg::StateSet* getWritableStateSet(osg::Node& node) {
-    if (!node.getStateSet()) {
-        return node.getOrCreateStateSet();
-    }
-
-    osg::ref_ptr<osg::StateSet> newStateSet = new osg::StateSet(*node.getStateSet(), osg::CopyOp::SHALLOW_COPY);
-    node.setStateSet(newStateSet);
-    return newStateSet.get();
 }
 
 bool adjustSourceGeometry(osg::Drawable& drawable, const std::function<bool(osg::Geometry&)>& adjust) {
