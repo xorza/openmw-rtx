@@ -693,5 +693,13 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
     // A relative folder is the working directory's, which is no folder of runs.
     Rtx::Testing::expectDies([] { sweepAllButLiveRuns("rtxtool"); }, "the runs' folder is not an absolute path");
 }
+
+/// **One choice says where every store of a run is**: the player's cache, a directory of the run's own, or nowhere.
+TEST(RtxStoresFolderTest, theChoiceNamesTheFolderOfEveryStore) {
+    const std::filesystem::path cache("/cache");
+    EXPECT_EQ(findStoresFolder(GameContentCache{}, cache), cache);
+    EXPECT_EQ(findStoresFolder(std::filesystem::path("/own"), cache), std::filesystem::path("/own"));
+    EXPECT_EQ(findStoresFolder(NoContentCache{}, cache), std::nullopt);
+}
 } // namespace
 } // namespace RtxTool

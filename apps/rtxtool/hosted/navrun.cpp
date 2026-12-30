@@ -148,6 +148,7 @@ NavRun::NavRun(const SessionRequest& request, NavAsk ask)
     : mInstalled{ .mSetup = request.rendererSetup(), .mRun = *this }
     , mStep(request.mStep)
     , mSaves(request.mSaves)
+    , mStores(request.mStores)
     , mSeed(request.mRandomSeed)
     , mAsk(std::move(ask)) {}
 

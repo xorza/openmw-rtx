@@ -42,17 +42,17 @@ struct Named {
     bool mNamed = false;
 };
 
-/// `--content-cache=game`: the store the game keeps under the user's cache directory.
+/// `--content-cache=game`: the stores the game keeps under the user's cache directory.
 struct GameContentCache {
     bool operator==(const GameContentCache&) const = default;
 };
 
-/// `--content-cache=off`: no store, so every pass runs.
+/// `--content-cache=off`: no store, so every pass runs and every tile of the navigator is built.
 struct NoContentCache {
     bool operator==(const NoContentCache&) const = default;
 };
 
-/// What `--content-cache` names: the game's store, none, or a directory of the run's own.
+/// What `--content-cache` names: the game's stores, none, or a directory of the run's own.
 using ContentCacheChoice = std::variant<GameContentCache, NoContentCache, std::filesystem::path>;
 
 /// `--transparent-huge-pages`: what the system gives every mapping, or none (`Platform::Process::

@@ -15,9 +15,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include <boost/program_options/errors.hpp>
@@ -141,19 +139,10 @@ Framed frameFrom(const Command& command) {
     framed.mSetup.mRun.mMemoryBudget = line.mMemoryBudget;
     framed.mSetup.mCacheBudget = line.mCacheBudget;
     framed.mSetup.mRun.mPipelineCode = line.mPipelineCode;
-    framed.mSetup.mContentStore = std::visit(
-        [&](const auto& choice) -> std::optional<std::filesystem::path> {
-            using Choice = std::decay_t<decltype(choice)>;
-            if constexpr (std::is_same_v<Choice, GameContentCache>) {
-                return command.mConfig.getCachePath() / Rtx::sContentStoreFolder;
-            } else if constexpr (std::is_same_v<Choice, NoContentCache>) {
-                return std::nullopt;
-            } else {
-                return choice;
-            }
-        },
-        line.mContentCache
-    );
+    framed.mSetup.mContentStore = findStoresFolder(line.mContentCache, command.mConfig.getCachePath());
+    if (framed.mSetup.mContentStore.has_value()) {
+        *framed.mSetup.mContentStore /= Rtx::sContentStoreFolder;
+    }
 
     Rtx::RenderProfile& profile = framed.mSetup.mRun.mProfile;
     profile.mRadianceWidth = policyOf(command.mVerb).radianceWidth();

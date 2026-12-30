@@ -182,7 +182,7 @@ World::World(
     std::int32_t activationDistanceOverride,
     std::string startCell,
     std::filesystem::path userDataPath,
-    std::filesystem::path cachePath
+    std::optional<std::filesystem::path> storesFolder
 )
     : mResourceSystem(resourceSystem)
     , mLocalScripts(mStore)
@@ -190,7 +190,7 @@ World::World(
     , mWeatherStore(std::make_unique<MWWorld::WeatherStore>())
     , mTimeManager(std::make_unique<DateTimeManager>())
     , mUserDataPath(std::move(userDataPath))
-    , mCachePath(std::move(cachePath))
+    , mStoresFolder(std::move(storesFolder))
     , mActivationDistanceOverride(activationDistanceOverride)
     , mStartCell(std::move(startCell)) {}
 
@@ -250,8 +250,8 @@ void World::init(
 
     auto navigatorSettings = makeNavigatorSettings(maxRecastLogLevel);
     navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
-    if (navigatorSettings.mEnabled && navigatorSettings.mEnableNavMeshDiskCache) {
-        const std::filesystem::path folder = mCachePath / Nav::sNavMeshTileStoreFolder;
+    if (mStoresFolder.has_value() && navigatorSettings.mEnabled && navigatorSettings.mEnableNavMeshDiskCache) {
+        const std::filesystem::path folder = *mStoresFolder / Nav::sNavMeshTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
         mNavigatorTiles = std::make_unique<Nav::NavMeshTileStore>(folder);
     }

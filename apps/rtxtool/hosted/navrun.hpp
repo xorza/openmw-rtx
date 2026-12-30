@@ -61,6 +61,10 @@ public:
 
     std::optional<std::filesystem::path> getSavesFolder() const override { return mSaves; }
 
+    std::optional<std::filesystem::path> getStoresFolder(const std::filesystem::path& /*cache*/) const override {
+        return mStores;
+    }
+
     std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
 
     std::uint32_t getAccumulated() const override { return 0; }
@@ -123,6 +127,7 @@ private:
     const MWRender::RtxSetup mInstalled;
     const std::optional<float> mStep;
     const std::filesystem::path mSaves;
+    const std::optional<std::filesystem::path> mStores;
     const std::uint32_t mSeed;
     const NavAsk mAsk;
 

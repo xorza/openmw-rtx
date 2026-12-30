@@ -734,9 +734,6 @@ A verb, `nav`:
 
 - **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
   the renderer (`World::setWaterHeight`) and never the navigator, so walkers go on by the old water.
-- **`--content-cache` does not reach the navigator's tiles.** A harness run told to keep off the game's cache, or to use
-  a folder of its own, still reads and writes `navmesh` under the user's cache directory (`makeNavigator`). It joins the
-  batch that lends the store by `World`.
 
 ## Plan
 

@@ -439,6 +439,9 @@ struct SessionRequest {
     /// Where the game's saves go (`ownSavesFolder`), or empty for the player's own.
     std::filesystem::path mSaves;
 
+    /// Where what the run derives from the content is kept (`findStoresFolder`), or nothing for nowhere.
+    std::optional<std::filesystem::path> mStores;
+
     /// Makes the run's stops where the world first stands, handed the world's own `timescale`, in place of
     /// `mStops`: a tour's, whose route is the content that loaded (`planTour`). Asked once, before any stop
     /// begins; none answered ends the run, passed. Its stops take no upscaling mode of their own, since the

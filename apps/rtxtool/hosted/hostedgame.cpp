@@ -14,6 +14,7 @@
 #include <components/debug/debugging.hpp>
 #include <components/fallback/fallback.hpp>
 #include <components/fallback/validate.hpp>
+#include <components/files/configurationmanager.hpp>
 #include <components/files/multidircollection.hpp>
 #include <components/platform/process.hpp>
 #include <components/settings/values.hpp>
@@ -83,6 +84,7 @@ void prepareHost(const Command& command, HostedRun& run) {
         std::filesystem::create_directories(folder);
     }
     run.mRequest.mSaves = ownSavesFolder(command.mOwnDirectory);
+    run.mRequest.mStores = findStoresFolder(command.mLine.mFrame.mContentCache, command.mConfig.getCachePath());
     if (!run.mRequest.mPlayed) {
         applyShippedMapNames(command.mShipped);
     }

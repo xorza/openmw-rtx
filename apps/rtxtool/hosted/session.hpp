@@ -92,6 +92,8 @@ public:
 
     std::optional<std::filesystem::path> getSavesFolder() const override;
 
+    std::optional<std::filesystem::path> getStoresFolder(const std::filesystem::path& cache) const override;
+
     /// Measures the frame, and asks the game to quit once the last stop is done.
     void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override;
 

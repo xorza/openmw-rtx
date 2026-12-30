@@ -478,7 +478,8 @@ void OMW::Engine::prepareEngine() {
 
     // Create the world
     mWorld = std::make_unique<MWWorld::World>(
-        mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(), mCfgMgr.getCachePath()
+        mResourceSystem.get(), mActivationDistanceOverride, mCellName, mCfgMgr.getUserDataPath(),
+        mHost->getStoresFolder(mCfgMgr.getCachePath())
     );
     mEnvironment.setWorld(*mWorld);
     mEnvironment.setWorldModel(mWorld->getWorldModel());

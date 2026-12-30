@@ -762,12 +762,9 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
 
     option(
         sFramed, "content-cache", bpo::value<std::string>()->default_value("game"),
-        "where the content's derived data is found and kept across runs "
-        "(`ContentStore::Store`): "
-        "game, the store the game keeps under the user's cache directory, so "
-        "a run reads what the "
-        "game wrote; off, none, so every pass runs; or a directory of the "
-        "run's own"
+        "where the content's derived data and the navigator's tiles are found and kept across runs "
+        "(`ContentStore::Store`): game, the stores the game keeps under the user's cache directory, so a run reads "
+        "what the game wrote; off, none, so every pass runs and every tile is built; or a directory of the run's own"
     );
 
     option(

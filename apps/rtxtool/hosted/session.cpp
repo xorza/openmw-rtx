@@ -123,6 +123,10 @@ std::optional<std::filesystem::path> Session::getSavesFolder() const {
     return mRequest.mSaves;
 }
 
+std::optional<std::filesystem::path> Session::getStoresFolder(const std::filesystem::path& /*cache*/) const {
+    return mRequest.mStores;
+}
+
 void Session::endedEarly() {
     if (mSequence.isDone() || !quitsAtEnd(mRequest.mPurpose)) {
         return;

@@ -244,6 +244,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorHalfExtents`), which
   `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the size
   of a creature that stands nowhere. Cost: a conflict where upstream changes either.
+- The host says where stores are kept (`EngineHost::getStoresFolder`), and `World` takes that folder, or none, in place
+  of the cache path. A harness run told to use a folder of its own wrote the navigator's tiles into the player's.
 - What stands in a cell is asked of one place by whoever needs it: `Class::getCollisionType` in place of the
   `insertObjectPhysics` overrides, `mwphysics/objectcollision` for the first half of `PhysicsSystem::addObject`, and
   `mwworld/navigatorcontent` for the ground, the water and the shapes `scene.cpp` put into the navigator. The

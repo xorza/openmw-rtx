@@ -118,7 +118,7 @@ private:
     std::vector<std::string> mContentFiles;
 
     std::filesystem::path mUserDataPath;
-    std::filesystem::path mCachePath;
+    std::optional<std::filesystem::path> mStoresFolder;
 
     std::int32_t mActivationDistanceOverride;
 
@@ -251,7 +251,7 @@ public:
         std::int32_t activationDistanceOverride,
         std::string startCell,
         std::filesystem::path userDataPath,
-        std::filesystem::path cachePath
+        std::optional<std::filesystem::path> storesFolder
     );
 
     void loadData(
