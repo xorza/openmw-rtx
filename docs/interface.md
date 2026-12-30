@@ -20,6 +20,13 @@ interface is traced from a scene of its own, with no history.
   offer.
 - **SDR is HDR at a headroom of one**: one curve whose end is the display's peak over white (`toneMap`), so what stands
   under the compression is one picture on both, and SDR's is what it was to the bit. Refused: a curve of HDR's own.
+- **Up to white, HDR shows the light an SDR display does**: the picture's values, encoded by the sRGB curve, are decoded
+  at a gamma of 2.2 (`shownLight`), as a monitor shows them and as KWin shows an SDR window. The sRGB curve's own
+  inverse put the darkest tenth of a dark room at two to seven times that light, a grey haze
+  (`research/2026-12-30-hdr-darks-against-sdr.md`). Past white the inverse stays, so a highlight keeps the light the
+  tone curve gave it. The cost is on Windows, which decodes SDR windows by the sRGB curve in HDR, so a dark grey in a
+  menu is darker than the desktop's. Refused: a toe on the HDR picture's tone curve (GitHub #132), which left most of
+  the haze and moved the screenshots.
 - **White is the system's**: its SDR white in nits on Windows, and 203 on Wayland, whose compositor scales the picture
   to where the player's slider puts it ([KWin's scaling](https://bugs.kde.org/show_bug.cgi?id=494134)). Refused: a paper
   white and a peak of the game's own, which repeat the system's settings and disagree with them.
