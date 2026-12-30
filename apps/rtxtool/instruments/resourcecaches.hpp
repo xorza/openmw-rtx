@@ -40,8 +40,7 @@ struct CachesHeld {
 
     std::vector<Cache> mResources{};
     std::uint64_t mNavigatorBytes = 0;
-    std::uint64_t mNavigatorUsedTiles = 0;
-    std::uint64_t mNavigatorKeptTiles = 0;
+    std::uint64_t mNavigatorTiles = 0;
     std::uint64_t mBudgetHeld = 0;
     std::uint64_t mBudgetBytes = 0;
 
@@ -106,7 +105,7 @@ GameCaches readGameCaches(Resource::ResourceSystem& resources, const Nav::AsyncN
 /// The caches as one line: each resource cache `<name> loaded <n> (<r> again) of <g> asks, <c> waited on a load in
 /// flight, holds <b> MiB`, what a run's loaders read, how much of it a cache that kept more would have saved, and
 /// what each keeps now; then `the navigator's tiles <f> found of <g> asks, <r> read from their store and <w> handed
-/// to it, holds <b> MiB in <u> used and <k> kept`; then what they hold together of the budget and the looks that
+/// to it, holds <b> MiB in <n>`; then what they hold together of the budget and the looks that
 /// found no room. `asked` is a reading from the game's start or two readings' difference.
 std::string describeCaches(const CachesHeld& held, const CacheAsks& asked);
 } // namespace RtxTool

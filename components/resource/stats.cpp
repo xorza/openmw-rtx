@@ -116,7 +116,6 @@ std::vector<std::string> generateAllStatNames() {
         "NavMesh Store Hit",
         "NavMesh Store Written",
         "NavMesh CacheSize",
-        "NavMesh UsedTiles",
         "NavMesh CachedTiles",
         "NavMesh Cache Get",
         "NavMesh Cache Hit",

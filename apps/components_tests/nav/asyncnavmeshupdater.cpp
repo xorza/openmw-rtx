@@ -220,13 +220,13 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, tile_of_too_many_polygons_should_
     };
 
     NavMeshCacheItem roomy(1, mSettings);
-    EXPECT_EQ(roomy.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::added);
+    EXPECT_EQ(roomy.updateTile(mPlayerTile, copyTile()), UpdateNavMeshStatus::added);
 
     mSettings.mRecast.mMaxPolygons = 1;
     NavMeshCacheItem small(1, mSettings);
-    EXPECT_EQ(small.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::failed);
+    EXPECT_EQ(small.updateTile(mPlayerTile, copyTile()), UpdateNavMeshStatus::failed);
     small.markAsEmpty(mPlayerTile);
-    EXPECT_EQ(small.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::lost);
+    EXPECT_EQ(small.updateTile(mPlayerTile, copyTile()), UpdateNavMeshStatus::lost);
     EXPECT_FALSE(small.isEmptyTile(mPlayerTile));
 }
 
@@ -668,7 +668,7 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_hol
         ASSERT_TRUE(stats.mStore.has_value());
         EXPECT_EQ(stats.mStore->mReads, 0);
         EXPECT_EQ(stats.mStoreWrites, 0);
-        EXPECT_EQ(stats.mCache.mNavMeshCacheSize, 0u) << "nor in the cache, under a key no tile is asked by again";
+        EXPECT_EQ(stats.mCache.mBytes, 0u) << "nor in the cache, under a key no tile is asked by again";
         updater.stop();
         NavMeshTileStore store(folder);
         EXPECT_FALSE(store.holds(keyOf(*recastMesh, tilePosition)));

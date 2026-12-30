@@ -322,16 +322,8 @@ private:
 
     AgentVoxels getSize(const Job& job) const;
 
-    /// Puts a tile the cache keeps into the job's mesh.
-    JobStatus putKeptTile(const Job& job, NavMeshTilesCache::Value&& kept, GuardedNavMeshCacheItem& navMeshCacheItem);
-
-    /// Puts the tile made of `mesh` into the job's mesh, which holds `kept` for as long as it holds the tile.
-    inline JobStatus putTile(
-        const Job& job,
-        const TileMesh& mesh,
-        NavMeshTilesCache::Value&& kept,
-        GuardedNavMeshCacheItem& navMeshCacheItem
-    );
+    /// Puts the tile made of `mesh` into the job's mesh.
+    JobStatus putTile(const Job& job, const TileMesh& mesh, GuardedNavMeshCacheItem& navMeshCacheItem);
 
     inline JobIt getNextJob() noexcept;
 

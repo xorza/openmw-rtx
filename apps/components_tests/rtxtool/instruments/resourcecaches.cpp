@@ -30,11 +30,9 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
     Nav::AsyncNavMeshUpdaterStats updater;
     updater.mStoreHits = 15;
     updater.mStoreWrites = 5;
-    updater.mCache = Nav::NavMeshTilesCacheStats{ .mNavMeshCacheSize = 5 * 1024 * 1024 + 512 * 1024,
-        .mUsedNavMeshTiles = 12,
-        .mCachedNavMeshTiles = 340,
-        .mHitCount = 70,
-        .mGetCount = 90 };
+    updater.mCache = Nav::NavMeshTilesCacheStats{
+        .mBytes = 5 * 1024 * 1024 + 512 * 1024, .mTiles = 340, .mHitCount = 70, .mGetCount = 90
+    };
     const CacheBudgetRead budget{ .mHeld = 9 * 1024 * 1024, .mBytes = 64 * 1024 * 1024, .mStarvedLooks = 2 };
 
     const GameCaches caches = gameCachesOf(resources, updater, budget);
@@ -43,8 +41,7 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
         (CachesHeld{ .mResources = { { .mName = "Node", .mEntries = 9, .mBytes = 3 * 1024 * 1024 + 512 * 1024 },
                          { .mName = "Image", .mEntries = 0, .mBytes = 0 } },
             .mNavigatorBytes = 5 * 1024 * 1024 + 512 * 1024,
-            .mNavigatorUsedTiles = 12,
-            .mNavigatorKeptTiles = 340,
+            .mNavigatorTiles = 340,
             .mBudgetHeld = 9 * 1024 * 1024,
             .mBudgetBytes = 64 * 1024 * 1024 })
     );
@@ -53,13 +50,13 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
         "Node loaded 40 (12 again) of 120 asks, 3 waited on a load in flight, holds 3.5 MiB; "
         "Image loaded 7 (0 again) of 7 asks, 0 waited on a load in flight, holds 0.0 MiB; "
         "the navigator's tiles 70 found of 90 asks, 15 read from their store and 5 handed to it, holds 5.5 MiB "
-        "in 12 used and 340 kept; together 9.0 MiB of a budget of 64.0 MiB, 2 looks for room finding all in "
+        "in 340; together 9.0 MiB of a budget of 64.0 MiB, 2 looks for room finding all in "
         "use"
     );
     EXPECT_EQ(
         describeCaches(CachesHeld{}, CacheAsks{}),
         "no cache loaded anything; the navigator's tiles 0 found of 0 asks, 0 read from their store and 0 "
-        "handed to it, holds 0.0 MiB in 0 used and 0 kept; together 0.0 MiB of a budget of 0.0 MiB, 0 looks "
+        "handed to it, holds 0.0 MiB in 0; together 0.0 MiB of a budget of 0.0 MiB, 0 looks "
         "for room finding all in use"
     );
 

@@ -22,9 +22,8 @@ struct TileStoreStats {
 };
 
 struct NavMeshTilesCacheStats {
-    std::size_t mNavMeshCacheSize = 0;
-    std::size_t mUsedNavMeshTiles = 0;
-    std::size_t mCachedNavMeshTiles = 0;
+    std::size_t mBytes = 0;
+    std::size_t mTiles = 0;
     std::size_t mHitCount = 0;
     std::size_t mGetCount = 0;
 };

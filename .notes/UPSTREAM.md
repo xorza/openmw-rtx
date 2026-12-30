@@ -172,8 +172,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   file of upstream's arrives in the old folder and is carried over by hand.
 - Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
   `[Navigator] max nav mesh tiles cache size` gone. It is keyed on the tile store's `ContentStore::Key` in place of
-  `RecastMeshData`, a job's key made once in `processInitialJob`. `releaseItem` lowers a use count under the lock, where
-  a tile in use could be filed free (a fix upstream could take).
+  `RecastMeshData`, a job's key made once in `processInitialJob`. A tile is copied in and out, so an item's `Value` and its use
+  count go. Upstream's `releaseItem` lowers that count outside the lock, where a tile in use can be filed free.
 - Its tiles in the content store (`Nav::NavMeshTileStore`) in place of the SQLite database, which leaves the
   build. A tile is keyed on its triangles and water, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
   `write to navmeshdb` and `max navmeshdb file size`, and Recast is the pinned commit. Cost: a conflict with every

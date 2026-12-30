@@ -10,7 +10,6 @@
 #include <DetourNavMeshQuery.h>
 
 #include <components/nav/navigator/version.hpp>
-#include <components/nav/store/navmeshtilescache.hpp>
 #include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tileposition.hpp>
 
@@ -109,7 +108,7 @@ public:
 
     const Version& getVersion() const { return mVersion; }
 
-    UpdateNavMeshStatus updateTile(const TilePosition& position, NavMeshTilesCache::Value&& cached, TileBytes&& bytes);
+    UpdateNavMeshStatus updateTile(const TilePosition& position, TileBytes&& bytes);
 
     UpdateNavMeshStatus removeTile(const TilePosition& position);
 
@@ -139,7 +138,6 @@ public:
 private:
     struct Tile {
         Version mVersion;
-        NavMeshTilesCache::Value mCached;
         TileBytes mBytes;
     };
 

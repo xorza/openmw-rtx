@@ -36,6 +36,9 @@ What is held in main memory and on the device, and what gives way when either ru
 - **The navigator's tiles stand under the one budget and yield first** (`NavMeshTilesCache`, `Resource::EvictionTurn`),
   being a read away in the tile store (`research/2026-12-03-navigator-tiles-and-the-budget.md`). Refused: a cap of their
   own; one order by use with the models.
+- **A navigator's tile is copied out of its cache**, a kilobyte or two beside a build of milliseconds. Refused:
+  upstream's handle to an item in use, which a mesh held for each of its tiles: two lists, a count an item and a lock at
+  each release, to keep what is a read away.
 - **A kept tile is filed under the tile store's key**. Refused: upstream's key, a copy of the recast mesh and over half
   of what a tile kept.
 - **A preload is a guess, skipped past the budget** (`CellPreloader`) and asked again later. Refused: waiting for room,

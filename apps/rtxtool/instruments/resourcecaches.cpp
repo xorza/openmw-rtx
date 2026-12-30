@@ -85,9 +85,8 @@ GameCaches gameCachesOf(
     const Nav::NavMeshTilesCacheStats& tiles = navigator.mCache;
     GameCaches caches{
         .mHeld = CachesHeld{ .mResources = {},
-            .mNavigatorBytes = tiles.mNavMeshCacheSize,
-            .mNavigatorUsedTiles = tiles.mUsedNavMeshTiles,
-            .mNavigatorKeptTiles = tiles.mCachedNavMeshTiles,
+            .mNavigatorBytes = tiles.mBytes,
+            .mNavigatorTiles = tiles.mTiles,
             .mBudgetHeld = budget.mHeld,
             .mBudgetBytes = budget.mBytes },
         .mAsked = CacheAsks{ .mResources = {},
@@ -141,11 +140,11 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
     return out
         + std::format(
             "the navigator's tiles {} found of {} asks, {} read from their store and {} handed to it, holds "
-            "{:.1f} MiB in {} used and {} kept; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room "
+            "{:.1f} MiB in {}; together {:.1f} MiB of a budget of {:.1f} MiB, {} looks for room "
             "finding all in use",
             asked.mNavigatorHits, asked.mNavigatorAsks, asked.mNavigatorStoreReads, asked.mNavigatorStoreWrites,
-            Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorUsedTiles, held.mNavigatorKeptTiles,
-            Rtx::mebibytes(held.mBudgetHeld), Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
+            Rtx::mebibytes(held.mNavigatorBytes), held.mNavigatorTiles, Rtx::mebibytes(held.mBudgetHeld),
+            Rtx::mebibytes(held.mBudgetBytes), asked.mStarvedLooks
         );
 }
 } // namespace RtxTool

@@ -22,9 +22,8 @@ void reportStats(const AsyncNavMeshUpdaterStats& stats, std::uint32_t frameNumbe
         out.setAttribute(frameNumber, "NavMesh Store Written", static_cast<double>(stats.mStoreWrites));
     }
 
-    out.setAttribute(frameNumber, "NavMesh CacheSize", static_cast<double>(stats.mCache.mNavMeshCacheSize));
-    out.setAttribute(frameNumber, "NavMesh UsedTiles", static_cast<double>(stats.mCache.mUsedNavMeshTiles));
-    out.setAttribute(frameNumber, "NavMesh CachedTiles", static_cast<double>(stats.mCache.mCachedNavMeshTiles));
+    out.setAttribute(frameNumber, "NavMesh CacheSize", static_cast<double>(stats.mCache.mBytes));
+    out.setAttribute(frameNumber, "NavMesh CachedTiles", static_cast<double>(stats.mCache.mTiles));
     out.setAttribute(frameNumber, "NavMesh Cache Get", static_cast<double>(stats.mCache.mGetCount));
     out.setAttribute(frameNumber, "NavMesh Cache Hit", static_cast<double>(stats.mCache.mHitCount));
 }

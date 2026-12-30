@@ -9,7 +9,6 @@
 
 #include <components/nav/debugdraw/debug.hpp>
 #include <components/nav/navigator/settings.hpp>
-#include <components/nav/store/navmeshtilescache.hpp>
 #include <components/nav/tile/exceptions.hpp>
 #include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tileposition.hpp>
@@ -87,11 +86,7 @@ NavMeshCacheItem::NavMeshCacheItem(std::size_t generation, const Settings& setti
     }
 }
 
-UpdateNavMeshStatus NavMeshCacheItem::updateTile(
-    const TilePosition& position,
-    NavMeshTilesCache::Value&& cached,
-    TileBytes&& bytes
-) {
+UpdateNavMeshStatus NavMeshCacheItem::updateTile(const TilePosition& position, TileBytes&& bytes) {
     const dtMeshTile* currentTile = getTile(mImpl, position);
     if (currentTile != nullptr && asNavMeshTileConstView(*currentTile) == asNavMeshTileConstView(bytes.mData.get())) {
         return UpdateNavMeshStatus::ignored;
@@ -102,12 +97,9 @@ UpdateNavMeshStatus NavMeshCacheItem::updateTile(
     if (dtStatusSucceed(addStatus)) {
         auto tile = mUsedTiles.find(position);
         if (tile == mUsedTiles.end()) {
-            mUsedTiles.emplace_hint(
-                tile, position, Tile{ Version{ mVersion.mRevision, 1 }, std::move(cached), std::move(bytes) }
-            );
+            mUsedTiles.emplace_hint(tile, position, Tile{ Version{ mVersion.mRevision, 1 }, std::move(bytes) });
         } else {
             ++tile->second.mVersion.mRevision;
-            tile->second.mCached = std::move(cached);
             tile->second.mBytes = std::move(bytes);
         }
         ++mVersion.mRevision;

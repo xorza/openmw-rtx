@@ -29,13 +29,13 @@ void generateKeys(std::output_iterator<Key> auto out, std::size_t count, auto& r
 }
 
 void fillCache(std::output_iterator<Key> auto out, auto& random, NavMeshTilesCache& cache) {
-    std::size_t size = cache.getStats().mNavMeshCacheSize;
+    std::size_t size = cache.getStats().mBytes;
 
     while (true) {
         const Key key = generateKey(random);
         cache.set(key, TileMesh());
         *out++ = key;
-        const std::size_t newSize = cache.getStats().mNavMeshCacheSize;
+        const std::size_t newSize = cache.getStats().mBytes;
         if (size >= newSize) {
             break;
         }
@@ -53,11 +53,12 @@ void getFromFilledCache(benchmark::State& state) {
     std::vector<Key> keys;
     fillCache(std::back_inserter(keys), random, cache);
     generateKeys(std::back_inserter(keys), keys.size() * (100 - hitPercentage) / 100, random);
+    TileMesh mesh;
     std::size_t n = 0;
 
     for ([[maybe_unused]] auto _ : state) {
         const auto& key = keys[n++ % keys.size()];
-        auto result = cache.get(key);
+        bool result = cache.get(key, mesh);
         benchmark::DoNotOptimize(result);
     }
 }
@@ -105,12 +106,12 @@ void setToBoundedNonEmptyCache(benchmark::State& state) {
     fillCache(std::back_inserter(keys), random, cache);
     generateKeys(std::back_inserter(keys), keys.size() * 2, random);
     std::ranges::reverse(keys);
+    const TileMesh mesh;
     std::size_t n = 0;
 
     while (state.KeepRunning()) {
         const auto& key = keys[n++ % keys.size()];
-        auto result = cache.set(key, TileMesh());
-        benchmark::DoNotOptimize(result);
+        cache.set(key, mesh);
     }
 }
 

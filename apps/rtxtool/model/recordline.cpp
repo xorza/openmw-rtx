@@ -259,10 +259,9 @@ std::string asJson(const CachesHeld& caches) {
     }
     return out
         + std::format(
-            R"(], "navigatorBytes": {}, "navigatorUsedTiles": {}, "navigatorKeptTiles": {}, )"
+            R"(], "navigatorBytes": {}, "navigatorTiles": {}, )"
             R"("budgetHeld": {}, "budgetBytes": {}}})",
-            caches.mNavigatorBytes, caches.mNavigatorUsedTiles, caches.mNavigatorKeptTiles, caches.mBudgetHeld,
-            caches.mBudgetBytes
+            caches.mNavigatorBytes, caches.mNavigatorTiles, caches.mBudgetHeld, caches.mBudgetBytes
         );
 }
 

@@ -610,8 +610,8 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
     }
 
     job.mKey = makeTileKey(digestGeometry(geometry, settings), getSize(job));
-    if (NavMeshTilesCache::Value cached = mNavMeshTilesCache.get(*job.mKey)) {
-        return putKeptTile(job, std::move(cached), navMeshCacheItem);
+    if (TileMesh cached; mNavMeshTilesCache.get(*job.mKey, cached)) {
+        return putTile(job, cached, navMeshCacheItem);
     }
 
     // **A tile that holds what moved is never kept** (`docs/navigator.md`): its mesh is one moment's, so it
@@ -619,7 +619,7 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
     // was first made among them: its key is what stands in it, however the job came by it.
     if (geometry.mHoldsMoved) {
         const std::optional<TileMesh> mesh = buildMesh(job, geometry);
-        return mesh.has_value() ? putTile(job, *mesh, {}, navMeshCacheItem) : markAsEmpty(job, navMeshCacheItem);
+        return mesh.has_value() ? putTile(job, *mesh, navMeshCacheItem) : markAsEmpty(job, navMeshCacheItem);
     }
 
     if (mStoreReader != nullptr) {
@@ -627,11 +627,12 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
         return JobStatus::MemoryCacheMiss;
     }
 
-    std::optional<TileMesh> mesh = buildMesh(job, geometry);
+    const std::optional<TileMesh> mesh = buildMesh(job, geometry);
     if (!mesh.has_value()) {
         return markAsEmpty(job, navMeshCacheItem);
     }
-    return putKeptTile(job, mNavMeshTilesCache.set(*job.mKey, std::move(*mesh)), navMeshCacheItem);
+    mNavMeshTilesCache.set(*job.mKey, *mesh);
+    return putTile(job, *mesh, navMeshCacheItem);
 }
 
 JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem) {
@@ -651,10 +652,12 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
     // **A tile with no mesh is a tile** (`docs/navigator.md`, "A navigator tile with no mesh is kept as
     // one"): cached and written as any other, so the next ask reads that there is none where it built to find
     // out.
+    mNavMeshTilesCache.set(*job.mKey, *mesh);
+    const JobStatus status = putTile(job, *mesh, navMeshCacheItem);
     if (!isStored) {
-        job.mBuiltMesh = *mesh;
+        job.mBuiltMesh = std::move(mesh);
     }
-    return putKeptTile(job, mNavMeshTilesCache.set(*job.mKey, std::move(*mesh)), navMeshCacheItem);
+    return status;
 }
 
 std::optional<TileMesh> AsyncNavMeshUpdater::buildMesh(const Job& job, const TileGeometry& geometry) const {
@@ -682,20 +685,9 @@ AgentVoxels AsyncNavMeshUpdater::getSize(const Job& job) const {
     return *size;
 }
 
-JobStatus AsyncNavMeshUpdater::putKeptTile(
-    const Job& job,
-    NavMeshTilesCache::Value&& kept,
-    GuardedNavMeshCacheItem& navMeshCacheItem
-) {
-    // The cache's item stays where it is as the hold on it moves into the mesh.
-    const TileMesh& mesh = kept.get();
-    return putTile(job, mesh, std::move(kept), navMeshCacheItem);
-}
-
 JobStatus AsyncNavMeshUpdater::putTile(
     const Job& job,
     const TileMesh& mesh,
-    NavMeshTilesCache::Value&& kept,
     GuardedNavMeshCacheItem& navMeshCacheItem
 ) {
     if (mesh.isEmpty()) {
@@ -713,8 +705,7 @@ JobStatus AsyncNavMeshUpdater::putTile(
         navMeshCacheItem.lock()->removeTile(job.mChangedTile);
         return JobStatus::Fail;
     }
-    const UpdateNavMeshStatus status
-        = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(kept), std::move(tile.value()));
+    const UpdateNavMeshStatus status = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(tile.value()));
 
     if (!isSuccess(status)) {
         Log(Debug::Warning) << "Navmesh of agent=" << job.mAgentBounds << " refused tile=(" << job.mChangedTile

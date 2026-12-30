@@ -732,6 +732,12 @@ A verb, `nav`:
 
 ## Found
 
+- **The circle round the player holds more tiles than the mesh has room for.** At the shipped `max tiles number` of 1,024
+  it holds 1,033, and Detour refuses the nine added last (`shouldAddTile`, `NavMeshCacheItem::updateTile`). `TileArea`
+  removes it.
+- **The mesh's land is cut along other diagonals than the physics' land.** `HeightField` sets Bullet's diamond pattern
+  and the navigator's `makeMesh` does not, so half of all land squares differ between their corners. The new gathering
+  of land removes it.
 - **`--content-cache` does not reach the navigator's tiles.** A harness run told to keep off the game's cache, or to use
   a folder of its own, still reads and writes `navmesh` under the user's cache directory (`makeNavigator`). It joins the
   batch that lends the store by `World`.
@@ -742,12 +748,10 @@ Each batch leaves the build and the tests green, and what it changes of upstream
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
 7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The old
-   containers go, and with them the triangles that went stale and the store's reading thread. In
-   parts, each a commit:
-    1. The memory cache hands out copies, so no mesh holds a cache's item, and its two lists and its counts go.
-    2. The scene, the schedule, the mesh and the navigator, as drawn below.
-    3. A worker's buffers are kept between tiles, held by a test that counts allocations.
-    4. A library a folder.
+   containers go, and with them the triangles that went stale and the store's reading thread. In parts, each a commit:
+    1. The scene, the schedule, the mesh and the navigator, as drawn below.
+    2. A worker's buffers are kept between tiles, held by a test that counts allocations.
+    3. A library a folder.
 
     ```
     Navigator ── owns ── Scene            its own lock, held by an Edit

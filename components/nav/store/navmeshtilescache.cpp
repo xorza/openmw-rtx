@@ -1,6 +1,7 @@
 #include "navmeshtilescache.hpp"
 
 #include <cassert>
+#include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <optional>
@@ -15,92 +16,79 @@ NavMeshTilesCache::NavMeshTilesCache(Resource::CacheBudget& budget)
 
 NavMeshTilesCache::~NavMeshTilesCache() {
     mBudget.leave(*this);
-    mBudget.remove(mUsedNavMeshDataSize);
+    mBudget.remove(mBytes);
 }
 
-NavMeshTilesCache::Value NavMeshTilesCache::get(const ContentStore::Key& key) {
+bool NavMeshTilesCache::get(const ContentStore::Key& key, TileMesh& mesh) {
     const std::scoped_lock lock(mMutex);
 
     ++mGetCount;
 
-    const auto tile = mValues.find(key);
-    if (tile == mValues.end()) {
-        return Value();
+    const auto value = mValues.find(key);
+    if (value == mValues.end()) {
+        return false;
     }
-
-    acquireItemUnsafe(tile->second);
 
     ++mHitCount;
 
-    return Value(*this, tile->second);
+    const auto item = value->second;
+    item->mUsed = mBudget.stamp();
+    mItems.splice(mItems.begin(), mItems, item);
+    mesh = item->mMesh;
+    return true;
 }
 
-NavMeshTilesCache::Value NavMeshTilesCache::set(const ContentStore::Key& key, TileMesh mesh) {
-    const std::size_t itemSize = sizeof(Item) + mesh.getBytes().size();
-
-    Value handed;
+void NavMeshTilesCache::set(const ContentStore::Key& key, const TileMesh& mesh) {
+    // Made outside the lock, which a frame's look for room waits on.
+    std::list<Item> made;
+    const Item& item = made.emplace_back(Item{ .mKey = key, .mMesh = mesh, .mUsed = 0 });
+    const std::size_t size = item.getSize();
     {
         const std::scoped_lock lock(mMutex);
-
-        const auto iterator = mFreeItems.emplace(mFreeItems.end(), key, std::move(mesh), itemSize);
-        const auto emplaced = mValues.emplace(key, iterator);
-
-        if (!emplaced.second) {
-            mFreeItems.erase(iterator);
-            acquireItemUnsafe(emplaced.first->second);
-            ++mGetCount;
-            ++mHitCount;
-            return Value(*this, emplaced.first->second);
+        if (!mValues.emplace(key, made.begin()).second) {
+            return;
         }
-
-        ++iterator->mUseCount;
-        mUsedNavMeshDataSize += itemSize;
-        mBudget.add(itemSize);
-        mBusyItems.splice(mBusyItems.end(), mFreeItems, iterator);
-        handed = Value(*this, iterator);
+        made.front().mUsed = mBudget.stamp();
+        mItems.splice(mItems.begin(), made);
+        mBytes += size;
+        mBudget.add(size);
     }
 
-    // Outside the lock, since making room takes this cache's lock and the others'; the tile is in use here, so
-    // the room made is never its own.
-    mBudget.makeRoomForInsertion(itemSize);
-    return handed;
+    // Outside the lock, since making room takes this cache's lock and the others'.
+    mBudget.makeRoomForInsertion(size);
 }
 
 NavMeshTilesCacheStats NavMeshTilesCache::getStats() const {
-    NavMeshTilesCacheStats result;
-    {
-        const std::scoped_lock lock(mMutex);
-        result.mNavMeshCacheSize = mUsedNavMeshDataSize;
-        result.mUsedNavMeshTiles = mBusyItems.size();
-        result.mCachedNavMeshTiles = mFreeItems.size();
-        result.mHitCount = mHitCount;
-        result.mGetCount = mGetCount;
-    }
-    return result;
+    const std::scoped_lock lock(mMutex);
+    return NavMeshTilesCacheStats{
+        .mBytes = mBytes,
+        .mTiles = mItems.size(),
+        .mHitCount = mHitCount,
+        .mGetCount = mGetCount,
+    };
 }
 
 std::optional<std::uint64_t> NavMeshTilesCache::oldestUnheld() {
     const std::scoped_lock lock(mMutex);
-    if (mFreeItems.empty()) {
+    if (mItems.empty()) {
         return std::nullopt;
     }
-    return mFreeItems.back().mUsed;
+    return mItems.back().mUsed;
 }
 
 bool NavMeshTilesCache::evictOldest(const std::uint64_t used) {
     const std::scoped_lock lock(mMutex);
-    if (mFreeItems.empty() || mFreeItems.back().mUsed != used) {
+    if (mItems.empty() || mItems.back().mUsed != used) {
         return false;
     }
 
-    const Item& item = mFreeItems.back();
+    const Item& item = mItems.back();
     const auto value = mValues.find(item.mKey);
-    assert(value != mValues.end() && "a free tile no key names");
+    assert(value != mValues.end() && "a tile no key names");
     mValues.erase(value);
-    mUsedNavMeshDataSize -= item.mSize;
-    mFreeNavMeshDataSize -= item.mSize;
-    mBudget.remove(item.mSize);
-    mEvictedItems.splice(mEvictedItems.end(), mFreeItems, std::prev(mFreeItems.end()));
+    mBytes -= item.getSize();
+    mBudget.remove(item.getSize());
+    mEvictedItems.splice(mEvictedItems.end(), mItems, std::prev(mItems.end()));
     return true;
 }
 
@@ -112,34 +100,10 @@ std::uint64_t NavMeshTilesCache::destroyEvicted() {
     }
     std::uint64_t bytes = 0;
     for (const Item& item : evicted) {
-        bytes += item.mSize;
+        bytes += item.getSize();
     }
     // Here, outside the lock.
     evicted.clear();
     return bytes;
-}
-
-void NavMeshTilesCache::acquireItemUnsafe(ItemIterator iterator) {
-    if (++iterator->mUseCount > 1) {
-        return;
-    }
-
-    mBusyItems.splice(mBusyItems.end(), mFreeItems, iterator);
-    mFreeNavMeshDataSize -= iterator->mSize;
-}
-
-void NavMeshTilesCache::releaseItem(ItemIterator iterator) {
-    // Counted under the lock, as it is acquired: counted before it, an acquire between the count and the lock
-    // found a tile at nought in the busy list, and this then filed a tile in use among the free, where the budget
-    // evicts.
-    const std::scoped_lock lock(mMutex);
-
-    if (--iterator->mUseCount > 0) {
-        return;
-    }
-
-    iterator->mUsed = mBudget.stamp();
-    mFreeItems.splice(mFreeItems.begin(), mBusyItems, iterator);
-    mFreeNavMeshDataSize += iterator->mSize;
 }
 } // namespace Nav
