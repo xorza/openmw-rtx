@@ -1,4 +1,4 @@
-#include "navmeshtilestore.hpp"
+#include "tilestore.hpp"
 
 #include <array>
 #include <cstddef>
@@ -19,17 +19,17 @@ namespace {
 /// The store's one kind: a tile.
 constexpr std::uint32_t sTileKind = 0;
 
-constexpr std::array<std::uint32_t, 1> sTileVersions{ NavMeshTileStore::sVersion };
+constexpr std::array<std::uint32_t, 1> sTileVersions{ TileStore::sVersion };
 constexpr ContentStore::Policy sTilePolicy{ .mVersions = sTileVersions };
 
 /// The most an LZ4 block expands by: a literal run of one byte and a match of 255 at a time.
 constexpr std::size_t sLz4ExpansionMost = 255;
 } // namespace
 
-NavMeshTileStore::NavMeshTileStore(const std::filesystem::path& directory)
+TileStore::TileStore(const std::filesystem::path& directory)
     : mStore(directory, sTilePolicy) {}
 
-std::optional<TileMesh> NavMeshTileStore::read(const ContentStore::Key& key) {
+std::optional<TileMesh> TileStore::read(const ContentStore::Key& key) {
     Misc::ByteBuffer payload;
     if (!mStore.read(key, sTileKind, sVersion, payload)) {
         return std::nullopt;
@@ -63,11 +63,11 @@ std::optional<TileMesh> NavMeshTileStore::read(const ContentStore::Key& key) {
     return std::nullopt;
 }
 
-bool NavMeshTileStore::holds(const ContentStore::Key& key) {
+bool TileStore::holds(const ContentStore::Key& key) {
     return mStore.holds(key, sTileKind);
 }
 
-void NavMeshTileStore::write(const ContentStore::Key& key, const TileMesh& mesh) {
+void TileStore::write(const ContentStore::Key& key, const TileMesh& mesh) {
     const std::span<const std::byte> bytes = mesh.getBytes();
     const std::vector<std::byte> packed = Misc::compress(std::vector<std::byte>(bytes.begin(), bytes.end()));
     mStore.write(
@@ -79,11 +79,11 @@ void NavMeshTileStore::write(const ContentStore::Key& key, const TileMesh& mesh)
     );
 }
 
-void NavMeshTileStore::flush() {
+void TileStore::flush() {
     mStore.flush();
 }
 
-ContentStore::Stats NavMeshTileStore::getStats() {
+ContentStore::Stats TileStore::getStats() {
     return mStore.getStats();
 }
 } // namespace Nav

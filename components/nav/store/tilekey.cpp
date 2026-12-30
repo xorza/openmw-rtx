@@ -8,11 +8,11 @@
 #include <components/nav/tile/tilegeometry.hpp>
 #include <components/nav/types/areatype.hpp>
 
-#include "navmeshtilestore.hpp"
+#include "tilestore.hpp"
 
 namespace Nav {
 ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettings& settings) {
-    ContentStore::Digest digest("navmesh ground", NavMeshTileStore::sVersion);
+    ContentStore::Digest digest("navmesh ground", TileStore::sVersion);
 
     // Each a run of its own, so no struct's padding reaches the key. The swim height is in the walker's voxels, and
     // the most polygons only refuses a tile.
@@ -43,7 +43,7 @@ ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettin
 }
 
 ContentStore::Key makeTileKey(const ContentStore::Key& geometry, const AgentVoxels& size) {
-    ContentStore::Digest digest("navmesh tile", NavMeshTileStore::sVersion);
+    ContentStore::Digest digest("navmesh tile", TileStore::sVersion);
     digest.add(geometry.mHash);
     digest.add(size.mRadius);
     digest.add(size.mHeight);

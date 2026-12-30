@@ -21,13 +21,13 @@ target_sources(
         nav/navigator.cpp
         nav/navmesh.cpp
         nav/navmeshtilescache.cpp
-        nav/navmeshtilestore.cpp
         nav/scene.cpp
         nav/settingsutils.cpp
         nav/tilearea.cpp
         nav/tilebuild.cpp
         nav/tilemesh.cpp
         nav/tileschedule.cpp
+        nav/tilestore.cpp
         esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp

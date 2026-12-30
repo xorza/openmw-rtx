@@ -50,7 +50,7 @@ class Collections;
 }
 
 namespace Nav {
-class NavMeshTileStore;
+class TileStore;
 class SceneEdit;
 } // namespace Nav
 
@@ -97,7 +97,7 @@ private:
     std::unique_ptr<MWPhysics::PhysicsSystem> mPhysics;
 
     /// Null where the navigator keeps no tiles on disk.
-    std::unique_ptr<Nav::NavMeshTileStore> mNavigatorTiles;
+    std::unique_ptr<Nav::TileStore> mNavigatorTiles;
     std::unique_ptr<Nav::Navigator> mNavigator;
     std::unique_ptr<MWRender::RenderingManager> mRendering;
     std::unique_ptr<MWWorld::Scene> mWorldScene;

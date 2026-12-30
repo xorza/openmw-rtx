@@ -8,11 +8,11 @@ openmw_rtx_library(
         openmw-nav-types
     SOURCES
         navmeshtilescache.cpp
-        navmeshtilestore.cpp
         tilekey.cpp
+        tilestore.cpp
     HEADERS
         navmeshtilescache.hpp
         navmeshtilescachestats.hpp
-        navmeshtilestore.hpp
         tilekey.hpp
+        tilestore.hpp
 )

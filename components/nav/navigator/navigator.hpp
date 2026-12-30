@@ -36,7 +36,7 @@ class CacheBudget;
 namespace Nav {
 class NavMesh;
 enum class TileState : std::uint8_t;
-class NavMeshTileStore;
+class TileStore;
 
 /// The ground each size of walker can walk on round the player, kept in step with the scene by threads of its own.
 ///
@@ -46,7 +46,7 @@ class Navigator {
 public:
     /// @param store where tiles are kept across sessions, or null for nowhere. Outlives this.
     /// @param budget what the caches of the process may hold. Outlives this.
-    Navigator(const Settings& settings, NavMeshTileStore* store, Resource::CacheBudget& budget);
+    Navigator(const Settings& settings, TileStore* store, Resource::CacheBudget& budget);
     ~Navigator();
 
     Navigator(const Navigator&) = delete;
@@ -120,7 +120,7 @@ private:
     const Settings mSettings;
     const TileReach mReach;
     Scene mScene;
-    NavMeshTileStore* const mStore;
+    TileStore* const mStore;
     NavMeshTilesCache mCache;
 
     ESM::RefId mWorldspace;

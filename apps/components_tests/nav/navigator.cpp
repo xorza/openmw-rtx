@@ -28,7 +28,7 @@
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
-#include <components/nav/store/navmeshtilestore.hpp>
+#include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
@@ -58,7 +58,7 @@ constexpr std::int32_t heightfieldTileSize = ESM::Land::REAL_SIZE / (ESM::Land::
 struct DetourNavigatorNavigatorTest : Test {
     Settings mSettings = makeSettings();
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
-    NavMeshTileStore mStore{ TestingOpenMW::currentTestDirPath() / "navmesh" };
+    TileStore mStore{ TestingOpenMW::currentTestDirPath() / "navmesh" };
     std::unique_ptr<Navigator> mNavigator = std::make_unique<Navigator>(mSettings, &mStore, mBudget);
     const osg::Vec3f mPlayerPosition{ 256, 256, 0 };
     const ESM::RefId mWorldspace = ESM::RefId::stringRefId("sys::default");
@@ -938,7 +938,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_tile_is_kept_unless_it_holds_what_moved) 
         const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / name;
         for (const bool isFirst : { true, false }) {
             SCOPED_TRACE(isFirst ? "the first session" : "the next");
-            NavMeshTileStore store(folder);
+            TileStore store(folder);
             Navigator navigator(mSettings, &store, mBudget);
             ASSERT_TRUE(navigator.addAgent(mAgentBounds));
             navigator.edit().add(ObjectId(shape.get()), { .mGround = shape }, middle, placement);
@@ -1458,7 +1458,7 @@ TEST_P(DetourNavigatorUpdateTest, update_should_change_covered_area_when_player_
     settings.mMaxTilesNumber = 1;
     settings.mWaitUntilMinDistanceToPlayer = 1;
     Resource::CacheBudget budget(Resource::CacheBudget::sUnbounded);
-    NavMeshTileStore store(TestingOpenMW::currentTestDirPath() / "navmesh");
+    TileStore store(TestingOpenMW::currentTestDirPath() / "navmesh");
     Navigator navigator(settings, &store, budget);
     const AgentBounds agentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     ASSERT_TRUE(navigator.addAgent(agentBounds));

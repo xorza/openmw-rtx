@@ -22,8 +22,8 @@
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/compression.hpp>
 #include <components/nav/scene/scene.hpp>
-#include <components/nav/store/navmeshtilestore.hpp>
 #include <components/nav/store/tilekey.hpp>
+#include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/tilegeometry.hpp>
@@ -217,13 +217,13 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
     {
-        NavMeshTileStore store(folder);
+        TileStore store(folder);
         EXPECT_FALSE(store.holds(key));
         store.write(key, made);
         store.write(keyOfNone, TileMesh());
     }
 
-    NavMeshTileStore store(folder);
+    TileStore store(folder);
     ASSERT_TRUE(store.holds(key));
     EXPECT_EQ(store.read(key), made);
     EXPECT_EQ(store.read(keyOfNone), TileMesh());
@@ -237,17 +237,17 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
     for (std::size_t i = 0; i < std::size(payloads); ++i) {
         const std::filesystem::path spoilt = TestingOpenMW::currentTestDirPath() / ("spoilt" + std::to_string(i));
         {
-            static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sVersion };
+            static constexpr std::array<std::uint32_t, 1> sVersions{ TileStore::sVersion };
             ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
             raw.write(
                 ContentStore::Filed{ .mKey = key,
                     .mKind = 0,
-                    .mVersion = NavMeshTileStore::sVersion,
+                    .mVersion = TileStore::sVersion,
                     .mPayload = payloads[i],
                     .mSegmentEnds = {} }
             );
         }
-        NavMeshTileStore refusing(spoilt);
+        TileStore refusing(spoilt);
         ASSERT_TRUE(refusing.holds(key));
         EXPECT_EQ(refusing.read(key), std::nullopt);
         refusing.flush();
@@ -256,7 +256,7 @@ TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotRe
 }
 
 /// **The version holds what makes a tile and its key**: a tile made from a fixed input, and the key of that
-/// input, digested beside `NavMeshTileStore::sVersion`. A change to the key's layout, the gathering, the collision,
+/// input, digested beside `TileStore::sVersion`. A change to the key's layout, the gathering, the collision,
 /// a stage or Recast that moves either fails here until the version moves, and the stored tiles of the version
 /// before are then never read.
 TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKey) {
@@ -269,11 +269,11 @@ TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKe
     constexpr std::uint32_t recordedVersion = 6;
     constexpr std::uint64_t recordedTile = 0xd12f8f467e58d3eb;
     constexpr std::uint64_t recordedKey = 0xa203eb422f5a9d92;
-    EXPECT_EQ(NavMeshTileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
-    EXPECT_EQ(digest.getKey().mHash[0], recordedTile) << "the tile moved under version " << NavMeshTileStore::sVersion
-                                                      << ", 0x" << std::hex << digest.getKey().mHash[0];
-    EXPECT_EQ(key.mHash[0], recordedKey) << "the key moved under version " << NavMeshTileStore::sVersion << ", 0x"
-                                         << std::hex << key.mHash[0];
+    EXPECT_EQ(TileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
+    EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
+        << "the tile moved under version " << TileStore::sVersion << ", 0x" << std::hex << digest.getKey().mHash[0];
+    EXPECT_EQ(key.mHash[0], recordedKey) << "the key moved under version " << TileStore::sVersion << ", 0x" << std::hex
+                                         << key.mHash[0];
 }
 } // namespace
 } // namespace Nav

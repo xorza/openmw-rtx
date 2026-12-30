@@ -74,7 +74,7 @@
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/scene/scene.hpp>
-#include <components/nav/store/navmeshtilestore.hpp>
+#include <components/nav/store/tilestore.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -251,9 +251,9 @@ void World::init(
     auto navigatorSettings = makeNavigatorSettings(maxRecastLogLevel);
     navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
     if (mStoresFolder.has_value() && navigatorSettings.mEnabled && navigatorSettings.mEnableNavMeshDiskCache) {
-        const std::filesystem::path folder = *mStoresFolder / Nav::sNavMeshTileStoreFolder;
+        const std::filesystem::path folder = *mStoresFolder / Nav::sTileStoreFolder;
         Log(Debug::Info) << "Using " << Files::pathToUnicodeString(folder) << " to store navigation mesh tiles";
-        mNavigatorTiles = std::make_unique<Nav::NavMeshTileStore>(folder);
+        mNavigatorTiles = std::make_unique<Nav::TileStore>(folder);
     }
     mNavigator
         = std::make_unique<Nav::Navigator>(navigatorSettings, mNavigatorTiles.get(), mResourceSystem->getCacheBudget());

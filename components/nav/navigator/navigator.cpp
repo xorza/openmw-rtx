@@ -8,8 +8,8 @@
 #include <components/contentstore/key.hpp>
 #include <components/debug/debuglog.hpp>
 #include <components/nav/mesh/navmesh.hpp>
-#include <components/nav/store/navmeshtilestore.hpp>
 #include <components/nav/store/tilekey.hpp>
+#include <components/nav/store/tilestore.hpp>
 #include <components/nav/tile/builderror.hpp>
 #include <components/nav/tile/buildpolygons.hpp>
 #include <components/nav/tile/recastglobalallocator.hpp>
@@ -39,7 +39,7 @@ constexpr SizeMask getBit(const std::size_t walker) {
 }
 } // namespace
 
-Navigator::Navigator(const Settings& settings, NavMeshTileStore* const store, Resource::CacheBudget& budget)
+Navigator::Navigator(const Settings& settings, TileStore* const store, Resource::CacheBudget& budget)
     : mSettings(settings)
     , mReach(TileReach::holdingAtMost(settings.mMaxTilesNumber))
     , mScene(settings.mRecast, settings.mMinUpdateInterval)

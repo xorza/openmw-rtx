@@ -20,7 +20,7 @@ debugdraw              the mesh and its ground as an overlay draws them
 
 - **Each folder is a library, and knows one of the engines it stands on**, so a tile is built and tested with no
   physics, and a scene with no Recast. `RtxSourceTreeTest` holds it.
-- **The navigator's tiles in the content store** *(user)* (`Nav::NavMeshTileStore`): a tile is keyed by
+- **The navigator's tiles in the content store** *(user)* (`Nav::TileStore`): a tile is keyed by
   everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The navigator's mesh holds an object where it last rested** *(user)* (`Nav::SceneEdit::settle`): built
