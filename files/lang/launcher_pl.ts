@@ -76,26 +76,6 @@
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Uwaga: archiwa, które nie są częścią bieżącej listy zawartości, są &lt;span style=&quot;font-style:italic;font-weight:bold&quot;&gt;wyróżnione&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Navigation Mesh Cache</source>
-        <translation>Pamięć podręczna siatki nawigacyjnej</translation>
-    </message>
-    <message>
-        <source>Generate navigation mesh cache for all content. Will be used by the engine to make cell loading faster.</source>
-        <translation>Wygeneruj pamięć podręczną siatki nawigacyjnej dla całej zawartości. Zostanie użyta przez silnik, aby przyspieszyć ładowanie obszarów gry.</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Aktualizuj</translation>
-    </message>
-    <message>
-        <source>Cancel navigation mesh generation. Already processed data will be saved.</source>
-        <translation>Anuluj generowanie siatki nawigacyjnej. Przetworzone dane zostaną zapisane.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Anuluj</translation>
-    </message>
-    <message>
         <source>Content List</source>
         <translation>Lista treści</translation>
     </message>

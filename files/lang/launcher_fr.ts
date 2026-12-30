@@ -64,26 +64,6 @@
         <translation>Déplace les archives sélectionnées d&apos;une position vers le bas</translation>
     </message>
     <message>
-        <source>Navigation Mesh Cache</source>
-        <translation>Mise en cache des mesh de navigation</translation>
-    </message>
-    <message>
-        <source>Generate navigation mesh cache for all content. Will be used by the engine to make cell loading faster.</source>
-        <translation>Génère un cache de mesh de navigation pour tout le contenu du jeu. Celui-ci sera utilisé par le moteur de jeu afin d&apos;accélérer la transition entre les différentes zones de jeu.</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Mettre à jour</translation>
-    </message>
-    <message>
-        <source>Cancel navigation mesh generation. Already processed data will be saved.</source>
-        <translation>Annule la génération de mesh de navigation. Les données déjà sauvegardées seront sauvegardées.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
         <source>Content List</source>
         <translation>Liste de contenu</translation>
     </message>

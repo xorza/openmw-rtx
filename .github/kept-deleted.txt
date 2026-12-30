@@ -57,6 +57,11 @@ components/detournavigator/navmeshdbutils.cpp
 components/detournavigator/navmeshdbutils.hpp
 components/detournavigator/dbrefgeometryobject.hpp
 apps/components_tests/detournavigator/navmeshdb.cpp
+apps/navmeshtool/
+components/navmeshtool/
+components/detournavigator/generatenavmeshtile.cpp
+components/detournavigator/generatenavmeshtile.hpp
+components/detournavigator/recastmeshprovider.hpp
 cmake/FindTinyXML.cmake
 cmake/FindFFmpeg.cmake
 cmake/FindLZ4.cmake

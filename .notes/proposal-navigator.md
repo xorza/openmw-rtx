@@ -734,11 +734,6 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-1. **Faults that stand alone**: done. The lock held while a tile is made, the avoid area lost, the tile over the limit,
-   the dodge that never changes, the tolerance in the wrong units, the thread's priority.
-2. **The tool goes**: `apps/navmeshtool`, `components/navmeshtool`, `generatenavmeshtile.*`, `recastmeshprovider.hpp`,
-   the launcher tab with its process handling, their CMake and install lines, and the tests that
-   drive them. The paths go on `.github/kept-deleted.txt`.
 3. **Eyes**: the overlay's colours and lines, the keys and the walkers. `PathOrigin`, and `ActorsPaths` reading the
    actors, with `updateActorPath` and `removeActorPath` gone.
     - Each origin is seen once in `view`, at a place noted for it. With the paths hidden no actor is read.

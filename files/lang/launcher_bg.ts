@@ -76,26 +76,6 @@
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Бележка: архивите, които не са част от текущия списък, са &lt;span style=&quot; font-style:italic;font-weight: bold&quot;&gt;удебелени&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>Navigation Mesh Cache</source>
-        <translation>Кеш на навигационната мрежа</translation>
-    </message>
-    <message>
-        <source>Generate navigation mesh cache for all content. Will be used by the engine to make cell loading faster.</source>
-        <translation>Създайте кеша на навигационната мрежа за цялото съдържание. Ще се използва от играта за по-бързо зареждане на клетките.</translation>
-    </message>
-    <message>
-        <source>Update</source>
-        <translation>Обнови</translation>
-    </message>
-    <message>
-        <source>Cancel navigation mesh generation. Already processed data will be saved.</source>
-        <translation>Откажете създаването на навигационна мрежа. Обработените данни ще бъдат запазени.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Отказ</translation>
-    </message>
-    <message>
         <source>Content List</source>
         <translation>Списък със съдържание</translation>
     </message>

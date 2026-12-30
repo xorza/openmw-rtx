@@ -116,9 +116,9 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - The caches kept by a byte budget in one least-recently-used order (`Resource::CacheBudget`) in place of `cache expiry
   delay`, each load stating its bytes (`Resource::Loaded`). `ResourceSystem` owns the budget and the
   `Resource::MemoryArbiter` that derives it on a thread of its own, which also destroys what was evicted;
-  `BudgetedObjectCache::update` stamps in runs, the lock let go between them. `navmeshtool` and `bulletobjecttool` hand
-  a budget with no bound. Cost: also a conflict with the managers' constructors, `ResourceSystem`'s, or the physics
-  system's shape manager.
+  `BudgetedObjectCache::update` stamps in runs, the lock let go between them. `bulletobjecttool` hands a budget with no
+  bound. Cost: also a conflict with the managers' constructors, `ResourceSystem`'s, or the physics system's shape
+  manager.
 - One load a key in flight (`BudgetedObjectCache::getOrLoad`), which `SceneManager::getTemplate`, `NifFileManager::get`,
   `ImageManager::getImage`, `KeyframeManager::get` and `BulletShapeManager::getShape` load through: two threads that
   missed one model both loaded it.
@@ -171,11 +171,13 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   `RecastMeshData`, a job's key made once in `processInitialJob`. `releaseItem` lowers a use count under the lock, where
   a tile in use could be filed free (a fix upstream could take).
 - Its tiles in the content store (`DetourNavigator::NavMeshTileStore`) in place of the SQLite database, which leaves the
-  build. A tile is keyed on its recast mesh's triangles, so `MeshSource` and `ObjectTransform` go. `openmw-navmeshtool`
-  loses `--remove-unused-tiles` and the vacuum, `[Navigator]` loses `write to navmeshdb` and `max navmeshdb file size`,
-  and Recast is the pinned commit. Cost: a conflict with every upstream change to the database worker, the input
-  serialization, `openmw-navmeshtool`, `RecastMesh`, `RecastMeshBuilder::addObject`,
+  build. A tile is keyed on its recast mesh's triangles, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
+  `write to navmeshdb` and `max navmeshdb file size`, and Recast is the pinned commit. Cost: a conflict with every
+  upstream change to the database worker, the input serialization, `RecastMesh`, `RecastMeshBuilder::addObject`,
   `TileCachedRecastMeshManager::makeMesh`, `Scene::addObject` and `World::updateNavigatorObject`.
+- `openmw-navmeshtool`, its protocol, its generator and the launcher's Navigation Mesh Cache tab are gone, as the game
+  prepares its content itself. Cost: the kept-deleted list takes upstream's changes to the tool, and a change to that
+  part of `datafilespage` conflicts.
 - What is kept: a tile that holds what moved never is (`RecastMesh::holdsMoved`), and every other is, one of
   `ChangeType::update` too, where upstream neither asks its database for a changed tile nor writes one. Upstream's test
   `post_for_update_change_type_should_not_update_cache` expects the hit under a new name.

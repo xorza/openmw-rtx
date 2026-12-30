@@ -10,6 +10,7 @@
 #include <QComboBox>
 #include <QDebug>
 #include <QDesktopServices>
+#include <QDropEvent>
 #include <QFileDialog>
 #include <QList>
 #include <QMessageBox>
@@ -26,14 +27,10 @@
 #include <components/config/launchersettings.hpp>
 #include <components/contentselector/model/esmfile.hpp>
 #include <components/contentselector/view/contentselector.hpp>
-#include <components/debug/debuglog.hpp>
 #include <components/files/configurationmanager.hpp>
 #include <components/files/qtconversion.hpp>
 #include <components/misc/scalableicon.hpp>
-#include <components/navmeshtool/protocol.hpp>
 #include <components/vfs/qtconversion.hpp>
-
-#include "maindialog.hpp"
 
 const char* Launcher::DataFilesPage::mDefaultContentListName = "Default";
 
@@ -97,66 +94,17 @@ QList<QPair<std::int32_t, QListWidgetItem*>> sortedSelectedItems(QListWidget* li
 }
 } // namespace
 
-namespace Launcher {
-namespace {
-struct HandleNavMeshToolMessage {
-    std::int32_t mCellsCount;
-    std::int32_t mExpectedMaxProgress;
-    std::int32_t mMaxProgress;
-    std::int32_t mProgress;
-
-    HandleNavMeshToolMessage operator()(NavMeshTool::ExpectedCells&& message) const {
-        return HandleNavMeshToolMessage{ .mCellsCount = static_cast<std::int32_t>(message.mCount),
-            .mExpectedMaxProgress = mExpectedMaxProgress,
-            .mMaxProgress = static_cast<std::int32_t>(message.mCount) * 100,
-            .mProgress = mProgress };
-    }
-
-    HandleNavMeshToolMessage operator()(NavMeshTool::ProcessedCells&& message) const {
-        return HandleNavMeshToolMessage{ .mCellsCount = mCellsCount,
-            .mExpectedMaxProgress = mExpectedMaxProgress,
-            .mMaxProgress = mMaxProgress,
-            .mProgress = std::max(mProgress, static_cast<std::int32_t>(message.mCount)) };
-    }
-
-    HandleNavMeshToolMessage operator()(NavMeshTool::ExpectedTiles&& message) const {
-        const std::int32_t expectedMaxProgress = mCellsCount + static_cast<std::int32_t>(message.mCount);
-        return HandleNavMeshToolMessage{ .mCellsCount = mCellsCount,
-            .mExpectedMaxProgress = expectedMaxProgress,
-            .mMaxProgress = std::max(mMaxProgress, expectedMaxProgress),
-            .mProgress = mProgress };
-    }
-
-    HandleNavMeshToolMessage operator()(NavMeshTool::GeneratedTiles&& message) const {
-        std::int32_t progress = mCellsCount + static_cast<std::int32_t>(message.mCount);
-        if (mExpectedMaxProgress < mMaxProgress) {
-            progress += static_cast<std::int32_t>(std::round(
-                static_cast<float>((mMaxProgress - mExpectedMaxProgress))
-                * (static_cast<float>(progress) / static_cast<float>(mExpectedMaxProgress))
-            ));
-        }
-        return HandleNavMeshToolMessage{ .mCellsCount = mCellsCount,
-            .mExpectedMaxProgress = mExpectedMaxProgress,
-            .mMaxProgress = mMaxProgress,
-            .mProgress = std::max(mProgress, progress) };
-    }
-};
-} // namespace
-} // namespace Launcher
-
 Launcher::DataFilesPage::DataFilesPage(
     const Files::ConfigurationManager& cfg,
     Config::GameSettings& gameSettings,
     Config::LauncherSettings& launcherSettings,
-    MainDialog* parent
+    QWidget* parent
 )
     : QWidget(parent)
     , mDirectoryPickerDialog(new QDialog(this))
-    , mMainDialog(parent)
     , mCfgMgr(cfg)
     , mGameSettings(gameSettings)
     , mLauncherSettings(launcherSettings)
-    , mNavMeshToolInvoker(new Process::ProcessInvoker(this))
     , mReloadCellsThread(&DataFilesPage::reloadCells, this) {
     ui.setupUi(this);
     mDirectoryPicker.setupUi(mDirectoryPickerDialog);
@@ -260,22 +208,6 @@ void Launcher::DataFilesPage::buildView() {
     );
 
     connect(ui.refreshDataFilesAction, &QAction::triggered, this, &DataFilesPage::slotRefreshButtonClicked);
-
-    connect(ui.updateNavMeshButton, &QPushButton::clicked, this, &DataFilesPage::startNavMeshTool);
-    connect(ui.cancelNavMeshButton, &QPushButton::clicked, this, &DataFilesPage::killNavMeshTool);
-
-    connect(
-        mNavMeshToolInvoker->getProcess(), &QProcess::readyReadStandardOutput, this,
-        &DataFilesPage::readNavMeshToolStdout
-    );
-    connect(
-        mNavMeshToolInvoker->getProcess(), &QProcess::readyReadStandardError, this,
-        &DataFilesPage::readNavMeshToolStderr
-    );
-    connect(
-        mNavMeshToolInvoker->getProcess(), qOverload<std::int32_t, QProcess::ExitStatus>(&QProcess::finished), this,
-        &DataFilesPage::navMeshToolFinished
-    );
 
     buildArchiveContextMenu();
     buildDataFilesContextMenu();
@@ -1066,102 +998,6 @@ void Launcher::DataFilesPage::reloadCells() {
 
         lock.lock();
     }
-}
-
-void Launcher::DataFilesPage::startNavMeshTool() {
-    mMainDialog->writeSettings();
-
-    ui.navMeshLogPlainTextEdit->clear();
-    ui.navMeshProgressBar->setValue(0);
-    ui.navMeshProgressBar->setMaximum(1);
-    ui.navMeshProgressBar->resetFormat();
-
-    mNavMeshToolProgress = NavMeshToolProgress{};
-
-    QStringList arguments({ "--write-binary-log" });
-
-    if (!mNavMeshToolInvoker->startProcess(QLatin1String("openmw-navmeshtool"), arguments)) {
-        return;
-    }
-
-    ui.cancelNavMeshButton->setEnabled(true);
-    ui.navMeshProgressBar->setEnabled(true);
-}
-
-void Launcher::DataFilesPage::killNavMeshTool() {
-    mNavMeshToolInvoker->killProcess();
-}
-
-void Launcher::DataFilesPage::readNavMeshToolStderr() {
-    updateNavMeshProgress(4096);
-}
-
-void Launcher::DataFilesPage::updateNavMeshProgress(std::int32_t minDataSize) {
-    if (!mNavMeshToolProgress.mEnabled) {
-        return;
-    }
-    QProcess& process = *mNavMeshToolInvoker->getProcess();
-    mNavMeshToolProgress.mMessagesData.append(process.readAllStandardError());
-    if (mNavMeshToolProgress.mMessagesData.size() < minDataSize) {
-        return;
-    }
-    const auto* const begin = reinterpret_cast<const std::byte*>(mNavMeshToolProgress.mMessagesData.constData());
-    const std::byte* const end = begin + mNavMeshToolProgress.mMessagesData.size();
-    const std::byte* position = begin;
-    HandleNavMeshToolMessage handle{
-        .mCellsCount = mNavMeshToolProgress.mCellsCount,
-        .mExpectedMaxProgress = mNavMeshToolProgress.mExpectedMaxProgress,
-        .mMaxProgress = ui.navMeshProgressBar->maximum(),
-        .mProgress = ui.navMeshProgressBar->value(),
-    };
-    try {
-        while (true) {
-            NavMeshTool::Message message;
-            const std::byte* const nextPosition = NavMeshTool::deserialize(position, end, message);
-            if (nextPosition == position) {
-                break;
-            }
-            position = nextPosition;
-            handle = std::visit(handle, NavMeshTool::decode(message));
-        }
-    } catch (const std::exception& e) {
-        Log(Debug::Error) << "Failed to deserialize navmeshtool message: " << e.what();
-        mNavMeshToolProgress.mEnabled = false;
-        ui.navMeshProgressBar->setFormat("Failed to update progress: " + QString(e.what()));
-    }
-    if (position != begin) {
-        mNavMeshToolProgress.mMessagesData = mNavMeshToolProgress.mMessagesData.mid(position - begin);
-    }
-    mNavMeshToolProgress.mCellsCount = handle.mCellsCount;
-    mNavMeshToolProgress.mExpectedMaxProgress = handle.mExpectedMaxProgress;
-    ui.navMeshProgressBar->setMaximum(handle.mMaxProgress);
-    ui.navMeshProgressBar->setValue(handle.mProgress);
-}
-
-void Launcher::DataFilesPage::readNavMeshToolStdout() {
-    QProcess& process = *mNavMeshToolInvoker->getProcess();
-    QByteArray& logData = mNavMeshToolProgress.mLogData;
-    logData.append(process.readAllStandardOutput());
-    const auto lineEnd = static_cast<std::int32_t>(logData.lastIndexOf('\n'));
-    if (lineEnd == -1) {
-        return;
-    }
-    const std::int32_t size = logData.size() >= lineEnd && logData[lineEnd - 1] == '\r' ? lineEnd - 1 : lineEnd;
-    ui.navMeshLogPlainTextEdit->appendPlainText(QString::fromUtf8(logData.data(), size));
-    logData = logData.mid(lineEnd + 1);
-}
-
-void Launcher::DataFilesPage::navMeshToolFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
-    updateNavMeshProgress(0);
-    ui.navMeshLogPlainTextEdit->appendPlainText(
-        QString::fromUtf8(mNavMeshToolInvoker->getProcess()->readAllStandardOutput())
-    );
-    if (exitCode == 0 && exitStatus == QProcess::ExitStatus::NormalExit) {
-        ui.navMeshProgressBar->setValue(ui.navMeshProgressBar->maximum());
-        ui.navMeshProgressBar->resetFormat();
-    }
-    ui.cancelNavMeshButton->setEnabled(false);
-    ui.navMeshProgressBar->setEnabled(false);
 }
 
 bool Launcher::DataFilesPage::eventFilter(QObject* obj, QEvent* event) {

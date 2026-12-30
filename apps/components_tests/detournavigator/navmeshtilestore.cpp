@@ -8,7 +8,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -19,7 +18,6 @@
 #include <components/contentstore/key.hpp>
 #include <components/contentstore/store.hpp>
 #include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/generatenavmeshtile.hpp>
 #include <components/detournavigator/heightfieldshape.hpp>
 #include <components/detournavigator/makenavmesh.hpp>
 #include <components/detournavigator/navmeshtilestore.hpp>
@@ -27,7 +25,6 @@
 #include <components/detournavigator/objectplacement.hpp>
 #include <components/detournavigator/preparednavmeshdata.hpp>
 #include <components/detournavigator/recastmesh.hpp>
-#include <components/detournavigator/recastmeshprovider.hpp>
 #include <components/detournavigator/serialization.hpp>
 #include <components/detournavigator/tilecachedrecastmeshmanager.hpp>
 #include <components/esm/refid.hpp>
@@ -335,105 +332,6 @@ TEST(DetourNavigatorTileStoreTest, aTileWithNoMeshReadsBackAndATileOfTheFolderBe
     expected.mUserId = 1;
     EXPECT_EQ(serialize(*taken), serialize(expected));
     EXPECT_EQ(store.getStats().mAdopted, 1u);
-}
-
-/// What `openmw-navmeshtool` hands its generated tiles to, kept as a store keeps them.
-struct HeldTiles final : NavMeshTileConsumer {
-    std::unordered_map<ContentStore::Key, std::unique_ptr<PreparedNavMeshData>, ContentStore::KeyHash> mTiles;
-    std::size_t mWrites = 0;
-    std::size_t mProvided = 0;
-
-    bool holds(const ContentStore::Key& key) override { return mTiles.contains(key); }
-
-    std::unique_ptr<PreparedNavMeshData> read(const ContentStore::Key& key) override {
-        const auto it = mTiles.find(key);
-        return it == mTiles.end() ? nullptr : std::make_unique<PreparedNavMeshData>(*it->second);
-    }
-
-    void write(const ContentStore::Key& key, const PreparedNavMeshData& data) override {
-        ++mWrites;
-        mTiles.insert_or_assign(key, std::make_unique<PreparedNavMeshData>(data));
-    }
-
-    void provide(ESM::RefId) override { ++mProvided; }
-
-    void cancel(std::string_view reason) override { ADD_FAILURE() << "cancelled: " << reason; }
-
-    void updateStats(const NavMeshTileConsumerStats&) override {}
-};
-
-/// A recast mesh provider over a manager the test holds.
-struct ManagerMeshes final : RecastMeshProvider {
-    TileCachedRecastMeshManager& mManager;
-
-    explicit ManagerMeshes(TileCachedRecastMeshManager& manager)
-        : mManager(manager) {}
-
-    std::shared_ptr<RecastMesh> getMesh(ESM::RefId worldspace, const TilePosition& tilePosition) const override {
-        return mManager.getNewMesh(worldspace, tilePosition);
-    }
-};
-
-/// **`openmw-navmeshtool` writes a tile under the key of its mesh, once**: a second run over the same content
-/// finds the tile held and writes nothing, a tile of a model with no file hash is written as well, and an
-/// animated part moved since is a tile of its own, written beside the first.
-TEST(DetourNavigatorGenerateNavMeshTileTest, aTileIsWrittenUnderItsMeshesKeyOnceAndAPoseIsATileOfItsOwn) {
-    const TileInput input;
-    const btBoxShape part(input.mBoxHalfExtents);
-    btCompoundShape compound;
-    compound.addChildShape(btTransform::getIdentity(), const_cast<btBoxShape*>(&part));
-    TileCachedRecastMeshManager manager(input.mSettings.mRecast);
-    addLand(manager, input);
-    const ObjectId id(&compound);
-    manager.addObject(
-        id, collisionOf(compound, "meshes/lift.nif", ""), btTransform::getIdentity(), AreaType_ground,
-        ObjectPlacement::Placed, nullptr
-    );
-    const auto meshes = std::make_shared<ManagerMeshes>(manager);
-    const auto tiles = std::make_shared<HeldTiles>();
-    const auto generate = [&] {
-        GenerateNavMeshTile(
-            input.mWorldspace, input.mTilePosition, meshes, input.mAgentBounds, input.mSettings, false, tiles
-        )
-            .doWork();
-    };
-
-    generate();
-    const ContentStore::Key down = keyOfMesh(input, *manager.getNewMesh(input.mWorldspace, input.mTilePosition));
-    EXPECT_EQ(tiles->mWrites, 1u);
-    EXPECT_TRUE(tiles->holds(down)) << "under the key of the mesh it was made from";
-
-    generate();
-    EXPECT_EQ(tiles->mWrites, 1u) << "a tile held is not made again";
-
-    compound.updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(0, 0, 200)));
-    ASSERT_TRUE(manager.updateObject(id, btTransform::getIdentity(), AreaType_ground, nullptr));
-    Tests::letRest(manager);
-    generate();
-    EXPECT_EQ(tiles->mWrites, 2u);
-    EXPECT_EQ(tiles->mTiles.size(), 2u) << "the first pose's tile beside the second's";
-    EXPECT_EQ(tiles->mProvided, 3u) << "every run provides its tile once";
-
-    // **A tile with no mesh is written as one, once**, as the game writes it: a box narrower than the actor
-    // on no land. Asked for its polygons, the run that reads it back counts none and makes no tile of it.
-    TileCachedRecastMeshManager bare(input.mSettings.mRecast);
-    bare.setWorldspace(input.mWorldspace, nullptr);
-    const btBoxShape pebble(btVector3(10, 10, 10));
-    bare.addObject(
-        ObjectId(&pebble), collisionOf(pebble, "meshes/pebble.nif", ""), btTransform::getIdentity(), AreaType_ground,
-        ObjectPlacement::Placed, nullptr
-    );
-    const auto bareMeshes = std::make_shared<ManagerMeshes>(bare);
-    for (const bool collectStats : { false, false, true }) {
-        GenerateNavMeshTile(
-            input.mWorldspace, input.mTilePosition, bareMeshes, input.mAgentBounds, input.mSettings, collectStats, tiles
-        )
-            .doWork();
-    }
-    EXPECT_EQ(tiles->mWrites, 3u);
-    const auto none = tiles->mTiles.find(keyOfMesh(input, *bare.getNewMesh(input.mWorldspace, input.mTilePosition)));
-    ASSERT_NE(none, tiles->mTiles.end());
-    EXPECT_TRUE(isEmpty(*none->second));
 }
 
 /// **The version holds what makes a tile and its key**: a tile made from a fixed input, and the key of that

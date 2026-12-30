@@ -17,8 +17,7 @@ struct PreparedNavMeshData;
 struct RecastSettings;
 class RecastMesh;
 
-/// The folder the navigator's tiles stand in under the user's cache directory, which the game and
-/// `openmw-navmeshtool` open alike.
+/// The folder the navigator's tiles stand in under the user's cache directory.
 inline constexpr std::string_view sNavMeshTileStoreFolder = "navmesh";
 
 /// The tiles the navigator generates, kept across sessions in a content store under a key of what made

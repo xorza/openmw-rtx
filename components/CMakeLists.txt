@@ -250,7 +250,6 @@ target_sources(
         detournavigator/collisionshapetype.cpp
         detournavigator/debug.cpp
         detournavigator/findrandompointaroundcircle.cpp
-        detournavigator/generatenavmeshtile.cpp
         detournavigator/gettilespositions.cpp
         detournavigator/makenavmesh.cpp
         detournavigator/navigator.cpp
@@ -289,7 +288,6 @@ target_sources(
                 detournavigator/findrandompointaroundcircle.hpp
                 detournavigator/findsmoothpath.hpp
                 detournavigator/flags.hpp
-                detournavigator/generatenavmeshtile.hpp
                 detournavigator/gettilespositions.hpp
                 detournavigator/guardednavmeshcacheitem.hpp
                 detournavigator/heightfieldshape.hpp
@@ -317,7 +315,6 @@ target_sources(
                 detournavigator/recastmesh.hpp
                 detournavigator/recastmeshbuilder.hpp
                 detournavigator/recastmeshobject.hpp
-                detournavigator/recastmeshprovider.hpp
                 detournavigator/recastmeshtiles.hpp
                 detournavigator/recastparams.hpp
                 detournavigator/recasttempallocator.hpp
@@ -1089,16 +1086,6 @@ target_sources(
                 myguiplatform/myguirendermanager.hpp
                 myguiplatform/myguitexture.hpp
                 myguiplatform/scalinglayer.hpp
-)
-
-target_sources(
-    openmw-components
-    PRIVATE
-        navmeshtool/protocol.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                navmeshtool/protocol.hpp
 )
 
 target_sources(

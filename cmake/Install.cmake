@@ -7,13 +7,12 @@
 # and `tools`, the console programs a modder runs, each archive whole by itself. Refused: one archive, whose AppImage
 # reaches no program but the launcher.
 
-# The game's programs: the game, and what the launcher and the wizard start, the importer and the navmesh tool.
+# The game's programs: the game, the launcher and the wizard, and the importer the two start.
 set(game_programs
     openmw
     openmw-launcher
     openmw-wizard
     openmw-iniimporter
-    openmw-navmeshtool
 )
 # The tools: console programs, none of them Qt's, which a plain archive holds. **OpenMW-CS is built and not shipped**:
 # upstream's editor, which draws through the rasterizer, and whose Qt needs the libraries only the AppImage carries.
