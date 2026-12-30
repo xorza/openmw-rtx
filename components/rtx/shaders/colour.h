@@ -180,32 +180,6 @@ RTX_SHADER float encodePq(float share) {
     return pow((c1 + c2 * raised) / (1.0f + c3 * raised), m2);
 }
 
-/// The inverse PQ curve of SMPTE ST 2084: what an HDR10 image holds back to light as a share
-/// of `PQ_PEAK_NITS`.
-RTX_SHADER float decodePq(float encoded) {
-    const float m1 = 0.1593017578125f;
-    const float m2 = 78.84375f;
-    const float c1 = 0.8359375f;
-    const float c2 = 18.8515625f;
-    const float c3 = 18.6875f;
-
-    const float p = pow(max(encoded, 0.0f), 1.0f / m2);
-    return pow(max(p - c1, 0.0f) / max(c2 - c3 * p, 1.0e-6f), 1.0f / m1);
-}
-
-/// Each of Rec. 709's primaries as a weight of Rec. 2020's three (inverse of `rec2020Of`).
-const vec3 REC709_RED = vec3(1.6604910f, -0.5876411f, -0.0728499f);
-const vec3 REC709_GREEN = vec3(-0.1245505f, 1.1328999f, -0.0083494f);
-const vec3 REC709_BLUE = vec3(-0.0181508f, -0.1005789f, 1.1187297f);
-
-RTX_SHADER vec3 rec709Of(vec3 rgb2020) {
-    return vec3(
-        REC709_RED[0] * rgb2020[0] + REC709_RED[1] * rgb2020[1] + REC709_RED[2] * rgb2020[2],
-        REC709_GREEN[0] * rgb2020[0] + REC709_GREEN[1] * rgb2020[1] + REC709_GREEN[2] * rgb2020[2],
-        REC709_BLUE[0] * rgb2020[0] + REC709_BLUE[1] * rgb2020[1] + REC709_BLUE[2] * rgb2020[2]
-    );
-}
-
 /// Each of Rec. 2020's primaries as a weight of Rec. 709's three, which these colours are in: the two
 /// spaces' matrices to XYZ, one the inverse of the other's (`RtxRec2020Test` derives them from the
 /// primaries). A row sums to one, so a grey stays the grey it was.
@@ -298,33 +272,6 @@ RTX_SHADER vec3 encodeSrgbOverWhite(vec3 linear) {
 
 RTX_SHADER vec3 encodePq(vec3 share) {
     return vec3(encodePq(share.x), encodePq(share.y), encodePq(share.z));
-}
-
-RTX_SHADER vec3 decodePq(vec3 encoded) {
-    return vec3(decodePq(encoded.x), decodePq(encoded.y), decodePq(encoded.z));
-}
-
-/// Per-channel PQ shadow toe (matching Lilium's "RGB in PQ" black floor fix):
-/// Lowers `floorPq` -> 0.0 and rejoins 1:1 PQ response at `kneePq` with C1 continuity.
-/// `linear` is Rec. 709 linear light where 1.0 = `paperWhiteNits` (typically 203 nits).
-RTX_SHADER vec3 applyShadowToePq(vec3 linear, float paperWhiteNits, float floorPq, float kneePq) {
-    if (floorPq <= 0.0 || kneePq <= floorPq) {
-        return linear;
-    }
-
-    const vec3 share2020
-        = clamp(rec2020Of(max(linear, vec3(0.0))) * (paperWhiteNits / PQ_PEAK_NITS), vec3(0.0), vec3(1.0));
-    const vec3 pq = encodePq(share2020);
-
-    const float span = kneePq - floorPq;
-    const vec3 t = clamp((pq - floorPq) / span, vec3(0.0), vec3(1.0));
-    const vec3 t2 = t * t;
-    const vec3 t3 = t2 * t;
-    const vec3 curvePq = (-2.0 * t3 + 3.0 * t2) * kneePq + (t3 - t2) * span;
-
-    const vec3 outPq = mix(curvePq, pq, greaterThanEqual(pq, vec3(kneePq)));
-    const vec3 outLinear = rec709Of(decodePq(outPq)) * (PQ_PEAK_NITS / paperWhiteNits);
-    return max(outLinear, vec3(0.0));
 }
 
 RTX_SHADER vec3 decodeSrgb(vec3 encoded) {

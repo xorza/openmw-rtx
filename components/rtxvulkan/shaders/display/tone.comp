@@ -130,15 +130,10 @@ void main()
     // display's own values and the framebuffer saturates it. So it is added here, after the curve and
     // the encode, where the meter, which measured the frame before this pass, never sees it. Clamped at
     // white, which it cannot lift a pixel past nor bring a brighter one down to.
-    vec3 mapped = graded(lit.rgb * exposure, TONE_CONTRAST, TONE_SATURATION);
-    if (frame.mHeadroom > 1.0)
-        mapped = applyShadowToePq(mapped, 203.0, 0.018, 0.145);
-
-    const vec3 encoded = encodeSrgbOverWhite(toneMap(mapped, frame.mHeadroom));
+    const vec3 encoded = encodeSrgbOverWhite(
+        toneMap(graded(lit.rgb * exposure, TONE_CONTRAST, TONE_SATURATION), frame.mHeadroom));
     const vec3 washed
         = min(encoded + frame.mGlareColour * (frame.mGlareAmount * sunGlareShare), max(encoded, vec3(1.0)));
-
-    // **The player's gamma over the whole of that**, for the reason `ToneConstants::mInverseGamma`
 
     // **The player's gamma over the whole of that**, for the reason `ToneConstants::mInverseGamma`
     // gives. A push constant, so `displayGamma`'s test of one is taken alike by every lane.
