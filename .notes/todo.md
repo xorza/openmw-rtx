@@ -1,6 +1,9 @@
 # To do
 
 refractive crystals
+navmesh visualization
+concat loading screens into one
+one navmesh for all sizes
 
 ## Prompts
 
