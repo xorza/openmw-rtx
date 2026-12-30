@@ -25,7 +25,6 @@
 
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <components/esm3/loadland.hpp>
-#include <components/misc/rng.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
@@ -684,19 +683,15 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    Misc::Rng::init(42);
-
-    const auto result = findRandomPointAroundCircle(*mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, []() {
-        return Misc::Rng::rollClosedProbability();
-    });
-
-    ASSERT_TRUE(result.has_value());
-
-    EXPECT_THAT(*result, Vec3fEq(83.8, 521.8958, 0)) << *result;
-
-    const auto distance = (*result - mStart).length();
-
-    EXPECT_NEAR(distance, 69.594, 1e-3) << distance;
+    // Draws of the test's own: what a distribution makes of a seed is each standard library's.
+    const auto low
+        = findRandomPointAroundCircle(*mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, [] { return 0.25f; });
+    const auto high
+        = findRandomPointAroundCircle(*mNavigator, mAgentBounds, mStart, 100.0, Flag_walk, [] { return 0.75f; });
+    ASSERT_TRUE(low.has_value());
+    ASSERT_TRUE(high.has_value());
+    EXPECT_THAT(*low, Vec3fEq(68, 320.1667, -5.6667)) << *low;
+    EXPECT_THAT(*high, Vec3fEq(172.4647, 542.3782, -36.1044)) << *high;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
