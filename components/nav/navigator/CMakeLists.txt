@@ -12,12 +12,12 @@ openmw_rtx_library(
         Threads::Threads
     SOURCES
         navigator.cpp
-        navigatorutils.cpp
+        queries.cpp
         stats.cpp
         tileschedule.cpp
     HEADERS
         navigator.hpp
-        navigatorutils.hpp
+        queries.hpp
         settings.hpp
         stats.hpp
         tileschedule.hpp

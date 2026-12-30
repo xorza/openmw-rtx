@@ -20,7 +20,7 @@
 #include <components/misc/math.hpp>
 #include <components/misc/pathgridutils.hpp>
 #include <components/nav/debugdraw/debug.hpp>
-#include <components/nav/navigator/navigatorutils.hpp>
+#include <components/nav/navigator/queries.hpp>
 
 #include "actorutil.hpp"
 #include "pathgrid.hpp"

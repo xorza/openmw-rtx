@@ -20,7 +20,7 @@
 #include <components/misc/coordinateconverter.hpp>
 #include <components/misc/pathgridutils.hpp>
 #include <components/misc/rng.hpp>
-#include <components/nav/navigator/navigatorutils.hpp>
+#include <components/nav/navigator/queries.hpp>
 
 #include "actorutil.hpp"
 #include "character.hpp"

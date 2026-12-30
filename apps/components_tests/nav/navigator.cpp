@@ -28,7 +28,7 @@
 #include <components/misc/rng.hpp>
 #include <components/nav/mesh/navmesh.hpp>
 #include <components/nav/navigator/navigator.hpp>
-#include <components/nav/navigator/navigatorutils.hpp>
+#include <components/nav/navigator/queries.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>

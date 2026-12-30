@@ -15,7 +15,7 @@
 #include <components/lua/luastate.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
-#include <components/nav/navigator/navigatorutils.hpp>
+#include <components/nav/navigator/queries.hpp>
 #include <components/settings/values.hpp>
 
 #include "context.hpp"

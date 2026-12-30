@@ -1,4 +1,4 @@
-#include "navigatorutils.hpp"
+#include "queries.hpp"
 
 #include <components/nav/mesh/findrandompointaroundcircle.hpp>
 #include <components/nav/mesh/raycast.hpp>

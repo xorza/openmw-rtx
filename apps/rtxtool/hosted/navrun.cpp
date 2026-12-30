@@ -37,7 +37,7 @@
 #include <components/misc/coordinateconverter.hpp>
 #include <components/misc/worldposition.hpp>
 #include <components/nav/navigator/navigator.hpp>
-#include <components/nav/navigator/navigatorutils.hpp>
+#include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
