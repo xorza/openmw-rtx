@@ -100,6 +100,21 @@ a logical CPU beside the game.
 | empty | busy | below normal, nice 5 (12 legs in 120 s) | 2 | 2,433 ms | 0.88, 1.46 s |
 | empty | busy | below normal, nice 10 (1 leg in 120 s) | 1 | 5,693 ms | |
 
+On a handheld, quiet, legs 1, 2 and 19 to 22. Land figures are the two legs' median and p99:
+
+| store | worker | leg 1, ms | leg 2, ms | the longest wait, ms | tiles built |
+|---|---|---|---|---|---|
+| empty | idle | 18.2, 125.0 | 22.4, 98.4 | 92 | 5,838 |
+| empty | below normal, nice 5 | 18.1, 113.8 | 22.8, 84.2 | 76 | 5,937 |
+| empty | ordinary | 18.1, 111.7 | 22.8, 83.5 | 92 | 5,962 |
+| full | idle | 16.7, 33.6 | 21.2, 52.7 | 0 | 3,066 |
+| full | idle, again | 16.7, 34.0 | 21.2, 59.0 | 0 | 3,087 |
+| full | below normal, nice 5 | 17.2, 35.4 | 22.1, 55.6 | 0 | 3,551 |
+| full | ordinary | 17.5, 36.9 | 22.1, 55.1 | 0 | 3,531 |
+| full | ordinary, again | 17.3, 35.7 | 21.9, 55.5 | 0 | 3,593 |
+
+- **Ordinary priority costs the handheld's median 0.6 to 0.9 ms in flight**, below normal the same, and nothing in the
+  rooms. Some 500 more tiles are built on the way.
 - **Waits of seconds are the idle class, not missing tiles**: they came over a full store with 0 and 3 tiles built. The
   Repack's leg 52 on a Windows desktop waited 7,082 ms with none written.
 - **Below normal is enough over a full store** and falls behind over an empty one on a busy machine, one run each.

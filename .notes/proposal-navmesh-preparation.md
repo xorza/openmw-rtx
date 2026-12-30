@@ -12,6 +12,8 @@ this, `openmw-navmeshtool`, does not. The figures are in `docs/research/2026-12-
 - **The tool gathers a different neighbourhood than the game.** The game builds a tile from the nine cells it has
   loaded. The tool builds it from the whole world, so an object reaching in from a tenth cell makes another tile.
 - **The bake is a second route.** Content is prepared on the loading screen; tiles need a button on a launcher tab.
+- **A waiting frame stands on a thread that runs last.** The navigator's worker lowers itself to the system's idle
+  class, so where other programs hold the cores it hardly runs. Over a full store such waits took 2.6 and 6.5 s.
 
 ## What changes
 
@@ -31,6 +33,7 @@ start:   load data ─ compile kernels ─ prepare content ─ prepare navigatio
 - **One rule says what stands in a cell**, and the scene and the bake both call it.
 - **What the bake lacks, play builds and stores, as today**: tiles a script changed, a creature a script brought
   in, and tiles at the loaded grid's edge, which hold only what the loaded cells do.
+- **The navigator's thread runs at ordinary priority.** A stored tile still goes through it into the mesh.
 - **The tool, its launcher tab and its protocol go.**
 
 | first start | today's preparation | the bake adds | on disk |
@@ -108,6 +111,7 @@ struct ExteriorPlace { osg::Vec2i mCell; };                             // the t
 using NavMeshPlace = std::variant<InteriorPlace, ExteriorPlace>;
 
 /// Every interior, and every outdoor cell with a record or land and each cell beside one: the open sea off a shore.
+/// ESM4's cells are left out.
 std::vector<NavMeshPlace> collectNavMeshPlaces(const ESMStore& store);
 
 // navmeshpreparation.hpp
@@ -132,7 +136,7 @@ private:
     Resource::BulletShapeManager mShapes;                               // held to the game's cache budget
     std::mutex mReading;
     std::atomic<std::size_t> mNext = 0;
-    std::vector<Platform::Thread> mThreads;                             // last: joined first
+    std::vector<std::jthread> mThreads;                                 // last: joined first
 };
 ```
 
@@ -145,6 +149,8 @@ void notePrepared(const ContentStore::Key& content);
 
 // detournavigator/navigator.hpp: the store is lent; null where the disk cache is off
 std::unique_ptr<Navigator> makeNavigator(const Settings&, NavMeshTileStore*, Resource::CacheBudget&);
+
+// detournavigator/asyncnavmeshupdater.cpp: process() no longer calls Misc::setCurrentThreadIdlePriority
 
 // mwworld/worldimp.hpp: Engine calls it after prepareContent
 void prepareNavigation(Debug::Level maxRecastLogLevel, Loading::Listener& listener);
@@ -194,35 +200,37 @@ process handling, and their CMake and install lines.
   route. Upstream made 20 commits to the tool in the past year, which the kept-deleted list absorbs, and 12 to the
   launcher page, which conflict by hand. Refused: hiding the tab alone, which leaves the page starting a program that is
   gone.
+- **The navigator's thread is not lowered** *(user)*. With every core busy and every tile stored, no frame waited for a
+  tile; on a handheld a flight's median frame grew by 0.6 to 0.9 ms, as more tiles are built while it flies. Refused:
+  below normal, which cost the handheld the same and fell behind where tiles were missing. Refused: raising the thread
+  while a frame waits, which Linux does not let a thread in the idle class do.
 - **The game goes on asking for tiles at the loaded grid's edge.** They are built in the background and nothing waits
   for them. Refused: asking only for tiles whose cells are all loaded, which cuts the mesh at about 6,190 units where
   actors move out to 7,168, and changes a test of upstream's.
 - **World code owns the preparation, not the renderer**: the tiles are the game's, whichever renderer runs.
 
-### Open
-
-1. **Which priority the navigator's thread runs at.**
-
 ## Plan
 
 Each batch leaves the build and the tests green.
 
-1. **Moves alone**: `JobProgress`, `awaitOnScreen`.
-2. **The one rule**: `getCollisionType`, `loadObjectShape`, `loadActorShape`, `getActorHalfExtents`, `getSceneModel`,
+1. **The thread's priority**, which stands alone and helps before the rest lands. The change goes into
+   `.notes/UPSTREAM.md`.
+2. **Moves alone**: `JobProgress`, `awaitOnScreen`.
+3. **The one rule**: `getCollisionType`, `loadObjectShape`, `loadActorShape`, `getActorHalfExtents`, `getSceneModel`,
    `navigatorcontent`, with the scene and the physics calling them. No tile's key changes: a vanilla tour over a store
    it has filled builds no more tiles after than before.
-3. **The preparation**: the store lent by `World`, `bakeTile`, `NavMeshPreparation`, the engine's call.
+4. **The preparation**: the store lent by `World`, `bakeTile`, `NavMeshPreparation`, the engine's call.
    - A cell set gathered by the scene and by a hand gives the same keys: flooded, dry, without land, with a fixed light,
      a carried light, a swinging door, an avoid shape, a moved and a deleted reference.
    - An interior gives its sizes: none but the default, a placed creature, a scaled one, a list, a list in a list, one
      that names itself, one the navigator does not support.
    - A second start builds nothing; a stopped one resumes; a changed model builds only its tiles.
    - The exterior places' tiles cover the land once: no tile belongs to two cells, and none between two is left out.
-4. **The removal**: the tool, the tab, the protocol, `generatenavmeshtile.*`. The tool's test moves to `bakeTile`; the
+5. **The removal**: the tool, the tab, the protocol, `generatenavmeshtile.*`. The tool's test moves to `bakeTile`; the
    paths go on `.github/kept-deleted.txt` and the change into `.notes/UPSTREAM.md`.
-5. **Proof**: a tour over a fresh preparation builds no tile indoors, and outdoors only tiles that
-   touch a cell not loaded, or that an object in one reaches into. The preparation is timed on the laptop, the handheld
-   and Windows, with its peak memory on the Repack.
+6. **Proof**: a tour over a fresh preparation builds no tile indoors, and outdoors only tiles that touch a cell not
+   loaded, or that an object in one reaches into. With every core busy no leg stops for a tile. The
+   preparation is timed on the laptop, the handheld and Windows, with its peak memory on the Repack.
 
 When it lands, `docs/navigator.md` takes the decisions. "The running game goes on writing the navigator's tiles" stays,
 its refusal narrowed to a bake of every size.
