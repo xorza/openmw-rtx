@@ -30,14 +30,19 @@
 #include <components/nav/debugdraw/debug.hpp>
 #include <components/nav/navigator/asyncnavmeshupdater.hpp>
 #include <components/nav/navigator/clock.hpp>
+#include <components/nav/scene/gathergeometry.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
-#include <components/nav/tile/preparednavmeshdata.hpp>
+#include <components/nav/store/tilekey.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
+#include <components/nav/tile/tilebytes.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
 
 #include "rest.hpp"
 #include "settings.hpp"
+#include "voxelscene.hpp"
 
 namespace {
 using namespace testing;
@@ -137,6 +142,13 @@ struct DetourNavigatorAsyncNavMeshUpdaterTest : Test {
     const btBoxShape mBox{ btVector3(100, 100, 20) };
     Loading::Listener mListener;
     Resource::CacheBudget mBudget{ Resource::CacheBudget::sUnbounded };
+
+    ContentStore::Key keyOf(const RecastMesh& recastMesh, const TilePosition& tile) const {
+        const TileGeometry geometry = gatherGeometry(recastMesh, tile, mSettings.mRecast);
+        return makeTileKey(
+            digestGeometry(geometry, mSettings.mRecast), toVoxels(mAgentBounds, mSettings.mRecast).value()
+        );
+    }
 };
 
 TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, for_all_jobs_done_when_empty_wait_should_terminate) {
@@ -205,13 +217,13 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, tile_of_too_many_polygons_should_
     const auto copyTile = [&] {
         auto* const data = static_cast<std::uint8_t*>(dtAlloc(static_cast<std::size_t>(tile->dataSize), DT_ALLOC_PERM));
         std::memcpy(data, tile->data, static_cast<std::size_t>(tile->dataSize));
-        return NavMeshData(data, tile->dataSize);
+        return TileBytes{ .mData{ data }, .mSize = tile->dataSize };
     };
 
     NavMeshCacheItem roomy(1, mSettings);
     EXPECT_EQ(roomy.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::added);
 
-    mSettings.mDetour.mMaxPolys = 1;
+    mSettings.mRecast.mMaxPolygons = 1;
     NavMeshCacheItem small(1, mSettings);
     EXPECT_EQ(small.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::failed);
     small.markAsEmpty(mPlayerTile);
@@ -502,13 +514,12 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_write_generated_tile_
         }
         const auto recastMesh = recastMeshManager.getMesh(mWorldspace, tilePosition);
         ASSERT_NE(recastMesh, nullptr);
-        const ContentStore::Key key
-            = NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh);
+        const ContentStore::Key key = keyOf(*recastMesh, tilePosition);
         NavMeshTileStore store(folder);
         ASSERT_TRUE(store.holds(key));
-        const std::unique_ptr<PreparedNavMeshData> stored = store.read(key);
-        ASSERT_NE(stored, nullptr);
-        EXPECT_EQ(stored->mUserId, 1u) << "a tile the store answered";
+        const std::optional<TileMesh> stored = store.read(key);
+        ASSERT_TRUE(stored.has_value());
+        EXPECT_FALSE(stored->isEmpty());
     }
 }
 
@@ -571,10 +582,9 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_a_tile_with_no_m
     const TilePosition tilePosition{ 0, 0 };
     const auto recastMesh = mRecastMeshManager.getMesh(mWorldspace, tilePosition);
     ASSERT_NE(recastMesh, nullptr);
-    const std::unique_ptr<PreparedNavMeshData> built
-        = prepareNavMeshTileData(*recastMesh, mWorldspace, tilePosition, mAgentBounds, mSettings.mRecast);
-    ASSERT_NE(built, nullptr) << "a build that came to no mesh did not fail";
-    ASSERT_TRUE(isEmpty(*built));
+    const TileGeometry geometry = gatherGeometry(*recastMesh, tilePosition, mSettings.mRecast);
+    ASSERT_FALSE(geometry.isEmpty());
+    ASSERT_TRUE(build(geometry, toVoxels(mAgentBounds, mSettings.mRecast).value(), mSettings.mRecast).isEmpty());
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
     const std::map<TilePosition, ChangeType> changedTiles{ { tilePosition, ChangeType::add } };
@@ -662,9 +672,7 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_keep_no_tile_that_hol
         EXPECT_EQ(stats.mCache.mNavMeshCacheSize, 0u) << "nor in the cache, under a key no tile is asked by again";
         updater.stop();
         NavMeshTileStore store(folder);
-        EXPECT_FALSE(store.holds(
-            NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, tilePosition, *recastMesh)
-        ));
+        EXPECT_FALSE(store.holds(keyOf(*recastMesh, tilePosition)));
     }
 }
 

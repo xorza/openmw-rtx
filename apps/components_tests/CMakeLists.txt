@@ -24,7 +24,9 @@ target_sources(
         nav/recastmeshbuilder.cpp
         nav/recastmeshobject.cpp
         nav/settingsutils.cpp
+        nav/tilebuild.cpp
         nav/tilecachedrecastmeshmanager.cpp
+        nav/tilemesh.cpp
         esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp

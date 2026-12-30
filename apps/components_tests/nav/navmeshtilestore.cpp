@@ -20,12 +20,15 @@
 #include <components/esm/refid.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/compression.hpp>
+#include <components/nav/scene/gathergeometry.hpp>
 #include <components/nav/scene/tilecachedrecastmeshmanager.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
-#include <components/nav/store/serialization.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
-#include <components/nav/tile/preparednavmeshdata.hpp>
+#include <components/nav/store/tilekey.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/recastmesh.hpp>
+#include <components/nav/tile/tilemesh.hpp>
+#include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/heightfieldshape.hpp>
 #include <components/nav/types/objectid.hpp>
@@ -35,6 +38,7 @@
 
 #include "rest.hpp"
 #include "settings.hpp"
+#include "voxelscene.hpp"
 
 namespace Nav {
 namespace {
@@ -72,8 +76,10 @@ void addLand(TileCachedRecastMeshManager& manager, const TileInput& input) {
 }
 
 ContentStore::Key keyOfMesh(const TileInput& input, const RecastMesh& mesh) {
-    return NavMeshTileStore::keyOf(
-        input.mSettings.mRecast, input.mAgentBounds, input.mWorldspace, input.mTilePosition, mesh
+    const BuildSettings& settings = input.mSettings.mRecast;
+    return makeTileKey(
+        digestGeometry(gatherGeometry(mesh, input.mTilePosition, settings), settings),
+        toVoxels(input.mAgentBounds, settings).value()
     );
 }
 
@@ -99,21 +105,29 @@ ContentStore::Key keyOf(const TileInput& input) {
     return keyOfMesh(input, *mesh);
 }
 
-/// **One input is one key, and every part of a tile's input moves it**: what Recast is told — the
-/// settings, the agent, the worldspace and the tile — and every triangle it builds from — the land, the
-/// water, and an object's size, place, scale and area. A key a part did not move would hand a changed tile
-/// the tile its content had before.
+/// The polygons `input` comes to.
+TileMesh buildOf(const TileInput& input) {
+    const std::shared_ptr<RecastMesh> mesh = meshOf(input);
+    EXPECT_NE(mesh, nullptr);
+    const BuildSettings& settings = input.mSettings.mRecast;
+    return Tests::build(
+        gatherGeometry(*mesh, input.mTilePosition, settings), toVoxels(input.mAgentBounds, settings).value(), settings
+    );
+}
+
+/// **One input is one key, and every part of a tile's input moves it**: the settings, the walker's voxels, and every
+/// triangle Recast builds from — the land, the water, and an object's size, place, scale and area. A key a part did
+/// not move would hand a changed tile the tile its content had before.
 TEST(DetourNavigatorTileStoreTest, eachPartOfATilesInputMovesItsKey) {
     const TileInput base;
     const ContentStore::Key key = keyOf(base);
     EXPECT_EQ(keyOf(base), key) << "the same input keys the same";
 
     const std::vector<std::pair<const char*, std::function<void(TileInput&)>>> changes{
-        { "a recast setting", [](TileInput& v) { v.mSettings.mRecast.mMaxClimb += 1; } },
-        { "the agent's shape", [](TileInput& v) { v.mAgentBounds.mShapeType = CollisionShapeType::Cylinder; } },
-        { "the agent's extents", [](TileInput& v) { v.mAgentBounds.mHalfExtents.z() += 1; } },
-        { "the worldspace", [](TileInput& v) { v.mWorldspace = ESM::RefId::stringRefId("other"); } },
-        { "the tile", [](TileInput& v) { v.mTilePosition = TilePosition(1, 0); } },
+        { "a build setting", [](TileInput& v) { v.mSettings.mRecast.mMaxClimb += 1; } },
+        { "the walker's radius", [](TileInput& v) { v.mAgentBounds.mHalfExtents.x() += 10; } },
+        { "the walker's height, and its swim depth", [](TileInput& v) { v.mAgentBounds.mHalfExtents.z() += 10; } },
+        { "its swim depth alone", [](TileInput& v) { v.mSettings.mRecast.mSwimHeightScale = 0.1f; } },
         { "a height", [](TileInput& v) { v.mHeights[2] += 1; } },
         { "the water", [](TileInput& v) { v.mWaterLevel += 1; } },
         { "the object's size", [](TileInput& v) { v.mBoxHalfExtents.setZ(21); } },
@@ -125,6 +139,23 @@ TEST(DetourNavigatorTileStoreTest, eachPartOfATilesInputMovesItsKey) {
         TileInput changed = base;
         change(changed);
         EXPECT_NE(keyOf(changed), key) << name;
+    }
+}
+
+/// **What no polygon depends on moves no key**: the worldspace, a size that comes to the same voxels, and how many
+/// polygons a tile may have.
+TEST(DetourNavigatorTileStoreTest, whatNoPolygonDependsOnMovesNoKey) {
+    const TileInput base;
+    const std::vector<std::pair<const char*, std::function<void(TileInput&)>>> changes{
+        { "the worldspace", [](TileInput& v) { v.mWorldspace = ESM::RefId::stringRefId("other"); } },
+        { "a hair on the walker", [](TileInput& v) { v.mAgentBounds.mHalfExtents += osg::Vec3f(0.1f, 0.1f, 0.1f); } },
+        { "a tile's bound", [](TileInput& v) { v.mSettings.mRecast.mMaxPolygons = 512; } },
+    };
+    for (const auto& [name, change] : changes) {
+        TileInput changed = base;
+        change(changed);
+        EXPECT_EQ(keyOf(changed), keyOf(base)) << name;
+        EXPECT_EQ(buildOf(changed), buildOf(base)) << name;
     }
 }
 
@@ -231,135 +262,74 @@ TEST(DetourNavigatorTileStoreTest, anObjectAScriptAddsMovesTheKeyAndItsRemovalRe
     EXPECT_EQ(key(), without);
 }
 
-/// **A tile written is read back whole by another store on the same folder**, marked as the store's, and a
+/// **A tile written is read back whole by another store on the same folder**, one with no mesh like any other, and a
 /// payload that does not read is discarded, its file gone, so the tile made again is written in its place.
 TEST(DetourNavigatorTileStoreTest, aWrittenTileReadsBackAndAPayloadThatDoesNotReadIsDiscarded) {
     const TileInput input;
-    const std::shared_ptr<RecastMesh> mesh = meshOf(input);
-    ASSERT_NE(mesh, nullptr);
-    const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
-        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast
-    );
-    ASSERT_NE(made, nullptr);
-    const ContentStore::Key key = keyOfMesh(input, *mesh);
-
-    const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
-    {
-        NavMeshTileStore store(folder);
-        EXPECT_FALSE(store.holds(key));
-        store.write(key, *made);
-    }
-
-    NavMeshTileStore store(folder);
-    ASSERT_TRUE(store.holds(key));
-    const std::unique_ptr<PreparedNavMeshData> read = store.read(key);
-    ASSERT_NE(read, nullptr);
-    EXPECT_EQ(read->mUserId, 1u);
-    PreparedNavMeshData expected(*made);
-    expected.mUserId = 1;
-    EXPECT_EQ(serialize(*read), serialize(expected));
-
-    // A payload of the right length and digest that the tile's codec refuses, as a fault in this code would
-    // write one: the store's own file, under the key and the version.
-    const std::filesystem::path spoilt = TestingOpenMW::currentTestDirPath() / "spoilt";
-    {
-        static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sFolderVersion };
-        ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
-        raw.write(
-            ContentStore::Filed{ .mKey = key,
-                .mKind = 0,
-                .mVersion = NavMeshTileStore::sTileVersion,
-                .mPayload = Misc::ByteBuffer(64, std::byte{ 7 }),
-                .mSegmentEnds = {} }
-        );
-    }
-    NavMeshTileStore refusing(spoilt);
-    ASSERT_TRUE(refusing.holds(key));
-    EXPECT_EQ(refusing.read(key), nullptr);
-    refusing.flush();
-    EXPECT_FALSE(refusing.holds(key)) << "the file stands";
-}
-
-/// **A tile with no mesh is written and read back as one**, a tile like any other and no payload refused;
-/// and **a tile the folder's version before left is taken over as it is asked**, under the key it had,
-/// where a folder's new version would otherwise have every tile made again.
-TEST(DetourNavigatorTileStoreTest, aTileWithNoMeshReadsBackAndATileOfTheFolderBeforeIsTakenOver) {
-    const TileInput input;
-    const std::shared_ptr<RecastMesh> mesh = meshOf(input);
-    ASSERT_NE(mesh, nullptr);
-    const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
-        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast
-    );
-    ASSERT_NE(made, nullptr);
-    ASSERT_FALSE(isEmpty(*made));
-    const ContentStore::Key key = keyOfMesh(input, *mesh);
+    const TileMesh made = buildOf(input);
+    ASSERT_FALSE(made.isEmpty());
+    const ContentStore::Key key = keyOf(input);
     const ContentStore::Key keyOfNone = keyOf(TileInput{ .mBoxX = 50 });
     ASSERT_NE(keyOfNone, key);
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath() / "navmesh";
     {
-        ASSERT_EQ(NavMeshTileStore::sFolderVersion, NavMeshTileStore::sTileVersion + 1);
-        static constexpr std::array<std::uint32_t, 1> sBefore{ NavMeshTileStore::sTileVersion };
-        ContentStore::Store before(folder, ContentStore::Policy{ .mVersions = sBefore });
-        const std::vector<std::byte> packed = Misc::compress(serialize(*made));
-        before.write(
-            ContentStore::Filed{ .mKey = key,
-                .mKind = 0,
-                .mVersion = NavMeshTileStore::sTileVersion,
-                .mPayload = Misc::ByteBuffer(packed.begin(), packed.end()),
-                .mSegmentEnds = {} }
-        );
-    }
-    {
         NavMeshTileStore store(folder);
-        store.write(keyOfNone, PreparedNavMeshData());
+        EXPECT_FALSE(store.holds(key));
+        store.write(key, made);
+        store.write(keyOfNone, TileMesh());
     }
 
     NavMeshTileStore store(folder);
-    const std::unique_ptr<PreparedNavMeshData> none = store.read(keyOfNone);
-    ASSERT_NE(none, nullptr);
-    EXPECT_TRUE(isEmpty(*none));
-    EXPECT_EQ(none->mUserId, 1u);
-    // Copied as any other, with no array to copy from, as the updater copies what it made for the store.
-    const PreparedNavMeshData bare;
-    const auto copied = std::make_unique<PreparedNavMeshData>(bare);
-    EXPECT_TRUE(*copied == bare);
-    EXPECT_EQ(store.getStats().mAdopted, 0u);
+    ASSERT_TRUE(store.holds(key));
+    EXPECT_EQ(store.read(key), made);
+    EXPECT_EQ(store.read(keyOfNone), TileMesh());
 
-    const std::unique_ptr<PreparedNavMeshData> taken = store.read(key);
-    ASSERT_NE(taken, nullptr);
-    PreparedNavMeshData expected(*made);
-    expected.mUserId = 1;
-    EXPECT_EQ(serialize(*taken), serialize(expected));
-    EXPECT_EQ(store.getStats().mAdopted, 1u);
+    // Payloads of a whole length and digest that are no tile, as a fault in this code would write one: the store's
+    // own file, under the key and the version. The one states a size past what it could hold, the other unpacks to
+    // bytes that are no block.
+    const std::vector<std::byte> packed = Misc::compress(std::vector<std::byte>(64, std::byte{ 7 }));
+    const Misc::ByteBuffer payloads[]
+        = { Misc::ByteBuffer(64, std::byte{ 7 }), Misc::ByteBuffer(packed.begin(), packed.end()) };
+    for (std::size_t i = 0; i < std::size(payloads); ++i) {
+        const std::filesystem::path spoilt = TestingOpenMW::currentTestDirPath() / ("spoilt" + std::to_string(i));
+        {
+            static constexpr std::array<std::uint32_t, 1> sVersions{ NavMeshTileStore::sVersion };
+            ContentStore::Store raw(spoilt, ContentStore::Policy{ .mVersions = sVersions });
+            raw.write(
+                ContentStore::Filed{ .mKey = key,
+                    .mKind = 0,
+                    .mVersion = NavMeshTileStore::sVersion,
+                    .mPayload = payloads[i],
+                    .mSegmentEnds = {} }
+            );
+        }
+        NavMeshTileStore refusing(spoilt);
+        ASSERT_TRUE(refusing.holds(key));
+        EXPECT_EQ(refusing.read(key), std::nullopt);
+        refusing.flush();
+        EXPECT_FALSE(refusing.holds(key)) << "the file stands";
+    }
 }
 
 /// **The version holds what makes a tile and its key**: a tile made from a fixed input, and the key of that
-/// input, digested beside `NavMeshTileStore::sTileVersion`. A change to the key's layout, the recast mesh
-/// builder, the collision or Recast that moves either fails here until the version moves, and the stored
-/// tiles of the version before are then never read.
+/// input, digested beside `NavMeshTileStore::sVersion`. A change to the key's layout, the gathering, the collision,
+/// a stage or Recast that moves either fails here until the version moves, and the stored tiles of the version
+/// before are then never read.
 TEST(DetourNavigatorTileVersionTest, theTileVersionRecordsWhatMakesATileAndItsKey) {
     const TileInput input;
-    const std::shared_ptr<RecastMesh> mesh = meshOf(input);
-    ASSERT_NE(mesh, nullptr);
-    const std::unique_ptr<PreparedNavMeshData> made = prepareNavMeshTileData(
-        *mesh, input.mWorldspace, input.mTilePosition, input.mAgentBounds, input.mSettings.mRecast
-    );
-    ASSERT_NE(made, nullptr);
-    const ContentStore::Key key = keyOfMesh(input, *mesh);
-
-    const std::vector<std::byte> tile = serialize(*made);
+    const TileMesh made = buildOf(input);
+    const ContentStore::Key key = keyOf(input);
     ContentStore::Digest digest("guard", 0);
-    digest.add(std::span<const std::byte>(tile));
+    digest.add(made.getBytes());
 
-    constexpr std::uint32_t recordedVersion = 3;
-    constexpr std::uint64_t recordedTile = 0x1227044d8b7b87b1;
-    constexpr std::uint64_t recordedKey = 0x42dbd04d759805f5;
-    EXPECT_EQ(NavMeshTileStore::sTileVersion, recordedVersion) << "a version raised without its digests recorded again";
-    EXPECT_EQ(digest.getKey().mHash[0], recordedTile)
-        << "the tile moved under version " << NavMeshTileStore::sTileVersion << ", 0x" << std::hex
-        << digest.getKey().mHash[0];
-    EXPECT_EQ(key.mHash[0], recordedKey) << "the key moved under version " << NavMeshTileStore::sTileVersion << ", 0x"
+    constexpr std::uint32_t recordedVersion = 5;
+    constexpr std::uint64_t recordedTile = 0xd12f8f467e58d3eb;
+    constexpr std::uint64_t recordedKey = 0xe5f9b866f1ead54f;
+    EXPECT_EQ(NavMeshTileStore::sVersion, recordedVersion) << "a version raised without its digests recorded again";
+    EXPECT_EQ(digest.getKey().mHash[0], recordedTile) << "the tile moved under version " << NavMeshTileStore::sVersion
+                                                      << ", 0x" << std::hex << digest.getKey().mHash[0];
+    EXPECT_EQ(key.mHash[0], recordedKey) << "the key moved under version " << NavMeshTileStore::sVersion << ", 0x"
                                          << std::hex << key.mHash[0];
 }
 } // namespace

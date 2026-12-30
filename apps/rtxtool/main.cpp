@@ -462,12 +462,18 @@ ExitStatus commandNav(const Command& command) {
         }
     } else {
         Debug::getRawStdout() << '\n' << summarizeEdges(result.mEdges);
-        printSome("edges a larger walker has a way over and a smaller has none", linesOf(findCrossed(result.mEdges)));
+        printSome(
+            "edges a larger walker has a way over and a smaller has none, from the same places",
+            linesOf(result.mCrossed)
+        );
         if (before.has_value()) {
             worse = linesOf(findWorse(result.mEdges, readEdges(*before)));
         }
     }
     printSome("worse than before", worse);
+    if (!result.mCrossed.empty()) {
+        return ExitStatus::Failed;
+    }
     return worse.empty() ? ExitStatus::Passed : ExitStatus::Differed;
 }
 

@@ -6,7 +6,7 @@
 #include <components/esm3/loadpgrd.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/coordinateconverter.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 
 #include "stats.hpp"
@@ -21,7 +21,7 @@ NavigatorImpl::NavigatorImpl(
     , mNavMeshManager(mSettings, std::move(store), budget) {}
 
 bool NavigatorImpl::addAgent(const AgentBounds& agentBounds) {
-    if (!isSupportedAgentBounds(mSettings.mRecast, agentBounds)) {
+    if (!toVoxels(agentBounds, mSettings.mRecast).has_value()) {
         return false;
     }
     ++mAgents[agentBounds];

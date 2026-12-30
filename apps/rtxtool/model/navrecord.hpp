@@ -57,8 +57,9 @@ struct EdgeWorse {
 /// is no answer to compare.
 std::vector<EdgeWorse> findWorse(std::span<const EdgesAsked> now, std::span<const EdgesAsked> before);
 
-/// The edges a walker is refused and a larger one of the same cell is not: what the smaller floor holds, the larger
-/// cannot add to. Larger in every axis, since a flat, wide creature passes where a tall, narrow one does not.
+/// The edges a walker is refused and a larger one of the same cell is not: a larger one's floor lies in a smaller's, so
+/// either the two were asked from different places or a mesh is wrong. Larger in every axis, since a flat, wide
+/// creature passes where a tall, narrow one does not.
 std::vector<EdgeWorse> findCrossed(std::span<const EdgesAsked> asked);
 
 /// The record as `readEdges` takes it back.

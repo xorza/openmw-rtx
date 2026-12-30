@@ -193,7 +193,7 @@ private:
     Misc::ByteBuffer mBytes;                    // the only allocation
 };
 
-enum class BuildError : std::uint8_t { OutOfMemory, TooManyPolygons, RecastFailed };
+enum class BuildError : std::uint8_t { OutOfMemory, OutOfRange, TooManyPolygons, RecastFailed };
 Result<TileMesh, BuildError> buildPolygons(const VoxelField&, std::span<const WaterPlane>, const AgentVoxels&,
     const BuildSettings&);
 
@@ -545,8 +545,9 @@ A verb, `nav`:
   work twice, and none posted is forgotten.
 - **Old against new, over captured cells**, square by square, then by paths. Every difference is given a reason. It goes
   with the old code.
-- **A fuzz target for `TileMesh::parse`.**
-- **No allocation in a warm build or query**, held by a test. Benchmarks a stage, a query and the block.
+- **Twenty thousand damaged tiles for `TileMesh::parse`**, from a fixed seed, under the sanitizer too.
+- **No allocation in a warm build**, held by a test once a worker keeps its buffers (batch 7), and none in a warm query
+  (batch 8), with a benchmark of the query.
 
 ## Decisions
 
@@ -590,6 +591,22 @@ A verb, `nav`:
   RecastDemo, a second way to look at the same tile.
 - **Detour keeps 32-bit references.** The busiest tile of vanilla's bake has 140 polygons, and every reference is used
   under the lock that made it.
+
+- **A tile's block holds its arrays as Detour's builder reads them**, six corners a polygon whatever the setting. A
+  narrower row would save a little on disk and need a second layout in memory.
+- **A block is checked when it is read, and never again.** `TileMesh::parse` checks every count and index, so a file
+  that rotted is a miss and not a crash inside Detour.
+- **Equal ground makes one tile wherever it lies.** The key names no place and no worldspace, as the ground is laid out
+  from the tile's own corner. Heights stay the world's, since water and links are told in them.
+- **The voxels' bottom lies on a whole voxel of the world.** The same floor is then cut the same whatever lies under
+  it. Where a floor used to be cut by what lay lowest in its tile, its height moves by up to a voxel. A steep way that a
+  voxel decides may go either way. Moved by fifths of a voxel over the whole game, the grid left a person 2,350 to
+  2,366 edges of 77,999 with no way, where the old build left 2,357.
+- **A swimmer's depth is rounded down.** Rounded to the nearest, the surface it swims on lay a voxel lower than
+  before.
+- **The view no longer tells a stored tile from a built one.** Both are the same block, and the stats count the two.
+- **Damaged input is tried from a fixed seed in the suite**, twenty thousand blocks a run. Refused: a libFuzzer target,
+  as the tree has none and it would run nowhere.
 
 **The schedule**
 
@@ -664,9 +681,11 @@ A verb, `nav`:
   calls open. Walking sees that, and is too slow for every edge.
 - **What is asked is Morrowind's own pathgrids.** Their edges are the ways the content's makers meant to be walked, in
   every cell and without a hand. The links that carry the same edges into the mesh are left out of the question.
-- **A run is judged by an earlier one, never by itself.** Many edges have no way for good reason: a locked gate, a wide
-  creature in a narrow door. A way a larger creature has and a smaller has not looks wrong without an earlier run, and
-  is named. It fails nothing until batch 6 has traced each to its cause.
+- **A run is judged by an earlier one**, as many edges have no way for good reason: a locked gate, a wide creature in a
+  narrow door.
+- **A way that a larger creature has and a smaller has not, between the same two places, fails a run by itself.** The
+  places are those the larger was found at. All 76 edges of the game open to a larger creature alone were nodes inside a
+  pillar or off the floor: each looks for the floor within four times its own size, and the smaller did not reach it.
 - **`nav` hosts the game itself, beside the session the other verbs share.** A session measures the frames of the stops
   it stands at, and here a frame is only what the game takes to change cells or to move a walker on.
 - **The legs of a cell are worked out from its doors and its pathgrid**, so a mod's cells have legs too. Those written
@@ -714,11 +733,6 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-6. **The stages** and `Misc::Result`, with their tests, held against the old build over captured cells. The tile's
-   version goes up here, with the block and the tile-local ground. `toVoxels` holds a very wide creature to the widest
-   size whose tiles join. A small walker's paths on land that the voxels do not join are traced to their cause, and
-   so are the 75 edges `nav` finds open to a person and shut to the smallest, 22 of them in one cave
-   (`Hlormaren, Underground`). Then `nav` fails on such an edge, or says why it cannot.
 7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The old
    containers go, and with them the triangles that went stale, the store's reading thread and the dumps to files.
 8. **Islands and the larger search**: `Islands`, `MeshQueries`, and `Reach` in place of the AI's `PathType`.

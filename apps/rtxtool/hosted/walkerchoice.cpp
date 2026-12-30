@@ -18,7 +18,7 @@
 #include <components/esm3/loadnpc.hpp>
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/settings.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/bulletshapemanager.hpp>
@@ -43,10 +43,9 @@ bool isWalker(const ESM::Creature& creature) {
 
 bool isTaken(const osg::Vec3f& halfExtents) {
     const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
-    return Nav::isSupportedAgentBounds(
-        navigator.getSettings().mRecast,
-        Nav::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType, .mHalfExtents = halfExtents }
-    );
+    const Nav::AgentBounds bounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
+        .mHalfExtents = halfExtents };
+    return Nav::toVoxels(bounds, navigator.getSettings().mRecast).has_value();
 }
 
 /// Shapes of its own, which go with the measuring: the game's are the physics', and a box is all that is kept.

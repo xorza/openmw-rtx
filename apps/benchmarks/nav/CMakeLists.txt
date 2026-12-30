@@ -5,3 +5,11 @@ target_link_libraries(
         benchmark::benchmark
         openmw-components
 )
+
+add_executable(openmw_nav_tilebuild_benchmark tilebuild.cpp)
+target_link_libraries(
+    openmw_nav_tilebuild_benchmark
+    PRIVATE
+        benchmark::benchmark
+        openmw-components
+)

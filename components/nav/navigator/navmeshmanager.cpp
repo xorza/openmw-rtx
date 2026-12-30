@@ -12,11 +12,11 @@
 #include <components/nav/debugdraw/debug.hpp>
 #include <components/nav/mesh/navmeshcacheitem.hpp>
 #include <components/nav/scene/gettilespositions.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/types/waitconditiontype.hpp>
 
 #include "settings.hpp"
+#include "shouldaddtile.hpp"
 
 namespace {
 /// Safely reset shared_ptr with definite underlying object destrutor call.

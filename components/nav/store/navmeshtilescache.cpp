@@ -35,17 +35,14 @@ NavMeshTilesCache::Value NavMeshTilesCache::get(const ContentStore::Key& key) {
     return Value(*this, tile->second);
 }
 
-NavMeshTilesCache::Value NavMeshTilesCache::set(
-    const ContentStore::Key& key,
-    std::unique_ptr<PreparedNavMeshData>&& value
-) {
-    const auto itemSize = sizeof(Item) + (value == nullptr ? 0 : sizeof(PreparedNavMeshData) + getSize(*value));
+NavMeshTilesCache::Value NavMeshTilesCache::set(const ContentStore::Key& key, TileMesh mesh) {
+    const std::size_t itemSize = sizeof(Item) + mesh.getBytes().size();
 
     Value handed;
     {
         const std::scoped_lock lock(mMutex);
 
-        const auto iterator = mFreeItems.emplace(mFreeItems.end(), key, itemSize);
+        const auto iterator = mFreeItems.emplace(mFreeItems.end(), key, std::move(mesh), itemSize);
         const auto emplaced = mValues.emplace(key, iterator);
 
         if (!emplaced.second) {
@@ -56,7 +53,6 @@ NavMeshTilesCache::Value NavMeshTilesCache::set(
             return Value(*this, emplaced.first->second);
         }
 
-        iterator->mPreparedNavMeshData = std::move(value);
         ++iterator->mUseCount;
         mUsedNavMeshDataSize += itemSize;
         mBudget.add(itemSize);

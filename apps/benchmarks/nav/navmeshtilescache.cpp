@@ -3,7 +3,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
-#include <memory>
 #include <random>
 #include <vector>
 
@@ -12,7 +11,7 @@
 #include <components/contentstore/key.hpp>
 #include <components/nav/navigator/stats.hpp>
 #include <components/nav/store/navmeshtilescache.hpp>
-#include <components/nav/tile/preparednavmeshdata.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/resource/cachebudget.hpp>
 
 namespace {
@@ -34,7 +33,7 @@ void fillCache(std::output_iterator<Key> auto out, auto& random, NavMeshTilesCac
 
     while (true) {
         const Key key = generateKey(random);
-        cache.set(key, std::make_unique<PreparedNavMeshData>());
+        cache.set(key, TileMesh());
         *out++ = key;
         const std::size_t newSize = cache.getStats().mNavMeshCacheSize;
         if (size >= newSize) {
@@ -110,7 +109,7 @@ void setToBoundedNonEmptyCache(benchmark::State& state) {
 
     while (state.KeepRunning()) {
         const auto& key = keys[n++ % keys.size()];
-        auto result = cache.set(key, std::make_unique<PreparedNavMeshData>());
+        auto result = cache.set(key, TileMesh());
         benchmark::DoNotOptimize(result);
     }
 }

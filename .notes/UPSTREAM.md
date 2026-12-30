@@ -175,7 +175,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   `RecastMeshData`, a job's key made once in `processInitialJob`. `releaseItem` lowers a use count under the lock, where
   a tile in use could be filed free (a fix upstream could take).
 - Its tiles in the content store (`Nav::NavMeshTileStore`) in place of the SQLite database, which leaves the
-  build. A tile is keyed on its recast mesh's triangles, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
+  build. A tile is keyed on its triangles and water, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
   `write to navmeshdb` and `max navmeshdb file size`, and Recast is the pinned commit. Cost: a conflict with every
   upstream change to the database worker, the input serialization, `RecastMesh`, `RecastMeshBuilder::addObject`,
   `TileCachedRecastMeshManager::makeMesh`, `Scene::addObject` and `World::updateNavigatorObject`.
@@ -190,11 +190,15 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   a mesh's tile (`MeshTile`) in place of agent and tile; a job whose tile is at work is held (`JobQueue::hold`); delayed
   jobs are a heap by due time; a wait flushes the jobs it stands on (`JobQueue::flush`), and they are popped first
   (`popAbsentCloserThan`); a due delayed job ranks with the rest; and the clock is handed in (`Nav::Clock`).
-  `fillPolyMesh` answers true with no polygon where Recast found no contour, so an empty tile is kept as one. Cost: a
-  conflict with most upstream edits to those three classes, and with any new use of `mPresentTiles` or of the
+  Cost: a conflict with most upstream edits to those three classes, and with any new use of `mPresentTiles` or of the
   agent-and-tile key.
-- `copyPolyMesh`, `copyPolyMeshDetail` and the array copies of `Serialization::BinaryWriter` and `BinaryReader` use
-  `std::copy_n`, as `memcpy` is undefined on an empty tile's null pointers.
+- A tile is built in stages over plain values (`components/nav/tile`): `gatherGeometry`, `fillVoxels`, `buildPolygons`,
+  `makeTileBytes`. `makenavmesh`, `preparednavmeshdata`, `recast`, `navmeshdata` and `serialization` are gone, with the
+  tests' `generate.hpp`. One voxel field serves every size, and a tile is one checked block (`TileMesh`) in memory and
+  on disk. Ground is laid out from the tile's own corner with its bottom on a whole voxel of the world, so equal ground
+  makes equal tiles; heights move by up to a voxel. A walker too wide for a tile's border paths at the widest that fits
+  (`toVoxels`), where `isSupportedAgentBounds` let its tiles come apart. A stored tile is drawn like a built one. Cost:
+  an upstream change to any of those files arrives as a conflict on a deleted file and is carried over by hand.
 - The mesh holds an object where it last rested: `TileCachedRecastMeshManager::updateObject` only records, and `settle`,
   which `World::updateNavigator` calls each step with the time the world ran, moves it once it has rested. `makeMesh`
   builds from the manager's copies. `CommulativeAabb`, `reportNavMeshChange` and the per-object revisions are gone, with

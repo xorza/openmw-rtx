@@ -7,9 +7,10 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <utility>
 
 #include <components/contentstore/key.hpp>
-#include <components/nav/tile/preparednavmeshdata.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/resource/cachebudget.hpp>
 
 namespace Nav {
@@ -19,7 +20,7 @@ struct NavMeshTilesCacheStats;
 /// (`Resource::CacheBudget`): a tile anything uses stays, and one nothing uses stays until the caches pass their
 /// budget, when the least recently used of the unused tiles goes before any other cache's entry
 /// (`docs/memory.md`, "The navigator's tiles stand under the one budget and yield first"). Each under the
-/// key the tile store files it by (`NavMeshTileStore::keyOf`), with no copy of the recast mesh it was made from
+/// key the tile store files it by (`makeTileKey`), with no copy of the ground it was made from
 /// (`docs/memory.md`, "A kept tile is filed under the tile store's key").
 class NavMeshTilesCache final : private Resource::BudgetedCache {
 public:
@@ -27,14 +28,15 @@ public:
         /// Under the cache's lock, as every count of it is.
         std::int64_t mUseCount = 0;
         ContentStore::Key mKey;
-        std::unique_ptr<PreparedNavMeshData> mPreparedNavMeshData;
+        TileMesh mMesh;
         std::size_t mSize;
 
         /// The budget's stamp of when it was last let go of, which orders the free items.
         std::uint64_t mUsed = 0;
 
-        Item(const ContentStore::Key& key, std::size_t size)
+        Item(const ContentStore::Key& key, TileMesh&& mesh, std::size_t size)
             : mKey(key)
+            , mMesh(std::move(mesh))
             , mSize(size) {}
     };
 
@@ -79,7 +81,7 @@ public:
             return *this;
         }
 
-        const PreparedNavMeshData& get() const { return *mIterator->mPreparedNavMeshData; }
+        const TileMesh& get() const { return mIterator->mMesh; }
 
         explicit operator bool() const { return mOwner; }
 
@@ -97,7 +99,8 @@ public:
 
     Value get(const ContentStore::Key& key);
 
-    Value set(const ContentStore::Key& key, std::unique_ptr<PreparedNavMeshData>&& value);
+    /// The tile now held under `key`: `mesh`, or the one that was there already.
+    Value set(const ContentStore::Key& key, TileMesh mesh);
 
     NavMeshTilesCacheStats getStats() const;
 

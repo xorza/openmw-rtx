@@ -10,7 +10,6 @@
 
 namespace Nav {
 struct DetourSettings {
-    std::int32_t mMaxPolys = 0;
     std::int32_t mMaxNavMeshQueryNodes = 0;
     std::size_t mMaxPolygonPathSize = 0;
     std::size_t mMaxSmoothPathSize = 0;

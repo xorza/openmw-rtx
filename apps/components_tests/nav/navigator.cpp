@@ -195,8 +195,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(460, 56.66664886474609375, 0.129629)))
         << mPath;
 }
 
@@ -265,7 +265,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
         Status::Success
     );
 
-    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(56.66666412353515625, 460, 1.99998295307159423828125))) << mPath;
+    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(56.66666412353515625, 460, 0.129629))) << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
@@ -294,8 +294,8 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66666412353515625, 460, 1.99998295307159423828125),
-            Vec3fEq(460, 56.66666412353515625, 1.99998295307159423828125)))
+            Vec3fEq(56.66666412353515625, 460, 0.129629),
+            Vec3fEq(460, 56.66666412353515625, 0.129629)))
         << mPath;
 
     {
@@ -317,10 +317,10 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -20.6666717529296875),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -20.6666717529296875),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(460, 56.66664886474609375, 0.0)))
         << mPath;
 }
 
@@ -386,10 +386,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -20.6666717529296875),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -20.6666717529296875),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(460, 56.66664886474609375, 0.0)))
         << mPath;
 
     compound.shape().updateChildTransform(0, btTransform(btMatrix3x3::getIdentity(), btVector3(1000, 0, 0)));
@@ -412,10 +412,10 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -20.6666717529296875),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -20.6666717529296875),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(460, 56.66664886474609375, 0.0)))
         << mPath;
 
     mNavigator->settle(std::chrono::nanoseconds(1), nullptr);
@@ -431,8 +431,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(460, 56.66664886474609375, 0.129629)))
         << mPath;
 }
 
@@ -471,8 +471,8 @@ TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(460, 56.66664886474609375, 0.129629)))
         << mPath;
 }
 
@@ -542,13 +542,14 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 51.999996185302734375),
-            Vec3fEq(192.666656494140625, 249.3332977294921875, 6.666663646697998046875),
-            Vec3fEq(249.3332977294921875, 192.666656494140625, 6.666663646697998046875),
-            Vec3fEq(460, 56.66664886474609375, 51.999996185302734375)))
+            Vec3fEq(56.66664886474609375, 460, 45.462963),
+            Vec3fEq(204, 249.3333282470703125, 0),
+            Vec3fEq(249.3333282470703125, 204, 0),
+            Vec3fEq(460, 56.66664886474609375, 45.462963)))
         << mPath;
 
-    // Moved up by 50, the ground takes its avoid area along: the same way round, 50 higher.
+    // Moved up by 50, the ground takes its avoid area along: the same way round, higher by 50
+    // to the voxel, which is 11.3 here.
     btTransform lifted = mTransform;
     lifted.getOrigin().setZ(50);
     mNavigator->updateObject(ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), lifted, nullptr);
@@ -566,10 +567,10 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 101.999996185302734375),
-            Vec3fEq(192.666656494140625, 249.3332977294921875, 56.666663646697998046875),
-            Vec3fEq(249.3332977294921875, 192.666656494140625, 56.666663646697998046875),
-            Vec3fEq(460, 56.66664886474609375, 101.999996185302734375)))
+            Vec3fEq(56.66664886474609375, 460, 102),
+            Vec3fEq(192.666656494140625, 249.3333282470703125, 56.666664),
+            Vec3fEq(249.3333282470703125, 192.666656494140625, 56.666664),
+            Vec3fEq(460, 56.66664886474609375, 102)))
         << mPath;
 }
 
@@ -677,7 +678,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, 185.3333282470703125), Vec3fEq(256, 56.66664886474609375, 185.3333282470703125)))
+            Vec3fEq(256, 460, 181.333328), Vec3fEq(256, 56.66664886474609375, 181.333328)))
         << mPath;
 }
 
@@ -711,7 +712,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -129.4098663330078125), Vec3fEq(256, 56.66664886474609375, -30.0000133514404296875)))
+            Vec3fEq(256, 460, -134.426804), Vec3fEq(256, 56.66664886474609375, -26.645166)))
         << mPath;
 }
 
@@ -746,12 +747,8 @@ TEST_F(
         Status::Success
     );
 
-    EXPECT_THAT(
-        mPath,
-        ElementsAre(
-            Vec3fEq(256, 460, -129.4098663330078125), Vec3fEq(256, 56.66664886474609375, -30.0000133514404296875)
-        )
-    ) << mPath;
+    EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -134.426804), Vec3fEq(256, 56.66664886474609375, -26.645166)))
+        << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cross_water_with_only_walk_flag) {
@@ -783,7 +780,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(256, 460, -129.4098663330078125), Vec3fEq(256, 56.66664886474609375, -30.0000133514404296875)))
+            Vec3fEq(256, 460, -134.426804), Vec3fEq(256, 56.66664886474609375, -26.645166)))
         << mPath;
 }
 
@@ -819,8 +816,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_p
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(460, 56.66664886474609375, 0.129629)))
         << mPath;
 }
 
@@ -848,8 +845,8 @@ TEST_F(DetourNavigatorNavigatorTest, update_heightfield_remove_and_update_then_f
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(460, 56.66664886474609375, 0.129629)))
         << mPath;
 }
 
@@ -878,7 +875,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_random_point_around_circle
 
     ASSERT_TRUE(result.has_value());
 
-    EXPECT_THAT(*result, Vec3fEq(70.35845947265625, 335.592041015625, -2.6667339801788330078125, 1)) << *result;
+    EXPECT_THAT(*result, Vec3fEq(70.35845947265625, 335.592041015625, -6.845932)) << *result;
 
     const auto distance = (*result - mStart).length();
 
@@ -936,10 +933,10 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, 1.99999392032623291015625),
-            Vec3fEq(181.33331298828125, 215.33331298828125, -20.6666717529296875),
-            Vec3fEq(215.33331298828125, 181.33331298828125, -20.6666717529296875),
-            Vec3fEq(460, 56.66664886474609375, 1.99999392032623291015625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129629),
+            Vec3fEq(181.33331298828125, 215.33331298828125, -22.666672),
+            Vec3fEq(215.33331298828125, 181.33331298828125, -22.666672),
+            Vec3fEq(460, 56.66664886474609375, 0.129629)))
         << mPath;
 }
 
@@ -956,8 +953,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_raycast_should_return_position)
     const osg::Vec3f end(460, 57, 1);
     const auto result = raycast(*mNavigator, mAgentBounds, start, end, Flag_walk);
 
-    ASSERT_THAT(result, Optional(Vec3fEq(end.x(), end.y(), 1.95257937908172607421875)))
-        << (result ? *result : osg::Vec3f());
+    ASSERT_THAT(result, Optional(Vec3fEq(end.x(), end.y(), 0.076056))) << (result ? *result : osg::Vec3f());
 }
 
 TEST_F(
@@ -1051,7 +1047,7 @@ TEST_F(DetourNavigatorNavigatorTest, for_not_reachable_destination_find_path_sho
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, -2.5371119976043701171875), Vec3fEq(222, 290, -71.33342742919921875)))
+            Vec3fEq(56.66664886474609375, 460, 0.129628), Vec3fEq(222, 290, -68.66674)))
         << mPath;
 }
 
@@ -1084,8 +1080,8 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
         );
         EXPECT_THAT(mPath,
             ElementsAre( //
-                Vec3fEq(56.66664886474609375, 460, -2.5371119976043701171875),
-                Vec3fEq(324, 188.000030517578125, -48.66677093505859375)))
+                Vec3fEq(56.66664886474609375, 460, 0.129628),
+                Vec3fEq(324, 188.000030517578125, -45.999992)))
             << mPath;
     }
 
@@ -1098,8 +1094,8 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 460, -2.5371119976043701171875),
-            Vec3fEq(305.999969482421875, 56.66664886474609375, -2.6667406558990478515625)))
+            Vec3fEq(56.66664886474609375, 460, 0.129628),
+            Vec3fEq(305.999969482421875, 56.66664886474609375, 0.0)))
         << mPath;
 }
 
@@ -1289,10 +1285,10 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_c
 
     EXPECT_THAT(mPath,
         ElementsAre( //
-            Vec3fEq(56.66664886474609375, 56.66664886474609375, 8.66659259796142578125),
-            Vec3fEq(385.33331298828125, 79.33331298828125, 8.66659259796142578125),
-            Vec3fEq(430.666656494140625, 124.66664886474609375, 8.66659259796142578125),
-            Vec3fEq(463.999969482421875, 463.999969482421875, 8.66659259796142578125)))
+            Vec3fEq(56.66664886474609375, 56.66664886474609375, 11.333268),
+            Vec3fEq(385.33331298828125, 79.33331298828125, 11.333268),
+            Vec3fEq(430.666656494140625, 124.66664886474609375, 11.333268),
+            Vec3fEq(463.999969482421875, 463.999969482421875, 11.333268)))
         << mPath;
 }
 
@@ -1383,6 +1379,14 @@ TEST_P(DetourNavigatorNavigatorNotSupportedAgentBoundsTest, on_add_agent) {
     EXPECT_FALSE(navigator.addAgent(GetParam()));
 }
 
+/// A walker wider than any tile's border has room for is taken, and paths at the widest that fits.
+TEST_F(DetourNavigatorNavigatorTest, a_walker_however_wide_is_taken) {
+    for (const CollisionShapeType shape :
+        { CollisionShapeType::Aabb, CollisionShapeType::RotatingBox, CollisionShapeType::Cylinder }) {
+        EXPECT_TRUE(mNavigator->addAgent({ .mShapeType = shape, .mHalfExtents = osg::Vec3f(2890, 2890, 11.34f) }));
+    }
+}
+
 const std::array notSupportedAgentBounds = {
     AgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = osg::Vec3f(0, 0, 0) },
     AgentBounds{ .mShapeType = CollisionShapeType::RotatingBox, .mHalfExtents = osg::Vec3f(0, 0, 0) },
@@ -1396,9 +1400,6 @@ const std::array notSupportedAgentBounds = {
     AgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = osg::Vec3f(1, 1, 11.33f) },
     AgentBounds{ .mShapeType = CollisionShapeType::RotatingBox, .mHalfExtents = osg::Vec3f(1, 1, 11.33f) },
     AgentBounds{ .mShapeType = CollisionShapeType::Cylinder, .mHalfExtents = osg::Vec3f(1, 1, 11.33f) },
-    AgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = osg::Vec3f(2043.54f, 2043.54f, 11.34f) },
-    AgentBounds{ .mShapeType = CollisionShapeType::RotatingBox, .mHalfExtents = osg::Vec3f(2890, 1, 11.34f) },
-    AgentBounds{ .mShapeType = CollisionShapeType::Cylinder, .mHalfExtents = osg::Vec3f(2890, 2890, 11.34f) },
 };
 
 INSTANTIATE_TEST_SUITE_P(
@@ -1422,7 +1423,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_nearest_nav_mesh_position_should_retur
     const osg::Vec3f searchAreaHalfExtents(1000, 1000, 1000);
     EXPECT_THAT(
         findNearestNavMeshPosition(*mNavigator, mAgentBounds, position, searchAreaHalfExtents, Flag_walk),
-        Optional(Vec3fEq(250, 250, -62.5186))
+        Optional(Vec3fEq(250, 250, -64.5186))
     );
 }
 

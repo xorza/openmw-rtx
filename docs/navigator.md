@@ -23,7 +23,7 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
 - **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
   database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
   nothing each time.
-- **A navigator tile with no mesh is kept as one** *(user)* (`Nav::isEmpty`), and a build that failed is
+- **A navigator tile with no mesh is kept as one** *(user)* (`Nav::TileMesh::isEmpty`), and a build that failed is
   not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
   apart by Recast's error log, which some failed allocations do not write.
 - **The game says at the add whether an object stands where the content placed it** *(user)*

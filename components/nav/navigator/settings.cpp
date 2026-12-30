@@ -24,14 +24,14 @@ std::uint32_t getMinValuableBitsNumber(const T value) {
     return power;
 }
 
-NavMeshLimits getNavMeshTileLimits(const DetourSettings& settings) {
+NavMeshLimits getNavMeshTileLimits(const std::int32_t maxPolygons) {
     // Max tiles and max polys affect how the tile IDs are caculated.
     // There are 22 bits available for identifying a tile and a polygon.
     constexpr std::int32_t polysAndTilesBits = 22;
-    const std::uint32_t polysBits = getMinValuableBitsNumber(settings.mMaxPolys);
+    const std::uint32_t polysBits = getMinValuableBitsNumber(maxPolygons);
 
     if (polysBits >= polysAndTilesBits) {
-        throw std::invalid_argument("Too many polygons per tile: " + std::to_string(settings.mMaxPolys));
+        throw std::invalid_argument("Too many polygons per tile: " + std::to_string(maxPolygons));
     }
 
     const std::uint32_t tilesBits = polysAndTilesBits - polysBits;
@@ -69,7 +69,6 @@ DetourSettings makeDetourSettingsFromSettingsManager() {
     DetourSettings result;
 
     result.mMaxNavMeshQueryNodes = ::Settings::navigator().mMaxNavMeshQueryNodes;
-    result.mMaxPolys = ::Settings::navigator().mMaxPolygonsPerTile;
     result.mMaxPolygonPathSize = ::Settings::navigator().mMaxPolygonPathSize;
     result.mMaxSmoothPathSize = ::Settings::navigator().mMaxSmoothPathSize;
 
@@ -83,9 +82,9 @@ Settings makeSettingsFromSettingsManager(Debug::Level maxLogLevel) {
     result.mRecast = makeRecastSettingsFromSettingsManager(maxLogLevel);
     result.mDetour = makeDetourSettingsFromSettingsManager();
 
-    const NavMeshLimits limits = getNavMeshTileLimits(result.mDetour);
+    const NavMeshLimits limits = getNavMeshTileLimits(::Settings::navigator().mMaxPolygonsPerTile);
 
-    result.mDetour.mMaxPolys = limits.mMaxPolys;
+    result.mRecast.mMaxPolygons = limits.mMaxPolys;
 
     result.mMaxTilesNumber = std::min(limits.mMaxTiles, ::Settings::navigator().mMaxTilesNumber.get());
     result.mWaitUntilMinDistanceToPlayer = ::Settings::navigator().mWaitUntilMinDistanceToPlayer;

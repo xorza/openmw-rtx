@@ -186,7 +186,7 @@ std::ostream& operator<<(std::ostream& stream, const AreaCosts& value) {
 
 std::ostream& operator<<(std::ostream& stream, const DetourSettings& value) {
     return stream << "DetourSettings {"
-                  << ".mMaxPolys = " << value.mMaxPolys << ", .mMaxNavMeshQueryNodes = " << value.mMaxNavMeshQueryNodes
+                  << ".mMaxNavMeshQueryNodes = " << value.mMaxNavMeshQueryNodes
                   << ", .mMaxPolygonPathSize = " << value.mMaxPolygonPathSize
                   << ", .mMaxSmoothPathSize = " << value.mMaxSmoothPathSize << "}";
 }

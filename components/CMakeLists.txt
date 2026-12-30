@@ -258,6 +258,7 @@ target_sources(
         nav/navigator/navmeshmanager.cpp
         nav/navigator/settings.cpp
         nav/navigator/stats.cpp
+        nav/scene/gathergeometry.cpp
         nav/scene/gettilespositions.cpp
         nav/scene/offmeshconnectionsmanager.cpp
         nav/scene/recastmeshbuilder.cpp
@@ -265,12 +266,16 @@ target_sources(
         nav/scene/tilecachedrecastmeshmanager.cpp
         nav/store/navmeshtilescache.cpp
         nav/store/navmeshtilestore.cpp
-        nav/store/serialization.cpp
-        nav/tile/makenavmesh.cpp
-        nav/tile/preparednavmeshdata.cpp
-        nav/tile/recast.cpp
+        nav/store/tilekey.cpp
+        nav/tile/agentvoxels.cpp
+        nav/tile/builderror.cpp
+        nav/tile/buildpolygons.cpp
         nav/tile/recastcontext.cpp
         nav/tile/recastmesh.cpp
+        nav/tile/tilebytes.cpp
+        nav/tile/tilegeometry.cpp
+        nav/tile/tilemesh.cpp
+        nav/tile/voxelfield.cpp
         nav/types/collisionshapetype.cpp
     PUBLIC
         FILE_SET HEADERS
@@ -291,9 +296,11 @@ target_sources(
                 nav/navigator/navigatorutils.hpp
                 nav/navigator/navmeshmanager.hpp
                 nav/navigator/settings.hpp
+                nav/navigator/shouldaddtile.hpp
                 nav/navigator/stats.hpp
                 nav/navigator/version.hpp
                 nav/scene/changetype.hpp
+                nav/scene/gathergeometry.hpp
                 nav/scene/gettilespositions.hpp
                 nav/scene/offmeshconnectionsmanager.hpp
                 nav/scene/recastmeshbuilder.hpp
@@ -303,16 +310,14 @@ target_sources(
                 nav/scene/updateguard.hpp
                 nav/store/navmeshtilescache.hpp
                 nav/store/navmeshtilestore.hpp
-                nav/store/serialization.hpp
+                nav/store/tilekey.hpp
+                nav/tile/agentvoxels.hpp
                 nav/tile/bounds.hpp
+                nav/tile/builderror.hpp
+                nav/tile/buildpolygons.hpp
                 nav/tile/buildsettings.hpp
                 nav/tile/exceptions.hpp
-                nav/tile/makenavmesh.hpp
-                nav/tile/navmeshdata.hpp
                 nav/tile/offmeshconnection.hpp
-                nav/tile/preparednavmeshdata.hpp
-                nav/tile/preparednavmeshdatatuple.hpp
-                nav/tile/recast.hpp
                 nav/tile/recastallocutils.hpp
                 nav/tile/recastcontext.hpp
                 nav/tile/recastglobalallocator.hpp
@@ -322,8 +327,12 @@ target_sources(
                 nav/tile/ref.hpp
                 nav/tile/settingsutils.hpp
                 nav/tile/tilebounds.hpp
+                nav/tile/tilebytes.hpp
+                nav/tile/tilegeometry.hpp
+                nav/tile/tilemesh.hpp
                 nav/tile/tileposition.hpp
                 nav/tile/tilespositionsrange.hpp
+                nav/tile/voxelfield.hpp
                 nav/types/agentbounds.hpp
                 nav/types/areatype.hpp
                 nav/types/cellgridbounds.hpp

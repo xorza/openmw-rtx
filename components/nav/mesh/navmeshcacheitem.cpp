@@ -10,8 +10,8 @@
 #include <components/nav/debugdraw/debug.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/nav/store/navmeshtilescache.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
-#include <components/nav/tile/navmeshdata.hpp>
+#include <components/nav/tile/exceptions.hpp>
+#include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tileposition.hpp>
 
 #include "navmeshtileview.hpp"
@@ -70,7 +70,15 @@ const dtMeshTile* getTile(const dtNavMesh& navMesh, const TilePosition& position
 
 NavMeshCacheItem::NavMeshCacheItem(std::size_t generation, const Settings& settings)
     : mVersion{ .mGeneration = generation, .mRevision = 0 } {
-    initEmptyNavMesh(settings, mImpl);
+    const float side = static_cast<float>(settings.mRecast.mTileSize) * settings.mRecast.mCellSize;
+    dtNavMeshParams params{};
+    params.tileWidth = side;
+    params.tileHeight = side;
+    params.maxTiles = settings.mMaxTilesNumber;
+    params.maxPolys = settings.mRecast.mMaxPolygons;
+    if (!dtStatusSucceed(mImpl.init(&params))) {
+        throw NavigatorException("Failed to init navmesh");
+    }
 
     if (const dtStatus status = mQuery.init(&mImpl, settings.mDetour.mMaxNavMeshQueryNodes); !dtStatusSucceed(status)) {
         std::ostringstream error;
@@ -82,26 +90,25 @@ NavMeshCacheItem::NavMeshCacheItem(std::size_t generation, const Settings& setti
 UpdateNavMeshStatus NavMeshCacheItem::updateTile(
     const TilePosition& position,
     NavMeshTilesCache::Value&& cached,
-    NavMeshData&& navMeshData
+    TileBytes&& bytes
 ) {
     const dtMeshTile* currentTile = getTile(mImpl, position);
-    if (currentTile != nullptr
-        && asNavMeshTileConstView(*currentTile) == asNavMeshTileConstView(navMeshData.mValue.get())) {
+    if (currentTile != nullptr && asNavMeshTileConstView(*currentTile) == asNavMeshTileConstView(bytes.mData.get())) {
         return UpdateNavMeshStatus::ignored;
     }
     bool removed = ::removeTile(mImpl, position);
     removed = mEmptyTiles.erase(position) > 0 || removed;
-    const auto addStatus = addTile(mImpl, navMeshData.mValue.get(), navMeshData.mSize);
+    const auto addStatus = addTile(mImpl, bytes.mData.get(), bytes.mSize);
     if (dtStatusSucceed(addStatus)) {
         auto tile = mUsedTiles.find(position);
         if (tile == mUsedTiles.end()) {
             mUsedTiles.emplace_hint(
-                tile, position, Tile{ Version{ mVersion.mRevision, 1 }, std::move(cached), std::move(navMeshData) }
+                tile, position, Tile{ Version{ mVersion.mRevision, 1 }, std::move(cached), std::move(bytes) }
             );
         } else {
             ++tile->second.mVersion.mRevision;
             tile->second.mCached = std::move(cached);
-            tile->second.mData = std::move(navMeshData);
+            tile->second.mBytes = std::move(bytes);
         }
         ++mVersion.mRevision;
         return UpdateNavMeshStatusBuilder().added(true).removed(removed).getResult();

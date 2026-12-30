@@ -57,6 +57,7 @@ components/detournavigator/navmeshdbutils.cpp
 components/detournavigator/navmeshdbutils.hpp
 components/detournavigator/dbrefgeometryobject.hpp
 apps/components_tests/detournavigator/navmeshdb.cpp
+apps/components_tests/detournavigator/generate.hpp
 apps/navmeshtool/
 components/navmeshtool/
 components/detournavigator/generatenavmeshtile.cpp

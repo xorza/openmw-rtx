@@ -124,6 +124,22 @@ void awaitMesh() {
     navigator.wait(Nav::WaitConditionType::allJobsDone, nullptr);
 }
 
+/// Whether `walker` has a way between two places, which goes into `way`. Over the ground alone, without the links that
+/// carry the pathgrid's own edges into the mesh.
+bool hasWay(
+    const Nav::AgentBounds& walker,
+    const osg::Vec3f& from,
+    const osg::Vec3f& to,
+    std::vector<osg::Vec3f>& way
+) {
+    constexpr Nav::Flags flags = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor;
+    const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
+    way.clear();
+    return Nav::findPath(navigator, walker, from, to, flags, Nav::AreaCosts{}, 0.0f, {}, std::back_inserter(way))
+               .mStatus
+        == Nav::Status::Success;
+}
+
 /// A name a section may have, out of a cell's.
 std::string sectionOf(const CellAddress& cell, const std::string_view leg) {
     return std::format("{}, {}", cell.getSpelling(), leg);
@@ -260,8 +276,21 @@ bool NavRun::askNext() {
     awaitMesh();
     for (const MWWorld::CellStore* const cell : MWBase::Environment::get().getWorldScene()->getActiveCells()) {
         if (mAsk.mOnly.empty() || addressOf(*cell) == mAsk.mOnly) {
+            const ESM::Pathgrid* const pathgrid = pathgridOf(*cell);
+            if (pathgrid == nullptr) {
+                continue;
+            }
+            const std::size_t first = mEdges.size();
             for (const Size& size : sizes) {
-                askCell(*cell, size);
+                mEdges.push_back(askCell(*cell, *pathgrid, size));
+            }
+            for (std::size_t small = 0; small < sizes.size(); ++small) {
+                for (std::size_t large = 0; large < sizes.size(); ++large) {
+                    if (small != large) {
+                        const std::array asked{ mEdges[first + small], mEdges[first + large] };
+                        askCrossed(*cell, *pathgrid, sizes[small], sizes[large], asked);
+                    }
+                }
             }
         }
     }
@@ -275,30 +304,17 @@ bool NavRun::askNext() {
     return true;
 }
 
-void NavRun::askCell(const MWWorld::CellStore& cell, const Size& size) {
-    const ESM::Pathgrid* const pathgrid = pathgridOf(cell);
-    if (pathgrid == nullptr) {
-        return;
-    }
-
+EdgesAsked NavRun::askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size) const {
     EdgesAsked asked{ .mCell = addressOf(cell).getSpelling(),
         .mWalker = std::string(size.mName),
         .mHalfExtents = size.mBounds.mHalfExtents };
-    const std::vector<osg::Vec3f> nodes = nodesOf(cell, *pathgrid);
-    const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
-
-    // Of the ground alone, without the links that carry these very edges into the mesh.
-    constexpr Nav::Flags flags = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor;
+    const std::vector<osg::Vec3f> nodes = nodesOf(cell, pathgrid);
     std::vector<osg::Vec3f> way;
-    for (const GridEdge& edge : edgesOf(*pathgrid)) {
+    for (const GridEdge& edge : edgesOf(pathgrid)) {
         const osg::Vec3f& from = nodes[edge.mFrom];
         const osg::Vec3f& to = nodes[edge.mTo];
-        way.clear();
-        const Nav::FoundPath found = Nav::findPath(
-            navigator, size.mBounds, from, to, flags, Nav::AreaCosts{}, 0.0f, {}, std::back_inserter(way)
-        );
         ++asked.mAsked;
-        if (found.mStatus != Nav::Status::Success) {
+        if (!hasWay(size.mBounds, from, to, way)) {
             asked.mLost.push_back(edge);
             continue;
         }
@@ -310,7 +326,33 @@ void NavRun::askCell(const MWWorld::CellStore& cell, const Size& size) {
             asked.mRound.push_back(edge);
         }
     }
-    mEdges.push_back(std::move(asked));
+    return asked;
+}
+
+void NavRun::askCrossed(
+    const MWWorld::CellStore& cell,
+    const ESM::Pathgrid& pathgrid,
+    const Size& small,
+    const Size& large,
+    const std::span<const EdgesAsked> asked
+) {
+    const std::vector<osg::Vec3f> nodes = nodesOf(cell, pathgrid);
+    std::vector<osg::Vec3f> way;
+    for (EdgeWorse& crossed : findCrossed(asked)) {
+        if (crossed.mWalker != small.mName) {
+            continue;
+        }
+        const osg::Vec3f& from = nodes[crossed.mEdge.mFrom];
+        const osg::Vec3f& to = nodes[crossed.mEdge.mTo];
+        if (!hasWay(large.mBounds, from, to, way)) {
+            throw std::logic_error("a way that was there a moment ago is gone");
+        }
+        const osg::Vec3f begin = way.front();
+        const osg::Vec3f end = way.back();
+        if (!hasWay(small.mBounds, begin, end, way)) {
+            mCrossed.push_back(std::move(crossed));
+        }
+    }
 }
 
 void NavRun::addLegsOf(const CellAddress& address) {

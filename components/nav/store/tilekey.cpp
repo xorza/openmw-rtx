@@ -1,0 +1,50 @@
+#include "tilekey.hpp"
+
+#include <cstdint>
+#include <span>
+
+#include <components/nav/tile/agentvoxels.hpp>
+#include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
+#include <components/nav/types/areatype.hpp>
+
+#include "navmeshtilestore.hpp"
+
+namespace Nav {
+ContentStore::Key digestGeometry(const TileGeometry& geometry, const BuildSettings& settings) {
+    ContentStore::Digest digest("navmesh ground", NavMeshTileStore::sVersion);
+
+    // Each a run of its own, so no struct's padding reaches the key. The swim height is in the walker's voxels, and
+    // the most polygons only refuses a tile.
+    digest.add(settings.mCellHeight);
+    digest.add(settings.mCellSize);
+    digest.add(settings.mDetailSampleDist);
+    digest.add(settings.mDetailSampleMaxError);
+    digest.add(settings.mMaxClimb);
+    digest.add(settings.mMaxSimplificationError);
+    digest.add(settings.mMaxSlope);
+    digest.add(settings.mRecastScaleFactor);
+    digest.add(settings.mBorderSize);
+    digest.add(settings.mMaxEdgeLen);
+    digest.add(settings.mMaxVertsPerPoly);
+    digest.add(settings.mRegionMergeArea);
+    digest.add(settings.mRegionMinArea);
+    digest.add(settings.mTileSize);
+
+    // The triangles themselves, whatever made them: a model's file, where its object stands, a part's pose.
+    digest.add(std::span<const float>(geometry.mVertices));
+    digest.add(std::span<const std::int32_t>(geometry.mIndices));
+    digest.add(std::span<const AreaType>(geometry.mAreas));
+    digest.add(std::span<const WaterPlane>(geometry.mWater));
+    return digest.getKey();
+}
+
+ContentStore::Key makeTileKey(const ContentStore::Key& geometry, const AgentVoxels& size) {
+    ContentStore::Digest digest("navmesh tile", NavMeshTileStore::sVersion);
+    digest.add(geometry.mHash);
+    digest.add(size.mRadius);
+    digest.add(size.mHeight);
+    digest.add(size.mSwimDepth);
+    return digest.getKey();
+}
+} // namespace Nav

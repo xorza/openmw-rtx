@@ -1,35 +1,21 @@
 #pragma once
 
 #include <cstdint>
-#include <string>
 
 #include <Recast.h>
 
 #include <components/debug/debuglog.hpp>
-#include <components/esm/refid.hpp>
-
-#include "tileposition.hpp"
 
 namespace Nav {
-struct AgentBounds;
-struct Version;
-
+/// Recast's messages in the game's log, down to a level. Which tile they are of is said by who asked for it.
 class RecastContext final : public rcContext {
 public:
-    explicit RecastContext(
-        ESM::RefId worldspace,
-        const TilePosition& tilePosition,
-        const AgentBounds& agentBounds,
-        const Version& version,
-        Debug::Level maxLogLevel
-    );
-
-    const std::string& getPrefix() const { return mPrefix; }
+    explicit RecastContext(Debug::Level maxLogLevel)
+        : mMaxLogLevel(maxLogLevel) {}
 
 private:
-    Debug::Level mMaxLogLevel;
-    std::string mPrefix;
+    const Debug::Level mMaxLogLevel;
 
-    void doLog(rcLogCategory category, const char* msg, std::int32_t len) override;
+    void doLog(rcLogCategory category, const char* message, std::int32_t length) override;
 };
 } // namespace Nav

@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -25,6 +26,10 @@
 
 namespace Nav {
 struct AgentBounds;
+}
+
+namespace ESM {
+struct Pathgrid;
 }
 
 namespace MWWorld {
@@ -81,6 +86,8 @@ public:
 
     const std::vector<EdgesAsked>& getEdges() const { return mEdges; }
 
+    const std::vector<EdgeWorse>& getCrossed() const { return mCrossed; }
+
     const std::vector<WalkMet>& getWalks() const { return mWalks; }
 
 private:
@@ -93,7 +100,18 @@ private:
     /// Asks the place next in line, or answers false after the last.
     bool askNext();
 
-    void askCell(const MWWorld::CellStore& cell, const Size& size);
+    EdgesAsked askCell(const MWWorld::CellStore& cell, const ESM::Pathgrid& pathgrid, const Size& size) const;
+
+    /// Asks each edge that `small` is refused and `large` is not once more, from where the larger stood: a node over a
+    /// pillar or in the air is as far from the floor for both, and only the larger looks that far. One refused there
+    /// too is a fault of the mesh.
+    void askCrossed(
+        const MWWorld::CellStore& cell,
+        const ESM::Pathgrid& pathgrid,
+        const Size& small,
+        const Size& large,
+        std::span<const EdgesAsked> asked
+    );
 
     /// Moves the walker on, or stands the next, or answers false after the last.
     bool walkNext();
@@ -121,6 +139,7 @@ private:
     std::optional<Walker> mWalker;
 
     std::vector<EdgesAsked> mEdges;
+    std::vector<EdgeWorse> mCrossed;
     std::vector<WalkMet> mWalks;
 };
 } // namespace RtxTool

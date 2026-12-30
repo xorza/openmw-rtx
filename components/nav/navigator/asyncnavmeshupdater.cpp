@@ -14,10 +14,17 @@
 #include <components/debug/debuglog.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
 #include <components/nav/debugdraw/debug.hpp>
+#include <components/nav/scene/gathergeometry.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
-#include <components/nav/tile/makenavmesh.hpp>
+#include <components/nav/store/tilekey.hpp>
+#include <components/nav/tile/builderror.hpp>
+#include <components/nav/tile/buildpolygons.hpp>
+#include <components/nav/tile/buildsettings.hpp>
+#include <components/nav/tile/tilebytes.hpp>
+#include <components/nav/tile/voxelfield.hpp>
 
 #include "settings.hpp"
+#include "shouldaddtile.hpp"
 #include "version.hpp"
 
 namespace Nav {
@@ -552,8 +559,8 @@ void AsyncNavMeshUpdater::process() noexcept {
                     case JobStatus::Done:
                         unlockTile(*job);
                         // On the store's own thread and queue, which a write is handed to.
-                        if (job->mGeneratedNavMeshData != nullptr) {
-                            mStore->write(*job->mKey, *job->mGeneratedNavMeshData);
+                        if (job->mBuiltMesh.has_value()) {
+                            mStore->write(*job->mKey, *job->mBuiltMesh);
                             mStoreWrites.fetch_add(1, std::memory_order_relaxed);
                         }
                         removeJob(job);
@@ -629,7 +636,9 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
         return markAsEmpty(job, navMeshCacheItem);
     }
 
-    if (isEmpty(*recastMesh)) {
+    const BuildSettings& settings = mSettings.get().mRecast;
+    TileGeometry geometry = gatherGeometry(*recastMesh, job.mChangedTile, settings);
+    if (geometry.isEmpty()) {
         Log(Debug::Debug) << "Empty bounds for job " << job.mId;
         return markAsEmpty(job, navMeshCacheItem);
     }
@@ -640,117 +649,118 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
         Log(Debug::Warning) << "Failed to write debug recast mesh: " << e.what();
     }
 
-    job.mKey = NavMeshTileStore::keyOf(
-        mSettings.get().mRecast, job.mAgentBounds, job.mWorldspace, job.mChangedTile, *recastMesh
-    );
+    job.mKey = makeTileKey(digestGeometry(geometry, settings), getSize(job));
+    if (NavMeshTilesCache::Value cached = mNavMeshTilesCache.get(*job.mKey)) {
+        return putKeptTile(job, std::move(cached), navMeshCacheItem);
+    }
+
     // **A tile that holds what moved is never kept** (`docs/navigator.md`): its mesh is one moment's, so it
     // is neither asked of the store, kept in the cache nor written. Any other is, a tile that changed after it
     // was first made among them: its key is what stands in it, however the job came by it.
-    const bool kept = !recastMesh->holdsMoved();
-    NavMeshTilesCache::Value cachedNavMeshData = mNavMeshTilesCache.get(*job.mKey);
-    std::unique_ptr<PreparedNavMeshData> preparedNavMeshData;
-    const PreparedNavMeshData* preparedNavMeshDataPtr = nullptr;
-
-    if (cachedNavMeshData) {
-        preparedNavMeshDataPtr = &cachedNavMeshData.get();
-    } else {
-        if (kept && mStoreReader != nullptr) {
-            job.mRecastMesh = std::move(recastMesh);
-            return JobStatus::MemoryCacheMiss;
-        }
-
-        preparedNavMeshData = prepareNavMeshTileData(
-            *recastMesh, job.mWorldspace, job.mChangedTile, job.mAgentBounds, mSettings.get().mRecast
-        );
-
-        if (preparedNavMeshData == nullptr) {
-            Log(Debug::Debug) << "Null navmesh data for job " << job.mId;
-            return markAsEmpty(job, navMeshCacheItem);
-        }
-
-        if (!kept) {
-            preparedNavMeshDataPtr = preparedNavMeshData.get();
-        } else {
-            cachedNavMeshData = mNavMeshTilesCache.set(*job.mKey, std::move(preparedNavMeshData));
-            preparedNavMeshDataPtr = cachedNavMeshData ? &cachedNavMeshData.get() : preparedNavMeshData.get();
-        }
+    if (geometry.mHoldsMoved) {
+        const std::optional<TileMesh> mesh = buildMesh(job, geometry);
+        return mesh.has_value() ? putTile(job, *mesh, {}, navMeshCacheItem) : markAsEmpty(job, navMeshCacheItem);
     }
 
-    assert(preparedNavMeshDataPtr != nullptr);
+    if (mStoreReader != nullptr) {
+        job.mGeometry = std::move(geometry);
+        return JobStatus::MemoryCacheMiss;
+    }
 
-    if (isEmpty(*preparedNavMeshDataPtr)) {
-        Log(Debug::Debug) << "No mesh in navmesh data for job " << job.mId;
+    std::optional<TileMesh> mesh = buildMesh(job, geometry);
+    if (!mesh.has_value()) {
         return markAsEmpty(job, navMeshCacheItem);
     }
-
-    return putTile(job, *preparedNavMeshDataPtr, std::move(cachedNavMeshData), navMeshCacheItem);
+    return putKeptTile(job, mNavMeshTilesCache.set(*job.mKey, std::move(*mesh)), navMeshCacheItem);
 }
 
 JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem) {
     Log(Debug::Debug) << "Processing job with store result " << job.mId;
 
-    std::unique_ptr<PreparedNavMeshData> preparedNavMeshData = std::move(job.mStoredNavMeshData);
-    bool generatedNavMeshData = false;
-
-    if (preparedNavMeshData != nullptr) {
+    std::optional<TileMesh> mesh = std::move(job.mStoredMesh);
+    const bool isStored = mesh.has_value();
+    if (isStored) {
         mStoreHits.fetch_add(1, std::memory_order_relaxed);
+    } else {
+        mesh = buildMesh(job, job.mGeometry);
     }
-
-    if (preparedNavMeshData == nullptr) {
-        preparedNavMeshData = prepareNavMeshTileData(
-            *job.mRecastMesh, job.mWorldspace, job.mChangedTile, job.mAgentBounds, mSettings.get().mRecast
-        );
-        generatedNavMeshData = true;
-    }
-
-    if (preparedNavMeshData == nullptr) {
-        Log(Debug::Debug) << "Null navmesh data for job " << job.mId;
+    if (!mesh.has_value()) {
         return markAsEmpty(job, navMeshCacheItem);
     }
-
-    auto cachedNavMeshData = mNavMeshTilesCache.set(*job.mKey, std::move(preparedNavMeshData));
-
-    const PreparedNavMeshData* preparedNavMeshDataPtr
-        = cachedNavMeshData ? &cachedNavMeshData.get() : preparedNavMeshData.get();
-    assert(preparedNavMeshDataPtr != nullptr);
 
     // **A tile with no mesh is a tile** (`docs/navigator.md`, "A navigator tile with no mesh is kept as
     // one"): cached and written as any other, so the next ask reads that there is none where it built to find
     // out.
-    const JobStatus result = [&] {
-        if (isEmpty(*preparedNavMeshDataPtr)) {
-            Log(Debug::Debug) << "No mesh in navmesh data for job " << job.mId;
-            return markAsEmpty(job, navMeshCacheItem);
-        }
-
-        return putTile(job, *preparedNavMeshDataPtr, std::move(cachedNavMeshData), navMeshCacheItem);
-    }();
-
-    if (result == JobStatus::Done && generatedNavMeshData) {
-        job.mGeneratedNavMeshData = std::make_unique<PreparedNavMeshData>(*preparedNavMeshDataPtr);
+    if (!isStored) {
+        job.mBuiltMesh = *mesh;
     }
+    return putKeptTile(job, mNavMeshTilesCache.set(*job.mKey, std::move(*mesh)), navMeshCacheItem);
+}
 
-    return result;
+std::optional<TileMesh> AsyncNavMeshUpdater::buildMesh(const Job& job, const TileGeometry& geometry) const {
+    const BuildSettings& settings = mSettings.get().mRecast;
+    const auto warn = [&](const BuildError error) {
+        Log(Debug::Warning) << "No navmesh of agent=" << job.mAgentBounds << " is built for tile=(" << job.mChangedTile
+                            << ") of worldspace=" << job.mWorldspace << ": " << nameOf(error);
+    };
+    const auto field = fillVoxels(geometry, settings);
+    if (!field.isOk()) {
+        warn(field.error());
+        return std::nullopt;
+    }
+    auto mesh = buildPolygons(field.value(), geometry.mWater, getSize(job), settings);
+    if (!mesh.isOk()) {
+        warn(mesh.error());
+        return std::nullopt;
+    }
+    return std::move(mesh.value());
+}
+
+AgentVoxels AsyncNavMeshUpdater::getSize(const Job& job) const {
+    const std::optional<AgentVoxels> size = toVoxels(job.mAgentBounds, mSettings.get().mRecast);
+    assert(size.has_value() && "a job of a size the navigator refused");
+    return *size;
+}
+
+JobStatus AsyncNavMeshUpdater::putKeptTile(
+    const Job& job,
+    NavMeshTilesCache::Value&& kept,
+    GuardedNavMeshCacheItem& navMeshCacheItem
+) {
+    // The cache's item stays where it is as the hold on it moves into the mesh.
+    const TileMesh& mesh = kept.get();
+    return putTile(job, mesh, std::move(kept), navMeshCacheItem);
 }
 
 JobStatus AsyncNavMeshUpdater::putTile(
     const Job& job,
-    const PreparedNavMeshData& data,
-    NavMeshTilesCache::Value&& cached,
+    const TileMesh& mesh,
+    NavMeshTilesCache::Value&& kept,
     GuardedNavMeshCacheItem& navMeshCacheItem
 ) {
+    if (mesh.isEmpty()) {
+        Log(Debug::Debug) << "No mesh in navmesh data for job " << job.mId;
+        return markAsEmpty(job, navMeshCacheItem);
+    }
+
     const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
     // Made ahead of the lock, which every path query of the mesh waits on.
-    NavMeshData tile
-        = makeNavMeshTileData(data, offMeshConnections, job.mAgentBounds, job.mChangedTile, mSettings.get().mRecast);
+    auto tile = makeTileBytes(mesh, offMeshConnections, getSize(job), job.mChangedTile, mSettings.get().mRecast);
+    if (!tile.isOk()) {
+        Log(Debug::Warning) << "Navmesh of agent=" << job.mAgentBounds << " has no tile=(" << job.mChangedTile
+                            << ") of worldspace=" << job.mWorldspace << ": " << nameOf(tile.error()) << ", of "
+                            << mesh.getPolygonCount() << " and " << offMeshConnections.size() << " links";
+        navMeshCacheItem.lock()->removeTile(job.mChangedTile);
+        return JobStatus::Fail;
+    }
     const UpdateNavMeshStatus status
-        = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(cached), std::move(tile));
+        = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(kept), std::move(tile.value()));
 
     if (!isSuccess(status)) {
         Log(Debug::Warning) << "Navmesh of agent=" << job.mAgentBounds << " refused tile=(" << job.mChangedTile
-                            << ") of worldspace=" << job.mWorldspace << ": " << data.mPolyMesh.npolys
+                            << ") of worldspace=" << job.mWorldspace << ": " << mesh.getPolygonCount()
                             << " polygons and " << offMeshConnections.size() << " links, where a tile holds "
-                            << mSettings.get().mDetour.mMaxPolys << ", status=" << status;
+                            << mSettings.get().mRecast.mMaxPolygons << ", status=" << status;
     }
 
     const Version navMeshVersion = navMeshCacheItem.lockConst()->getVersion();
@@ -801,7 +811,7 @@ JobIt AsyncNavMeshUpdater::getNextJob() noexcept {
 
     Log(Debug::Debug) << "Pop job " << job->mId << " by thread=" << std::this_thread::get_id();
 
-    if (job->mRecastMesh != nullptr) {
+    if (job->mState == JobState::WithStoreResult) {
         return job;
     }
 
@@ -957,6 +967,6 @@ void TileStoreReader::run() noexcept {
 void TileStoreReader::read(Job& job) {
     mReads.fetch_add(1, std::memory_order_relaxed);
     Log(Debug::Debug) << "Processing store read job " << job.mId;
-    job.mStoredNavMeshData = mStore.read(*job.mKey);
+    job.mStoredMesh = mStore.read(*job.mKey);
 }
 } // namespace Nav

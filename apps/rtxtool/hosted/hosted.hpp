@@ -18,6 +18,9 @@ struct NavResult {
     /// Whether it came to its end: a game that quit or threw before says nothing of what it did not reach.
     bool mDone = false;
     std::vector<EdgesAsked> mEdges;
+
+    /// The edges a larger walker has a way over and a smaller has none, from the same two places.
+    std::vector<EdgeWorse> mCrossed;
     std::vector<WalkMet> mWalks;
 };
 

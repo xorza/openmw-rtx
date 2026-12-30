@@ -49,7 +49,7 @@ block(SCOPE_FOR VARIABLES PROPAGATE CRASHPAD_SOURCE_DIR)
     endif()
 
     # Recast at the commit pinned here on every system, built in, and never a system's: the navigator's
-    # tiles are its output, and `NavMeshTileStore::sTileVersion` keys them by it, which a distribution's
+    # tiles are its output, and `NavMeshTileStore::sVersion` keys them by it, which a distribution's
     # own build moves without a version to say so (`DetourNavigatorTileVersionTest`).
     FetchContent_Declare(
         recastnavigation

@@ -2,14 +2,13 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <sstream>
+#include <string_view>
 
 #include <components/debug/debuglog.hpp>
-#include <components/nav/debugdraw/debug.hpp>
 
 namespace Nav {
 namespace {
-Debug::Level getLogLevel(rcLogCategory category) {
+Debug::Level getLogLevel(const rcLogCategory category) {
     switch (category) {
         case RC_LOG_PROGRESS:
             return Debug::Verbose;
@@ -20,38 +19,13 @@ Debug::Level getLogLevel(rcLogCategory category) {
     }
     return Debug::Debug;
 }
-
-std::string formatPrefix(
-    ESM::RefId worldspace,
-    const TilePosition& tilePosition,
-    const AgentBounds& agentBounds,
-    const Version& version
-) {
-    std::ostringstream stream;
-    stream << "Worldspace: " << worldspace << "; tile position: " << tilePosition.x() << ", " << tilePosition.y()
-           << "; agent bounds: " << agentBounds << "; version: " << version << "; ";
-    return stream.str();
-}
 } // namespace
 
-RecastContext::RecastContext(
-    ESM::RefId worldspace,
-    const TilePosition& tilePosition,
-    const AgentBounds& agentBounds,
-    const Version& version,
-    Debug::Level maxLogLevel
-)
-    : mMaxLogLevel(maxLogLevel)
-    , mPrefix(formatPrefix(worldspace, tilePosition, agentBounds, version)) {}
-
-void RecastContext::doLog(const rcLogCategory category, const char* msg, const std::int32_t len) {
-    if (msg == nullptr || len <= 0) {
-        return;
-    }
+void RecastContext::doLog(const rcLogCategory category, const char* const message, const std::int32_t length) {
     const Debug::Level level = getLogLevel(category);
-    if (level > mMaxLogLevel) {
+    if (message == nullptr || length <= 0 || level > mMaxLogLevel) {
         return;
     }
-    Log(level) << mPrefix << std::string_view(msg, static_cast<std::size_t>(len));
+    Log(level) << "Recast: " << std::string_view(message, static_cast<std::size_t>(length));
 }
 } // namespace Nav

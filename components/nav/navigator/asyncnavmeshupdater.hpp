@@ -28,6 +28,9 @@
 #include <components/nav/scene/tilecachedrecastmeshmanager.hpp>
 #include <components/nav/store/navmeshtilescache.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
+#include <components/nav/tile/agentvoxels.hpp>
+#include <components/nav/tile/tilegeometry.hpp>
+#include <components/nav/tile/tilemesh.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/waitconditiontype.hpp>
@@ -56,7 +59,7 @@ struct Job {
     std::chrono::steady_clock::time_point mProcessTime;
     ChangeType mChangeType;
     JobState mState = JobState::Initial;
-    std::shared_ptr<RecastMesh> mRecastMesh;
+    TileGeometry mGeometry;
 
     /// Whether the job's mesh lacked its tile when the job was queued, which holds until the job ends: a tile
     /// comes into a mesh and leaves it only in a job of its own, and a job posted while one is at work is held
@@ -64,11 +67,11 @@ struct Job {
     /// tiles** (`docs/navigator.md`).
     bool mAbsentTile = false;
 
-    /// The key the cache keeps the tile under and the store files it under, once the job read its recast mesh
+    /// The key the cache keeps the tile under and the store files it under, once the job gathered its ground
     /// (`processInitialJob`): nothing before.
     std::optional<ContentStore::Key> mKey;
-    std::unique_ptr<PreparedNavMeshData> mStoredNavMeshData;
-    std::unique_ptr<PreparedNavMeshData> mGeneratedNavMeshData;
+    std::optional<TileMesh> mStoredMesh;
+    std::optional<TileMesh> mBuiltMesh;
 
     Job(const AgentBounds& agentBounds,
         std::weak_ptr<GuardedNavMeshCacheItem> navMeshCacheItem,
@@ -314,11 +317,19 @@ private:
 
     inline JobStatus processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem);
 
-    /// Puts the tile made of `data` into the job's mesh, which holds `cached` for as long as it holds the tile.
+    /// The polygons of the job's size on `geometry`, or nothing where the build failed.
+    std::optional<TileMesh> buildMesh(const Job& job, const TileGeometry& geometry) const;
+
+    AgentVoxels getSize(const Job& job) const;
+
+    /// Puts a tile the cache keeps into the job's mesh.
+    JobStatus putKeptTile(const Job& job, NavMeshTilesCache::Value&& kept, GuardedNavMeshCacheItem& navMeshCacheItem);
+
+    /// Puts the tile made of `mesh` into the job's mesh, which holds `kept` for as long as it holds the tile.
     inline JobStatus putTile(
         const Job& job,
-        const PreparedNavMeshData& data,
-        NavMeshTilesCache::Value&& cached,
+        const TileMesh& mesh,
+        NavMeshTilesCache::Value&& kept,
         GuardedNavMeshCacheItem& navMeshCacheItem
     );
 

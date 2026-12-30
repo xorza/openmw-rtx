@@ -181,7 +181,7 @@ void drawMeshTile(
     dtPolyRef base = mesh.getPolyRefBase(tile);
 
     auto tileNum = static_cast<std::int32_t>(mesh.decodePolyIdTile(base));
-    const std::uint32_t alpha = tile->header->userId == 0 ? 64 : 128;
+    const std::uint32_t alpha = 128;
     const std::uint32_t tileNumColor = duIntToCol(tileNum, static_cast<std::int32_t>(alpha));
 
     dd->depthMask(false);

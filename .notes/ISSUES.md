@@ -8,8 +8,6 @@
 - **A path that exists can be missed on land.** Detour's search stops at `max nav mesh query nodes`, 2,048, and returns
   a partial path. Of 12,000 questions over four blocks of land, a person's search missed 400 paths and a large
   creature's 892.
-- **A very wide creature's tiles do not join.** The border round a tile is 16 voxels and `isSupportedAgentBounds` takes
-  a radius up to 254, so erosion from the field's edge reaches into the tile.
 - **Cosmetic: the main menu's version text is cut at a larger font.** At `font size = 18` its second line
   reads "d on OpenMW 0.53.0 (c11b70f2e8)", its first letters gone; at 15 it is whole. `VersionText` in
   `openmw_mainmenu.layout` is 280 units wide whatever the font. Seen in 26.12.7 on Windows, at a scaling factor of 1.2.
