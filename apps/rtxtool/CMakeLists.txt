@@ -19,10 +19,12 @@ target_sources(
         hosted/hostedgame.cpp
         hosted/measurer.cpp
         hosted/memorykey.cpp
+        hosted/navrun.cpp
         hosted/session.cpp
         hosted/stager.cpp
         hosted/standingnote.cpp
         hosted/stopwriter.cpp
+        hosted/walker.cpp
         hosted/walkerchoice.cpp
         hosted/walkers.cpp
         hosted/worldmap.cpp
@@ -38,10 +40,12 @@ target_sources(
                 hosted/hostedgame.hpp
                 hosted/measurer.hpp
                 hosted/memorykey.hpp
+                hosted/navrun.hpp
                 hosted/session.hpp
                 hosted/stager.hpp
                 hosted/standingnote.hpp
                 hosted/stopwriter.hpp
+                hosted/walker.hpp
                 hosted/walkerchoice.hpp
                 hosted/walkers.hpp
                 hosted/worldmap.hpp

@@ -238,6 +238,11 @@ struct ToolLine {
         bool mPaced = false;
     };
 
+    /// What `nav` is asked: whether it walks its legs in place of asking the mesh.
+    struct Nav {
+        bool mWalks = false;
+    };
+
     /// What the hosted game is started with, as `apps/openmw/main.cpp` reads it.
     struct Game {
         std::vector<std::string> mContent;
@@ -279,6 +284,7 @@ struct ToolLine {
     Noise mNoise;
     Film mFilm;
     Tour mTour;
+    Nav mNav;
     Game mGame;
 };
 } // namespace RtxTool

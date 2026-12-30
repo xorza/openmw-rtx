@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <string_view>
 
 #include <osg/Vec3f>
 
@@ -12,16 +13,28 @@ namespace RtxTool {
 /// size the navigator takes.
 class WalkerChoice {
 public:
-    /// Who walks as `size` for a run that stands at `where`, or no one where the content has none.
+    struct Chosen {
+        ESM::RefId mId;
+        osg::Vec3f mHalfExtents;
+    };
+
+    /// Who walks as `size`, or no one where the content has none. Not the largest of a place, which is asked with it.
     ///
     /// The first call measures every creature of the content, which loads its model.
-    ESM::RefId choose(WalkerSize size, const osg::Vec3f& where);
+    std::optional<Chosen> choose(WalkerSize size);
+
+    /// Who walks as `walker`, a size by its name or a creature's or a person's id, or no one where the content has
+    /// none.
+    std::optional<Chosen> choose(std::string_view walker);
+
+    /// The largest creature that walks about `where`, or a person where none does.
+    std::optional<Chosen> chooseLargestAbout(const osg::Vec3f& where);
 
 private:
     struct Content {
-        ESM::RefId mSmallest;
-        ESM::RefId mLargest;
-        ESM::RefId mPerson;
+        std::optional<Chosen> mSmallest;
+        std::optional<Chosen> mPerson;
+        std::optional<Chosen> mLargest;
     };
 
     static Content measure();

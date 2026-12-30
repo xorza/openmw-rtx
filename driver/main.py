@@ -81,7 +81,7 @@ omw [flavour] <verb> [args]: one grammar for every build, on the desk and in CI,
                                lacks, run headless; a bench or noise run holds a SteamOS GPU clock at its
                                top. Windows: this commit built in the host's own clone, run in its
                                logged-on session by an interactive scheduled task
-  info, scene, shot, view, bench, check, film, noise, tour [args]
+  info, scene, shot, view, bench, check, film, noise, tour, nav [args]
                                openmw-rtxtool's own verbs, from the build directory
   noise --ab=<switch>[=<a>,<b>] [--still] [--cut=N] [noise args]
                                one switch's A/B: the strafe and the walk legs, both sides in one
@@ -139,7 +139,7 @@ USAGE = USAGE.replace("{gate}", textwrap.fill(gate.SUMMARY + " — stops at the 
 
 # The harness's own verbs, `sNames` in `apps/rtxtool/line/verbs.cpp`, which a test holds this to: a word
 # that is none of these and none of the driver's is refused before anything is configured or built.
-HARNESS_VERBS = ("info", "scene", "shot", "view", "bench", "check", "film", "noise", "tour")
+HARNESS_VERBS = ("info", "scene", "shot", "view", "bench", "check", "film", "noise", "tour", "nav")
 
 
 def _harness(build: Build, verb: str, args: list[str]) -> int:

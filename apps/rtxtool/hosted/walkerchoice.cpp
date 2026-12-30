@@ -1,6 +1,7 @@
 #include "walkerchoice.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <memory>
 #include <tuple>
 #include <vector>
@@ -48,27 +49,59 @@ bool isTaken(const osg::Vec3f& halfExtents) {
             .mShapeType = Settings::game().mActorCollisionShapeType, .mHalfExtents = halfExtents }
     );
 }
+
+/// Shapes of its own, which go with the measuring: the game's are the physics', and a box is all that is kept.
+Resource::BulletShapeManager makeShapes() {
+    Resource::ResourceSystem& resources = *MWBase::Environment::get().getResourceSystem();
+    return Resource::BulletShapeManager(
+        resources.getVFS(), resources.getSceneManager(), resources.getNifFileManager(), resources.getCacheBudget()
+    );
+}
+
+/// The actor of `id` and its size, or nothing where it has no shape or none the navigator takes.
+std::optional<WalkerChoice::Chosen> sizeUp(const ESM::RefId& id, Resource::BulletShapeManager& shapes) {
+    const MWWorld::ManualRef reference(*MWBase::Environment::get().getESMStore(), id);
+    const MWWorld::Ptr& ptr = reference.getPtr();
+    const std::shared_ptr<const Resource::BulletShape> shape = MWPhysics::loadActorShape(
+        ptr, ptr.getClass().getCorrectedModel(ptr), shapes, *MWBase::Environment::get().getResourceSystem()->getVFS()
+    );
+    if (shape == nullptr) {
+        return std::nullopt;
+    }
+    const osg::Vec3f halfExtents = MWPhysics::getActorHalfExtents(ptr, *shape);
+    if (halfExtents.length2() == 0.0f || !isTaken(halfExtents)) {
+        return std::nullopt;
+    }
+    return WalkerChoice::Chosen{ .mId = id, .mHalfExtents = halfExtents };
+}
 } // namespace
 
-ESM::RefId WalkerChoice::choose(const WalkerSize size, const osg::Vec3f& where) {
+std::optional<WalkerChoice::Chosen> WalkerChoice::choose(const WalkerSize size) {
+    assert(size != WalkerSize::LargestHere);
     if (!mContent.has_value()) {
         mContent = measure();
     }
+    return size == WalkerSize::Smallest ? mContent->mSmallest
+        : size == WalkerSize::Person    ? mContent->mPerson
+                                        : mContent->mLargest;
+}
 
-    switch (size) {
-        case WalkerSize::Smallest:
-            return mContent->mSmallest;
-        case WalkerSize::Person:
-            return mContent->mPerson;
-        case WalkerSize::Largest:
-            return mContent->mLargest;
-        case WalkerSize::LargestHere:
-            break;
+std::optional<WalkerChoice::Chosen> WalkerChoice::choose(const std::string_view walker) {
+    if (const std::optional<WalkerSize> size = walkerNamed(walker); size.has_value()) {
+        return choose(*size);
     }
 
-    // A person, where no creature walks here.
-    ESM::RefId largest = mContent->mPerson;
-    std::tuple<float, float> widest{};
+    const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
+    const ESM::RefId id = ESM::RefId::stringRefId(walker);
+    if (store.get<ESM::Creature>().search(id) == nullptr && store.get<ESM::NPC>().search(id) == nullptr) {
+        return std::nullopt;
+    }
+    Resource::BulletShapeManager shapes = makeShapes();
+    return sizeUp(id, shapes);
+}
+
+std::optional<WalkerChoice::Chosen> WalkerChoice::chooseLargestAbout(const osg::Vec3f& where) {
+    std::optional<Chosen> largest;
     std::vector<MWWorld::Ptr> actors;
     MWBase::Environment::get().getMechanicsManager()->getActorsInRange(where, sAboutHere, actors);
     for (const MWWorld::Ptr& actor : actors) {
@@ -76,59 +109,42 @@ ESM::RefId WalkerChoice::choose(const WalkerSize size, const osg::Vec3f& where) 
             continue;
         }
         const osg::Vec3f halfExtents = MWBase::Environment::get().getWorld()->getHalfExtents(actor);
-        if (const auto wide = sizeOf(halfExtents); wide > widest && isTaken(halfExtents)) {
-            widest = wide;
-            largest = actor.getCellRef().getRefId();
+        if (isTaken(halfExtents) && (!largest.has_value() || sizeOf(halfExtents) > sizeOf(largest->mHalfExtents))) {
+            largest = Chosen{ .mId = actor.getCellRef().getRefId(), .mHalfExtents = halfExtents };
         }
     }
-    return largest;
+    return largest.has_value() ? largest : choose(WalkerSize::Person);
 }
 
 WalkerChoice::Content WalkerChoice::measure() {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-    Resource::ResourceSystem& resources = *MWBase::Environment::get().getResourceSystem();
-
-    // One of its own, which goes with the measuring: the game's is the physics', and a box is all that is kept.
-    Resource::BulletShapeManager shapes(
-        resources.getVFS(), resources.getSceneManager(), resources.getNifFileManager(), resources.getCacheBudget()
-    );
+    Resource::BulletShapeManager shapes = makeShapes();
 
     Content found;
-    std::optional<std::tuple<float, float>> narrowest;
-    std::optional<std::tuple<float, float>> widest;
     for (const ESM::Creature& creature : store.get<ESM::Creature>()) {
         if (!isWalker(creature)) {
             continue;
         }
-
-        const MWWorld::ManualRef reference(store, creature.mId);
-        const MWWorld::Ptr& ptr = reference.getPtr();
-        const std::shared_ptr<const Resource::BulletShape> shape
-            = MWPhysics::loadActorShape(ptr, ptr.getClass().getCorrectedModel(ptr), shapes, *resources.getVFS());
-        if (shape == nullptr) {
+        const std::optional<Chosen> chosen = sizeUp(creature.mId, shapes);
+        if (!chosen.has_value()) {
             continue;
         }
-
-        const osg::Vec3f halfExtents = MWPhysics::getActorHalfExtents(ptr, *shape);
-        if (halfExtents.length2() == 0.0f || !isTaken(halfExtents)) {
-            continue;
+        const std::tuple<float, float> size = sizeOf(chosen->mHalfExtents);
+        if (!found.mSmallest.has_value() || size < sizeOf(found.mSmallest->mHalfExtents)) {
+            found.mSmallest = chosen;
         }
-        const std::tuple<float, float> wide = sizeOf(halfExtents);
-        if (!narrowest.has_value() || wide < *narrowest) {
-            narrowest = wide;
-            found.mSmallest = creature.mId;
-        }
-        if (!widest.has_value() || wide > *widest) {
-            widest = wide;
-            found.mLargest = creature.mId;
+        if (!found.mLargest.has_value() || size > sizeOf(found.mLargest->mHalfExtents)) {
+            found.mLargest = chosen;
         }
     }
 
     const ESM::RefId player = ESM::RefId::stringRefId("Player");
     for (const ESM::NPC& person : store.get<ESM::NPC>()) {
         if (person.mScript.empty() && person.mId != player) {
-            found.mPerson = person.mId;
-            break;
+            found.mPerson = sizeUp(person.mId, shapes);
+            if (found.mPerson.has_value()) {
+                break;
+            }
         }
     }
     return found;

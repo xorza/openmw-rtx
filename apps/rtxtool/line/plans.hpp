@@ -12,6 +12,7 @@
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <apps/rtxtool/model/walk.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
 #include <apps/rtxtool/pictures/noise.hpp>
 #include <components/rtx/common/shaderset.hpp>
@@ -180,4 +181,24 @@ FilmRun planFilmRun(const Command& command, Framed framed);
 /// What a `shot` and a `bench --out` write their frames' hashes to, beside the pictures, and read a
 /// reference's from, in the directory `--against` names.
 inline constexpr std::string_view sRunHashes = "hashes.csv";
+
+/// What `nav` tries the navigator with.
+struct NavAsk {
+    /// Whether walkers walk its legs, or the mesh is asked the edges of the pathgrids.
+    bool mWalks = false;
+
+    /// The one cell it is asked of, or none for every one.
+    CellAddress mOnly;
+
+    WalkList mList;
+};
+
+/// What `nav` runs: a hosted game that draws as little as it can, and what is asked of it.
+struct NavPlan {
+    HostedRun mRun;
+    NavAsk mAsk;
+    std::filesystem::path mOut;
+};
+
+NavPlan planNav(const Command& command, Framed framed);
 } // namespace RtxTool

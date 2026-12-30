@@ -14,6 +14,7 @@
 #include <apps/rtxtool/window/navigationkeys.hpp>
 #include <components/esm3/refnum.hpp>
 
+#include "walker.hpp"
 #include "walkerchoice.hpp"
 
 namespace RtxTool {
@@ -28,25 +29,13 @@ public:
 
     /// Before each frame's update: chooses the actor under the crosshair, plans each standing walker's way there, and
     /// prints each walk that ended as `walks.cfg` takes one.
-    void step(const Place& standing);
+    void step();
 
     /// Appends to `title` who is chosen, its size, how its path was found and how much of it is left; and while every
     /// path shows, how many were found each way. Nothing while the navigator is not shown.
     void describe(std::string& title);
 
 private:
-    /// A walk on its way, and how its path was found when last seen.
-    struct Going {
-        Walk mWalk;
-        WalkWatch mWatch;
-        std::optional<MWMechanics::PathOrigin> mOrigin{};
-    };
-
-    struct Walker {
-        ESM::RefNum mNumber;
-        std::optional<Going> mGoing{};
-    };
-
     /// What the middle of the picture looks at: a place, and the actor there if any.
     struct Aimed {
         osg::Vec3f mPlace;
@@ -55,13 +44,10 @@ private:
 
     static std::optional<Aimed> aim();
 
-    /// Stands the walker of `size` at `place`, in place of the one before, or answers null where the content has none.
-    MWWorld::Ptr stand(WalkerSize size, const osg::Vec3f& place);
+    /// Stands the walker of `size` at `place` in place of the one before, or none where the content has none.
+    void stand(WalkerSize size, const osg::Vec3f& place);
 
     void send(WalkerSize size, const osg::Vec3f& goal, const Place& standing);
-
-    /// Moves `going` on, and lets it go where it ended.
-    static void follow(Walker& walker, const MWWorld::Ptr& actor, float seconds, const Place& standing);
 
     WalkerChoice mChoice;
     std::array<std::optional<Walker>, sWalkerSizeCount> mWalkers;

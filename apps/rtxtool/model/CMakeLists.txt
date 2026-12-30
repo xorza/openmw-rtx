@@ -36,6 +36,7 @@ openmw_rtx_library(
         logtally.cpp
         longestframes.cpp
         measurewindow.cpp
+        navrecord.cpp
         pictureshelf.cpp
         place.cpp
         placefigures.cpp
@@ -73,6 +74,7 @@ openmw_rtx_library(
         longestframes.hpp
         longestkept.hpp
         measurewindow.hpp
+        navrecord.hpp
         pictureshelf.hpp
         place.hpp
         placefigures.hpp

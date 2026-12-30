@@ -1,0 +1,126 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include <osg/Vec3f>
+
+#include <apps/openmw/engine.hpp>
+#include <apps/openmw/mwrender/rtx/rtxrun.hpp>
+#include <apps/rtxtool/line/plans.hpp>
+#include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/exitstatus.hpp>
+#include <apps/rtxtool/model/navrecord.hpp>
+#include <apps/rtxtool/model/place.hpp>
+#include <apps/rtxtool/model/walk.hpp>
+
+#include "walker.hpp"
+#include "walkerchoice.hpp"
+
+namespace DetourNavigator {
+struct AgentBounds;
+}
+
+namespace MWWorld {
+class CellStore;
+}
+
+namespace RtxTool {
+/// Tries the navigator in the game itself, and nobody looks: it asks the mesh of every place the edges of
+/// Morrowind's own pathgrids, a place a frame, or walks legs one after another.
+///
+/// A host of its own beside `Session`, which measures the frames of the stops it stands at: here a frame is only what
+/// the game takes to change cells and to move a walker on.
+class NavRun final : public MWRender::RtxRun, public OMW::EngineHost {
+public:
+    NavRun(const SessionRequest& request, NavAsk ask);
+
+    /// Pinned: the renderer keeps a pointer to the setup, which answers to this.
+    NavRun(const NavRun&) = delete;
+    NavRun& operator=(const NavRun&) = delete;
+    ~NavRun() override = default;
+
+    std::unique_ptr<MWRender::Renderer> createRenderer(const MWRender::RendererSpec& spec) override;
+
+    std::optional<float> getFrameStep() const override { return mStep; }
+
+    void beforeFrame() override;
+
+    bool showsScriptMessageBoxes() const override { return false; }
+
+    std::optional<std::filesystem::path> getSavesFolder() const override { return mSaves; }
+
+    std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
+
+    std::uint32_t getAccumulated() const override { return 0; }
+
+    std::optional<Rtx::ReconstructionRequest> getReconstruction() const override { return std::nullopt; }
+
+    std::optional<Rtx::ExposureRule> getExposure() const override { return std::nullopt; }
+
+    std::optional<Rtx::Upscale> getUpscale() const override { return std::nullopt; }
+
+    bool wantsSecondWalk() const override { return false; }
+
+    bool wantsFrameCopy() const override { return false; }
+
+    std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
+
+    void frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) override {}
+
+    std::string_view describeTitle() override { return {}; }
+
+    /// Whether it asked or walked all it was to. A game that ended before did not.
+    bool isDone() const { return mDone; }
+
+    const std::vector<EdgesAsked>& getEdges() const { return mEdges; }
+
+    const std::vector<WalkMet>& getWalks() const { return mWalks; }
+
+private:
+    /// A size the edges of a place are asked at.
+    struct Size;
+
+    /// Lists what there is to ask or to walk, once the world stands.
+    void begin();
+
+    /// Asks the place next in line, or answers false after the last.
+    bool askNext();
+
+    void askCell(const MWWorld::CellStore& cell, const Size& size);
+
+    /// Moves the walker on, or stands the next, or answers false after the last.
+    bool walkNext();
+
+    /// The legs of the cell at `address` itself: from where each door lands to the nearest node of its pathgrid, and
+    /// across that.
+    void addLegsOf(const CellAddress& address);
+
+    const MWRender::RtxSetup mInstalled;
+    const std::optional<float> mStep;
+    const std::filesystem::path mSaves;
+    const std::uint32_t mSeed;
+    const NavAsk mAsk;
+
+    WalkerChoice mChoice;
+    bool mBegan = false;
+    bool mDone = false;
+
+    /// The places to stand in and how far the run is along them: a cell, whose neighbours outdoors are asked with it.
+    std::vector<CellAddress> mPlaces;
+    std::size_t mAt = 0;
+
+    /// The legs to walk, and who walks the one before `mAt`.
+    std::vector<Walk> mLegs;
+    std::optional<Walker> mWalker;
+
+    std::vector<EdgesAsked> mEdges;
+    std::vector<WalkMet> mWalks;
+};
+} // namespace RtxTool

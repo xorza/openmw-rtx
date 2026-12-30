@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <chrono>
@@ -6,6 +7,7 @@
 #include <exception>
 #include <filesystem>
 #include <format>
+#include <fstream>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -34,10 +36,12 @@
 #include <apps/rtxtool/line/toolline.hpp>
 #include <apps/rtxtool/line/verbs.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
+#include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/exitstatus.hpp>
 #include <apps/rtxtool/model/film.hpp>
 #include <apps/rtxtool/model/hourdescription.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
+#include <apps/rtxtool/model/navrecord.hpp>
 #include <apps/rtxtool/model/pictureshelf.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
 #include <apps/rtxtool/pictures/compare.hpp>
@@ -398,6 +402,75 @@ ExitStatus commandTour(const Command& command) {
     return runHosted(command, planTourRun(command, frameFrom(command), readWorldMap)).mExitStatus;
 }
 
+/// What `nav` writes of each half of it, and reads again under `--against`.
+constexpr std::string_view sEdgesRecord = "edges.cfg";
+constexpr std::string_view sWalksRecord = "walks.cfg";
+
+/// How many of the worst a run prints: past them the record is what is read.
+constexpr std::size_t sNavPrinted = 40;
+
+void printSome(const std::string_view what, const std::span<const std::string> lines) {
+    if (lines.empty()) {
+        return;
+    }
+    Debug::getRawStdout() << std::format("\n{} {}:\n", lines.size(), what);
+    for (const std::string& line : lines.first(std::min(lines.size(), sNavPrinted))) {
+        Debug::getRawStdout() << "  " << line << '\n';
+    }
+}
+
+std::vector<std::string> linesOf(const std::span<const EdgeWorse> edges) {
+    std::vector<std::string> lines;
+    lines.reserve(edges.size());
+    for (const EdgeWorse& edge : edges) {
+        lines.push_back(
+            std::format("{}, {}: {}-{} {}", edge.mCell, edge.mWalker, edge.mEdge.mFrom, edge.mEdge.mTo, edge.mWhy)
+        );
+    }
+    return lines;
+}
+
+/// The navigator tried without a hand: the mesh asked every edge of the content's own pathgrids, for each size, or
+/// walkers sent over the legs of `walks.cfg`. An edge may fail for good reason, so a run is judged by an earlier one's.
+ExitStatus commandNav(const Command& command) {
+    NavPlan plan = planNav(command, frameFrom(command));
+    const std::filesystem::path out = plan.mOut;
+    const std::string_view record = plan.mAsk.mWalks ? sWalksRecord : sEdgesRecord;
+
+    // Read before the run, which takes minutes and may write over it.
+    const std::filesystem::path& against = command.mLine.mAgainst;
+    std::optional<BlockFile> before;
+    if (!against.empty()) {
+        before = BlockFile::load(against / record);
+    }
+
+    const NavResult result = runNav(command, std::move(plan));
+    std::ofstream(out / record) << describeEdges(result.mEdges) << describeWalks(result.mWalks);
+    if (!result.mDone) {
+        Debug::getRawStdout() << "the run ended before its last place\n";
+        return ExitStatus::Failed;
+    }
+    if (result.mEdges.empty() && result.mWalks.empty()) {
+        Debug::getRawStdout() << "nothing was tried: no pathgrid and no leg is where the line asks\n";
+        return ExitStatus::Failed;
+    }
+
+    std::vector<std::string> worse;
+    if (command.mLine.mNav.mWalks) {
+        if (before.has_value()) {
+            worse = findWorse(result.mWalks, readWalksMet(*before));
+        }
+    } else {
+        Debug::getRawStdout() << '\n' << summarizeEdges(result.mEdges);
+        printSome("edges a larger walker has a way over and a smaller has none", linesOf(findCrossed(result.mEdges)));
+        if (before.has_value()) {
+            worse = linesOf(findWorse(result.mEdges, readEdges(*before)));
+        }
+    }
+    printSome("worse than before", worse);
+    return worse.empty() ? ExitStatus::Passed : ExitStatus::Differed;
+}
+
 /// One command: the line `--help` prints for it, and what it does. Identified by enum and not by name, because
 /// `verbs.hpp` holds the names and an option says which commands read it in the same terms, so a command whose
 /// options nothing reaches cannot drift in.
@@ -425,6 +498,8 @@ constexpr std::array<CommandRow, static_cast<std::size_t>(Verb::Count)> sCommand
         "fly over every land cell the content names and through its largest rooms, and report every fault met "
         "where it was met",
         commandTour },
+    CommandRow{ Verb::Nav, "ask the navigator every edge of the content's pathgrids, or send walkers over chosen legs",
+        commandNav },
 };
 
 static_assert(

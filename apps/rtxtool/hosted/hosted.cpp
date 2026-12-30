@@ -9,6 +9,7 @@
 #include <components/debug/debugging.hpp>
 
 #include "hostedgame.hpp"
+#include "navrun.hpp"
 #include "session.hpp"
 
 namespace RtxTool {
@@ -53,5 +54,15 @@ SessionResult runHosted(const Command& command, HostedRun run) {
     }
 
     return result;
+}
+
+NavResult runNav(const Command& command, NavPlan plan) {
+    prepareHost(command, plan.mRun);
+    NavRun run(plan.mRun.mRequest, std::move(plan.mAsk));
+    {
+        HostedGame game(command, plan.mRun.mRequest);
+        game.go(run);
+    }
+    return NavResult{ .mDone = run.isDone(), .mEdges = run.getEdges(), .mWalks = run.getWalks() };
 }
 } // namespace RtxTool

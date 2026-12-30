@@ -218,7 +218,7 @@ constexpr VerbSet sFramed = VerbSet{ Verb::Info }.complement();
 
 /// The commands that stand under one sky the line names. A film's keys each name their own, and a tour turns
 /// through every weather on a clock of its own.
-constexpr VerbSet sOneSky = VerbSet{ Verb::Info, Verb::Film, Verb::Tour }.complement();
+constexpr VerbSet sOneSky = VerbSet{ Verb::Info, Verb::Film, Verb::Tour, Verb::Nav }.complement();
 
 /// How long a place runs where nobody says. Twenty because ten left the CPU medians moving
 /// by more than the changes being measured.
@@ -376,7 +376,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        sPlaces, "cell", bpo::value<std::string>()->default_value(""),
+        { Verb::Scene, Verb::Shot, Verb::View, Verb::Nav }, "cell", bpo::value<std::string>()->default_value(""),
         "cell to read, addressed the way Morrowind does: a pair of integers "
         "is an exterior, "
         "anything else is an interior's name. Write --cell=-2,-9 rather than "
@@ -1125,7 +1125,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        { Verb::Shot, Verb::Bench }, "against", bpo::value<std::string>()->default_value(""),
+        { Verb::Shot, Verb::Bench, Verb::Nav }, "against", bpo::value<std::string>()->default_value(""),
         "what to subtract this run from: the directory a previous `shot` or "
         "`bench --out` wrote, "
         "the `hashes.csv` in it, which says which frames of the run now trace "
@@ -1173,7 +1173,7 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
     );
 
     option(
-        { Verb::Shot, Verb::Bench, Verb::Check, Verb::Film, Verb::View, Verb::Noise, Verb::Tour }, "out",
+        { Verb::Shot, Verb::Bench, Verb::Check, Verb::Film, Verb::View, Verb::Noise, Verb::Tour, Verb::Nav }, "out",
         bpo::value<std::string>()->default_value(""),
         "the directory to write into: a `bench`'s `hashes.csv`, one row a "
         "frame — the picture, "
@@ -1385,6 +1385,11 @@ ToolOptions makeOptions(const Rtx::ValidationLevel validationByDefault) {
         "says which of them it never met"
     );
     option(
+        { Verb::Nav }, "walkers", bpo::bool_switch(),
+        "send walkers over the legs of rtxtool/walks.cfg, or of --cell, one after another in a living world, in "
+        "place of asking the mesh the edges of every pathgrid"
+    );
+    option(
         { Verb::Film }, "still", number(atLeast(0.0f, true))->default_value(pacing.mStillSeconds),
         "how long a key with no key either side of it stands, and a segment "
         "where nothing changes"
@@ -1563,6 +1568,7 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     frame.mSize = named("size") ? parseSize(text("size"))
         : verb == Verb::Check   ? sCheckFrame
         : verb == Verb::Tour    ? sTourFrame
+        : verb == Verb::Nav     ? sNavFrame
                                 : parseSize(text("size"));
     frame.mFieldOfView = real("fov");
     frame.mDay = { .mValue = variables["day"].as<std::int32_t>(), .mNamed = named("day") };
@@ -1777,6 +1783,8 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     if (const std::string& expected = text("expected"); !expected.empty()) {
         tour.mExpected = Expectations::load(expectationsFile(expected));
     }
+
+    line.mNav = ToolLine::Nav{ .mWalks = on("walkers") };
 
     ToolLine::Game& game = line.mGame;
     game.mContent = strings("content");

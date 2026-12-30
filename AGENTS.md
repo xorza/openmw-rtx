@@ -106,6 +106,9 @@ The user runs the harness through the Zed tasks in `.zed/tasks.json`, one task a
   cut, `--upscale=native` a temporal filter that fetches its history off the pixel. An A/B is
   `./omw release noise --ab=<switch>`, with `--still` for a switch that touches short histories. Narrow it to one place
   and leg first; the suite is the verdict.
+- `./omw release nav --out=<dir>` before a change to the navigator, its shapes or its paths, and `--against=<dir>` after
+  it names the edges of the content's pathgrids that lost their way; `--walkers` sends creatures over the legs of
+  `files/rtx/walks.cfg` instead. An edge may have no way for good reason, so only the comparison is a verdict.
 - `./omw kernels > before.txt` before a shader change and `--against=before.txt` after it names the kernels it moved.
 - `./omw repeat --pairs=10` after touching anything a frame reads: two processes walk one place with the upscaler and
   the denoiser off, and must agree frame for frame. A pair that finds nothing has found nothing. Read a difference with

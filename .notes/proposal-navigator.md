@@ -470,7 +470,8 @@ World ── owns ── Nav::TileStore                   declared before the na
 ## Seeing it
 
 **The overlay is there already.** The console's `togglenavmesh` draws the mesh in the ray tracer, by a raster pass after
-the upscaler that tests against the trace's own distance. Walls hide it, but for a faint trace of its lines, and nothing ghosts.
+the upscaler that tests against the trace's own distance. Walls hide it, but for a faint trace of its lines, and
+nothing ghosts.
 
 In `openmw-rtxtool view`:
 
@@ -518,9 +519,9 @@ A verb, `nav`:
 
 1. **It asks the mesh every edge of Morrowind's own pathgrids**, for each size, in every cell, and nobody walks. The
    links that carry those edges into the mesh are left out of the question. An edge may fail for good reason, so the run
-   fails on what got worse against `--against`, and on a large walker that passes where a small one does not.
+   fails on what got worse against `--against`. It names each edge a large walker passes and a small one does not.
 2. **It walks the few legs that matter**: from each door's landing to the nearest node, across each pathgrid, and
-   `walks.cfg`. Each ends as arrived, stuck or out of time, beside how its path was found.
+   `walks.cfg`. Each ends as arrived, given up, stuck or out of time, beside how its path was found.
 
 ## Tests
 
@@ -658,6 +659,17 @@ A verb, `nav`:
 
 - **`nav` asks and walks.** Asking covers every cell in a short run, and cannot see a creature stuck on what the mesh
   calls open. Walking sees that, and is too slow for every edge.
+- **What is asked is Morrowind's own pathgrids.** Their edges are the ways the content's makers meant to be walked, in
+  every cell and without a hand. The links that carry the same edges into the mesh are left out of the question.
+- **A run is judged by an earlier one, never by itself.** Many edges have no way for good reason: a locked gate, a wide
+  creature in a narrow door. A way a larger creature has and a smaller has not looks wrong without an earlier run, and
+  is named. It fails nothing until batch 6 has traced each to its cause.
+- **`nav` hosts the game itself, beside the session the other verbs share.** A session measures the frames of the stops
+  it stands at, and here a frame is only what the game takes to change cells or to move a walker on.
+- **The legs of a cell are worked out from its doors and its pathgrid**, so a mod's cells have legs too. Those written
+  by hand are the ones that show how a path was found.
+- **Two origins have no leg.** A path that ends as near as it gets is asked for by a pursuing guard alone, and no mesh
+  at all needs the navigator off.
 - **The mesh is not traced geometry.** The denoiser and the upscaler would blur it, and it cannot hold lines. Nor has it
   an acceleration structure with rays of its own, which needs the raster pass for the lines all the same.
 - **Everyone's paths can be seen, by how each was found, and an actor aimed at shows its mesh** *(user)*.
@@ -699,12 +711,12 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-4. **The `nav` verb**, asking and walking. The rest is judged by it. It names a place for each origin a path can have,
-   and each is seen there once.
 5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.
 6. **The stages** and `Misc::Result`, with their tests, held against the old build over captured cells. The tile's
    version goes up here, with the block and the tile-local ground. `toVoxels` holds a very wide creature to the widest
-   size whose tiles join. A small walker's paths on land that the voxels do not join are traced to their cause.
+   size whose tiles join. A small walker's paths on land that the voxels do not join are traced to their cause, and
+   so are the 75 edges `nav` finds open to a person and shut to the smallest, 22 of them in one cave
+   (`Hlormaren, Underground`). Then `nav` fails on such an edge, or says why it cannot.
 7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The old
    containers go, and with them the triangles that went stale, the store's reading thread and the dumps to files.
 8. **Islands and the larger search**: `Islands`, `MeshQueries`, and `Reach` in place of the AI's `PathType`.
@@ -714,8 +726,9 @@ batch 5 on, `./omw release tour` over a full store and the `nav` verb's record a
     - Over random orders of tiles put and taken, `areJoined` agrees with a flood over the polygons.
     - Goals on land are held against a flood over the voxels, and none a person can reach is lost.
     - Timed on land: a tile's update of the islands, and the worst search within one cell.
-9. **The one rule**: `getCollisionType`, `loadObjectShape`, `getSceneModel`, `navigatorcontent`, with the scene and the physics calling them. No tile's key changes: a vanilla tour over a store
-   it has filled builds no more tiles after than before.
+9. **The one rule**: `getCollisionType`, `loadObjectShape`, `getSceneModel`, `navigatorcontent`, with the scene and the
+   physics calling them. No tile's key changes: a vanilla tour over a store it has filled builds no more tiles
+   after than before.
 10. **The store**: `Place` and `Index` entries. Equal tiles are written once; a file cut short is a miss.
 11. **The bake**: the store lent by `World`, `bakePlace`, `NavMeshPreparation`, the engine's call.
     - A cell set gathered by the scene and by a hand gives the same keys: flooded, dry, without land, with a fixed

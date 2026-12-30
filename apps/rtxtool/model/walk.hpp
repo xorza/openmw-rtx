@@ -2,14 +2,18 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include <osg/Vec3f>
 
 #include "place.hpp"
 
 namespace RtxTool {
+class BlockFile;
+
 /// Which walker, by its size among those the content holds, so a mod's giant is met without its name.
 enum class WalkerSize : std::uint8_t {
     Smallest,
@@ -24,23 +28,52 @@ constexpr std::size_t sWalkerSizeCount = 4;
 /// The size as `walks.cfg` and a title spell it.
 std::string_view nameOf(WalkerSize size);
 
+/// The size a file calls `name`, or nothing where it is none: a creature's id, then. Never the largest of a place,
+/// which another place has another of.
+std::optional<WalkerSize> walkerNamed(std::string_view name);
+
 /// One leg somebody walks: who, in which cell, and between which two places.
 struct Walk {
+    std::string mName;
     CellAddress mCell;
 
-    /// A size by its name, or a creature's id, which is what the largest of a place is written as: another place has
-    /// another.
+    /// A size by its name, or a creature's id.
     std::string mWalker;
     osg::Vec3f mFrom;
     osg::Vec3f mTo;
+
+    bool operator==(const Walk&) const = default;
 };
+
+/// What `walks.cfg` names: legs found by hand, and cells whose own legs are walked.
+struct WalkList {
+    std::vector<Walk> mWalks;
+    std::vector<CellAddress> mCells;
+};
+
+/// The list `file` states: a section with a `from` and a `to` is a leg, one with a `cell` alone a cell. Refused by
+/// `file` where a section is neither, or a name comes twice.
+WalkList readWalks(const BlockFile& file);
+
+/// The `walks.cfg` section for `walk`, ready to paste: numbers a float reads back to the bit. `came` is what came of
+/// it, as a comment.
+std::string describeWalk(const Walk& walk, std::string_view came);
 
 /// How a walk stands.
 enum class WalkEnd : std::uint8_t {
     Walking,
     Arrived,
+    /// It walks no more, and is not where it was sent.
+    GaveUp,
     Stuck,
+    OutOfTime,
 };
+
+/// The end as a record spells it.
+std::string_view nameOf(WalkEnd end);
+
+/// The end a record spells `name`, or nothing.
+std::optional<WalkEnd> walkEndNamed(std::string_view name);
 
 /// Tells how a walk ends off where its walker stands each frame.
 class WalkWatch {
@@ -49,8 +82,14 @@ public:
     static constexpr float sStuckWithin = 64.0f;
     static constexpr float sStuckSeconds = 10.0f;
 
-    explicit WalkWatch(const osg::Vec3f& from)
-        : mAnchor(from) {}
+    /// The longest a walk is watched: a person crosses four cells in it.
+    static constexpr float sSecondsMost = 180.0f;
+
+    /// @param reach how far from `to`, along the ground, its walker counts as there.
+    WalkWatch(const osg::Vec3f& from, const osg::Vec3f& to, float reach)
+        : mTo(to)
+        , mReach(reach)
+        , mAnchor(from) {}
 
     /// The walker stands at `at` after `seconds` more, and `travels` while it still means to get there.
     WalkEnd step(const osg::Vec3f& at, bool travels, float seconds);
@@ -59,13 +98,12 @@ public:
     float getSeconds() const { return mSeconds; }
 
 private:
+    osg::Vec3f mTo;
+    float mReach;
+
     /// Where it was when it last got anywhere, and how long ago.
     osg::Vec3f mAnchor;
     float mSinceMoved = 0.0f;
     float mSeconds = 0.0f;
 };
-
-/// The `walks.cfg` section for `walk`, ready to paste, called `name`: numbers a float reads back to the bit. `came`
-/// is what came of it, as a comment.
-std::string describeWalk(const Walk& walk, std::string_view name, std::string_view came);
 } // namespace RtxTool

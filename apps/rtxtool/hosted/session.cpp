@@ -466,8 +466,8 @@ void Session::beforeFrame() {
             mWalkers.take(mNavigationKeys.listen(), *left);
         }
     }
-    if (const Place* const left = mNote.getLeft(); mRequest.mPlayed && left != nullptr) {
-        mWalkers.step(*left);
+    if (mRequest.mPlayed) {
+        mWalkers.step();
     }
     mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep));
 

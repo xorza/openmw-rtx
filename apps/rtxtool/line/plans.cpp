@@ -20,10 +20,12 @@
 
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <apps/rtxtool/model/benchspec.hpp>
+#include <apps/rtxtool/model/blockfile.hpp>
 #include <apps/rtxtool/model/linerefused.hpp>
 #include <apps/rtxtool/model/runidentity.hpp>
 #include <apps/rtxtool/model/tour.hpp>
 #include <apps/rtxtool/model/viewfile.hpp>
+#include <apps/rtxtool/model/walk.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/constants.hpp>
@@ -638,5 +640,20 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
         return stops;
     };
     return hosted;
+}
+
+NavPlan planNav(const Command& command, Framed framed) {
+    // The world the navigator stands in and no more: no distance, and nothing waited for but the cells.
+    framed.mSetup.mMirror.mReach.mCells = 0.0f;
+    framed.mSetup.mSettled = false;
+
+    NavPlan plan{ .mRun = {},
+        .mAsk = { .mWalks = command.mLine.mNav.mWalks,
+            .mOnly = command.mLine.mPlaces.mCell,
+            .mList = readWalks(BlockFile::load(walksFile())) },
+        .mOut = outOf(command) };
+    plan.mRun = sessionFor(command, std::move(framed), {});
+    plan.mRun.mFolders = { plan.mOut };
+    return plan;
 }
 } // namespace RtxTool

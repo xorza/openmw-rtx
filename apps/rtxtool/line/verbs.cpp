@@ -24,7 +24,8 @@ struct VerbRow {
 /// statement: a command renamed here is renamed in both. `view` flies nothing and freezes nothing, and keeps
 /// the game's interface, because somebody is flying it; `check` and `shot` fly a route unfrozen and stand
 /// still elsewhere; `bench` measures what moves; `noise` stands still, because a reference is many frames of
-/// one frame; `tour` flies a living world's frames as a player sees them, under the census.
+/// one frame; `tour` flies a living world's frames as a player sees them, under the census;
+/// `nav` draws only what the game must to change cells, and nobody looks.
 constexpr std::array<VerbRow, static_cast<std::size_t>(Verb::Count)> sRows{ {
     { Verb::Info, "info", VerbPolicy{} },
     { Verb::Scene, "scene", VerbPolicy{ .mFreezes = true } },
@@ -41,6 +42,7 @@ constexpr std::array<VerbRow, static_cast<std::size_t>(Verb::Count)> sRows{ {
     { Verb::Noise, "noise", VerbPolicy{ .mFreezes = true, .mRestartsOnHugePages = true } },
     { Verb::Tour, "tour",
         VerbPolicy{ .mFollowsTracks = true, .mUse = FrameUse::Timed, .mStandsAtChange = Rtx::HoldTier::Shown } },
+    { Verb::Nav, "nav", VerbPolicy{ .mUse = FrameUse::Timed, .mShaders = VerbShaders::Shipped } },
 } };
 
 /// The names, checked where they are declared: each command once, in enum order, no spelling shared.

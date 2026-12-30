@@ -394,8 +394,7 @@ TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
 
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--views=balmora" }), Verb::View),
-        "`view` does not read --views, which belongs to every command but `info`, `view`, `film` and "
-        "`tour`.\n"
+        "`view` does not read --views, which belongs to `scene`, `shot`, `bench`, `check` and `noise`.\n"
     );
 
     EXPECT_EQ(options.complainAbout(parse(options, { "--views=balmora" }), Verb::Bench), "")
@@ -415,11 +414,11 @@ TEST(RtxToolOptionsTest, aCommandRefusesAnOptionItDoesNotRead) {
     // sky on the line would be thrown away.
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--hour=6" }), Verb::Film),
-        "`film` does not read --hour, which belongs to every command but `info`, `film` and `tour`.\n"
+        "`film` does not read --hour, which belongs to every command but `info`, `film`, `tour` and `nav`.\n"
     );
     EXPECT_EQ(
         options.complainAbout(parse(options, { "--weather=Rain" }), Verb::Tour),
-        "`tour` does not read --weather, which belongs to every command but `info`, `film` and `tour`.\n"
+        "`tour` does not read --weather, which belongs to every command but `info`, `film`, `tour` and `nav`.\n"
     );
     EXPECT_EQ(options.complainAbout(parse(options, { "--keys=tour.keys" }), Verb::View), "")
         << "a window writes the keys a film reads";
@@ -506,7 +505,7 @@ TEST(RtxToolOptionsTest, anOwnedOptionSaysSoInItsHelpLine) {
 
     const auto lineFor = [&](const std::string& name) { return options.mDescription.find(name, false).description(); };
 
-    EXPECT_TRUE(lineFor("views").starts_with("with every command but `info`, `view`, `film` and `tour`, "))
+    EXPECT_TRUE(lineFor("views").starts_with("with `scene`, `shot`, `bench`, `check` and `noise`, "))
         << lineFor("views");
     EXPECT_TRUE(lineFor("find").starts_with("with `scene`, ")) << lineFor("find");
     EXPECT_TRUE(lineFor("warmup").starts_with("with `bench`, ")) << "the clock is a bench's to wait for";
@@ -547,16 +546,18 @@ TEST(RtxVerbsTest, everyCommandHasOneName) {
     EXPECT_EQ(verbNamed("noise"), Verb::Noise);
     EXPECT_EQ(verbName(Verb::Tour), "tour");
     EXPECT_EQ(verbNamed("tour"), Verb::Tour);
+    EXPECT_EQ(verbName(Verb::Nav), "nav");
+    EXPECT_EQ(verbNamed("nav"), Verb::Nav);
     EXPECT_EQ(verbNamed("nonesuch"), std::nullopt);
     EXPECT_EQ(verbNamed(""), std::nullopt);
 
-    // Nine commands, each its own bit: a set holds exactly what it was given, and its complement the
+    // Ten commands, each its own bit: a set holds exactly what it was given, and its complement the
     // rest.
-    EXPECT_EQ(VerbSet::every().size(), 9u) << "the nine `--help` prints";
+    EXPECT_EQ(VerbSet::every().size(), 10u) << "the ten `--help` prints";
     EXPECT_EQ(VerbSet{}.size(), 0u);
     EXPECT_EQ(VerbSet::every().complement(), VerbSet{});
     EXPECT_EQ(VerbSet{}.complement(), VerbSet::every());
-    EXPECT_EQ(VerbSet{ Verb::Shot }.complement().size(), 8u);
+    EXPECT_EQ(VerbSet{ Verb::Shot }.complement().size(), 9u);
     EXPECT_FALSE(VerbSet{ Verb::Shot }.complement().contains(Verb::Shot));
     EXPECT_TRUE(VerbSet{ Verb::Shot }.complement().contains(Verb::Noise));
     EXPECT_TRUE((VerbSet{ Verb::Bench, Verb::Check }.contains(Verb::Check)));

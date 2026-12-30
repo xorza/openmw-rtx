@@ -20,6 +20,10 @@ std::filesystem::path suitesFile() {
     return std::filesystem::path(OPENMW_RTX_SUITES_FILE);
 }
 
+std::filesystem::path walksFile() {
+    return std::filesystem::path(OPENMW_RTX_WALKS_FILE);
+}
+
 std::filesystem::path keysDirectory() {
     return std::filesystem::path(OPENMW_RTX_KEYS_DIR);
 }

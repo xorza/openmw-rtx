@@ -23,6 +23,9 @@ std::filesystem::path viewsFile();
 /// The suites, each a list of places in `viewsFile`: `benches.cfg` in the harness's folder.
 std::filesystem::path suitesFile();
 
+/// The legs and the cells `nav --walkers` walks: `walks.cfg` in the harness's folder.
+std::filesystem::path walksFile();
+
 /// The data directory a watched run adds for the keys it answers to, and the played game never
 /// does.
 std::filesystem::path keysDirectory();

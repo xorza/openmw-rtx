@@ -176,6 +176,7 @@ target_sources(
         rtxtool/model/longestframes.cpp
         rtxtool/model/longestkept.cpp
         rtxtool/model/measurewindow.cpp
+        rtxtool/model/navrecord.cpp
         rtxtool/model/placefigures.cpp
         rtxtool/model/placereport.cpp
         rtxtool/model/premises.cpp

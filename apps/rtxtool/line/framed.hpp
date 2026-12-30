@@ -47,6 +47,9 @@ inline constexpr FrameSize sCheckFrame{ .mWidth = 957, .mHeight = 539 };
 /// its figures, and every frame drawn sooner is the streaming driven harder.
 inline constexpr FrameSize sTourFrame{ .mWidth = 800, .mHeight = 600 };
 
+/// What `nav` draws where the line names no size: next to nothing, since nobody looks.
+inline constexpr FrameSize sNavFrame{ .mWidth = 160, .mHeight = 90 };
+
 /// What every film is made under, and no line chooses another: native, every pixel traced and
 /// the upscaler still reconstructing across frames, because a film is watched and never timed,
 /// and the one picture a person keeps is the best one the renderer draws.
