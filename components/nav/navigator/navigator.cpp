@@ -299,6 +299,7 @@ void Navigator::postTiles(const TileRange& tiles, const bool unknownAlone, const
 void Navigator::clearLater(const std::shared_ptr<NavMesh>& mesh) {
     if (std::ranges::find(mLeavings, mesh) == mLeavings.end()) {
         mLeavings.push_back(mesh);
+        mHasWork.notify_one();
     }
 }
 

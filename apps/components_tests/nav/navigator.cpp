@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <future>
 #include <memory>
 #include <optional>
 #include <span>
@@ -1004,6 +1005,25 @@ TEST_F(DetourNavigatorNavigatorTest, another_worldspace_starts_empty) {
         mNavigator->awaitAll();
         ASSERT_EQ(getUsedTiles(*mNavigator->getNavMesh(mAgentBounds)), std::vector<TilePosition>());
     }
+}
+
+/// **A wait ends after one size took another's place, with no update between**: the mesh of the one that left is taken
+/// down by the thread, which sleeps when nothing is left to build. A wait that never ends is woken by the update here,
+/// so the test fails and does not hang.
+TEST_F(DetourNavigatorNavigatorTest, a_size_that_takes_anothers_place_leaves_nothing_to_wait_for) {
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    mNavigator->edit().addHeights(mCellPosition, 8192, HeightfieldPlane{ 0 });
+    update(*mNavigator, mPlayerPosition);
+    mNavigator->awaitAll();
+
+    mNavigator->removeAgent(mAgentBounds);
+    AgentBounds taller = mAgentBounds;
+    taller.mHalfExtents.z() *= 2;
+    ASSERT_TRUE(mNavigator->addAgent(taller));
+    std::future<void> waited = std::async(std::launch::async, [&] { mNavigator->awaitAll(); });
+    EXPECT_EQ(waited.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+    update(*mNavigator, mPlayerPosition);
+    waited.get();
 }
 
 /// **A size has a mesh while a walker of it is there**, and there are at most 32 at once.
