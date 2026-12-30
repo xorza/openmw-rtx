@@ -16,6 +16,7 @@ target_sources(
         hosted/cameradriver.cpp
         hosted/checks.cpp
         hosted/hosted.cpp
+        hosted/hostedgame.cpp
         hosted/measurer.cpp
         hosted/memorykey.cpp
         hosted/session.cpp
@@ -34,6 +35,7 @@ target_sources(
                 hosted/cameradriver.hpp
                 hosted/checks.hpp
                 hosted/hosted.hpp
+                hosted/hostedgame.hpp
                 hosted/measurer.hpp
                 hosted/memorykey.hpp
                 hosted/session.hpp

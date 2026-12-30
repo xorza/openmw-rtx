@@ -23,7 +23,6 @@
 #include <apps/openmw/mwrender/rtx/rtxstart.hpp>
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/globals.hpp>
-#include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/finding.hpp>
 #include <apps/rtxtool/model/placefigures.hpp>
 #include <apps/rtxtool/model/placereport.hpp>
@@ -196,15 +195,6 @@ void Session::abandon(const std::string_view why) {
     mRecord.abandon(mRequest);
     mSequence.abandoned();
     MWBase::Environment::get().getStateManager()->requestQuit();
-}
-
-bool Session::isPlaying() const {
-    if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_Running) {
-        return false;
-    }
-
-    MWBase::World* world = MWBase::Environment::get().getWorld();
-    return world != nullptr && !world->getPlayerPtr().isEmpty();
 }
 
 WorldStands Session::standsAt(const Stop& stop) const {
@@ -401,7 +391,7 @@ void Session::beforeFrame() {
         return;
     }
 
-    if (!isPlaying()) {
+    if (!Staging::isPlaying()) {
         return;
     }
 

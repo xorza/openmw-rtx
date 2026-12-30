@@ -103,14 +103,13 @@ public:
     /// where it would otherwise exit nought and leave the last run's record standing.
     void endedEarly();
 
+    const SessionRequest& getRequest() const { return mRequest; }
+
     /// What the run came to: the places, the report, the verdict, where the eye was left and the pictures it
     /// kept. Asked once, as the pictures are handed over.
     SessionResult conclude();
 
 private:
-    /// Whether the game has a world with a player in it. Nothing happens before it does.
-    bool isPlaying() const;
-
     /// Ends the run as a failure, saying why, and asks the game to quit. An exit status and not
     /// a throw, because a run that cannot go on has still measured whatever it reached.
     void abandon(std::string_view why);

@@ -33,6 +33,12 @@ struct Hold {
 /// after this is drawn at the stop and from nothing before it.
 Result<Hold, std::string> stage(const Stop& stop, const SessionRequest& request);
 
+/// Whether the game has a world with a player in it. Nothing happens before it does.
+bool isPlaying();
+
+/// Starts every generator the game draws from again at `seed`, so what follows draws the same whatever came before it.
+void seedRandom(std::uint32_t seed);
+
 /// The days passed a new game starts on: the content's own `DaysPassed` global, from which a
 /// stop's day is counted, 16 Last Seed in Morrowind.
 std::int32_t newGameDaysPassed();
