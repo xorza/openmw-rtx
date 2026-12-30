@@ -745,6 +745,13 @@ A verb, `nav`:
 - **A walk is stuck once ten seconds move it no more than 64 units.** The AI itself gives up on nothing: it dodges for
   as long as it is told to travel.
 
+## Changed
+
+- **A worker keeps the buffers it gathers a tile in, and not those it builds one in.** The gathering runs under the lock
+  an edit waits on, and a test holds it to no allocation. Building a tile takes 5 ms, and with all of Recast's memory
+  from a stack the worker keeps it took the same: 4.97 ms against 4.99 alone, 6.28 against 6.30 with twelve at work.
+  The stack would have held 3 MB a worker for good.
+
 ## Found
 
 - **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
@@ -760,8 +767,7 @@ batch 5 on, `./omw release tour` over a full store and the `nav` verb's record a
 
 7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The first
    part is in, as drawn below. Left, each a commit:
-    1. A worker's buffers are kept between tiles, held by a test that counts allocations.
-    2. A library a folder.
+    1. A library a folder.
 
     ```
     Navigator ── owns ── Scene            its own lock, held by an Edit

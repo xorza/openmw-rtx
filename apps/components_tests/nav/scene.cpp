@@ -21,6 +21,7 @@
 #include <BulletCollision/CollisionShapes/btSphereShape.h>
 #include <BulletCollision/CollisionShapes/btTriangleMesh.h>
 
+#include <apps/components_tests/rtx/support/allocations.hpp>
 #include <components/bullethelpers/heightfield.hpp>
 #include <components/bullethelpers/processtrianglecallback.hpp>
 #include <components/misc/convert.hpp>
@@ -81,14 +82,14 @@ struct NavSceneTest : testing::Test {
     }
 
     TileGeometry gather(const TilePosition& tile) const {
-        GatherBuffers buffers;
+        Scene::GatherBuffers buffers;
         TileGeometry geometry;
         EXPECT_TRUE(mScene.gather(tile, buffers, geometry));
         return geometry;
     }
 
     bool isGround(const TilePosition& tile) const {
-        GatherBuffers buffers;
+        Scene::GatherBuffers buffers;
         TileGeometry geometry;
         return mScene.gather(tile, buffers, geometry);
     }
@@ -517,6 +518,39 @@ TEST_F(NavSceneTest, aTileHasTheTrianglesOfAMeshThatReachIt) {
         }
         EXPECT_GE(found, 40u) << "each is in one at the least";
     }
+}
+
+/// **A tile gathered again asks the heap for nothing**, as an edit waits on the lock it is gathered under. Of all there
+/// is: boxes enough to split the index, a mesh, land, water and a link.
+TEST_F(NavSceneTest, gatheringATileAgainAllocatesNothing) {
+    std::vector<std::shared_ptr<btBoxShape>> boxes;
+    for (std::int32_t i = 0; i < 40; ++i) {
+        boxes.push_back(std::make_shared<btBoxShape>(btVector3(20, 20, 100)));
+        mScene.edit().add(
+            ObjectId(boxes.back().get()), { .mGround = boxes.back() }, at(i % 4), ObjectPlacement::Placed
+        );
+    }
+    btTriangleMesh triangles;
+    triangles.addTriangle(btVector3(0, 0, 0), btVector3(500, 0, 0), btVector3(0, 500, 0));
+    btBvhTriangleMeshShape unscaled(&triangles, true);
+    const auto mesh = std::make_shared<btScaledBvhTriangleMeshShape>(&unscaled, btVector3(1, 1, 1));
+    mScene.edit().add(ObjectId(mesh.get()), { .mGround = mesh }, at(0), ObjectPlacement::Placed);
+    constexpr std::size_t side = 65;
+    const std::vector<float> heights(side * side, 3.0f);
+    mScene.edit().addHeights({ 0, 0 }, 8192, HeightfieldSurface{ .mHeights = heights.data(), .mSize = side });
+    mScene.edit().addWater({ 0, 0 }, sNoBounds, -25);
+    const Link link{ .mStart = { 10, 10, 0 }, .mEnd = { 900, 10, 0 }, .mArea = AreaType_door };
+    mScene.edit().setLinks(mId, std::span(&link, 1));
+
+    Scene::GatherBuffers buffers;
+    TileGeometry geometry;
+    ASSERT_TRUE(mScene.gather({ 0, 0 }, buffers, geometry));
+    // Ten boxes, the mesh, and the 8 by 8 squares the tile and its border reach.
+    ASSERT_EQ(geometry.mAreas.size(), 10u * 12u + 1u + 2u * 8u * 8u);
+    ASSERT_EQ(geometry.mWater.size(), 1u);
+    ASSERT_EQ(geometry.mLinks.size(), 1u);
+    EXPECT_EQ(Rtx::Testing::allocationsIn([&] { mScene.gather({ 0, 0 }, buffers, geometry); }), 0u);
+    EXPECT_EQ(geometry.mAreas.size(), 10u * 12u + 1u + 2u * 8u * 8u);
 }
 
 /// **A tile's stamp changes with what stands in it, and only then**, as an overlay draws a tile again by it.

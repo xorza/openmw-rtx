@@ -65,7 +65,7 @@ void addLand(Scene& scene, const TileInput& input) {
 }
 
 TileGeometry gatherTile(const Scene& scene) {
-    GatherBuffers buffers;
+    Scene::GatherBuffers buffers;
     TileGeometry geometry;
     EXPECT_TRUE(scene.gather(TilePosition(0, 0), buffers, geometry));
     return geometry;

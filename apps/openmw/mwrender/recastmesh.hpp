@@ -55,7 +55,7 @@ private:
     std::map<Nav::TilePosition, Group> mGroups;
     osg::ref_ptr<osg::StateSet> mGroupStateSet;
     osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
-    Nav::GatherBuffers mGathering;
+    Nav::Scene::GatherBuffers mGathering;
     Nav::TileGeometry mGeometry;
 
     void draw(const Nav::Scene& scene, const Nav::TilePosition& tile, const Nav::BuildSettings& settings, Group& group);

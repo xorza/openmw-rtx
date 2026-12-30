@@ -40,19 +40,14 @@ struct ObjectShape {
     std::shared_ptr<const btCollisionShape> mAvoid = nullptr;
 };
 
-/// What `Scene::gather` works in, kept from one call to the next.
-struct GatherBuffers {
-    std::vector<ShapePart> mParts;
-    std::vector<ObjectShape> mOwners;
-    std::vector<GroundTriangle> mTriangles;
-};
-
 class SceneEdit;
 
 /// All that stands where actors walk: objects, land, water and links. Any thread may gather a tile of it while one
 /// edits it.
 class Scene {
 public:
+    struct GatherBuffers;
+
     /// @param restTime how long of the world's time an object goes untold before it rests.
     Scene(const BuildSettings& settings, std::chrono::nanoseconds restTime);
     ~Scene() = default;
@@ -163,6 +158,14 @@ private:
 
     /// Every tile the water stands in has changed.
     void noteChange(const Water& water);
+};
+
+/// What `Scene::gather` works in, kept from one call to the next so that it asks the heap for nothing.
+struct Scene::GatherBuffers {
+    std::vector<IndexValue> mFound;
+    std::vector<ShapePart> mParts;
+    std::vector<ObjectShape> mOwners;
+    std::vector<GroundTriangle> mTriangles;
 };
 
 /// The scene's lock, and every change there is as a member of it: one made without the lock does not compile.

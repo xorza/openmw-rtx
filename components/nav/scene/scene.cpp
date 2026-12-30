@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
+#include <iterator>
 #include <limits>
 #include <optional>
 #include <tuple>
@@ -211,15 +212,18 @@ bool Scene::gather(const TilePosition& tile, GatherBuffers& buffers, TileGeometr
     const TileBounds bounds = makeRealTileBoundsWithBorder(mSettings, tile);
     const double side = getRealTileSize(mSettings);
     const btVector3 corner(tile.x() * side, tile.y() * side, 0);
+    buffers.mFound.clear();
     buffers.mParts.clear();
     buffers.mTriangles.clear();
     geometry.clear();
     bool stands = false;
     {
         const std::scoped_lock lock(mMutex);
+        // Not `qbegin`, whose iterator keeps its place on the heap.
         const IndexPoint point(tile.x(), tile.y());
-        for (auto found = mIndex.qbegin(boost::geometry::index::intersects(point)); found != mIndex.qend(); ++found) {
-            const Object& object = *found->second;
+        mIndex.query(boost::geometry::index::intersects(point), std::back_inserter(buffers.mFound));
+        for (const auto& [box, found] : buffers.mFound) {
+            const Object& object = *found;
             buffers.mParts.insert(buffers.mParts.end(), object.mParts.begin(), object.mParts.end());
             buffers.mOwners.push_back(object.mShape);
             geometry.mHoldsMoved |= object.mPlacement == ObjectPlacement::Moved;

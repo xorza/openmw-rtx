@@ -197,7 +197,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - Mended with it, each a candidate for upstream: land is cut along physics' diagonals, which moves three heights the
   integration tests expect; the mesh asks for no more tiles than it has room for; an interior's water covers all of it,
   where it covered a quarter of the plane; a change that came while a tile's triangles were made is no longer lost; the
-  water of an ESM4 worldspace's cells is as wide as they are, where it was a Morrowind cell's; `mwrender/pathgrid.hpp` loses a declaration nothing used.
+  water of an ESM4 worldspace's cells is as wide as they are, where it was a Morrowind cell's; `mwrender/pathgrid.hpp`
+  loses a declaration nothing used.
 - A tile is built in stages over plain values (`components/nav/tile`): `setGround`, `fillVoxels`, `buildPolygons`,
   `makeTileBytes`. `makenavmesh`, `preparednavmeshdata`, `recast`, `navmeshdata` and `serialization` are gone, with the
   tests' `generate.hpp`. One voxel field serves every size, and a tile is one checked block (`TileMesh`) in memory and

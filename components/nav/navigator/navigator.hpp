@@ -113,7 +113,7 @@ private:
     struct Work {
         TileJob mJob;
         std::vector<Target> mTargets;
-        GatherBuffers mGathering;
+        Scene::GatherBuffers mGathering;
         TileGeometry mGeometry;
     };
 
