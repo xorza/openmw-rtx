@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <filesystem>
 #include <functional>
 #include <memory>
@@ -30,6 +29,7 @@
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
+#include <components/nav/tile/settingsutils.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/testing/util.hpp>
 
@@ -65,12 +65,27 @@ struct DetourNavigatorNavigatorTest : Test {
     const AgentBounds mAgentBounds{ .mShapeType = CollisionShapeType::Aabb, .mHalfExtents = { 29, 29, 66 } };
     osg::Vec3f mStart{ 52, 460, 1 };
     osg::Vec3f mEnd{ 460, 52, 1 };
-    std::deque<osg::Vec3f> mPath;
-    std::back_insert_iterator<std::deque<osg::Vec3f>> mOut{ mPath };
-    AreaCosts mAreaCosts;
+    std::vector<osg::Vec3f> mPath;
     const osg::Vec2i mCellPosition{ 0, 0 };
-    const float mEndTolerance = 0;
     const btTransform mTransform{ btMatrix3x3::getIdentity(), btVector3(256, 256, 0) };
+
+    /// Looks for a way for `mAgentBounds`, which goes into `mPath`.
+    FoundPath find(
+        const osg::Vec3f& start,
+        const osg::Vec3f& end,
+        const Flags flags,
+        const float endTolerance = 0.0f,
+        const std::span<const osg::Vec3f> checkpoints = {},
+        const Reach reach = Reach::Goal
+    ) {
+        const PathRequest request{ .mStart = start,
+            .mEnd = end,
+            .mReach = reach,
+            .mInclude = flags,
+            .mEndTolerance = endTolerance,
+            .mCheckpoints = checkpoints };
+        return findPath(*mNavigator, mAgentBounds, request, mPath);
+    }
 };
 
 constexpr std::array<float, 5 * 5> defaultHeightfieldData{ {
@@ -150,29 +165,20 @@ std::vector<TilePosition> getUsedTiles(const NavMesh& navMesh) {
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_for_empty_should_return_empty) {
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::NavMeshNotFound
-    );
-    EXPECT_EQ(mPath, std::deque<osg::Vec3f>());
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::NavMeshNotFound);
+    EXPECT_EQ(mPath, std::vector<osg::Vec3f>());
 }
 
 TEST_F(DetourNavigatorNavigatorTest, find_path_for_existing_agent_with_no_navmesh_should_throw_exception) {
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::StartPolygonNotFound
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::StartPolygonNotFound);
 }
 
 TEST_F(DetourNavigatorNavigatorTest, add_agent_should_count_each_agent) {
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->removeAgent(mAgentBounds);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::StartPolygonNotFound
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::StartPolygonNotFound);
 }
 
 TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
@@ -184,10 +190,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_then_find_path_should_return_path) {
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -217,8 +220,8 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_say_whether_it_goes_over_t
     const osg::Vec3f start(100, 250, 0);
     const osg::Vec3f sameFloor(200, 200, 0);
     const osg::Vec3f otherFloor[] = { { 650, 250, 0 } };
-    const auto find = [&](Flags flags, const osg::Vec3f& end, std::span<const osg::Vec3f> checkpoints) {
-        return findPath(*mNavigator, mAgentBounds, start, end, flags, mAreaCosts, mEndTolerance, checkpoints, mOut);
+    const auto look = [&](Flags flags, const osg::Vec3f& end, std::span<const osg::Vec3f> checkpoints) {
+        return find(start, end, flags, 0.0f, checkpoints);
     };
 
     const struct {
@@ -227,13 +230,13 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_say_whether_it_goes_over_t
         Status mStatus = Status::Success;
         bool mOverPathgrid = false;
     } cases[] = {
-        { "the link alone leads there", find(Flag_walk | Flag_usePathgrid, otherFloor[0], {}), Status::Success, true },
-        { "links are barred", find(Flag_walk, otherFloor[0], {}), Status::PartialPath, false },
-        { "the ground leads there", find(Flag_walk | Flag_usePathgrid, sameFloor, {}), Status::Success, false },
-        { "over and back for a checkpoint", find(Flag_walk | Flag_usePathgrid, sameFloor, otherFloor), Status::Success,
+        { "the link alone leads there", look(Flag_walk | Flag_usePathgrid, otherFloor[0], {}), Status::Success, true },
+        { "links are barred", look(Flag_walk, otherFloor[0], {}), Status::PartialPath, false },
+        { "the ground leads there", look(Flag_walk | Flag_usePathgrid, sameFloor, {}), Status::Success, false },
+        { "over and back for a checkpoint", look(Flag_walk | Flag_usePathgrid, sameFloor, otherFloor), Status::Success,
             true },
         { "over in the leg to a checkpoint alone",
-            find(Flag_walk | Flag_usePathgrid, osg::Vec3f(700, 200, 0), otherFloor), Status::Success, true },
+            look(Flag_walk | Flag_usePathgrid, osg::Vec3f(700, 200, 0), otherFloor), Status::Success, true },
     };
 
     for (const auto& [name, found, status, overPathgrid] : cases) {
@@ -251,10 +254,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_to_the_start_position_should_cont
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mStart, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mStart, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath, ElementsAre(Vec3fEq(56.66666412353515625, 460, 0))) << mPath;
 }
@@ -275,10 +275,7 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -293,12 +290,7 @@ TEST_F(DetourNavigatorNavigatorTest, add_object_should_change_navmesh) {
     }
     mNavigator->awaitAll();
 
-    mPath.clear();
-    mOut = std::back_inserter(mPath);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -323,10 +315,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -347,12 +336,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    mPath.clear();
-    mOut = std::back_inserter(mPath);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -366,12 +350,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_changed_object_should_change_navmesh
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    mPath.clear();
-    mOut = std::back_inserter(mPath);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -404,10 +383,7 @@ TEST_F(DetourNavigatorNavigatorTest, for_overlapping_heightfields_objects_should
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -439,10 +415,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -462,12 +435,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    mPath.clear();
-    mOut = std::back_inserter(mPath);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -497,10 +465,7 @@ TEST_F(DetourNavigatorNavigatorTest, removed_object_should_forget_its_avoid_shap
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
     EXPECT_EQ(mPath.size(), 4u) << mPath;
 }
 
@@ -524,10 +489,7 @@ TEST_F(DetourNavigatorNavigatorTest, object_never_added_should_be_nothing_to_upd
     mNavigator->awaitAll();
 
     EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->getRevision(), revision);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
     EXPECT_EQ(mPath.size(), 4u) << mPath;
 }
 
@@ -553,10 +515,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than
     mEnd.x() = 256;
     mEnd.z() = 300;
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_swim).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -586,11 +545,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_when_ground_cross
     mStart.x() = 256;
     mEnd.x() = 256;
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim | Flag_walk, mAreaCosts, mEndTolerance, {}, mOut)
-            .mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_swim | Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -623,11 +578,7 @@ TEST_F(
     mStart.x() = 256;
     mEnd.x() = 256;
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_swim | Flag_walk, mAreaCosts, mEndTolerance, {}, mOut)
-            .mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_swim | Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath, ElementsAre(Vec3fEq(256, 460, -134.0155), Vec3fEq(256, 56.66664886474609375, -34))) << mPath;
 }
@@ -654,10 +605,7 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_ground_when_ground_cros
     mStart.x() = 256;
     mEnd.x() = 256;
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -683,10 +631,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_object_remove_and_update_then_find_p
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -712,10 +657,7 @@ TEST_F(DetourNavigatorNavigatorTest, update_heightfield_remove_and_update_then_f
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -794,10 +736,7 @@ TEST_F(DetourNavigatorNavigatorTest, multiple_threads_should_lock_tiles) {
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -861,10 +800,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_provide_path_over_flat_heightfield) 
     update(*mNavigator, mPlayerPosition);
     awaitRequired(*mNavigator);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -886,11 +822,10 @@ TEST_F(DetourNavigatorNavigatorTest, for_not_reachable_destination_find_path_sho
     update(*mNavigator, mPlayerPosition);
     mNavigator->awaitAll();
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::PartialPath
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::PartialPath);
+    EXPECT_EQ(mPath, std::vector<osg::Vec3f>()) << "the goal was asked for";
 
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk, 0.0f, {}, Reach::Nearest).mStatus, Status::PartialPath);
     EXPECT_THAT(mPath,
         ElementsAre( //
             Vec3fEq(56.66664886474609375, 460, 0), Vec3fEq(222, 290, -68.66674)))
@@ -915,12 +850,7 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
     // or with too short a one, the box misses the ground nearest the end, and the path ends at ground farther off.
     for (const float endTolerance : { 0.0f, 10.0f }) {
         SCOPED_TRACE(endTolerance);
-        mPath.clear();
-        mOut = std::back_inserter(mPath);
-        EXPECT_EQ(
-            findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, endTolerance, {}, mOut).mStatus,
-            Status::Success
-        );
+        EXPECT_EQ(find(mStart, mEnd, Flag_walk, endTolerance).mStatus, Status::Success);
         EXPECT_THAT(mPath,
             ElementsAre( //
                 Vec3fEq(56.66664886474609375, 460, 0),
@@ -928,12 +858,7 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
             << mPath;
     }
 
-    mPath.clear();
-    mOut = std::back_inserter(mPath);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, 50.0f, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk, 50.0f).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1148,10 +1073,7 @@ TEST_F(DetourNavigatorNavigatorTest, a_wait_stands_on_an_empty_tile_that_ground_
         mNavigator->update(edit, mPlayerPosition);
     }
     awaitRequired(*mNavigator);
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(mStart, mEnd, Flag_walk).mStatus, Status::Success);
 }
 
 /// A wait inside an edit would never end, as the threads wait for the edit.
@@ -1196,10 +1118,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_m
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(start, end, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1229,10 +1148,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_around_steep_c
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(start, end, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1266,11 +1182,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_return_path_with_checkpoin
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, checkpoints, mOut)
-            .mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(start, end, Flag_walk, 0.0f, checkpoints).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1306,11 +1218,7 @@ TEST_F(DetourNavigatorNavigatorTest, find_path_should_skip_unreachable_checkpoin
     const osg::Vec3f start(56, 56, 12);
     const osg::Vec3f end(464, 464, 12);
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, checkpoints, mOut)
-            .mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(start, end, Flag_walk, 0.0f, checkpoints).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //
@@ -1463,10 +1371,7 @@ TEST_F(DetourNavigatorNavigatorTest, should_handle_lifted_heightfield) {
     const osg::Vec3f start{ 52, 460, 1001 };
     const osg::Vec3f end{ 460, 52, 1001 };
 
-    EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, start, end, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut).mStatus,
-        Status::Success
-    );
+    EXPECT_EQ(find(start, end, Flag_walk).mStatus, Status::Success);
 
     EXPECT_THAT(mPath,
         ElementsAre( //

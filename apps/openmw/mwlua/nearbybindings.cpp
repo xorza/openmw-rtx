@@ -16,6 +16,7 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/nav/navigator/queries.hpp>
+#include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
 
 #include "context.hpp"
@@ -307,8 +308,15 @@ sol::table initNearbyPackage(const Context& context) {
               std::vector<osg::Vec3f> path;
 
               const Nav::FoundPath found = Nav::findPath(
-                  *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, source, destination,
-                  includeFlags, areaCosts, destinationTolerance, checkpoints, std::back_inserter(path)
+                  *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds,
+                  { .mStart = source,
+                      .mEnd = destination,
+                      .mReach = Nav::Reach::Nearest,
+                      .mInclude = includeFlags,
+                      .mCosts = areaCosts,
+                      .mEndTolerance = destinationTolerance,
+                      .mCheckpoints = checkpoints },
+                  path
               );
 
               sol::table result(lua, sol::create);

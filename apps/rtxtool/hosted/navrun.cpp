@@ -4,7 +4,6 @@
 #include <array>
 #include <exception>
 #include <format>
-#include <iterator>
 #include <ostream>
 #include <set>
 #include <stdexcept>
@@ -39,7 +38,6 @@
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp>
-#include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/status.hpp>
 #include <components/settings/values.hpp>
@@ -136,9 +134,7 @@ bool hasWay(
 ) {
     constexpr Nav::Flags flags = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor;
     const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
-    way.clear();
-    return Nav::findPath(navigator, walker, from, to, flags, Nav::AreaCosts{}, 0.0f, {}, std::back_inserter(way))
-               .mStatus
+    return Nav::findPath(navigator, walker, { .mStart = from, .mEnd = to, .mInclude = flags }, way).mStatus
         == Nav::Status::Success;
 }
 

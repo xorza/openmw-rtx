@@ -1,5 +1,4 @@
 #include <cstdint>
-#include <deque>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -26,7 +25,7 @@ struct Drawn {
 
 Drawn draw(
     const osg::Vec3f& position,
-    const std::deque<osg::Vec3f>& points,
+    const std::vector<osg::Vec3f>& points,
     const PathAnswer& answer,
     const std::uint32_t alpha = 255
 ) {
@@ -81,7 +80,7 @@ TEST(MWRenderPathLinesTest, aPathIsDrawnFromTheActorThroughItsPoints) {
 /// that goes straight, and the last alone of one drawn out past its end.
 TEST(MWRenderPathLinesTest, aLegNobodyLookedAWayForIsDashed) {
     const std::vector<osg::Vec3f> dashes{ { 0, 0, 34 }, { 16, 0, 34 }, { 32, 0, 34 }, { 40, 0, 34 } };
-    const std::deque<osg::Vec3f> one{ { 40, 0, 0 } };
+    const std::vector<osg::Vec3f> one{ { 40, 0, 0 } };
     for (const PathOrigin origin : { PathOrigin::Straight, PathOrigin::NoMesh }) {
         EXPECT_EQ(draw({}, one, PathAnswer{ .mOrigin = origin, .mGoal = one.back() }).mVertices, dashes);
     }
@@ -91,7 +90,7 @@ TEST(MWRenderPathLinesTest, aLegNobodyLookedAWayForIsDashed) {
         dashes
     );
 
-    const std::deque<osg::Vec3f> two{ { 0, 0, 0 }, { 40, 0, 0 } };
+    const std::vector<osg::Vec3f> two{ { 0, 0, 0 }, { 40, 0, 0 } };
     std::vector<osg::Vec3f> lineThenDashes{ { -9, 0, 34 }, { 0, 0, 34 } };
     lineThenDashes.insert(lineThenDashes.end(), dashes.begin(), dashes.end());
     EXPECT_EQ(

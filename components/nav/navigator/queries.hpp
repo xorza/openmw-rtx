@@ -1,54 +1,24 @@
 #pragma once
 
-#include <iterator>
 #include <optional>
-#include <span>
+#include <vector>
 
-#include <components/nav/mesh/findsmoothpath.hpp>
-#include <components/nav/mesh/navmesh.hpp>
+#include <osg/Vec3f>
+
+#include <components/nav/mesh/pathrequest.hpp>
 #include <components/nav/types/flags.hpp>
 
-#include "navigator.hpp"
-#include "settings.hpp"
-
 namespace Nav {
-/**
- * @brief findPath fills output iterator with points of scene surfaces to be used for actor to walk through.
- * @param agentBounds defines which navmesh to use.
- * @param start path from given point.
- * @param end path at given point.
- * @param includeFlags setup allowed navmesh areas.
- * @param out the beginning of the destination range.
- * @param endTolerance defines maximum allowed distance to end path point in addition to agentHalfExtents, in the game's
- * units as every other length.
- * @param checkpoints is a sequence of positions the path should go over if possible.
- * @return how the search ended, and whether the path goes over the pathgrid.
- */
-inline FoundPath findPath(
+struct AgentBounds;
+class Navigator;
+
+/// Fills `path` with the way `request` asks for, over the mesh of `agentBounds`: with nothing where it has no answer.
+FoundPath findPath(
     const Navigator& navigator,
     const AgentBounds& agentBounds,
-    const osg::Vec3f& start,
-    const osg::Vec3f& end,
-    const Flags includeFlags,
-    const AreaCosts& areaCosts,
-    float endTolerance,
-    std::span<const osg::Vec3f> checkpoints,
-    std::output_iterator<osg::Vec3f> auto out
-) {
-    const auto navMesh = navigator.getNavMesh(agentBounds);
-    if (navMesh == nullptr) {
-        return { .mStatus = Status::NavMeshNotFound };
-    }
-    const Settings& settings = navigator.getSettings();
-    FromNavMeshCoordinatesIterator outTransform(out, settings.mRecast);
-    const auto query = navMesh->query();
-    return findSmoothPath(
-        *query, toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
-        toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, end), includeFlags,
-        areaCosts, settings.mDetour, toNavMeshCoordinates(settings.mRecast, endTolerance),
-        ToNavMeshCoordinatesSpan(checkpoints, settings.mRecast), outTransform
-    );
-}
+    const PathRequest& request,
+    std::vector<osg::Vec3f>& path
+);
 
 /**
  * @brief findRandomPointAroundCircle returns random location on navmesh within the reach of specified location.

@@ -128,7 +128,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             osg::ref_ptr<osg::Group> group;
             {
                 const auto query = navMeshPtr->query();
-                const dtNavMesh& navMesh = *query->getAttachedNavMesh();
+                const dtNavMesh& navMesh = *query->mWhole.getAttachedNavMesh();
                 const dtMeshTile* meshTile = navMesh.getTileAt(position.x(), position.y(), 0);
                 if (meshTile == nullptr) {
                     continue;

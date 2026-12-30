@@ -564,20 +564,6 @@ A verb, `nav`:
 - **Sizes are exact, not rounded into classes.** Rounding is the
   [usual answer](https://arongranberg.com/astar/docs/multipleagenttypes.html) to many sizes, and it turns a creature
   away from gaps it fits. A vanilla room holds too few to need it.
-- **Islands are kept as groups a tile, joined across tiles**, as
-  [0 A.D.](https://raw.githubusercontent.com/0ad/0ad/master/source/simulation2/helpers/HierarchicalPathfinder.h) keeps
-  regions a chunk. A changed tile is grouped again and joined to its neighbours, and then the groups alone are numbered,
-  a few a tile. Refused: numbering every polygon again, which held the mesh for up to 0.9 ms on land in the trial, with
-  a frame's query behind it.
-- **The islands are numbered for each set of flags asked for**, sixteen at most, as 0 A.D. has a map a passability
-  class. The game asks for a path without pathgrid links first and with them second. One numbering for both would call
-  a goal that only a link leads to joined, and the first search would run to its end.
-- **An island may claim too much and never too little.** A link one way counts as both. The search then finds no way, as
-  today.
-- **A path is searched for whole, in the frame that asks.** Refused: the path queue of
-  [Detour's crowd](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourCrowd.cpp),
-  which spreads searches over updates at 100 steps each. An actor would walk on with no answer, which changes every AI
-  package upstream owns, for a search the game's own distances keep short.
 - **Not one mesh with sizes marked in it.** A person's search takes three to six times as long, 1% of paths are lost,
   and every creature is rounded to one of three or four sizes.
 - **Stages over plain data, no entity system.** What varies is a tile, and there are at most 1,681 round the player.
@@ -755,6 +741,12 @@ A verb, `nav`:
   interface that takes a vertex at a time, and the overlay is its one user. The three files that did it moved in from
   `sceneutil` as they were, beside the navigator's log operators.
 
+- **A search may look at 65,535 polygons, not 8,192.** Of some 16,400 goals in reach on land 21 were lost at 8,192, and
+  a search within one cell needed 9,049. None was lost at 65,535, in the same time
+  (`docs/research/2026-12-31-islands-on-land.md`).
+- **`areJoined` is handed the mesh and may number the islands as it answers**, so it is no const member: the first
+  question after a change pays, and a run of changes with none between them pays once.
+
 ## Found
 
 - **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
@@ -768,15 +760,6 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-8. **Islands and the larger search**: `Islands`, `MeshQueries`, and `Reach` in place of the AI's `PathType`.
-   `max nav mesh query nodes` goes to 8,192.
-    - Two floors apart are two islands; a tile, a door or a pathgrid link between them makes one; taking it away, two.
-    - A floor only a pathgrid link leads to is another island without `Flag_usePathgrid`, and the same with it.
-    - Over random orders of tiles put and taken, `areJoined` agrees with a flood over the polygons.
-    - Goals on land are held against a flood over the voxels, and none a person can reach is lost.
-    - A tile leaves scraps of up to 60 squares apart from floor its voxels join, about one in two tiles on land. Each is
-      joined through the tile beside it, or is traced to its cause.
-    - Timed on land: a tile's update of the islands, and the worst search within one cell.
 9. **The one rule**: `getCollisionType`, `loadObjectShape`, `getSceneModel`, `navigatorcontent`, with the scene and the
    physics calling them. No tile's key changes: a vanilla tour over a store it has filled builds no more tiles
    after than before.

@@ -14,13 +14,14 @@ namespace Nav {
 NavMesh::NavMesh(const BuildSettings& settings, const DetourSettings& detour, const std::int32_t tilesMost)
     : mTilesMost(static_cast<std::size_t>(tilesMost))
     , mArea{ .mReach = TileReach::holdingAtMost(tilesMost) }
-    , mSlots(mArea.mReach) {
+    , mSlots(mArea.mReach)
+    , mQueries(mMesh, detour, mTilesMost) {
     dtNavMeshParams params{};
     params.tileWidth = getTileSize(settings);
     params.tileHeight = getTileSize(settings);
     params.maxTiles = tilesMost;
     params.maxPolys = settings.mMaxPolygons;
-    if (dtStatusFailed(mMesh.init(&params)) || dtStatusFailed(mQuery.init(&mMesh, detour.mMaxNavMeshQueryNodes))) {
+    if (dtStatusFailed(mMesh.init(&params))) {
         throw std::runtime_error("Failed to make a navigation mesh");
     }
 }
@@ -77,6 +78,7 @@ void NavMesh::put(const TilePosition& tile, TileBytes&& bytes) {
     [[maybe_unused]] const dtStatus status
         = mMesh.addTile(bytes.mData.get(), bytes.mSize, flags, dtTileRef{ 0 }, &slot.mRef);
     assert(dtStatusSucceed(status));
+    updateIslands(slot.mRef);
     slot.mState = TileState::Walkable;
     slot.mBytes = std::move(bytes);
     slot.mRevision = ++mRevision;
@@ -127,6 +129,11 @@ void NavMesh::removeTile(const dtTileRef ref) {
     // Its bytes are this mesh's, so none are handed back.
     [[maybe_unused]] const dtStatus status = mMesh.removeTile(ref, nullptr, nullptr);
     assert(dtStatusSucceed(status));
+    updateIslands(ref);
+}
+
+void NavMesh::updateIslands(const dtTileRef ref) {
+    mQueries.mIslands.update(mMesh, mMesh.decodePolyIdTile(ref));
 }
 
 void NavMesh::removeLastLeft() {

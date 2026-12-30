@@ -64,7 +64,7 @@ bool AiPursue::execute(
     // check the true distance in case the target is far away in Z-direction
     bool reached = pathTo(
                        actor, dest, duration, characterController.getSupportedMovementDirections(), pathTolerance,
-                       (actorPos - dest).length(), PathType::Partial
+                       (actorPos - dest).length(), Nav::Reach::Nearest
                    )
         && std::abs(dest.z() - actorPos.z()) < pathTolerance;
 

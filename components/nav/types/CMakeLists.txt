@@ -15,5 +15,6 @@ openmw_rtx_library(
         link.hpp
         objectid.hpp
         objectplacement.hpp
+        reach.hpp
         status.hpp
 )

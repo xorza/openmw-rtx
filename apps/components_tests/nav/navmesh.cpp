@@ -52,8 +52,8 @@ struct NavMeshTest : testing::Test {
     }
 
     bool isInDetour(const TilePosition& tile) const {
-        const auto query = mMesh.query();
-        return query->getAttachedNavMesh()->getTileAt(tile.x(), tile.y(), 0) != nullptr;
+        const auto queries = mMesh.query();
+        return queries->mWhole.getAttachedNavMesh()->getTileAt(tile.x(), tile.y(), 0) != nullptr;
     }
 };
 

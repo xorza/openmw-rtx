@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <deque>
+#include <vector>
 
 #include <osg/Array>
 #include <osg/Vec3f>
@@ -17,7 +17,7 @@ namespace MWRender {
 /// all of it is painted over the picture at.
 void appendPathLines(
     const osg::Vec3f& position,
-    const std::deque<osg::Vec3f>& points,
+    const std::vector<osg::Vec3f>& points,
     const MWMechanics::PathAnswer& answer,
     std::uint32_t alpha,
     osg::Vec3Array& vertices,

@@ -17,6 +17,7 @@
 #include <components/misc/pathgridutils.hpp>
 #include <components/misc/rng.hpp>
 #include <components/nav/navigator/queries.hpp>
+#include <components/nav/types/agentbounds.hpp> // IWYU pragma: keep: completes what the world returns
 #include <components/sceneutil/positionattitudetransform.hpp>
 
 #include "actorutil.hpp"
@@ -311,7 +312,7 @@ bool AiCombat::attack(
         const auto& pathGridGraph = getPathGridGraph(pathgrid);
         mPathFinder.buildPath(
             actor, vActorPos, vTargetPos, pathGridGraph, agentBounds, navigatorFlags, areaCosts, storage.mAttackRange,
-            PathType::Full
+            Nav::Reach::Goal
         );
 
         if (!mPathFinder.isPathConstructed()) {
@@ -324,7 +325,7 @@ bool AiCombat::attack(
                 // If the point is close enough, try to find a path to that point.
                 mPathFinder.buildPath(
                     actor, vActorPos, *hit, pathGridGraph, agentBounds, navigatorFlags, areaCosts, storage.mAttackRange,
-                    PathType::Full
+                    Nav::Reach::Goal
                 );
                 if (mPathFinder.isPathConstructed()) {
                     // If path to that point is found use it as custom destination.

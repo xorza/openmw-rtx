@@ -224,6 +224,11 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   failed, whatever the reason, and logged. A path's end tolerance is in the game's units (`findPath`), where 1 meant 34
   of them.
 - The updater's threads run at the normal priority, where upstream lowers them to idle (`docs/navigator.md`).
+- A path is asked for with one value (`Nav::PathRequest`) and goes into a vector, so `PathFinder` keeps its points in one
+  where it had a deque. `Nav::Reach` stands in place of `PathType`. `max nav mesh query nodes` is 65,535 in
+  `settings-default.cfg`, for 2,048, as a goal out of reach is known without a search (`docs/navigator.md`). A script's
+  `nearby.findPath` to such a goal looks at 1,024 polygons for the nearest place. Cost: a conflict where upstream changes
+  a call that builds a path in `mwmechanics`.
 - What actors walk through, a shape for the eye or the camera alone, stays out of the navigator where it is a door as
   well, as the bake tool has it. `addObject` in `scene.cpp` decides that alone, and the scene updates and removes every
   object alike: such a door was added, then never updated or removed. The integration suite holds it

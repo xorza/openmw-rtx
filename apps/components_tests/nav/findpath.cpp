@@ -1,0 +1,141 @@
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include <DetourNode.h>
+#include <osg/Vec3f>
+#include <osg/io_utils> // IWYU pragma: keep: the vectors' operator<<, which a test's message calls
+
+#include <apps/components_tests/rtx/support/allocations.hpp>
+#include <components/nav/mesh/findpath.hpp>
+#include <components/nav/mesh/pathrequest.hpp>
+#include <components/nav/types/areatype.hpp>
+#include <components/nav/types/flags.hpp>
+#include <components/nav/types/link.hpp>
+#include <components/nav/types/reach.hpp>
+#include <components/nav/types/status.hpp>
+
+#include "smallmesh.hpp"
+#include "voxelscene.hpp"
+
+namespace Nav {
+namespace {
+using Tests::at;
+
+/// Two floors 20 apart, that a link of the pathgrid alone joins: each full of pillars, so a way over it is a search.
+struct NavFindPathTest : testing::Test, Tests::SmallMesh {
+    std::vector<osg::Vec3f> mPath;
+
+    NavFindPathTest() {
+        Tests::VoxelScene scene;
+        scene.addFloor({ -16, 54 }, { -16, 144 }, 0);
+        scene.addFloor({ 74, 144 }, { -16, 144 }, 0);
+        for (std::int32_t y = 32; y < 128; y += 32) {
+            scene.addWall({ 28, 32 }, { y, y + 4 }, { 0, 60 });
+            scene.addWall({ 100, 104 }, { y, y + 4 }, { 0, 60 });
+        }
+        const Link link{ .mStart = at(40, 64), .mEnd = at(88, 64), .mArea = AreaType_pathgrid };
+        put({ 0, 0 }, scene, std::span(&link, 1));
+    }
+
+    FoundPath find(const PathRequest& request) {
+        return findPath(*mMesh.query(), mSettings, at(4, 4, 10), request, mPath);
+    }
+
+    /// How many polygons the last search of each kind looked at.
+    std::int32_t countWhole() const { return mMesh.query()->mWhole.getNodePool()->getNodeCount(); }
+
+    std::int32_t countNearest() const { return mMesh.query()->mNearest.getNodePool()->getNodeCount(); }
+};
+
+TEST_F(NavFindPathTest, aGoalOutOfReachIsKnownWithoutASearch) {
+    const osg::Vec3f checkpoint = at(40, 100);
+    const PathRequest over{
+        .mStart = at(12, 12), .mEnd = at(116, 116), .mInclude = Flag_walk, .mCheckpoints = std::span(&checkpoint, 1)
+    };
+    EXPECT_EQ(find(over).mStatus, Status::PartialPath);
+    EXPECT_EQ(mPath, std::vector<osg::Vec3f>());
+    EXPECT_EQ(countWhole(), 0);
+    EXPECT_EQ(countNearest(), 0);
+
+    PathRequest linked = over;
+    linked.mInclude |= Flag_usePathgrid;
+    const FoundPath found = find(linked);
+    EXPECT_EQ(found.mStatus, Status::Success);
+    EXPECT_TRUE(found.mOverPathgrid);
+    EXPECT_GT(countWhole(), 0);
+    EXPECT_EQ(countNearest(), 0) << "that one is for a goal out of reach";
+}
+
+/// As near as the ground gets to a goal on the other floor, by the search that is kept for it.
+TEST_F(NavFindPathTest, theNearestPlaceToAGoalOutOfReachIsFound) {
+    const PathRequest request{
+        .mStart = at(12, 12), .mEnd = at(116, 64), .mReach = Reach::Nearest, .mInclude = Flag_walk
+    };
+    EXPECT_EQ(find(request).mStatus, Status::PartialPath);
+    EXPECT_EQ(countWhole(), 0);
+    EXPECT_GT(countNearest(), 0);
+    ASSERT_GE(mPath.size(), 2u);
+    // The floor ends at column 54, and a person keeps 7 off its edge.
+    EXPECT_NEAR(mPath.back().x(), 47 * Tests::sVoxel, 1.5f * Tests::sVoxel) << mPath.back();
+    // Detour tells how near a polygon is by the middle of its edge, so the end is a few voxels along from the nearest.
+    EXPECT_NEAR(mPath.back().y(), 64 * Tests::sVoxel, 4 * Tests::sVoxel) << mPath.back();
+}
+
+/// The way is the one without it.
+TEST_F(NavFindPathTest, aCheckpointOutOfReachIsPassedOver) {
+    const osg::Vec3f other = at(116, 64);
+    EXPECT_EQ(
+        find({ .mStart = at(12, 12), .mEnd = at(12, 12), .mInclude = Flag_walk, .mCheckpoints = { &other, 1 } })
+            .mStatus,
+        Status::Success
+    );
+    EXPECT_EQ(countWhole(), 0) << "from a polygon to itself is no search, and neither is the checkpoint";
+
+    PathRequest request{ .mStart = at(12, 12), .mEnd = at(12, 116), .mInclude = Flag_walk };
+    ASSERT_EQ(find(request).mStatus, Status::Success);
+    const std::vector<osg::Vec3f> straight = mPath;
+
+    request.mCheckpoints = std::span(&other, 1);
+    EXPECT_EQ(find(request).mStatus, Status::Success);
+    EXPECT_EQ(mPath, straight);
+
+    const osg::Vec3f same = at(40, 64);
+    request.mCheckpoints = std::span(&same, 1);
+    EXPECT_EQ(find(request).mStatus, Status::Success);
+    EXPECT_NE(mPath, straight);
+    EXPECT_EQ(
+        std::ranges::count_if(mPath, [&](const osg::Vec3f& point) { return (point - same).length() < Tests::sVoxel; }),
+        1
+    ) << "the end of one leg is the start of the next";
+}
+
+/// A tile put between two questions has the islands numbered again, in memory they have.
+TEST_F(NavFindPathTest, aPathAskedForAgainAllocatesNothing) {
+    const osg::Vec3f checkpoint = at(40, 100);
+    const PathRequest requests[] = {
+        { .mStart = at(12, 12), .mEnd = at(116, 116), .mInclude = Flag_walk },
+        { .mStart = at(12, 12), .mEnd = at(116, 116), .mReach = Reach::Nearest, .mInclude = Flag_walk },
+        { .mStart = at(12, 12),
+            .mEnd = at(116, 116),
+            .mInclude = Flag_walk | Flag_usePathgrid,
+            .mCheckpoints = std::span(&checkpoint, 1) },
+    };
+    Tests::VoxelScene floor;
+    floor.addFloor({ -16, 144 }, { -16, 144 }, 0);
+    for (std::int32_t round = 0; round < 2; ++round) {
+        put({ 1, 0 }, floor);
+        for (const PathRequest& request : requests) {
+            const std::size_t allocations = Rtx::Testing::allocationsIn([&] { find(request); });
+            if (round > 0) {
+                EXPECT_EQ(allocations, 0u);
+            }
+        }
+    }
+}
+} // namespace
+} // namespace Nav

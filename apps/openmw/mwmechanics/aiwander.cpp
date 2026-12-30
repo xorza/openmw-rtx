@@ -21,6 +21,7 @@
 #include <components/misc/pathgridutils.hpp>
 #include <components/misc/rng.hpp>
 #include <components/nav/navigator/queries.hpp>
+#include <components/nav/types/agentbounds.hpp>
 
 #include "actorutil.hpp"
 #include "character.hpp"
@@ -103,7 +104,7 @@ std::vector<std::uint8_t> getInitialIdle(const std::uint8_t (&idle)[maxIdleSize]
     return std::vector<std::uint8_t>(std::begin(idle), std::end(idle));
 }
 
-void trimAllowedPositions(const std::deque<osg::Vec3f>& path, std::vector<osg::Vec3f>& allowedPositions) {
+void trimAllowedPositions(const std::vector<osg::Vec3f>& path, std::vector<osg::Vec3f>& allowedPositions) {
     // TODO: how to add these back in once the door opens?
     // Idea: keep a list of detected closed doors (see aicombat.cpp)
     // Every now and then check whether one of the doors is opened. (maybe
@@ -236,7 +237,7 @@ bool AiWander::execute(
         const Nav::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
         mPathFinder.buildPath(
             actor, pos.asVec3(), mDestination, getPathGridGraph(pathgrid), agentBounds, navigatorFlags, areaCosts,
-            endTolerance, PathType::Full
+            endTolerance, Nav::Reach::Goal
         );
 
         if (mPathFinder.isPathConstructed()) {
@@ -414,7 +415,7 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
         } else {
             mPathFinder.buildPathByNavMesh(
                 actor, currentPosition, mDestination, agentBounds, navigatorFlags, areaCosts, endTolerance,
-                PathType::Full
+                Nav::Reach::Goal
             );
         }
 
@@ -644,8 +645,8 @@ void AiWander::setPathToAnAllowedPosition(
     const Nav::AreaCosts areaCosts = getAreaCosts(actor, flags);
     constexpr float endTolerance = 0;
     mPathFinder.buildPath(
-        actor, start, randomAllowedPosition, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, PathType::Full,
-        checkpoints
+        actor, start, randomAllowedPosition, pathgridGraph, agentBounds, flags, areaCosts, endTolerance,
+        Nav::Reach::Goal, checkpoints
     );
 
     if (!mPathFinder.isPathConstructed()) {

@@ -20,7 +20,9 @@
 #include <components/misc/math.hpp>
 #include <components/misc/pathgridutils.hpp>
 #include <components/nav/debugdraw/debug.hpp>
+#include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/queries.hpp>
+#include <components/nav/types/agentbounds.hpp>
 
 #include "actorutil.hpp"
 #include "pathgrid.hpp"
@@ -174,7 +176,7 @@ bool PathFinder::buildPathByPathgridImpl(
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
     const PathgridGraph& pathgridGraph,
-    std::back_insert_iterator<std::deque<osg::Vec3f>> out
+    std::back_insert_iterator<std::vector<osg::Vec3f>> out
 ) {
     const auto pathgrid = pathgridGraph.getPathgrid();
 
@@ -311,7 +313,7 @@ void PathFinder::update(
     }
 
     while (mPath.size() > 1 && sqrDistanceIgnoreZ(mPath.front(), position) < pointTolerance * pointTolerance) {
-        mPath.pop_front();
+        mPath.erase(mPath.begin());
     }
 
     const IsValidShortcut isValidShortcut{ .mNavigator = MWBase::Environment::get().getWorld()->getNavigator(),
@@ -325,7 +327,7 @@ void PathFinder::update(
         }
         if (mPath.size() > 1 && isAlmostStraight(position, mPath[0], mPath[1], pointTolerance)
             && isValidShortcut(position, mPath[1])) {
-            mPath.pop_front();
+            mPath.erase(mPath.begin());
         }
     }
 
@@ -337,9 +339,7 @@ void PathFinder::update(
                 begin = i;
             }
         }
-        for (std::size_t i = 0; i < begin; ++i) {
-            mPath.pop_front();
-        }
+        mPath.erase(mPath.begin(), mPath.begin() + static_cast<std::ptrdiff_t>(begin));
     }
 
     if (mPath.size() == 1) {
@@ -350,7 +350,7 @@ void PathFinder::update(
             distSqr = sqrDistanceIgnoreZ(mPath.front(), position);
         }
         if (distSqr < destinationTolerance * destinationTolerance) {
-            mPath.pop_front();
+            mPath.erase(mPath.begin());
         }
     }
 }
@@ -378,12 +378,12 @@ void PathFinder::buildPathByNavMesh(
     const Nav::Flags flags,
     const Nav::AreaCosts& areaCosts,
     float endTolerance,
-    PathType pathType,
+    Nav::Reach reach,
     std::span<const osg::Vec3f> checkpoints
 ) {
     // If it's not possible to build path over navmesh due to disabled navmesh generation fallback to straight path
     const PathOrigin origin = buildPathByNavigatorImpl(
-        actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, pathType, checkpoints
+        actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, reach, checkpoints
     );
 
     const bool straight = origin == PathOrigin::NoMesh;
@@ -404,7 +404,7 @@ void PathFinder::buildPath(
     const Nav::Flags flags,
     const Nav::AreaCosts& areaCosts,
     float endTolerance,
-    PathType pathType,
+    Nav::Reach reach,
     std::span<const osg::Vec3f> checkpoints
 ) {
     mPath.clear();
@@ -415,13 +415,13 @@ void PathFinder::buildPath(
 
     if (walks) {
         origin = buildPathByNavigatorImpl(
-            actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, pathType, checkpoints
+            actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, reach, checkpoints
         );
     }
 
     if (origin == PathOrigin::NotFound && (flags & Nav::Flag_usePathgrid) == 0) {
         origin = buildPathByNavigatorImpl(
-            actor, startPoint, endPoint, agentBounds, flags | Nav::Flag_usePathgrid, areaCosts, endTolerance, pathType,
+            actor, startPoint, endPoint, agentBounds, flags | Nav::Flag_usePathgrid, areaCosts, endTolerance, reach,
             checkpoints
         );
     }
@@ -449,26 +449,28 @@ PathOrigin PathFinder::buildPathByNavigatorImpl(
     const Nav::Flags flags,
     const Nav::AreaCosts& areaCosts,
     float endTolerance,
-    PathType pathType,
+    Nav::Reach reach,
     std::span<const osg::Vec3f> checkpoints
 ) {
-    mPath.clear();
-
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     const Nav::Navigator& navigator = *world.getNavigator();
     const Nav::FoundPath found = Nav::findPath(
-        navigator, agentBounds, startPoint, endPoint, flags, areaCosts, endTolerance, checkpoints,
-        std::back_inserter(mPath)
+        navigator, agentBounds,
+        { .mStart = startPoint,
+            .mEnd = endPoint,
+            .mReach = reach,
+            .mInclude = flags,
+            .mCosts = areaCosts,
+            .mEndTolerance = endTolerance,
+            .mCheckpoints = checkpoints },
+        mPath
     );
 
     if (!mPath.empty()) {
-        if (pathType == PathType::Partial && found.mStatus == Nav::Status::PartialPath) {
+        if (found.mStatus == Nav::Status::PartialPath) {
             return PathOrigin::MeshPart;
         }
-        if (found.mStatus == Nav::Status::Success) {
-            return found.mOverPathgrid ? PathOrigin::MeshAndPathgrid : PathOrigin::Mesh;
-        }
-        mPath.clear();
+        return found.mOverPathgrid ? PathOrigin::MeshAndPathgrid : PathOrigin::Mesh;
     }
 
     Log(Debug::Debug) << "Build path by navigator error: \"" << Nav::getMessage(found.mStatus) << "\" for \""
@@ -487,7 +489,7 @@ void PathFinder::buildLimitedPath(
     const Nav::Flags flags,
     const Nav::AreaCosts& areaCosts,
     float endTolerance,
-    PathType pathType
+    Nav::Reach reach
 ) {
     const auto navigator = MWBase::Environment::get().getWorld()->getNavigator();
     const auto maxDistance = std::min(navigator->getReach(), static_cast<float>(Constants::CellSizeInUnits));
@@ -495,10 +497,10 @@ void PathFinder::buildLimitedPath(
     const auto distance = startToEnd.length();
     if (distance <= maxDistance) {
         return buildPath(
-            actor, startPoint, endPoint, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, pathType
+            actor, startPoint, endPoint, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, reach
         );
     }
     const auto end = startPoint + startToEnd * maxDistance / distance;
-    buildPath(actor, startPoint, end, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, pathType);
+    buildPath(actor, startPoint, end, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, reach);
 }
 } // namespace MWMechanics

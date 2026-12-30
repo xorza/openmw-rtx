@@ -6,13 +6,14 @@
 #include <vector>
 
 #include <DetourNavMesh.h>
-#include <DetourNavMeshQuery.h>
 
 #include <components/misc/guarded.hpp>
 #include <components/nav/tile/tilearea.hpp>
 #include <components/nav/tile/tilebytes.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/tile/tilewindow.hpp>
+
+#include "meshqueries.hpp"
 
 namespace Nav {
 struct BuildSettings;
@@ -60,8 +61,8 @@ public:
     /// There is nothing to walk on in `tile`.
     void putEmpty(const TilePosition& tile);
 
-    /// Detour's queries over the mesh, which stands still for as long as this is held.
-    Misc::Locked<dtNavMeshQuery> query() const { return { mMutex, mQuery }; }
+    /// What the mesh is asked with. It stands still for as long as this is held.
+    Misc::Locked<MeshQueries> query() const { return { mMutex, mQueries }; }
 
     /// Goes up with each change to what is drawn of it.
     std::uint64_t getRevision() const;
@@ -97,13 +98,16 @@ private:
     std::uint64_t mRevision = 0;
     dtNavMesh mMesh;
 
-    /// A query keeps its search in itself.
-    mutable dtNavMeshQuery mQuery;
+    /// A search is kept in what makes it.
+    mutable MeshQueries mQueries;
 
     /// The slot of `tile`, one of the area's, with nothing in it but the count of its puts.
     Slot& makeRoom(const TilePosition& tile);
 
     void removeTile(dtTileRef ref);
+
+    /// The tile `ref` was put into Detour's mesh or taken out of it.
+    void updateIslands(dtTileRef ref);
 
     void removeLastLeft();
 };

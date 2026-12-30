@@ -80,7 +80,7 @@ std::uint32_t colourOf(MWMechanics::PathOrigin origin) {
 
 void appendPathLines(
     const osg::Vec3f& position,
-    const std::deque<osg::Vec3f>& points,
+    const std::vector<osg::Vec3f>& points,
     const MWMechanics::PathAnswer& answer,
     const std::uint32_t alpha,
     osg::Vec3Array& vertices,

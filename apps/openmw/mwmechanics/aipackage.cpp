@@ -93,7 +93,7 @@ bool MWMechanics::AiPackage::pathTo(
     MWWorld::MovementDirectionFlags supportedMovementDirections,
     float destTolerance,
     float endTolerance,
-    PathType pathType
+    Nav::Reach reach
 ) {
     const Misc::TimerStatus timerStatus = mReaction.update(duration);
 
@@ -133,7 +133,7 @@ bool MWMechanics::AiPackage::pathTo(
         if (!mIsShortcutting) {
             if (wasShortcutting || doesPathNeedRecalc(dest, actor)) // if need to rebuild path
             {
-                lookForPath(actor, dest, endTolerance, pathType);
+                lookForPath(actor, dest, endTolerance, reach);
                 mRotateOnTheRunChecks = 3;
 
                 // give priority to go directly on target if there is minimal opportunity
@@ -440,7 +440,7 @@ void MWMechanics::AiPackage::lookForPath(
     const MWWorld::Ptr& actor,
     const osg::Vec3f& dest,
     const float endTolerance,
-    const PathType pathType
+    const Nav::Reach reach
 ) {
     const MWBase::World* world = MWBase::Environment::get().getWorld();
     const ESM::Pathgrid* pathgrid = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
@@ -448,7 +448,7 @@ void MWMechanics::AiPackage::lookForPath(
     mPathFinder.buildLimitedPath(
         actor, actor.getRefData().getPosition().asVec3(), dest, getPathGridGraph(pathgrid),
         world->getPathfindingAgentBounds(actor), navigatorFlags, getAreaCosts(actor, navigatorFlags), endTolerance,
-        pathType
+        reach
     );
 }
 

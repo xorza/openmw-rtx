@@ -133,7 +133,7 @@ public:
         const MWWorld::Ptr& actor,
         const osg::Vec3f& dest,
         float endTolerance = 0.0f,
-        PathType pathType = PathType::Full
+        Nav::Reach reach = Nav::Reach::Goal
     );
 
     float getNextPathPointTolerance(float speed, float duration, const osg::Vec3f& halfExtents) const;
@@ -148,7 +148,7 @@ protected:
         MWWorld::MovementDirectionFlags supportedMovementDirections,
         float destTolerance = 0.0f,
         float endTolerance = 0.0f,
-        PathType pathType = PathType::Full
+        Nav::Reach reach = Nav::Reach::Goal
     );
 
     /// Check if there aren't any obstacles along the path to make shortcut possible

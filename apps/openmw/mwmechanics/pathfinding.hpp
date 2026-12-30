@@ -3,15 +3,16 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <iterator>
 #include <optional>
 #include <span>
+#include <vector>
 
 #include <osg/Vec3f>
 
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
+#include <components/nav/types/reach.hpp>
 
 namespace MWWorld {
 class CellStore;
@@ -65,11 +66,6 @@ const float DEFAULT_TOLERANCE = 32.0f;
 // cast up-down ray with some offset from actor position to check for pits/obstacles on the way to target;
 // magnitude of pits/obstacles is defined by PATHFIND_Z_REACH
 bool checkWayIsClear(const osg::Vec3f& from, const osg::Vec3f& to, float offsetXY);
-
-enum class PathType {
-    Full,
-    Partial,
-};
 
 /// How a path was found.
 enum class PathOrigin : std::uint8_t {
@@ -129,7 +125,7 @@ public:
         const Nav::Flags flags,
         const Nav::AreaCosts& areaCosts,
         float endTolerance,
-        PathType pathType,
+        Nav::Reach reach,
         std::span<const osg::Vec3f> checkpoints = {}
     );
 
@@ -142,7 +138,7 @@ public:
         const Nav::Flags flags,
         const Nav::AreaCosts& areaCosts,
         float endTolerance,
-        PathType pathType,
+        Nav::Reach reach,
         std::span<const osg::Vec3f> checkpoints = {}
     );
 
@@ -155,7 +151,7 @@ public:
         const Nav::Flags flags,
         const Nav::AreaCosts& areaCosts,
         float endTolerance,
-        PathType pathType
+        Nav::Reach reach
     );
 
     /// Remove front point if exist and within tolerance
@@ -179,7 +175,7 @@ public:
 
     std::size_t getPathSize() const { return mPath.size(); }
 
-    const std::deque<osg::Vec3f>& getPath() const { return mPath; }
+    const std::vector<osg::Vec3f>& getPath() const { return mPath; }
 
     const MWWorld::CellStore* getPathCell() const { return mCell; }
 
@@ -197,7 +193,7 @@ public:
 
 private:
     bool mConstructed = false;
-    std::deque<osg::Vec3f> mPath;
+    std::vector<osg::Vec3f> mPath;
     const MWWorld::CellStore* mCell = nullptr;
     std::optional<PathAnswer> mAnswer;
 
@@ -206,7 +202,7 @@ private:
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
         const PathgridGraph& pathgridGraph,
-        std::back_insert_iterator<std::deque<osg::Vec3f>> out
+        std::back_insert_iterator<std::vector<osg::Vec3f>> out
     );
 
     /// Fills the path from the mesh: `NoMesh` or `NotFound`, and no point, where it has none.
@@ -218,7 +214,7 @@ private:
         const Nav::Flags flags,
         const Nav::AreaCosts& areaCosts,
         float endTolerance,
-        PathType pathType,
+        Nav::Reach reach,
         std::span<const osg::Vec3f> checkpoints
     );
 };

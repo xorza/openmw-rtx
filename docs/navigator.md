@@ -4,8 +4,8 @@
 
 The scene it is built from, its tiles, and the schedule that asks for them. The figures are in
 `research/2026-12-05-what-moves-under-the-navigator.md`,
-`research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
-`research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
+`research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md`,
+`research/2026-12-05-what-a-wait-for-the-navigator-holds.md` and `research/2026-12-31-islands-on-land.md`.
 
 ```
 types        what the settings, the AI and Lua name; below openmw-components
@@ -89,5 +89,22 @@ debugdraw              the mesh and its ground as an overlay draws them
   tile. On a handheld a flight's median frame grew by 0.6 to 0.9 ms, as more tiles are built while it flies. Refused:
   below normal, which cost the handheld the same and fell behind where tiles were missing. Refused: raising the thread
   while a frame waits, which Linux does not let a thread in the idle class do.
+- **Each polygon knows its island** (`Nav::Islands`): all that a walker gets to from it. A goal on another is known
+  without a search, which used to look at everything in reach before it gave up. An island may claim too much and never
+  too little, so a link one way counts as both.
+- **Islands are kept as groups a tile, joined across tiles**, as
+  [0 A.D.](https://raw.githubusercontent.com/0ad/0ad/master/source/simulation2/helpers/HierarchicalPathfinder.h) keeps
+  regions a chunk. A changed tile is grouped again, and the groups alone are numbered. Refused: numbering every polygon,
+  which held the mesh for up to 0.9 ms.
+- **Islands are numbered for each set of flags asked for.** The game asks for a path without the pathgrid's links first
+  and with them second. One numbering would call a goal that only a link leads to joined, and the first search would run
+  to its end.
+- **A search for a goal in reach may look at 65,535 polygons**, the most Detour counts to, so a path that is there is
+  found. At upstream's 2,048 one question in thirty on land went without its path, and 8,192 still lost some
+  (`research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at 1,024, as
+  it would look at all there is.
+- **A path is searched for whole, in the frame that asks.** Refused: the queue of
+  [Detour's crowd](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourCrowd.cpp),
+  under which an actor walks on with no answer, and every AI package would have to know it.
 - **The path's tolerance is read in the game's units**, as the Lua reference and the callers in pursuit and combat mean
   it. Refused: the mesh's units, where a script's 1 was 34.

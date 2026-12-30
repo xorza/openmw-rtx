@@ -1,4 +1,4 @@
-#include <deque>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -24,7 +24,7 @@ TEST(MWMechanicsPathFinderTest, aPathKnowsWhatItWasAskedForUntilItIsCleared) {
     EXPECT_FALSE(path.getAnswer()->mArrived);
 
     path.extendStraightTo(osg::Vec3f(100, 300, 0));
-    EXPECT_EQ(path.getPath(), (std::deque<osg::Vec3f>{ { 100, 0, 0 }, { 100, 300, 0 } }));
+    EXPECT_EQ(path.getPath(), (std::vector<osg::Vec3f>{ { 100, 0, 0 }, { 100, 300, 0 } }));
     EXPECT_EQ(path.getAnswer()->mOrigin, PathOrigin::Straight);
     EXPECT_EQ(path.getAnswer()->mGoal, osg::Vec3f(100, 300, 0));
 
@@ -32,7 +32,7 @@ TEST(MWMechanicsPathFinderTest, aPathKnowsWhatItWasAskedForUntilItIsCleared) {
     EXPECT_TRUE(path.getAnswer()->mArrived);
     path.buildStraightPath(osg::Vec3f(7, 0, 0));
     EXPECT_FALSE(path.getAnswer()->mArrived) << "a new path is yet to be walked";
-    EXPECT_EQ(path.getPath(), (std::deque<osg::Vec3f>{ { 7, 0, 0 } }));
+    EXPECT_EQ(path.getPath(), (std::vector<osg::Vec3f>{ { 7, 0, 0 } }));
 
     path.clearPath();
     EXPECT_FALSE(path.getAnswer().has_value());
