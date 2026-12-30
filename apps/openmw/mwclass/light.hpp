@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
@@ -26,12 +27,7 @@ public:
         const osg::Quat& rotation,
         MWPhysics::PhysicsSystem& physics
     ) const override;
-    void insertObjectPhysics(
-        const MWWorld::Ptr& ptr,
-        const std::string& model,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const override;
+    std::optional<MWPhysics::CollisionType> getCollisionType(const MWWorld::ConstPtr& ptr) const override;
 
     bool useAnim() const override;
 

@@ -58,6 +58,9 @@ debugdraw              the mesh and its ground as an overlay draws them
   ([CommonLibSSE](https://github.com/Ryan-rsm-McKenzie/CommonLibSSE/blob/master/include/RE/T/TESObjectREFR.h)). Refused:
   the content's pose kept on every reference; the save's own rule of what changed, which marks a sixth of a new game's
   objects.
+- **What a cell puts into the mesh is told in one place** (`mwworld/navigatorcontent`,
+  `MWPhysics::loadObjectCollision`), which knows no loaded cell. The retired tool had a reading of its own, and filed a
+  flooded room's water where the game never asked for it.
 - **The running game goes on writing the navigator's tiles** *(user)*. Refused: a store written only by a bake before
   play, which costs every tile of every agent size up front.
 - **The navigator's worker serves what a wait stands on first** *(user)* (`Nav::TileSchedule::take`).

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include <apps/openmw/mwworld/registeredclass.hpp>
 
@@ -22,19 +23,7 @@ public:
     ) const override;
     ///< Add reference into a cell for rendering
 
-    void insertObject(
-        const MWWorld::Ptr& ptr,
-        const std::string& model,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const override;
-
-    void insertObjectPhysics(
-        const MWWorld::Ptr& ptr,
-        const std::string& model,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const override;
+    std::optional<MWPhysics::CollisionType> getCollisionType(const MWWorld::ConstPtr& ptr) const override;
 
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override;
     ///< \return name or ID; can return an empty string.

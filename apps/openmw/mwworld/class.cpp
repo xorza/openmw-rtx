@@ -8,6 +8,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwgui/tooltips.hpp>
 #include <apps/openmw/mwmechanics/npcstats.hpp>
+#include <apps/openmw/mwphysics/physicssystem.hpp>
 #include <components/esm3/loadench.hpp>
 #include <components/esm3/loadmgef.hpp>
 #include <components/esm3/loadsoun.hpp>
@@ -39,14 +40,13 @@ void Class::insertObject(
     const std::string& mesh,
     const osg::Quat& rotation,
     MWPhysics::PhysicsSystem& physics
-) const {}
+) const {
+    physics.addObject(ptr, VFS::Path::toNormalized(mesh), rotation);
+}
 
-void Class::insertObjectPhysics(
-    const Ptr& ptr,
-    const std::string& mesh,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {}
+std::optional<MWPhysics::CollisionType> Class::getCollisionType(const ConstPtr& /*ptr*/) const {
+    return std::nullopt;
+}
 
 void Class::insertObjectWithoutModel(const Ptr& ptr) const {}
 

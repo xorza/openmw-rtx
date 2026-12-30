@@ -11,7 +11,7 @@
 #include <apps/openmw/mwbase/world.hpp>
 #include <apps/openmw/mwgui/tooltips.hpp>
 #include <apps/openmw/mwmechanics/inventory.hpp>
-#include <apps/openmw/mwphysics/physicssystem.hpp>
+#include <apps/openmw/mwphysics/collisiontype.hpp>
 #include <apps/openmw/mwrender/animation.hpp>
 #include <apps/openmw/mwrender/objects.hpp>
 #include <apps/openmw/mwrender/renderinginterface.hpp>
@@ -103,22 +103,8 @@ void Container::insertObjectRendering(
     }
 }
 
-void Container::insertObject(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {
-    insertObjectPhysics(ptr, model, rotation, physics);
-}
-
-void Container::insertObjectPhysics(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {
-    physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
+std::optional<MWPhysics::CollisionType> Container::getCollisionType(const MWWorld::ConstPtr& ptr) const {
+    return MWPhysics::CollisionType_World;
 }
 
 VFS::Path::NormalizedView Container::getModel(const MWWorld::ConstPtr& ptr) const {

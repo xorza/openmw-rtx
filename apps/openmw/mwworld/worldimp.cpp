@@ -91,6 +91,7 @@
 #include "esmloader.hpp"
 #include "inventorystore.hpp"
 #include "manualref.hpp"
+#include "navigatorcontent.hpp"
 #include "navigatorsettings.hpp"
 #include "player.hpp"
 #include "projectilemanager.hpp"
@@ -3649,8 +3650,7 @@ void World::setNavMeshNumberToRender(const std::size_t value) {
 Nav::AgentBounds World::getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const {
     const MWPhysics::Actor* physicsActor = mPhysics->getActor(actor);
     if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior()) {
-        return Nav::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
-            .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
+        return getDefaultAgentBounds();
     }
     return Nav::AgentBounds{ .mShapeType = physicsActor->getCollisionShapeType(),
         .mHalfExtents = physicsActor->getHalfExtents() };

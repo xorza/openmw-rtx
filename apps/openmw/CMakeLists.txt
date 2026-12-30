@@ -600,6 +600,7 @@ target_sources(
         mwphysics/movementsolver.cpp
         mwphysics/mtphysics.cpp
         mwphysics/object.cpp
+        mwphysics/objectcollision.cpp
         mwphysics/physicssystem.cpp
         mwphysics/projectile.cpp
         mwphysics/projectileconvexcallback.cpp
@@ -621,6 +622,7 @@ target_sources(
                 mwphysics/movementsolver.hpp
                 mwphysics/mtphysics.hpp
                 mwphysics/object.hpp
+                mwphysics/objectcollision.hpp
                 mwphysics/physicssystem.hpp
                 mwphysics/projectile.hpp
                 mwphysics/projectileconvexcallback.hpp
@@ -918,6 +920,7 @@ target_sources(
         mwworld/lowestpoints.cpp
         mwworld/magiceffects.cpp
         mwworld/manualref.cpp
+        mwworld/navigatorcontent.cpp
         mwworld/navigatorplacement.cpp
         mwworld/navigatorsettings.cpp
         mwworld/player.cpp
@@ -975,6 +978,7 @@ target_sources(
                 mwworld/magiceffects.hpp
                 mwworld/manualref.hpp
                 mwworld/movementdirection.hpp
+                mwworld/navigatorcontent.hpp
                 mwworld/navigatorplacement.hpp
                 mwworld/navigatorsettings.hpp
                 mwworld/nullaction.hpp

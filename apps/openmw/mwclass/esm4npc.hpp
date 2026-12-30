@@ -32,24 +32,6 @@ public:
         renderingInterface.getObjects().insertNPC(ptr);
     }
 
-    void insertObject(
-        const MWWorld::Ptr& ptr,
-        const std::string& model,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const override {
-        insertObjectPhysics(ptr, model, rotation, physics);
-    }
-
-    void insertObjectPhysics(
-        const MWWorld::Ptr& ptr,
-        const std::string& model,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const override {
-        // ESM4Impl::insertObjectPhysics(ptr, getModel(ptr), rotation, physics);
-    }
-
     bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return true; }
 
     MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const override {

@@ -11,13 +11,13 @@
 #include <apps/openmw/mwphysics/raycasting.hpp>
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
+#include <apps/openmw/mwworld/navigatorcontent.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/nav/navigator/queries.hpp>
 #include <components/nav/types/agentbounds.hpp>
-#include <components/settings/values.hpp>
 
 #include "context.hpp"
 #include "luamanagerimp.hpp"
@@ -247,10 +247,7 @@ sol::table initNearbyPackage(const Context& context) {
         )
     );
 
-    static const Nav::AgentBounds defaultAgentBounds{
-        .mShapeType = Settings::game().mActorCollisionShapeType,
-        .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
-    };
+    static const Nav::AgentBounds defaultAgentBounds = MWWorld::getDefaultAgentBounds();
     static constexpr Nav::Flags defaultIncludeFlags
         = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor | Nav::Flag_usePathgrid;
 

@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -10,6 +11,7 @@
 
 #include <apps/openmw/mwmechanics/aisetting.hpp>
 #include <apps/openmw/mwmechanics/damagesourcetype.hpp>
+#include <apps/openmw/mwphysics/collisiontype.hpp>
 #include <components/esm/refid.hpp>
 #include <components/vfs/pathutil.hpp>
 
@@ -85,13 +87,11 @@ public:
         const osg::Quat& rotation,
         MWPhysics::PhysicsSystem& physics
     ) const;
-    ///< Add reference into a cell for rendering (default implementation: don't render anything).
-    virtual void insertObjectPhysics(
-        const Ptr& ptr,
-        const std::string& mesh,
-        const osg::Quat& rotation,
-        MWPhysics::PhysicsSystem& physics
-    ) const;
+    ///< Add reference into a cell for physics (default implementation: as `getCollisionType` says).
+
+    /// What `ptr` collides as, or nothing where things pass through it, as they do by default.
+    virtual std::optional<MWPhysics::CollisionType> getCollisionType(const ConstPtr& ptr) const;
+
     virtual void insertObjectWithoutModel(const Ptr& ptr) const;
 
     virtual std::string_view getName(const ConstPtr& ptr) const = 0;

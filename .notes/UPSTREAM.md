@@ -244,6 +244,13 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorHalfExtents`), which
   `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the size
   of a creature that stands nowhere. Cost: a conflict where upstream changes either.
+- What stands in a cell is asked of one place by whoever needs it: `Class::getCollisionType` in place of the
+  `insertObjectPhysics` overrides, `mwphysics/objectcollision` for the first half of `PhysicsSystem::addObject`, and
+  `mwworld/navigatorcontent` for the ground, the water and the shapes `scene.cpp` put into the navigator. The
+  preparation of tiles needs them for a cell that is not loaded. `Class::insertObject` adds to the physics by default,
+  so a class overrides it only for more. An outdoor cell of a later game that is not flagged as holding water took it
+  into the navigator and left it there; unloading takes out the water of every cell. Cost: a conflict where upstream
+  adds a class with collisions of its own, or changes how a cell loads its ground.
 - The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in
   their own colour (`Nav::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
   group is marked `STATIC`, which lets the ray tracer keep it on the card. Cost: a conflict where upstream changes

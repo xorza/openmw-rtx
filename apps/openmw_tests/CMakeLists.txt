@@ -17,6 +17,7 @@ target_sources(
         mwmechanics/pathfinding.cpp
         mwphysics/actorshape.cpp
         mwphysics/object.cpp
+        mwphysics/objectcollision.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
         mwphysics/testscriptedcollisions.cpp
@@ -71,6 +72,7 @@ target_sources(
         mwworld/testduration.cpp
         mwworld/testlocalscripts.cpp
         mwworld/testlowestpoints.cpp
+        mwworld/testnavigatorcontent.cpp
         mwworld/testnavigatorplacement.cpp
         mwworld/testpositioncellgrid.cpp
         mwworld/testptr.cpp

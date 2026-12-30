@@ -146,12 +146,8 @@ public:
     void setWaterHeight(float height);
     void disableWater();
 
-    void addObject(
-        const MWWorld::Ptr& ptr,
-        VFS::Path::NormalizedView mesh,
-        const osg::Quat& rotation,
-        std::int32_t collisionType = CollisionType_World
-    );
+    /// Nothing for what does not collide (`loadObjectCollision`).
+    void addObject(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh, const osg::Quat& rotation);
     void addActor(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh);
 
     std::int32_t addProjectile(

@@ -10,7 +10,6 @@
 #include <cstdlib>
 #include <exception>
 #include <functional>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -60,7 +59,6 @@
 #include <components/nav/types/agentbounds.hpp>
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/cellgridbounds.hpp>
-#include <components/nav/types/heightfieldshape.hpp>
 #include <components/nav/types/link.hpp>
 #include <components/nav/types/objectid.hpp>
 #include <components/resource/bulletshape.hpp>
@@ -80,6 +78,7 @@
 #include "esmstore.hpp"
 #include "localscripts.hpp"
 #include "lowestpoints.hpp"
+#include "navigatorcontent.hpp"
 #include "navigatorplacement.hpp"
 #include "player.hpp"
 #include "positioncellgrid.hpp"
@@ -124,13 +123,6 @@ void setNodeRotation(const MWWorld::Ptr& ptr, MWRender::RenderingManager& render
     }
 }
 
-VFS::Path::Normalized getModel(const MWWorld::Ptr& ptr) {
-    if (Misc::ResourceHelpers::isHiddenMarker(ptr.getCellRef().getRefId())) {
-        return {};
-    }
-    return ptr.getClass().getCorrectedModel(ptr);
-}
-
 // Null node meant to distinguish objects that aren't in the scene from paged objects
 // TODO: find a more clever way to make paging exclusion more reliable?
 osg::ref_ptr<SceneUtil::PositionAttitudeTransform> pagedNode = new SceneUtil::PositionAttitudeTransform;
@@ -147,7 +139,7 @@ void addObject(
         return;
     }
 
-    const VFS::Path::Normalized model = getModel(ptr);
+    const VFS::Path::Normalized model = MWWorld::getSceneModel(ptr);
     const auto rotation = makeDirectNodeRotation(ptr);
 
     ESM::RefNum refnum = ptr.getCellRef().getRefNum();
@@ -189,16 +181,6 @@ void setLowestPoint(MWWorld::LowestPoints& lowestPoints, const MWPhysics::Object
     lowestPoints.set(&object, static_cast<float>(aabbMin.z()));
 }
 
-/// Both parts of `instance`, each keeping it alive.
-Nav::ObjectShape makeNavigatorShape(const std::shared_ptr<const Resource::BulletShapeInstance>& instance) {
-    using Shape = std::shared_ptr<const btCollisionShape>;
-    return Nav::ObjectShape{
-        .mGround = Shape(instance, instance->mCollisionShape.get()),
-        .mAvoid
-        = instance->mAvoidCollisionShape == nullptr ? Shape() : Shape(instance, instance->mAvoidCollisionShape.get()),
-    };
-}
-
 /// The edges of `pathgrid`, whose points are told from the corner of `cell`.
 std::vector<Nav::Link> makeNavigatorLinks(const ESM::Cell& cell, const ESM::Pathgrid& pathgrid) {
     const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(cell);
@@ -224,13 +206,12 @@ void addObject(
     if (const auto object = physics.getObject(ptr)) {
         setLowestPoint(lowestPoints, *object);
 
-        // Actors walk through a shape made for the eye or the camera alone, a door's as well.
-        if (object->getShapeInstance()->mVisualCollisionType != Resource::VisualCollisionType::None) {
+        if (!MWWorld::standsInNavMesh(*object->getShapeInstance())) {
             return;
         }
 
         navigatorEdit.add(
-            Nav::ObjectId(object), makeNavigatorShape(object->getShapeInstance()), object->getTransform(),
+            Nav::ObjectId(object), MWWorld::makeNavigatorShape(object->getShapeInstance()), object->getTransform(),
             MWWorld::getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData())
         );
 
@@ -388,7 +369,7 @@ void Scene::removeFromPagedRefs(const Ptr& ptr) {
         if (!ptr.getRefData().getBaseNode()) {
             return;
         }
-        ptr.getClass().insertObjectRendering(ptr, getModel(ptr), mRendering);
+        ptr.getClass().insertObjectRendering(ptr, getSceneModel(ptr), mRendering);
         setNodeRotation(ptr, mRendering, makeNodeRotation(ptr, RotationOrder::direct));
         reloadTerrain();
     }
@@ -459,13 +440,10 @@ void Scene::unloadCell(CellStore* cell, Nav::SceneEdit& navigatorEdit) {
     const auto cellY = cell->getCell()->getGridY();
 
     if (cell->getCell()->isExterior()) {
-        navigatorEdit.removeHeights(osg::Vec2i(cellX, cellY));
         mPhysics->removeHeightField(cellX, cellY);
     }
-
-    if (cell->getCell()->hasWater()) {
-        navigatorEdit.removeWater(osg::Vec2i(cellX, cellY));
-    }
+    navigatorEdit.removeHeights(osg::Vec2i(cellX, cellY));
+    navigatorEdit.removeWater(osg::Vec2i(cellX, cellY));
 
     ESM::visit(
         ESM::VisitOverload{
@@ -501,8 +479,6 @@ void Scene::loadCell(
     const osg::Vec3f& position,
     Nav::SceneEdit& navigatorEdit
 ) {
-    using Nav::HeightfieldShape;
-
     assert(std::ranges::find(mActiveCells, &cell) == mActiveCells.end());
     mActiveCells.push_back(&cell);
 
@@ -514,9 +490,10 @@ void Scene::loadCell(
     ESM::RefId worldspace = cellVariant.getWorldSpace();
     ESM::ExteriorCellLocation cellIndex(cellX, cellY, worldspace);
 
+    const ESM::LandData* data = nullptr;
     if (cellVariant.isExterior()) {
         std::shared_ptr<const ESMTerrain::LandObject> land = mRendering.getLandManager()->getLand(cellIndex);
-        const ESM::LandData* data = land ? land->getData(ESM::Land::DATA_VHGT) : nullptr;
+        data = land ? land->getData(ESM::Land::DATA_VHGT) : nullptr;
         const std::int32_t verts = ESM::getLandSize(worldspace);
         const std::int32_t worldsize = ESM::getCellSize(worldspace);
 
@@ -534,19 +511,15 @@ void Scene::loadCell(
                 ESM::Land::DEFAULT_HEIGHT, std::move(land)
             );
         }
-        if (mPhysics->getHeightField(cellX, cellY)) {
-            const osg::Vec2i cellPosition(cellX, cellY);
-            const HeightfieldShape shape = [&]() -> HeightfieldShape {
-                if (data == nullptr) {
-                    return Nav::HeightfieldPlane{ static_cast<float>(ESM::Land::DEFAULT_HEIGHT) };
-                }
-                Nav::HeightfieldSurface heights{};
-                heights.mHeights = data->getHeights().data();
-                heights.mSize = static_cast<std::size_t>(data->getLandSize());
-                return heights;
-            }();
-            navigatorEdit.addHeights(cellPosition, worldsize, shape);
-        }
+    }
+
+    // The land the heights are a view of is kept by the physics' height field.
+    const NavigatorGround ground = makeNavigatorGround(cellVariant, cell.getWaterLevel(), data);
+    if (ground.mHeights.has_value()) {
+        navigatorEdit.addHeights(ground.mCell, ground.mCellSize, *ground.mHeights);
+    }
+    if (ground.mWaterLevel.has_value()) {
+        navigatorEdit.addWater(ground.mCell, ground.mCellSize, *ground.mWaterLevel);
     }
 
     ESM::visit(
@@ -580,14 +553,6 @@ void Scene::loadCell(
     if (waterEnabled) {
         mPhysics->enableWater(waterLevel);
         mRendering.setWaterHeight(waterLevel);
-
-        if (cellVariant.isExterior()) {
-            if (mPhysics->getHeightField(cellX, cellY)) {
-                navigatorEdit.addWater(osg::Vec2i(cellX, cellY), ESM::getCellSize(worldspace), waterLevel);
-            }
-        } else {
-            navigatorEdit.addWater(osg::Vec2i(cellX, cellY), std::numeric_limits<std::int32_t>::max(), waterLevel);
-        }
     } else {
         mPhysics->disableWater();
     }
@@ -775,10 +740,10 @@ void Scene::addPostponedPhysicsObjects(Nav::SceneEdit& navigatorEdit) {
             if (ptr.mRef->mData.mPhysicsPostponed) {
                 ptr.mRef->mData.mPhysicsPostponed = false;
                 if (ptr.mRef->mData.isEnabled() && ptr.mRef->mRef.getCount() > 0) {
-                    const VFS::Path::Normalized model = getModel(ptr);
+                    const VFS::Path::Normalized model = getSceneModel(ptr);
                     if (!model.empty()) {
                         const auto rotation = makeNodeRotation(ptr, RotationOrder::direct);
-                        ptr.getClass().insertObjectPhysics(ptr, model, rotation, *mPhysics);
+                        mPhysics->addObject(ptr, model, rotation);
                         addObject(ptr, mWorld, *mPhysics, mLowestPoints, mNavigator, navigatorEdit);
                     }
                 }

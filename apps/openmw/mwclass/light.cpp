@@ -9,7 +9,7 @@
 #include <apps/openmw/mwbase/soundmanager.hpp>
 #include <apps/openmw/mwbase/windowmanager.hpp>
 #include <apps/openmw/mwgui/tooltips.hpp>
-#include <apps/openmw/mwphysics/physicssystem.hpp>
+#include <apps/openmw/mwphysics/collisiontype.hpp>
 #include <apps/openmw/mwrender/objects.hpp>
 #include <apps/openmw/mwrender/renderinginterface.hpp>
 #include <apps/openmw/mwworld/actionequip.hpp>
@@ -49,7 +49,7 @@ void Light::insertObject(
     MWWorld::LiveCellRef<ESM::Light>* ref = ptr.get<ESM::Light>();
     assert(ref->mBase != nullptr);
 
-    insertObjectPhysics(ptr, model, rotation, physics);
+    Class::insertObject(ptr, model, rotation, physics);
 
     if (!ref->mBase->mSound.empty() && !(ref->mBase->mData.mFlags & ESM::Light::OffDefault)) {
         MWBase::Environment::get().getSoundManager()->playSound3D(
@@ -58,16 +58,12 @@ void Light::insertObject(
     }
 }
 
-void Light::insertObjectPhysics(
-    const MWWorld::Ptr& ptr,
-    const std::string& model,
-    const osg::Quat& rotation,
-    MWPhysics::PhysicsSystem& physics
-) const {
+std::optional<MWPhysics::CollisionType> Light::getCollisionType(const MWWorld::ConstPtr& ptr) const {
     // TODO: add option somewhere to enable collision for placeable objects
-    if ((ptr.get<ESM::Light>()->mBase->mData.mFlags & ESM::Light::Carry) == 0) {
-        physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
+    if ((ptr.get<ESM::Light>()->mBase->mData.mFlags & ESM::Light::Carry) != 0) {
+        return std::nullopt;
     }
+    return MWPhysics::CollisionType_World;
 }
 
 bool Light::useAnim() const {

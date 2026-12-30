@@ -370,23 +370,7 @@ The other queries take the same shape. `Scene` in `mwworld` hands its `Edit&` do
 In `apps/openmw/mwworld/navigatorcontent.hpp`:
 
 ```cpp
-/// The ground and water a cell puts into the navigation mesh.
-struct NavigatorGround {
-    osg::Vec2i mCell;                                           // (0, 0) indoors
-    std::int32_t mCellSize;                                     // the int32 maximum indoors
-    std::optional<Nav::HeightfieldShape> mHeights;              // none indoors; views `land`
-    std::optional<float> mWaterLevel;
-};
-NavigatorGround makeNavigatorGround(const Cell& cell, float waterLevel, const ESM::LandData* land);
-
-/// The model `ptr` is drawn and collides with, empty for a hidden marker.
-VFS::Path::Normalized getSceneModel(const ConstPtr& ptr);
-
-/// Whether an object of `shape` stands in the mesh: one an actor collides with.
-bool standsInNavMesh(const ConstPtr& ptr, const Resource::BulletShape& shape);
-
-/// The size everyone paths at outdoors, and a person indoors.
-Nav::AgentBounds getDefaultAgentBounds();
+// It stands: makeNavigatorGround, getSceneModel, standsInNavMesh, makeNavigatorShape, getDefaultAgentBounds.
 
 /// Each size an actor of `interior` paths at, once: the default, those placed there, and all its lists can spawn at
 /// any level. Leaves out what the navigator does not support.
@@ -397,14 +381,7 @@ std::vector<Nav::AgentVoxels> collectAgentSizes(const CellStore& interior, const
 Below it, each called by the scene's path and by the bake:
 
 ```cpp
-// mwworld/class.hpp: in place of the insertObjectPhysics overrides; none for what does not collide
-virtual std::optional<MWPhysics::CollisionType> getCollisionType(const ConstPtr& ptr) const;
-
-// mwphysics/objectshape.hpp: the first half of PhysicsSystem::addObject
-std::shared_ptr<Resource::BulletShapeInstance> loadObjectShape(
-    const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView model,
-    Resource::BulletShapeManager& shapes, const VFS::Manager& vfs);
-
+// mwphysics/objectcollision.hpp, which stands: loadObjectCollision, none for what does not collide
 // mwphysics/actorshape.hpp, which stands: loadActorShape and getActorHalfExtents
 ```
 
@@ -747,7 +724,13 @@ A verb, `nav`:
 - **`areJoined` is handed the mesh and may number the islands as it answers**, so it is no const member: the first
   question after a change pays, and a run of changes with none between them pays once.
 
+- **`loadObjectCollision` says what an object collides with and as what, in one value.** Two calls, one for the shape and
+  one for the type, each had a "none" of its own, and the shape has the last word on the type.
+
 ## Found
+
+- **A run writes a dozen or two tiles that no later run finds.** Three `nav` runs over a store that holds the rest of
+  vanilla wrote 18, 20 and 12, and none twice. Which objects are in them, and why they count as resting, is not known.
 
 - **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
   the renderer (`World::setWaterHeight`) and never the navigator, so walkers go on by the old water.
@@ -760,9 +743,6 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-9. **The one rule**: `getCollisionType`, `loadObjectShape`, `getSceneModel`, `navigatorcontent`, with the scene and the
-   physics calling them. No tile's key changes: a vanilla tour over a store it has filled builds no more tiles
-   after than before.
 10. **The store**: `Place` and `Index` entries. Equal tiles are written once; a file cut short is a miss.
 11. **The bake**: the store lent by `World`, `bakePlace`, `NavMeshPreparation`, the engine's call.
     - A cell set gathered by the scene and by a hand gives the same keys: flooded, dry, without land, with a fixed
