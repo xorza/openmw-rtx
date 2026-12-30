@@ -4,8 +4,8 @@ The navigator finds good paths, is hard to change, and builds its tiles while th
 of a vanilla tour's 93 legs stopped on "Building Navigation Mesh", the longest for 2.5 s. This rebuilds it as stages
 over plain data, then prepares every tile on the loading screen of the first start.
 
-The figures are in `docs/research/2026-12-30-one-navmesh-or-several.md` and
-`docs/research/2026-12-30-baking-the-navigators-tiles.md`. *(user)* marks a decision the user made.
+The figures are in `docs/research/`, in the files dated 2026-12-30: `one-navmesh-or-several`, `one-navmesh-made-fast`
+and `baking-the-navigators-tiles`. *(user)* marks a decision the user made.
 
 ## What is wrong
 
@@ -20,6 +20,8 @@ The figures are in `docs/research/2026-12-30-one-navmesh-or-several.md` and
   test.
 - **A write says whether it holds the lock by a pointer** that is null when it does not, in 48 lines of headers.
 - **The stored tile is Recast's memory written out**, a file each: 656 MiB on vanilla for what packs into 111.
+- **A far goal on land can be lost.** Detour gives up after 2,048 nodes. Over four blocks of land, 3 to 8% of the paths
+  that exist were not found, and most of the time went into goals that nothing leads to.
 - **It is no library.** Settings include its types and it includes settings, and `misc/guarded.hpp` pulls Detour into
   files that log a string.
 
@@ -80,64 +82,37 @@ The times are of today's build, from a high-end laptop with other work running w
 cells a place adds an estimated 2%, and the creatures' sizes an estimated 15% on vanilla before the sizes share their
 voxels. A later start with changed content took 4.0 s on vanilla, 7.2 s on the handheld and 19.6 s on the Repack.
 
-## One mesh for every size
+## A mesh for each size
 
-**It is tried first, for speed, before anything is rebuilt** *(user)*. It is possible and exact, and was slow in a trial
-nobody had made fast. The mesh is the bare floor. Each polygon keeps how wide a body passes between each two of its
-openings, and each cell of floor its distance to the nearest wall. A search asks for its walker's width. Held against
-the voxels over 150 vanilla interiors:
+**Each size keeps a mesh of its own** *(user)*. One mesh for every size was tried first, and it is exact and fast
+enough. It is refused for three reasons:
 
-| | a mesh a size | one bare mesh |
-|---|---|---|
-| right answers, of 27,000 | 26,972 | 27,000 |
-| paths nearer a wall than the body, by over a voxel | about a third | none |
-| a person's search, mean | 6 µs | 73 to 143 µs |
-| the worst search | 0.4 ms | 6.2 ms |
-| polygons | 756,000 for three sizes | 754,000 for any width |
-| polygons where people alone walk | 244,000 | 754,000 |
-| kept beside the mesh | | widths and wall distances, for each height |
-| a size nobody has met yet | is built, and may be waited for | is answered, once its height is there |
-| search, lines, rays, random points | Detour's | ours |
+- **It is still one mesh a height.** Headroom and swimming depth change the floor itself. A room of vanilla's tour holds
+  1.62 sizes on average, of 1.51 heights, so it builds 7% fewer meshes. Working the height out in play looks possible
+  for headroom and was not tried; for water, the shore has to be made again for each height.
+- **It takes about a hundred times the memory**: some 300 MiB for the land around a player, against 3.
+- **The search, the lines, the rays and the random points would be ours to keep**, where Detour's serve now.
 
-### The round
+What it gave is paths that never graze a wall, and land searched in half the time.
 
-One round, in throwaway code, on the same 150 interiors and 27,000 questions. **It wins if all of these hold**, each
-timed against a mesh a size in the same run, line included on both sides:
+**Two things learned from it are taken up:**
 
-- **the mean, for each of the three sizes, is at most twice Detour's**;
-- **the worst search is at most twice Detour's**;
-- **all 27,000 answers stay right, and no path comes nearer a wall than the body by over a voxel.**
+- **Every query may visit 8,192 nodes**, for 2,048 today.
+- **Each polygon knows its island**: all that a walker can get to from it, for what that walker may use. A goal on
+  another island is known without a search. Most callers want the whole path or none, and are answered at once. One that
+  goes as near as it can is still searched for, with 1,024 nodes.
 
-Then, before it is taken, what was never tried is held to the same limits: the land outdoors, water, rays and random
-points. A walker's swimming depth depends on its height, so water is where the shape may still fail.
+| land, one size | today | 8,192 nodes | and islands |
+|---|---|---|---|
+| paths lost, of 12,000 questions: a person, large | 400, 892 | none | none |
+| mean | 126, 95 µs | 294, 206 µs | 96, 84 µs |
+| the worst | 0.35, 0.32 ms | 2.1, 1.1 ms | 1.5, 1.0 ms |
 
-**The round also says whether a tile can hold every height.** The widths differ by the walker's height, and the trial
-made them for one height a run. Of three heights, 46% of polygons need one row, 34% two and 20% three.
+The questions lay up to three cells apart, over ground and water with no links. The trial searched for every goal out of
+reach, so its last column should come out lower.
 
-Where the time goes tells where to begin. A person's search settles 474 openings, and 19 µs of it are floods over the
-cells of the first and last polygon. The line reads the wall distances of every cell it crosses.
-
-**If it misses a limit, the navigator keeps a mesh a size**, and nothing else here changes. The round's numbers go to
-`docs/research/` either way.
-
-### What the answer changes
-
-The form below is written for a mesh a size. What the table does not name is the same for both. Its right column is for
-a tile that holds every height; if none can, a height stands where a size does now.
-
-| | a mesh a size | one bare mesh |
-|---|---|---|
-| `buildPolygons` | takes `AgentVoxels` | takes no walker, and adds the widths and wall distances |
-| `TileMesh` | polygons and detail | the same, with a row of widths and distances for each height that needs one |
-| a tile's key | ground and walker | ground alone |
-| `TileJob`, `post`, `finish` | a `SizeMask` | the tile alone |
-| `Area` | up to 32 `Walker`s | one `NavMesh` |
-| `addAgent`, `removeAgent`, `collectAgentSizes` | as below | gone |
-| `findPath` and the other queries | Detour's search | ours, behind the same signatures |
-
-A patent, US 8,810,566, covers one mesh for many sizes by lines set off from its walls, or arcs round its corners, at
-the walker's radius. The trial uses neither, and the round keeps it so. Whether that is enough is a lawyer's question,
-to be answered before a release carries the mesh.
+**The worst search grows about fourfold**, for a far goal that today is mostly given up on. The game asks for less: a
+package's path is cut at one cell's length.
 
 ## Final form
 
@@ -175,6 +150,9 @@ since neither is the renderer's.
 `TimePoint` the steady clock's. A type not declared here keeps its present form.
 
 ```cpp
+// misc/result.hpp: a value or an error, standing in for C++23's std::expected
+template <class T, class E> class [[nodiscard]] Result;
+
 // types/agentbounds.hpp: as today, with CollisionShapeType. types/link.hpp: a door's or a pathgrid's
 struct Link { osg::Vec3f mStart, mEnd; AreaType mArea; };
 
@@ -199,7 +177,9 @@ struct TileGeometry {
 };
 
 // tile/voxelfield.hpp
-class VoxelField;                               // Recast's solid field, unfiltered: each filter needs a height or water
+class VoxelField;                               // Recast's solid field, unfiltered: a filter needs a height or water.
+                                                // Its bottom lies on a whole voxel of the world, so a size whose water
+                                                // lies lower moves its copy by whole voxels, and the ground stays equal
 Result<VoxelField, BuildError> fillVoxels(const TileGeometry&, const BuildSettings&);
 
 // tile/tilemesh.hpp: one block, header and trimmed arrays; what the store writes and Detour's builder reads
@@ -258,14 +238,28 @@ A change without the lock does not compile, and an object's avoid area is a fiel
 ### The mesh
 
 ```cpp
-// mesh/navmesh.hpp: Detour's mesh and query of one size, under a lock of its own
+// mesh/islands.hpp: a tile's polygons in groups of one area that join inside it, and which groups join across tiles
+class Islands {
+public:
+    void update(const dtNavMesh&, TilePosition changed);                // groups that tile, joins it to its neighbours
+    bool areJoined(dtPolyRef, dtPolyRef, Flags include) const;          // a link one way counts as both
+};
+
+// mesh/navmesh.hpp: Detour's mesh of one size, and all that is asked of it, under one lock
+struct MeshQueries {
+    dtNavMeshQuery mWhole;                      // 8,192 nodes
+    dtNavMeshQuery mNearest;                    // 1,024, for a goal on another island
+    Islands mIslands;
+};
+struct TilePuts { TilePosition mTile; std::uint32_t mPuts; };           // how often the tile was put
 class NavMesh {
 public:
     bool holds(TilePosition) const;             // has the tile, or knows it has nothing to walk on
-    Result<std::monostate, BuildError> put(TilePosition, TileBytes);    // made before the lock is taken
+    [[nodiscard]] std::optional<BuildError> put(TilePosition, TileBytes);   // made before the lock is taken
     void putEmpty(TilePosition);
     void remove(TilePosition);
-    Misc::Locked<dtNavMeshQuery> query() const;                         // the library's own queries alone
+    Misc::Locked<MeshQueries> query() const;                            // the library's own queries alone
+    void collectTiles(std::vector<TilePuts>&) const;                    // for the debug view, to redraw what changed
 };
 ```
 
@@ -346,14 +340,17 @@ public:
     Misc::JobProgress awaitRequired(std::chrono::milliseconds patience);
     void awaitAll();
     std::shared_ptr<const NavMesh> getNavMesh(const AgentBounds&) const;
+    void collectSizes(std::vector<AgentBounds>&) const;                 // those in use, in order, for the debug view
     const Scene& getScene() const;                                      // for the debug view
     const Settings& getSettings() const;
     Stats getStats() const;
 };
 
 // navigator/queries.hpp: Status is today's; no Detour header leaves the library
+enum class Reach : std::uint8_t { Goal, Nearest };                      // the whole path or none, or as near as it gets
 struct PathRequest {
     osg::Vec3f mStart, mEnd;
+    Reach mReach;
     Flags mInclude;
     AreaCosts mCosts;
     float mEndTolerance;                                                // in the game's units, as every length here
@@ -489,16 +486,84 @@ In `openmw-rtxtool view`:
 
 | key | does |
 |---|---|
-| N | shows or hides the mesh and the walkers' paths |
+| N | shows or hides the mesh, with the paths of the walkers and of the actor chosen |
+| Shift and N | shows or hides the path of every active person and creature |
 | Z, X, C, V | sends the smallest, a person, the largest of this place, the largest of all to the crosshair |
 | Shift with the same | stands that one at the crosshair |
 | Backspace | takes them all away |
 
 - **The path is drawn before the walk**: while the mesh shows, each walker's path to the crosshair follows the view.
   Most faults show there with nobody walking.
-- **The mesh drawn is that of the walker last sent.**
+- **The mesh drawn is that of the actor chosen**: the walker last sent, or whoever the crosshair last rested on. It
+  stays chosen when the crosshair moves off, and its path is drawn brighter. Indoors that shows its own size's mesh.
+  Outdoors everyone paths at one size, so only the path changes.
 - **The sizes come from the content that is loaded**, so a mod's giant is found without naming it.
 - **A finished walk prints a line** that `files/rtx/walks.cfg` takes, so a fault found by hand becomes a test.
+
+### The paths of everyone else
+
+The console's `tap` draws them today, each a near-black line. The AI hands its path to the drawer every frame, through
+the world and the renderer, and the drawer keeps a copy. The copy outlives its actor's walk: a fight that ends, or a
+path that is not found, leaves the old line standing. Each line is also built anew as a scene node every frame.
+
+**The view asks, and the AI no longer tells.** Each frame the drawer goes over the active actors, reads the path of the
+package each is at, and refills one list of lines. It keeps nothing of an actor, so no line can be stale.
+
+```
+today   AiPackage ─► World ─► RenderingManager ─► ActorsPaths ── a copy an actor, dropped at some ends of a walk
+then    ActorsPaths ─► the active actors ─► AiSequence's package ─► PathFinder
+```
+
+**A path says how it was found.** `PathFinder` learns it as it builds one, and today forgets it:
+
+```cpp
+// mwmechanics/pathfinding.hpp
+enum class PathOrigin : std::uint8_t {
+    Mesh,
+    MeshAndPathgrid,                            // over a pathgrid link as well
+    MeshPart,                                   // as near as the mesh gets
+    Pathgrid,                                   // the mesh had no way: Morrowind's own nodes
+    Straight,                                   // by choice: the way is open, or the actor flies or swims
+    NoMesh,                                     // straight on, as there is no mesh here
+    NotFound,                                   // looked for in vain
+};
+class PathFinder {                              // what it gains; addPointToPath goes
+public:
+    void extendStraightTo(const osg::Vec3f& goal);                      // past the end of what was found
+    PathOrigin getOrigin() const;
+    const osg::Vec3f& getGoal() const;                                  // what was asked for, found or not
+    bool endsStraight() const;                                          // its last leg is such an extension
+};
+// mwmechanics/aipackage.hpp
+const PathFinder& getPathFinder() const;
+
+// mwrender/actorspaths.hpp
+enum class PathsShown : std::uint8_t { None, Chosen, All };
+struct ShownActors {                            // by number and not by pointer: one that is gone is not met
+    std::optional<ESM::RefNum> mChosen;
+    std::span<const ESM::RefNum> mWalkers;
+};
+class ActorsPaths {
+public:
+    void update(PathsShown, const ShownActors&);                        // each frame: refills the lines
+};
+```
+
+| path | drawn |
+|---|---|
+| on the mesh | green |
+| over a pathgrid link too | the links' own colour |
+| as near as the mesh gets | yellow |
+| from the pathgrid, as the mesh had no way | orange |
+| straight on, as there is no mesh | red, dashed |
+| straight by choice | grey, dashed |
+| not found | a red cross at the actor, and a thin red line to its goal |
+
+- **A dashed leg is one nobody looked a way for.** The AI adds such a leg to any path that ends over 100 units short,
+  so a green path may end in dashes.
+- **A red cross on an idle wanderer** means the random spot it last tried had no way to it, which is no fault by itself.
+- **The window's title says it in words**: who is chosen, its size, how its path was found and how long it is. While
+  every path shows, it counts them by origin, so a bad spot is noticed before it is seen.
 
 ## Trying it without a hand
 
@@ -508,7 +573,7 @@ A verb, `nav`:
    links that carry those edges into the mesh are left out of the question. An edge may fail for good reason, so the run
    fails on what got worse against `--against`, and on a large walker that passes where a small one does not.
 2. **It walks the few legs that matter**: from each door's landing to the nearest node, across each pathgrid, and
-   `walks.cfg`. Each ends as arrived, stuck or out of time, beside what the mesh had said.
+   `walks.cfg`. Each ends as arrived, stuck or out of time, beside how its path was found.
 
 ## Tests
 
@@ -522,6 +587,7 @@ A verb, `nav`:
 | a step of 5, 6 | joined, not joined |
 | a slope of 45°, 47° | open, shut |
 | each of these across a tile's border | the same squares as inside a tile |
+| a walker of radius 13, 14 and 40 across a tile's border | 13 as it is, 14 and 40 as 13; the tiles join |
 | an avoid area whose object moves | the area moves with it |
 
 - **Properties on random boxes**: two builds are equal byte for byte; the order objects came in does not matter; at one
@@ -531,6 +597,8 @@ A verb, `nav`:
   work twice, and none posted is forgotten.
 - **Old against new, over captured cells**, square by square, then by paths. Every difference is given a reason. It goes
   with the old code.
+- **What is drawn of a path is a function of the path**, tested without a world: each origin's colour, the dashes, the
+  leg past the end, a path of no points.
 - **A fuzz target for `TileMesh::parse`.**
 - **No allocation in a warm build or query**, held by a test. Benchmarks a stage, a query and the block.
 
@@ -538,16 +606,42 @@ A verb, `nav`:
 
 **The mesh**
 
-- **One bare mesh is tried for speed before the rebuild, and a mesh a size is what stands if it misses** *(user)*.
-  Unity, Godot, Unreal and CryEngine keep a mesh a size; the nearest published work to the other is the
-  [Explicit Corridor Map](https://arxiv.org/abs/1701.05141). Refused: a mesh a size now and the round later, which
-  writes three parts twice and bakes every player's tiles again.
+- **A mesh a size** *(user)*, as the field has it. Recast's author
+  [advises it](https://groups.google.com/g/recastnavigation/c/4iMNK-lOQZM), and
+  [Unity](https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavMeshSurface),
+  [Godot](https://docs.godotengine.org/en/4.5/tutorials/navigation/navigation_different_actor_types.html),
+  [Unreal](https://forums.unrealengine.com/t/how-do-i-set-up-navmeshes-for-characters-of-different-sizes/280867) and
+  [CryEngine](https://www.cryengine.com/docs/static/engines/cryengine-3/categories/1114113/pages/1048689) do it.
+  Refused: one mesh for every size, for the reasons under "A mesh for each size". The nearest published work, the
+  [Explicit Corridor Map](https://arxiv.org/abs/1701.05141), takes any width and fixes the height too.
+- **Sizes are exact, not rounded into classes.** Rounding is the
+  [usual answer](https://arongranberg.com/astar/docs/multipleagenttypes.html) to many sizes, and it turns a creature
+  away from gaps it fits. A vanilla room holds too few to need it.
+- **Islands are kept as groups a tile, joined across tiles**, as
+  [0 A.D.](https://raw.githubusercontent.com/0ad/0ad/master/source/simulation2/helpers/HierarchicalPathfinder.h) keeps
+  regions a chunk. A changed tile is grouped again and joined to its neighbours, and then the groups alone are numbered,
+  a few a tile. Refused: numbering every polygon again, which held the mesh for up to 0.9 ms on land in the trial, with
+  a frame's query behind it.
+- **The islands are numbered for each set of flags asked for**, sixteen at most, as 0 A.D. has a map a passability
+  class. The game asks for a path without pathgrid links first and with them second. One numbering for both would call
+  a goal that only a link leads to joined, and the first search would run to its end.
+- **An island may claim too much and never too little.** A link one way counts as both. The search then finds no way, as
+  today.
+- **A path is searched for whole, in the frame that asks.** Refused: the path queue of
+  [Detour's crowd](https://github.com/recastnavigation/recastnavigation/blob/main/DetourCrowd/Source/DetourCrowd.cpp),
+  which spreads searches over updates at 100 steps each. An actor would walk on with no answer, which changes every AI
+  package upstream owns, for a search the game's own distances keep short.
 - **Not one mesh with sizes marked in it.** A person's search takes three to six times as long, 1% of paths are lost,
   and every creature is rounded to one of three or four sizes.
 - **Stages over plain data, no entity system.** What varies is a tile, and there are at most 1,681 round the player.
 - **A size too wide for the border paths at the widest that fits.** Today its tiles do not join.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels, as today.** Now a test holds it to
-  that. A smaller error means more polygons, and is a setting to measure once the stages are in.
+  that. A smaller error means more polygons, and is a setting to measure once the stages are in. On land the small size
+  breaks it today: a fifth to a third of its paths came nearer by over three voxels, for a cause not traced.
+- **The debug view alone reads how often a tile was put.** It draws again only what changed, and Lua's
+  `UpdateFrequency` mode shows the number. The schedule does not know it.
+- **The dumps to files go**, with their six settings: the overlay shows a mesh where it lies. Refused: keeping them for
+  RecastDemo, a second way to look at the same tile.
 - **Detour keeps 32-bit references.** The busiest tile of vanilla's bake has 140 polygons, and every reference is used
   under the lock that made it.
 
@@ -572,6 +666,9 @@ A verb, `nav`:
 
 **The store**
 
+- **The worker reads a tile itself**, where a thread of its own reads today. A read costs less than the build it saves,
+  and one read brings a whole place. Without that thread a job has no second state and goes through one queue. The tour
+  on the handheld's card has to bear it out: if waits grow there, the thread stays.
 - **A place's tiles are one file, and play still writes a tile a file.** Unreal cuts its mesh by place too. Refused:
   one large pack, which must be rewritten or grow; tiles shared across the world, as packing saves the same without it.
 - **An index in memory finds a tile's place.** Refused: asking by the cell a tile lies in, which carries the cell
@@ -587,8 +684,8 @@ A verb, `nav`:
 
 - **The whole world is baked** *(user)*. Refused: interiors and the ground around arrivals alone, a quarter to a third
   of the time, which leaves the open country to be built as it is crossed.
-- **Creatures' sizes are baked where the creatures are** *(user)*, if there is a mesh a size. Entering a room waits for
-  every size in it, and 27 of 74 interiors visited held one that is not a person's. Refused: every size in every room,
+- **Creatures' sizes are baked where the creatures are** *(user)*. Entering a room waits for every size in it, and 27 of
+  74 interiors visited held one that is not a person's. Refused: every size in every room,
   21 more of them on vanilla, nearly all for tiles never asked. Refused: a person's size alone, which leaves those
   rooms waiting.
 - **A place is loaded as the game loads it.** The tiles centred in a cell lie well inside its nine, so none is cut off
@@ -622,28 +719,52 @@ A verb, `nav`:
   calls open. Walking sees that, and is too slow for every edge.
 - **The mesh is not traced geometry.** The denoiser and the upscaler would blur it, and it cannot hold lines. Nor has it
   an acceleration structure with rays of its own, which needs the raster pass for the lines all the same.
+- **Everyone's paths can be seen, by how each was found, and an actor aimed at shows its mesh** *(user)*.
+- **The view reads the actors' paths** *(user)*, as the crowd tool of
+  [RecastDemo](https://github.com/recastnavigation/recastnavigation/blob/main/RecastDemo/Source/Tool_Crowd.cpp)
+  reads its crowd's each time it draws. Refused: more calls that tell the drawer to forget, one for each way a walk can
+  end. It costs upstream's merges the calls that go: two of `World`, three in `aipackage.cpp`, one each in `actors.cpp`
+  and `scene.cpp`.
+- **The chosen few by default, everyone on a key**, as RecastDemo and Unity's
+  [overlay](https://docs.unity3d.com/Packages/com.unity.ai.navigation@1.1/manual/NavigationOverlay.html) show the
+  selected agents. A town's paths over its mesh cannot be read.
+- **The crosshair chooses with no key**, where
+  [Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-the-gameplay-debugger-in-unreal-engine)
+  wants one pressed. The last one aimed at stays, so looking away to follow its path keeps it.
+- **An origin is told a path, not a point.** Paths come whole from one source, but for the leg added past the end.
+- **`tnm`, `tap` and `setnavmeshnumber` stay**, and set the same view the keys do. The number picks from the sizes in
+  use, which the navigator lists.
 - **The path's tolerance is read in the game's units**, as the Lua reference and the callers in pursuit and combat mean
   it. Read in the mesh's, a script's 1 is 34 today.
 
 ## Plan
 
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
-batch 6 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
+batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-1. **The round on the bare mesh**, in a throwaway tree. Its answer sets the form of batches 7, 8, 10 and 11, and this
-   document is brought to it before batch 2.
-2. **Faults that stand alone**, each with a failing test first: the lock held while a tile is made, the avoid area lost,
+1. **Faults that stand alone**, each with a failing test first: the lock held while a tile is made, the avoid area lost,
    the tile over the limit, the dodge that never changes, the tolerance in the wrong units, the thread's priority.
-3. **The tool goes**: `apps/navmeshtool`, `components/navmeshtool`, `generatenavmeshtile.*`, `recastmeshprovider.hpp`,
+2. **The tool goes**: `apps/navmeshtool`, `components/navmeshtool`, `generatenavmeshtile.*`, `recastmeshprovider.hpp`,
    the launcher tab with its process handling, their CMake and install lines, and the tests that
    drive them. The paths go on `.github/kept-deleted.txt`.
-4. **Eyes**: the overlay's colours and lines, the keys and the walkers.
-5. **The `nav` verb**, asking and walking. The rest is judged by it.
-6. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.
-7. **The stages**, with their tests, held against the old build over captured cells. The tile's version goes up here,
-   with the block and the tile-local ground.
-8. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The old
-   containers go, and with them the triangles that went stale.
+3. **Eyes**: the overlay's colours and lines, the keys and the walkers. `PathOrigin`, and `ActorsPaths` reading the
+   actors, with `updateActorPath` and `removeActorPath` gone.
+    - Each origin is seen once in `view`, at a place noted for it. With the paths hidden no actor is read.
+    - An actor whose fight ends, whose path is not found, who dies or is unloaded leaves no line.
+4. **The `nav` verb**, asking and walking. The rest is judged by it.
+5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.
+6. **The stages** and `Misc::Result`, with their tests, held against the old build over captured cells. The tile's
+   version goes up here, with the block and the tile-local ground. `toVoxels` holds a very wide creature to the widest
+   size whose tiles join. A small walker's paths on land that the voxels do not join are traced to their cause.
+7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The old
+   containers go, and with them the triangles that went stale, the store's reading thread and the dumps to files.
+8. **Islands and the larger search**: `Islands`, `MeshQueries`, and `Reach` in place of the AI's `PathType`.
+   `max nav mesh query nodes` goes to 8,192.
+    - Two floors apart are two islands; a tile, a door or a pathgrid link between them makes one; taking it away, two.
+    - A floor only a pathgrid link leads to is another island without `Flag_usePathgrid`, and the same with it.
+    - Over random orders of tiles put and taken, `areJoined` agrees with a flood over the polygons.
+    - Goals on land are held against a flood over the voxels, and none a person can reach is lost.
+    - Timed on land: a tile's update of the islands, and the worst search within one cell.
 9. **The one rule**: `getCollisionType`, `loadObjectShape`, `loadActorShape`, `getActorHalfExtents`, `getSceneModel`,
    `navigatorcontent`, with the scene and the physics calling them. No tile's key changes: a vanilla tour over a store
    it has filled builds no more tiles after than before.
