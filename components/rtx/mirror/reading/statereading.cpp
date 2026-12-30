@@ -37,14 +37,16 @@
 
 namespace Rtx {
 namespace {
-/// Four of the six modes map one for one: the NIF's emission and ambient-and-diffuse, and the
-/// diffuse and the ambient alone, which an OSG model states. None and specular use the colours
-/// for nothing here: a specular the renderer has not got is nothing.
+/// Five of the seven modes map one for one: the NIF's emission and ambient-and-diffuse, the latter's
+/// colour alone under a Bethesda shader property that leaves the vertex alpha out, and the diffuse
+/// and the ambient alone, which an OSG model states. None and specular use the colours for nothing
+/// here: a specular the renderer has not got is nothing.
 VertexColour vertexColourOf(SceneUtil::VertexColorModes mode) {
     switch (mode) {
         case SceneUtil::VertexColorModes::Emission:
             return VertexColour::Glow;
         case SceneUtil::VertexColorModes::AmbientAndDiffuse:
+        case SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha:
             return VertexColour::Tint;
         case SceneUtil::VertexColorModes::Diffuse:
             return VertexColour::Diffuse;
@@ -323,7 +325,8 @@ void readColours(const osg::StateAttribute& attribute, SurfaceDescription& mater
         const SceneUtil::VertexColorModes mode = own->getVertexColorMode();
 
         // Under these two the rasterizer's diffuse is the vertex colour whole, its alpha
-        // with it (`getDiffuseColor`), and the mesh reader reads every vertex alpha as one.
+        // with it (`getDiffuseColor`), and the mesh reader reads every vertex alpha as one. Under
+        // `AmbientAndDiffuseNoAlpha` the vertex gives the colour and the material the alpha.
         const bool vertexDiffuse
             = mode == SceneUtil::VertexColorModes::AmbientAndDiffuse || mode == SceneUtil::VertexColorModes::Diffuse;
 

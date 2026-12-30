@@ -179,16 +179,18 @@ TEST(RtxStateReadingTest, theColoursAreTheMaterialsAndTheOpacityFollowsTheAlphaU
     // Where the vertex colour is the diffuse, its alpha is the opacity, and every vertex
     // alpha reads as one. A vertex ambient leaves the material's diffuse, alpha and all.
     // **And which of the rasterizer's colours each mode replaces**: both under
-    // `AmbientAndDiffuse`, one each under `Diffuse` and `Ambient`, the glow under `Emission`,
-    // and none under `None` or `Specular`, which nothing here reads.
+    // `AmbientAndDiffuse`, and under `AmbientAndDiffuseNoAlpha` with the material's alpha left
+    // standing, one each under `Diffuse` and `Ambient`, the glow under `Emission`, and none under
+    // `None` or `Specular`, which nothing here reads.
     struct ModeRead {
         SceneUtil::VertexColorModes mMode;
         float mOpacity;
         VertexColour mReplaces;
     };
 
-    constexpr std::array<ModeRead, 6> modes{ {
+    constexpr std::array<ModeRead, 7> modes{ {
         { SceneUtil::VertexColorModes::AmbientAndDiffuse, 1.0f, VertexColour::Tint },
+        { SceneUtil::VertexColorModes::AmbientAndDiffuseNoAlpha, 0.5f, VertexColour::Tint },
         { SceneUtil::VertexColorModes::Diffuse, 1.0f, VertexColour::Diffuse },
         { SceneUtil::VertexColorModes::Ambient, 0.5f, VertexColour::Ambient },
         { SceneUtil::VertexColorModes::Emission, 0.5f, VertexColour::Glow },

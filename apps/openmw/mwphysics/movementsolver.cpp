@@ -465,6 +465,8 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
             case CollisionType_Water:
                 projectile.mProjectile->setHitWater();
                 break;
+            default:
+                break;
         }
         projectile.mProjectile->hit(hitObject, resultCallback.m_hitPointWorld, resultCallback.m_hitNormalWorld);
     }

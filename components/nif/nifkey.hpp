@@ -48,8 +48,8 @@ inline osg::Quat quatLog(const osg::Quat& q) {
     using Scalar = osg::Quat::value_type;
     const Scalar angle = std::acos(std::clamp<Scalar>(q.w(), -1.0, 1.0));
     const Scalar sine = std::sin(angle);
-    const Scalar f = std::abs(sine) < Scalar(0.001) ? Scalar(1.0) : angle / sine;
-    return { q.x() * f, q.y() * f, q.z() * f, Scalar(0.0) };
+    const Scalar f = std::abs(sine) < static_cast<Scalar>(0.001) ? static_cast<Scalar>(1.0) : angle / sine;
+    return { q.x() * f, q.y() * f, q.z() * f, static_cast<Scalar>(0.0) };
 }
 
 inline osg::Quat quatExp(const osg::Quat& q) {
@@ -57,7 +57,7 @@ inline osg::Quat quatExp(const osg::Quat& q) {
     const double angle = q.asVec3().length();
     const double sine = std::sin(angle);
     const Scalar f(angle < 0.001 ? 1.0 : sine / angle);
-    return { q.x() * f, q.y() * f, q.z() * f, Scalar(std::cos(angle)) };
+    return { q.x() * f, q.y() * f, q.z() * f, static_cast<Scalar>(std::cos(angle)) };
 }
 } // namespace Impl
 

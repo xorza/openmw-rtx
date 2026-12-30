@@ -50,11 +50,9 @@ inline constexpr std::string_view sDefaultTextureTypes[] = {
 };
 
 inline bool isTextureTypeRecognized(std::string_view type) {
-    if (std::find(std::begin(sDefaultTextureTypes), std::end(sDefaultTextureTypes), type)
-        != std::end(sDefaultTextureTypes)) {
+    if (std::ranges::find(sDefaultTextureTypes, type) != std::ranges::end(sDefaultTextureTypes)) {
         return true;
-    } else {
-        return type == "normalHeightMap";
     }
+    return type == "normalHeightMap";
 }
 } // namespace SceneUtil

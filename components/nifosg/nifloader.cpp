@@ -3076,10 +3076,7 @@ public:
                     );
                     break;
                 }
-                case Nif::RC_TallGrassShaderProperty: {
-                    ignoreVertexAlpha = true; // TODO: Re-check this when we're drawing ESM4 grass
-                    break;
-                }
+                case Nif::RC_TallGrassShaderProperty: // TODO: Re-check this when we're drawing ESM4 grass
                 case Nif::RC_BSShaderPPLightingProperty: {
                     ignoreVertexAlpha = true;
                     break;
