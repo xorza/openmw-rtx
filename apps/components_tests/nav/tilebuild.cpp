@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <limits>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -343,6 +344,46 @@ TEST(NavTileBuildTest, twoBuildsAreEqualToTheByte) {
         polygons += mesh.getPolygonCount();
     }
     EXPECT_GT(polygons, 10 * sSeeds) << "the scenes hold something";
+}
+
+/// **No polygon comes nearer a pillar than the walker's radius, but for the one square its simplified edge may take.**
+/// Counted as Recast wears the floor away: 2 for a step along a side and 3 for one across a corner, up to twice the
+/// radius.
+TEST(NavTileBuildTest, noPolygonComesNearerAPillarThanTheWalkersRadiusButByOneSquare) {
+    std::mt19937 random(7);
+    const auto draw = [&](const std::uint32_t below) { return static_cast<std::int32_t>(random() % below); };
+    for (const std::int32_t radius : { 4, 7, 13 }) {
+        std::int32_t looked = 0;
+        std::int32_t nearest = std::numeric_limits<std::int32_t>::max();
+        for (std::int32_t scene = 0; scene < 8; ++scene) {
+            VoxelScene pillars;
+            pillars.addFloor({ -16, 144 }, { -16, 144 }, 0);
+            std::vector<std::pair<Rows, Rows>> stand;
+            for (std::int32_t i = 0; i < 8; ++i) {
+                const std::int32_t x = draw(120);
+                const std::int32_t y = draw(120);
+                stand.emplace_back(Rows{ x, x + 1 + draw(12) }, Rows{ y, y + 1 + draw(12) });
+                pillars.addWall(stand.back().first, stand.back().second, { 0, 60 });
+            }
+            const Squares open(build(pillars, 0, { .mRadius = radius, .mHeight = 20, .mSwimDepth = 18 }));
+            for (std::int32_t y = 0; y < 128; ++y) {
+                for (std::int32_t x = 0; x < 128; ++x) {
+                    if (open.at(x, y).empty()) {
+                        continue;
+                    }
+                    ++looked;
+                    for (const auto& [columns, rows] : stand) {
+                        const std::int32_t along = std::max({ columns.mBegin - x, x - columns.mEnd + 1, 0 });
+                        const std::int32_t up = std::max({ rows.mBegin - y, y - rows.mEnd + 1, 0 });
+                        nearest = std::min(nearest, 2 * std::max(along, up) + std::min(along, up));
+                    }
+                }
+            }
+        }
+        EXPECT_GT(looked, 1000) << radius;
+        EXPECT_GE(nearest, 2 * radius - 3) << radius;
+        EXPECT_LE(nearest, 2 * radius) << radius << ": the floor beside a pillar is open";
+    }
 }
 
 TEST(NavTileBuildTest, aWiderWalkersFloorLiesInANarrowersToTheContoursError) {

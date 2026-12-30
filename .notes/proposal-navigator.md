@@ -583,8 +583,10 @@ A verb, `nav`:
 - **Stages over plain data, no entity system.** What varies is a tile, and there are at most 1,681 round the player.
 - **A size too wide for the border paths at the widest that fits.** Today its tiles do not join.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels, as today.** Now a test holds it to
-  that. A smaller error means more polygons, and is a setting to measure once the stages are in. On land the small size
-  breaks it today: a fifth to a third of its paths came nearer by over three voxels, for a cause not traced.
+  that. A smaller error means more polygons, and is a setting to measure once the stages are in. The trial counted
+  small walkers on land that came nearer by over three voxels. No polygon allows it: over 83 million squares on land and
+  in caves, at five sizes, none reaches more than one square past the voxels left open, and none joins ground that the
+  voxels keep apart.
 - **The debug view alone reads how often a tile was put.** It draws again only what changed, and Lua's
   `UpdateFrequency` mode shows the number. The schedule does not know it.
 - **The dumps to files go**, with their six settings: the overlay shows a mesh where it lies. Refused: keeping them for
@@ -728,6 +730,12 @@ A verb, `nav`:
 - **A walk is stuck once ten seconds move it no more than 64 units.** The AI itself gives up on nothing: it dodges for
   as long as it is told to travel.
 
+## Found
+
+- **`--content-cache` does not reach the navigator's tiles.** A harness run told to keep off the game's cache, or to use
+  a folder of its own, still reads and writes `navmesh` under the user's cache directory (`makeNavigator`). It joins the
+  batch that lends the store by `World`.
+
 ## Plan
 
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
@@ -741,6 +749,8 @@ batch 5 on, `./omw release tour` over a full store and the `nav` verb's record a
     - A floor only a pathgrid link leads to is another island without `Flag_usePathgrid`, and the same with it.
     - Over random orders of tiles put and taken, `areJoined` agrees with a flood over the polygons.
     - Goals on land are held against a flood over the voxels, and none a person can reach is lost.
+    - A tile leaves scraps of up to 60 squares apart from floor its voxels join, about one in two tiles on land. Each is
+      joined through the tile beside it, or is traced to its cause.
     - Timed on land: a tile's update of the islands, and the worst search within one cell.
 9. **The one rule**: `getCollisionType`, `loadObjectShape`, `getSceneModel`, `navigatorcontent`, with the scene and the
    physics calling them. No tile's key changes: a vanilla tour over a store it has filled builds no more tiles
