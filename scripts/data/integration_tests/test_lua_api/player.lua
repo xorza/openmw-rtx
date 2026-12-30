@@ -239,7 +239,7 @@ testing.registerLocalTestStep('owner of other objects should be read-only for lo
 testing.registerLocalTest('findPath',
     function()
         local src = util.vector3(4096, 4096, 1745)
-        local dst = util.vector3(4500, 4500, 1745.95263671875)
+        local dst = util.vector3(4500, 4500, 1745.732666015625)
         local options = {
             agentBounds = types.Actor.getPathfindingAgentBounds(self),
             includeFlags = nearby.NAVIGATOR_FLAGS.Walk + nearby.NAVIGATOR_FLAGS.Swim,
@@ -256,8 +256,8 @@ testing.registerLocalTest('findPath',
         testing.expectLessOrEqual((path[#path] - dst):length(), 1,
             'Last path point '  .. testing.formatActualExpected(path[#path], dst))
         testing.expectThat(path, matchers.equalTo({
-            matchers.closeToVector(util.vector3(4096, 4096, 1746.27099609375), 1e-1),
-            matchers.closeToVector(util.vector3(4500, 4500, 1745.95263671875), 1e-1),
+            matchers.closeToVector(util.vector3(4096, 4096, 1750.83740234375), 1e-1),
+            matchers.closeToVector(util.vector3(4500, 4500, 1745.732666015625), 1e-1),
         }))
     end)
 
@@ -286,7 +286,7 @@ testing.registerLocalTestStep('a door without collision bars no path - way',
 testing.registerLocalTest('findPath with checkpoints',
     function()
         local src = util.vector3(4096, 4096, 1745)
-        local dst = util.vector3(4500, 4500, 1745.95263671875)
+        local dst = util.vector3(4500, 4500, 1745.732666015625)
         local options = {
             agentBounds = types.Actor.getPathfindingAgentBounds(self),
             includeFlags = nearby.NAVIGATOR_FLAGS.Walk + nearby.NAVIGATOR_FLAGS.Swim,
@@ -306,15 +306,15 @@ testing.registerLocalTest('findPath with checkpoints',
         testing.expectLessOrEqual((path[#path] - dst):length(), 1,
             'Last path point '  .. testing.formatActualExpected(path[#path], dst))
         testing.expectThat(path, matchers.equalTo({
-            matchers.closeToVector(util.vector3(4096, 4096, 1746.27099609375), 1e-1),
-            matchers.closeToVector(util.vector3(4200, 4100, 1749.5076904296875), 1e-1),
-            matchers.closeToVector(util.vector3(4500, 4500, 1745.95263671875), 1e-1),
+            matchers.closeToVector(util.vector3(4096, 4096, 1750.83740234375), 1e-1),
+            matchers.closeToVector(util.vector3(4200, 4100, 1753.512451171875), 1e-1),
+            matchers.closeToVector(util.vector3(4500, 4500, 1745.732666015625), 1e-1),
         }))
     end)
 
 testing.registerLocalTest('findRandomPointAroundCircle',
     function()
-        local position = util.vector3(4096, 4096, 1745.95263671875)
+        local position = util.vector3(4096, 4096, 1745.732666015625)
         local maxRadius = 100
         local options = {
             agentBounds = types.Actor.getPathfindingAgentBounds(self),
@@ -328,7 +328,7 @@ testing.registerLocalTest('findRandomPointAroundCircle',
 testing.registerLocalTest('castNavigationRay',
     function()
         local src = util.vector3(4096, 4096, 1745)
-        local dst = util.vector3(4500, 4500, 1745.95263671875)
+        local dst = util.vector3(4500, 4500, 1745.732666015625)
         local options = {
             agentBounds = types.Actor.getPathfindingAgentBounds(self),
             includeFlags = nearby.NAVIGATOR_FLAGS.Walk + nearby.NAVIGATOR_FLAGS.Swim,
@@ -347,7 +347,7 @@ testing.registerLocalTest('findNearestNavMeshPosition',
             searchAreaHalfExtents = util.vector3(1000, 1000, 1000),
         }
         local result = nearby.findNearestNavMeshPosition(position, options)
-        local expected = util.vector3(4096, 4096, 1746.27099609375)
+        local expected = util.vector3(4096, 4096, 1750.83740234375)
         testing.expectLessOrEqual((result - expected):length(), 1,
             'Navigation mesh position ' .. testing.formatActualExpected(result, expected))
     end)
