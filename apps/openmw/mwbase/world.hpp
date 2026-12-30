@@ -79,10 +79,10 @@ namespace MWMechanics {
 struct Movement;
 }
 
-namespace DetourNavigator {
+namespace Nav {
 struct Navigator;
 struct AgentBounds;
-} // namespace DetourNavigator
+} // namespace Nav
 
 namespace MWWorld {
 class CellStore;
@@ -630,11 +630,11 @@ public:
     /// Preload VFX associated with this effect list
     virtual void preloadEffects(const ESM::EffectList* effectList) = 0;
 
-    virtual DetourNavigator::Navigator* getNavigator() const = 0;
+    virtual Nav::Navigator* getNavigator() const = 0;
 
     virtual void setNavMeshNumberToRender(const std::size_t value) = 0;
 
-    virtual DetourNavigator::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const = 0;
+    virtual Nav::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const = 0;
 
     virtual bool hasCollisionWithDoor(
         const MWWorld::ConstPtr& door,

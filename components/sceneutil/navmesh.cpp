@@ -11,15 +11,15 @@
 #include <osg/Group>
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/areatype.hpp>
-#include <components/detournavigator/settings.hpp>
+#include <components/nav/navigator/settings.hpp>
+#include <components/nav/types/areatype.hpp>
 
 #include "detourdebugdraw.hpp"
 #include "navigationcolours.hpp"
 
 namespace {
 std::uint32_t colourOfArea(const std::uint8_t area) {
-    using namespace DetourNavigator;
+    using namespace Nav;
     namespace Colours = SceneUtil::NavigationColours;
 
     switch (area) {
@@ -304,7 +304,7 @@ namespace SceneUtil {
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const dtNavMesh& navMesh,
     const dtMeshTile& meshTile,
-    const DetourNavigator::Settings& settings,
+    const Nav::Settings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     std::uint8_t flags,
     std::uint32_t minSalt,

@@ -3,7 +3,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/rtxtool/instruments/resourcecaches.hpp>
-#include <components/detournavigator/stats.hpp>
+#include <components/nav/navigator/stats.hpp>
 
 namespace RtxTool {
 namespace {
@@ -27,10 +27,10 @@ TEST(RtxResourceCachesTest, eachCacheSaysWhatItLoadedAgainAndWaitedOn) {
     };
 
     // 5 * 2^20 + 2^19 bytes are 5.5 MiB.
-    DetourNavigator::AsyncNavMeshUpdaterStats updater;
+    Nav::AsyncNavMeshUpdaterStats updater;
     updater.mStoreHits = 15;
     updater.mStoreWrites = 5;
-    updater.mCache = DetourNavigator::NavMeshTilesCacheStats{ .mNavMeshCacheSize = 5 * 1024 * 1024 + 512 * 1024,
+    updater.mCache = Nav::NavMeshTilesCacheStats{ .mNavMeshCacheSize = 5 * 1024 * 1024 + 512 * 1024,
         .mUsedNavMeshTiles = 12,
         .mCachedNavMeshTiles = 340,
         .mHitCount = 70,

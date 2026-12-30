@@ -2,8 +2,8 @@
 
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/recastmeshtiles.hpp>
-#include <components/detournavigator/version.hpp>
+#include <components/nav/navigator/version.hpp>
+#include <components/nav/scene/recastmeshtiles.hpp>
 
 namespace osg {
 class Group;
@@ -11,7 +11,7 @@ class Geometry;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator {
+namespace Nav {
 struct Settings;
 }
 
@@ -25,7 +25,7 @@ public:
 
     bool toggle();
 
-    void update(const DetourNavigator::RecastMeshTiles& recastMeshTiles, const DetourNavigator::Settings& settings);
+    void update(const Nav::RecastMeshTiles& recastMeshTiles, const Nav::Settings& settings);
 
     void reset();
 
@@ -37,13 +37,13 @@ public:
 
 private:
     struct Group {
-        DetourNavigator::Version mVersion;
+        Nav::Version mVersion;
         osg::ref_ptr<osg::Group> mValue;
     };
 
     osg::ref_ptr<osg::Group> mRootNode;
     bool mEnabled;
-    std::map<DetourNavigator::TilePosition, Group> mGroups;
+    std::map<Nav::TilePosition, Group> mGroups;
     osg::ref_ptr<osg::StateSet> mGroupStateSet;
     osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
 };

@@ -12,9 +12,9 @@
 #include <osg/StateSet>
 
 #include <apps/openmw/mwbase/environment.hpp>
-#include <components/detournavigator/guardednavmeshcacheitem.hpp>
-#include <components/detournavigator/navmeshcacheitem.hpp>
-#include <components/detournavigator/settings.hpp>
+#include <components/nav/mesh/guardednavmeshcacheitem.hpp>
+#include <components/nav/mesh/navmeshcacheitem.hpp>
+#include <components/nav/navigator/settings.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/depth.hpp>
@@ -46,26 +46,26 @@ osg::ref_ptr<osg::StateSet> makeDebugDrawStateSet() {
 } // namespace
 
 struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
-    DetourNavigator::Version mVersion;
-    const std::weak_ptr<DetourNavigator::GuardedNavMeshCacheItem> mNavMesh;
+    Nav::Version mVersion;
+    const std::weak_ptr<Nav::GuardedNavMeshCacheItem> mNavMesh;
     const osg::ref_ptr<osg::StateSet> mGroupStateSet;
     const osg::ref_ptr<osg::StateSet> mDebugDrawStateSet;
-    const DetourNavigator::Settings mSettings;
-    std::map<DetourNavigator::TilePosition, Tile> mTiles;
+    const Nav::Settings mSettings;
+    std::map<Nav::TilePosition, Tile> mTiles;
     Settings::NavMeshRenderMode mMode;
     std::atomic_bool mAborted{ false };
     std::mutex mMutex;
     bool mStarted = false;
-    std::vector<std::pair<DetourNavigator::TilePosition, Tile>> mUpdatedTiles;
-    std::vector<DetourNavigator::TilePosition> mRemovedTiles;
+    std::vector<std::pair<Nav::TilePosition, Tile>> mUpdatedTiles;
+    std::vector<Nav::TilePosition> mRemovedTiles;
 
     explicit CreateNavMeshTileGroups(
-        DetourNavigator::Version version,
-        std::weak_ptr<DetourNavigator::GuardedNavMeshCacheItem> navMesh,
+        Nav::Version version,
+        std::weak_ptr<Nav::GuardedNavMeshCacheItem> navMesh,
         const osg::ref_ptr<osg::StateSet>& groupStateSet,
         const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
-        DetourNavigator::Settings settings,
-        const std::map<DetourNavigator::TilePosition, Tile>& tiles,
+        Nav::Settings settings,
+        const std::map<Nav::TilePosition, Tile>& tiles,
         Settings::NavMeshRenderMode mode
     )
         : mVersion(version)
@@ -77,8 +77,8 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
         , mMode(mode) {}
 
     void doWork() final {
-        using DetourNavigator::TilePosition;
-        using DetourNavigator::Version;
+        using Nav::TilePosition;
+        using Nav::Version;
 
         const std::scoped_lock lock(mMutex);
         mStarted = true;
@@ -92,7 +92,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             return;
         }
 
-        std::vector<std::pair<DetourNavigator::TilePosition, Version>> existingTiles;
+        std::vector<std::pair<Nav::TilePosition, Version>> existingTiles;
         std::uint32_t minSalt = std::numeric_limits<std::uint32_t>::max();
         std::uint32_t maxSalt = 0;
 
@@ -109,7 +109,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
 
         std::ranges::sort(existingTiles);
 
-        std::vector<DetourNavigator::TilePosition> removedTiles;
+        std::vector<Nav::TilePosition> removedTiles;
 
         for (const auto& [position, tile] : mTiles) {
             if (!std::ranges::binary_search(existingTiles, position, std::less<>{}, [](const auto& known) {
@@ -135,7 +135,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
             osg::ref_ptr<osg::Group> group;
             {
                 const auto navMesh = navMeshPtr->lockConst();
-                const dtMeshTile* meshTile = DetourNavigator::getTile(navMesh->getImpl(), position);
+                const dtMeshTile* meshTile = Nav::getTile(navMesh->getImpl(), position);
                 if (meshTile == nullptr) {
                     continue;
                 }
@@ -210,12 +210,9 @@ bool NavMesh::toggle() {
     return mEnabled;
 }
 
-void NavMesh::update(
-    const std::shared_ptr<DetourNavigator::GuardedNavMeshCacheItem>& navMesh,
-    const DetourNavigator::Settings& settings
-) {
-    using DetourNavigator::TilePosition;
-    using DetourNavigator::Version;
+void NavMesh::update(const std::shared_ptr<Nav::GuardedNavMeshCacheItem>& navMesh, const Nav::Settings& settings) {
+    using Nav::TilePosition;
+    using Nav::Version;
 
     if (!mEnabled) {
         return;

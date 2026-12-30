@@ -1,0 +1,221 @@
+#include "navigatorimpl.hpp"
+
+#include <cstdint>
+#include <utility>
+
+#include <components/esm3/loadpgrd.hpp>
+#include <components/misc/convert.hpp>
+#include <components/misc/coordinateconverter.hpp>
+#include <components/nav/tile/makenavmesh.hpp>
+#include <components/nav/tile/settingsutils.hpp>
+
+#include "stats.hpp"
+
+namespace Nav {
+NavigatorImpl::NavigatorImpl(
+    Settings settings,
+    std::unique_ptr<NavMeshTileStore>&& store,
+    Resource::CacheBudget& budget
+)
+    : mSettings(std::move(settings))
+    , mNavMeshManager(mSettings, std::move(store), budget) {}
+
+bool NavigatorImpl::addAgent(const AgentBounds& agentBounds) {
+    if (!isSupportedAgentBounds(mSettings.mRecast, agentBounds)) {
+        return false;
+    }
+    ++mAgents[agentBounds];
+    mNavMeshManager.addAgent(agentBounds);
+    return true;
+}
+
+void NavigatorImpl::removeAgent(const AgentBounds& agentBounds) {
+    const auto it = mAgents.find(agentBounds);
+    if (it == mAgents.end()) {
+        return;
+    }
+    if (it->second > 0) {
+        --it->second;
+    }
+}
+
+void NavigatorImpl::updateBounds(
+    ESM::RefId worldspace,
+    const std::optional<CellGridBounds>& cellGridBounds,
+    const osg::Vec3f& playerPosition,
+    const UpdateGuard* guard
+) {
+    mNavMeshManager.updateBounds(worldspace, cellGridBounds, playerPosition, guard);
+}
+
+void NavigatorImpl::addObject(
+    const ObjectId id,
+    const ObjectShapes& shapes,
+    const btTransform& transform,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
+    addObjectImpl(id, shapes, transform, placement, guard);
+}
+
+bool NavigatorImpl::addObjectImpl(
+    const ObjectId id,
+    const ObjectShapes& shapes,
+    const btTransform& transform,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
+    const CollisionShape collisionShape(shapes.mShapeInstance, *shapes.mShapeInstance->mCollisionShape);
+    bool result = mNavMeshManager.addObject(id, collisionShape, transform, AreaType_ground, placement, guard);
+    if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get()) {
+        const ObjectId avoidId(avoidShape);
+        const CollisionShape avoidCollisionShape(shapes.mShapeInstance, *avoidShape);
+        if (mNavMeshManager.addObject(avoidId, avoidCollisionShape, transform, AreaType_null, placement, guard)) {
+            // An id added again without a removal has its old area replaced.
+            const auto [avoid, added] = mAvoidIds.emplace(id, avoidId);
+            if (!added) {
+                mNavMeshManager.removeObject(avoid->second, guard);
+                avoid->second = avoidId;
+            }
+            result = true;
+        }
+    }
+    return result;
+}
+
+void NavigatorImpl::addObject(
+    const ObjectId id,
+    const DoorShapes& shapes,
+    const btTransform& transform,
+    const ObjectPlacement placement,
+    const UpdateGuard* guard
+) {
+    if (addObjectImpl(id, static_cast<const ObjectShapes&>(shapes), transform, placement, guard)) {
+        const osg::Vec3f start = toNavMeshCoordinates(mSettings.mRecast, shapes.mConnectionStart);
+        const osg::Vec3f end = toNavMeshCoordinates(mSettings.mRecast, shapes.mConnectionEnd);
+        mNavMeshManager.addOffMeshConnection(id, start, end, AreaType_door);
+        mNavMeshManager.addOffMeshConnection(id, end, start, AreaType_door);
+    }
+}
+
+void NavigatorImpl::updateObject(
+    const ObjectId id,
+    const ObjectShapes& shapes,
+    const btTransform& transform,
+    const UpdateGuard* guard
+) {
+    mNavMeshManager.updateObject(id, transform, AreaType_ground, guard);
+    if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get()) {
+        mNavMeshManager.updateObject(ObjectId(avoidShape), transform, AreaType_null, guard);
+    }
+}
+
+void NavigatorImpl::updateObject(
+    const ObjectId id,
+    const DoorShapes& shapes,
+    const btTransform& transform,
+    const UpdateGuard* guard
+) {
+    return updateObject(id, static_cast<const ObjectShapes&>(shapes), transform, guard);
+}
+
+void NavigatorImpl::settle(const std::chrono::nanoseconds elapsed, const UpdateGuard* guard) {
+    mNavMeshManager.settle(elapsed, guard);
+}
+
+void NavigatorImpl::removeObject(const ObjectId id, const UpdateGuard* guard) {
+    mNavMeshManager.removeObject(id, guard);
+    const auto avoid = mAvoidIds.find(id);
+    if (avoid != mAvoidIds.end()) {
+        mNavMeshManager.removeObject(avoid->second, guard);
+        mAvoidIds.erase(avoid);
+    }
+    mNavMeshManager.removeOffMeshConnections(id);
+}
+
+void NavigatorImpl::addWater(
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    float level,
+    const UpdateGuard* guard
+) {
+    mNavMeshManager.addWater(cellPosition, cellSize, level, guard);
+}
+
+void NavigatorImpl::removeWater(const osg::Vec2i& cellPosition, const UpdateGuard* guard) {
+    mNavMeshManager.removeWater(cellPosition, guard);
+}
+
+void NavigatorImpl::addHeightfield(
+    const osg::Vec2i& cellPosition,
+    std::int32_t cellSize,
+    const HeightfieldShape& shape,
+    const UpdateGuard* guard
+) {
+    mNavMeshManager.addHeightfield(cellPosition, cellSize, shape, guard);
+}
+
+void NavigatorImpl::removeHeightfield(const osg::Vec2i& cellPosition, const UpdateGuard* guard) {
+    mNavMeshManager.removeHeightfield(cellPosition, guard);
+}
+
+void NavigatorImpl::addPathgrid(const ESM::Cell& cell, const ESM::Pathgrid& pathgrid) {
+    const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(cell);
+    for (const auto& edge : pathgrid.mEdges) {
+        const auto src = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid.mPoints[edge.mV0]));
+        const auto dst = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(pathgrid.mPoints[edge.mV1]));
+        mNavMeshManager.addOffMeshConnection(
+            ObjectId(&pathgrid), toNavMeshCoordinates(mSettings.mRecast, src),
+            toNavMeshCoordinates(mSettings.mRecast, dst), AreaType_pathgrid
+        );
+    }
+}
+
+void NavigatorImpl::removePathgrid(const ESM::Pathgrid& pathgrid) {
+    mNavMeshManager.removeOffMeshConnections(ObjectId(&pathgrid));
+}
+
+void NavigatorImpl::update(const osg::Vec3f& playerPosition, const UpdateGuard* guard) {
+    removeUnusedNavMeshes();
+    mNavMeshManager.update(playerPosition, guard);
+}
+
+void NavigatorImpl::wait(WaitConditionType waitConditionType, Loading::Listener* listener) {
+    mNavMeshManager.wait(waitConditionType, listener);
+}
+
+SharedNavMeshCacheItem NavigatorImpl::getNavMesh(const AgentBounds& agentBounds) const {
+    return mNavMeshManager.getNavMesh(agentBounds);
+}
+
+std::map<AgentBounds, SharedNavMeshCacheItem> NavigatorImpl::getNavMeshes() const {
+    return mNavMeshManager.getNavMeshes();
+}
+
+const Settings& NavigatorImpl::getSettings() const {
+    return mSettings;
+}
+
+Stats NavigatorImpl::getStats() const {
+    return mNavMeshManager.getStats();
+}
+
+RecastMeshTiles NavigatorImpl::getRecastMeshTiles() const {
+    return mNavMeshManager.getRecastMeshTiles();
+}
+
+void NavigatorImpl::removeUnusedNavMeshes() {
+    for (auto it = mAgents.begin(); it != mAgents.end();) {
+        if (it->second == 0 && mNavMeshManager.reset(it->first)) {
+            it = mAgents.erase(it);
+        } else {
+            ++it;
+        }
+    }
+}
+
+float NavigatorImpl::getMaxNavmeshAreaRealRadius() const {
+    const auto& settings = getSettings();
+    return getRealTileSize(settings.mRecast) * getMaxNavmeshAreaRadius(settings);
+}
+} // namespace Nav

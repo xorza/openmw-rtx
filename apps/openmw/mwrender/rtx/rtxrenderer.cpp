@@ -37,7 +37,6 @@
 #include <apps/openmw/mwrender/rtx/content/contentmodels.hpp>
 #include <apps/openmw/mwrender/rtx/content/keptsources.hpp>
 #include <apps/openmw/mwrender/rtx/content/storepreparation.hpp>
-#include <apps/openmw/mwrender/rtx/frame/screenwait.hpp>
 #include <apps/openmw/mwrender/rtx/frame/standwait.hpp>
 #include <apps/openmw/mwrender/rtx/run/rtxsettings.hpp>
 #include <apps/openmw/mwrender/rtx/view/tracedoverlay.hpp>
@@ -59,7 +58,9 @@
 #include <components/debug/debuglog.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
+#include <components/loadinglistener/screenwait.hpp>
 #include <components/misc/frameclock.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/misc/presentation.hpp>
 #include <components/myguiplatform/myguiplatform.hpp>
 #include <components/myguirtx/rendermanager.hpp>
@@ -69,7 +70,6 @@
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/rtx/common/clock.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/common/shaderset.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
@@ -598,16 +598,16 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
     // **A quit asked under either wait leaves both**: the preparation is stopped where it stands, what it
     // read kept, and the engine's loop ends before a frame; a trace on the way there waits for its own kernels.
     const auto quits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); };
-    ScreenWait waited = awaitOnScreen(
+    Loading::ScreenWait waited = Loading::awaitOnScreen(
         listener,
-        ScreenWaitAsk{ .mLabel = "#{OMWEngine:CompilingShaders}",
+        Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:CompilingShaders}",
             .mNote = {},
             .mAwait = [&](
                           const std::chrono::milliseconds patience
                       ) { return mRenderer->awaitKernels(mSetup.mKernels, patience); },
             .mQuits = quits }
     );
-    if (waited != ScreenWait::Done) {
+    if (waited != Loading::ScreenWait::Done) {
         return;
     }
 
@@ -617,14 +617,14 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         // loader's caches as the last job reading it ends (`Rtx::ContentPreparation`,
         // `Resource::SceneManager::letGo`): cleared once a second the caches held 7.3 GiB at the peak of a PBR
         // start, and aged by their expiry, 14.7 GB.
-        waited = awaitOnScreen(
+        waited = Loading::awaitOnScreen(
             listener,
-            ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
+            Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
                 .mNote = "#{OMWEngine:PreparingContentNote}",
                 .mAwait = [&](const std::chrono::milliseconds patience) { return preparation->await(patience); },
                 .mQuits = quits }
         );
-        if (waited != ScreenWait::Done) {
+        if (waited != Loading::ScreenWait::Done) {
             return;
         }
         mWalked.mSession.mLoading += preparation->finish();
@@ -640,9 +640,9 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
         // preparation's end, where a day's first start stood undrawn for as long as its disk took to stamp every
         // entry, 27 s on a handheld. A quit asked here leaves the store writing, which its going finishes. The
         // count is the most that was ever left, so the bar fills as the store works them off.
-        awaitOnScreen(
+        Loading::awaitOnScreen(
             listener,
-            ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
+            Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:PreparingContent}",
                 .mNote = "#{OMWEngine:PreparingContentNote}",
                 .mAwait =
                     [kept, most = std::uint32_t{ 0 }](const std::chrono::milliseconds patience) mutable {
@@ -650,7 +650,7 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
                             kept->flushFor(patience), std::numeric_limits<std::uint32_t>::max() - 1
                         ));
                         most = std::max(most, left);
-                        return Rtx::JobProgress::of(most - left, most, left == 0);
+                        return Misc::JobProgress::of(most - left, most, left == 0);
                     },
                 .mQuits = quits }
         );
@@ -711,9 +711,9 @@ void RtxRenderer::standWhole(
     // stands short of whole then is the harness's finding to name.
     StandWait::Next next = StandWait::Next::CoverAgain;
     const Loading::ScopedLoad load(&listener);
-    awaitOnScreen(
+    Loading::awaitOnScreen(
         listener,
-        ScreenWaitAsk{ .mLabel = "#{OMWEngine:LoadingExterior}",
+        Loading::ScreenWaitAsk{ .mLabel = "#{OMWEngine:LoadingExterior}",
             .mNote = {},
             .mAwait =
                 [&](const std::chrono::milliseconds patience) {

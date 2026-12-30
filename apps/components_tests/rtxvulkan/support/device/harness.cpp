@@ -20,8 +20,8 @@
 #include <apps/components_tests/rtx/support/death.hpp>
 #include <apps/components_tests/rtxvulkan/support/testinstance.hpp>
 #include <apps/rtxtool/instruments/drivercache.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/misc/result.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/exposurerule.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -269,7 +269,7 @@ void awaitKernels(Renderer& renderer) {
     // where a bound on the whole failed a cold compile of every tuple that was still landing.
     WaitBound bound(sColdPatience);
     std::uint32_t made = 0;
-    for (JobProgress progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100));
+    for (Misc::JobProgress progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100));
         !progress.isDone(); progress = renderer.awaitKernels(KernelSet::Every, std::chrono::milliseconds(100))) {
         if (progress.mMade != made) {
             made = progress.mMade;

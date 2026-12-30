@@ -129,7 +129,7 @@ foreach(
     benchmark
     IN
     ITEMS
-        openmw_detournavigator_navmeshtilescache_benchmark
+        openmw_nav_navmeshtilescache_benchmark
         openmw_esm_refid_benchmark
         openmw_rtx_chain_encode_benchmark
         openmw_settings_access_benchmark

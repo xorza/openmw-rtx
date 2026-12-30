@@ -4,7 +4,7 @@
 #include <memory>
 
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/detournavigator/areatype.hpp>
+#include <components/nav/types/areatype.hpp>
 
 #include "aipackagetypeid.hpp"
 #include "aistatefwd.hpp"
@@ -174,9 +174,9 @@ protected:
 
     const PathgridGraph& getPathGridGraph(const ESM::Pathgrid* pathgrid) const;
 
-    DetourNavigator::Flags getNavigatorFlags(const MWWorld::Ptr& actor) const;
+    Nav::Flags getNavigatorFlags(const MWWorld::Ptr& actor) const;
 
-    DetourNavigator::AreaCosts getAreaCosts(const MWWorld::Ptr& actor, DetourNavigator::Flags flags) const;
+    Nav::AreaCosts getAreaCosts(const MWWorld::Ptr& actor, Nav::Flags flags) const;
 
     const AiPackageTypeId mTypeId;
     const Options mOptions;

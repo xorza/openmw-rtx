@@ -12,11 +12,11 @@
 #include <apps/openmw/mwworld/cell.hpp>
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/scene.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/navigatorutils.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/navigator/navigatorutils.hpp>
 #include <components/settings/values.hpp>
 
 #include "context.hpp"
@@ -207,73 +207,73 @@ sol::table initNearbyPackage(const Context& context) {
     api["players"] = LObjectList{ objectLists->getPlayers() };
 
     api["NAVIGATOR_FLAGS"] = LuaUtil::makeStrictReadOnly(
-        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::Flag>(
+        LuaUtil::tableFromPairs<std::string_view, Nav::Flag>(
             lua,
             {
-                { "Walk", DetourNavigator::Flag_walk },
-                { "Swim", DetourNavigator::Flag_swim },
-                { "OpenDoor", DetourNavigator::Flag_openDoor },
-                { "UsePathgrid", DetourNavigator::Flag_usePathgrid },
+                { "Walk", Nav::Flag_walk },
+                { "Swim", Nav::Flag_swim },
+                { "OpenDoor", Nav::Flag_openDoor },
+                { "UsePathgrid", Nav::Flag_usePathgrid },
             }
         )
     );
 
     api["COLLISION_SHAPE_TYPE"] = LuaUtil::makeStrictReadOnly(
-        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::CollisionShapeType>(
+        LuaUtil::tableFromPairs<std::string_view, Nav::CollisionShapeType>(
             lua,
             {
-                { "Aabb", DetourNavigator::CollisionShapeType::Aabb },
-                { "RotatingBox", DetourNavigator::CollisionShapeType::RotatingBox },
-                { "Cylinder", DetourNavigator::CollisionShapeType::Cylinder },
+                { "Aabb", Nav::CollisionShapeType::Aabb },
+                { "RotatingBox", Nav::CollisionShapeType::RotatingBox },
+                { "Cylinder", Nav::CollisionShapeType::Cylinder },
             }
         )
     );
 
     api["FIND_PATH_STATUS"] = LuaUtil::makeStrictReadOnly(
-        LuaUtil::tableFromPairs<std::string_view, DetourNavigator::Status>(
+        LuaUtil::tableFromPairs<std::string_view, Nav::Status>(
             lua,
             {
-                { "Success", DetourNavigator::Status::Success },
-                { "PartialPath", DetourNavigator::Status::PartialPath },
-                { "NavMeshNotFound", DetourNavigator::Status::NavMeshNotFound },
-                { "StartPolygonNotFound", DetourNavigator::Status::StartPolygonNotFound },
-                { "EndPolygonNotFound", DetourNavigator::Status::EndPolygonNotFound },
-                { "TargetPolygonNotFound", DetourNavigator::Status::TargetPolygonNotFound },
-                { "MoveAlongSurfaceFailed", DetourNavigator::Status::MoveAlongSurfaceFailed },
-                { "FindPathOverPolygonsFailed", DetourNavigator::Status::FindPathOverPolygonsFailed },
-                { "InitNavMeshQueryFailed", DetourNavigator::Status::InitNavMeshQueryFailed },
-                { "FindStraightPathFailed", DetourNavigator::Status::FindStraightPathFailed },
+                { "Success", Nav::Status::Success },
+                { "PartialPath", Nav::Status::PartialPath },
+                { "NavMeshNotFound", Nav::Status::NavMeshNotFound },
+                { "StartPolygonNotFound", Nav::Status::StartPolygonNotFound },
+                { "EndPolygonNotFound", Nav::Status::EndPolygonNotFound },
+                { "TargetPolygonNotFound", Nav::Status::TargetPolygonNotFound },
+                { "MoveAlongSurfaceFailed", Nav::Status::MoveAlongSurfaceFailed },
+                { "FindPathOverPolygonsFailed", Nav::Status::FindPathOverPolygonsFailed },
+                { "InitNavMeshQueryFailed", Nav::Status::InitNavMeshQueryFailed },
+                { "FindStraightPathFailed", Nav::Status::FindStraightPathFailed },
             }
         )
     );
 
-    static const DetourNavigator::AgentBounds defaultAgentBounds{
+    static const Nav::AgentBounds defaultAgentBounds{
         .mShapeType = Settings::game().mActorCollisionShapeType,
         .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()),
     };
-    static constexpr DetourNavigator::Flags defaultIncludeFlags = DetourNavigator::Flag_walk
-        | DetourNavigator::Flag_swim | DetourNavigator::Flag_openDoor | DetourNavigator::Flag_usePathgrid;
+    static constexpr Nav::Flags defaultIncludeFlags
+        = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor | Nav::Flag_usePathgrid;
 
     api["findPath"]
         = [lua](const glm::vec3& sourceIn, const glm::vec3& destinationIn, const sol::optional<sol::table>& options) {
               const osg::Vec3f source = Misc::Convert::toOsg(sourceIn);
               const osg::Vec3f destination = Misc::Convert::toOsg(destinationIn);
-              DetourNavigator::AgentBounds agentBounds = defaultAgentBounds;
-              DetourNavigator::Flags includeFlags = defaultIncludeFlags;
-              DetourNavigator::AreaCosts areaCosts{};
+              Nav::AgentBounds agentBounds = defaultAgentBounds;
+              Nav::Flags includeFlags = defaultIncludeFlags;
+              Nav::AreaCosts areaCosts{};
               float destinationTolerance = 1;
               std::vector<osg::Vec3f> checkpoints;
 
               if (options.has_value()) {
                   if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
+                      if (const auto& v = t->get<sol::optional<Nav::CollisionShapeType>>("shapeType")) {
                           agentBounds.mShapeType = *v;
                       }
                       if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
                           agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
                       }
                   }
-                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
+                  if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
                       includeFlags = *v;
                   }
                   if (const auto& t = options->get<sol::optional<sol::table>>("areaCosts")) {
@@ -307,7 +307,7 @@ sol::table initNearbyPackage(const Context& context) {
 
               std::vector<osg::Vec3f> path;
 
-              const DetourNavigator::FoundPath found = DetourNavigator::findPath(
+              const Nav::FoundPath found = Nav::findPath(
                   *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, source, destination,
                   includeFlags, areaCosts, destinationTolerance, checkpoints, std::back_inserter(path)
               );
@@ -322,19 +322,19 @@ sol::table initNearbyPackage(const Context& context) {
     api["findRandomPointAroundCircle"]
         = [](const glm::vec3& positionIn, float maxRadius, const sol::optional<sol::table>& options) {
               const osg::Vec3f position = Misc::Convert::toOsg(positionIn);
-              DetourNavigator::AgentBounds agentBounds = defaultAgentBounds;
-              DetourNavigator::Flags includeFlags = defaultIncludeFlags;
+              Nav::AgentBounds agentBounds = defaultAgentBounds;
+              Nav::Flags includeFlags = defaultIncludeFlags;
 
               if (options.has_value()) {
                   if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
+                      if (const auto& v = t->get<sol::optional<Nav::CollisionShapeType>>("shapeType")) {
                           agentBounds.mShapeType = *v;
                       }
                       if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
                           agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
                       }
                   }
-                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
+                  if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
                       includeFlags = *v;
                   }
               }
@@ -343,50 +343,48 @@ sol::table initNearbyPackage(const Context& context) {
                   = [] { return Misc::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
 
               return toGlm(
-                  DetourNavigator::findRandomPointAroundCircle(
+                  Nav::findRandomPointAroundCircle(
                       *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, position, maxRadius,
                       includeFlags, getRandom
                   )
               );
           };
 
-    api["castNavigationRay"]
-        = [](const glm::vec3& fromIn, const glm::vec3& toIn, const sol::optional<sol::table>& options) {
-              const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
-              const osg::Vec3f to = Misc::Convert::toOsg(toIn);
-              DetourNavigator::AgentBounds agentBounds = defaultAgentBounds;
-              DetourNavigator::Flags includeFlags = defaultIncludeFlags;
-
-              if (options.has_value()) {
-                  if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
-                          agentBounds.mShapeType = *v;
-                      }
-                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
-                          agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
-                      }
-                  }
-                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
-                      includeFlags = *v;
-                  }
-              }
-
-              return toGlm(
-                  DetourNavigator::raycast(
-                      *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, from, to, includeFlags
-                  )
-              );
-          };
-
-    api["findNearestNavMeshPosition"] = [](const glm::vec3& positionIn, const sol::optional<sol::table>& options) {
-        const osg::Vec3f position = Misc::Convert::toOsg(positionIn);
-        DetourNavigator::AgentBounds agentBounds = defaultAgentBounds;
-        std::optional<osg::Vec3f> searchAreaHalfExtents;
-        DetourNavigator::Flags includeFlags = defaultIncludeFlags;
+    api["castNavigationRay"] = [](const glm::vec3& fromIn, const glm::vec3& toIn,
+                                   const sol::optional<sol::table>& options) {
+        const osg::Vec3f from = Misc::Convert::toOsg(fromIn);
+        const osg::Vec3f to = Misc::Convert::toOsg(toIn);
+        Nav::AgentBounds agentBounds = defaultAgentBounds;
+        Nav::Flags includeFlags = defaultIncludeFlags;
 
         if (options.has_value()) {
             if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
+                if (const auto& v = t->get<sol::optional<Nav::CollisionShapeType>>("shapeType")) {
+                    agentBounds.mShapeType = *v;
+                }
+                if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
+                    agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                }
+            }
+            if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
+                includeFlags = *v;
+            }
+        }
+
+        return toGlm(
+            Nav::raycast(*MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, from, to, includeFlags)
+        );
+    };
+
+    api["findNearestNavMeshPosition"] = [](const glm::vec3& positionIn, const sol::optional<sol::table>& options) {
+        const osg::Vec3f position = Misc::Convert::toOsg(positionIn);
+        Nav::AgentBounds agentBounds = defaultAgentBounds;
+        std::optional<osg::Vec3f> searchAreaHalfExtents;
+        Nav::Flags includeFlags = defaultIncludeFlags;
+
+        if (options.has_value()) {
+            if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
+                if (const auto& v = t->get<sol::optional<Nav::CollisionShapeType>>("shapeType")) {
                     agentBounds.mShapeType = *v;
                 }
                 if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
@@ -396,7 +394,7 @@ sol::table initNearbyPackage(const Context& context) {
             if (const auto& v = options->get<sol::optional<glm::vec3>>("searchAreaHalfExtents")) {
                 searchAreaHalfExtents = Misc::Convert::toOsg(*v);
             }
-            if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
+            if (const auto& v = options->get<sol::optional<Nav::Flags>>("includeFlags")) {
                 includeFlags = *v;
             }
         }
@@ -411,7 +409,7 @@ sol::table initNearbyPackage(const Context& context) {
         }
 
         return toGlm(
-            DetourNavigator::findNearestNavMeshPosition(
+            Nav::findNearestNavMeshPosition(
                 *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, position, *searchAreaHalfExtents,
                 includeFlags
             )

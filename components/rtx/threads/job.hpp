@@ -12,8 +12,8 @@
 #include <thread>
 #include <utility>
 
+#include <components/misc/jobprogress.hpp>
 #include <components/platform/thread.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 
 namespace Rtx {
 /// One task on a thread of its own: started once, counted as it goes, its end and what it threw
@@ -69,12 +69,12 @@ public:
 
     /// Waits `patience` at most: the whole count and `wait`'s answer where the work returned in
     /// it, and the steps made so far, short of the count, where it did not.
-    JobProgress waitFor(const std::chrono::milliseconds patience) const {
+    Misc::JobProgress waitFor(const std::chrono::milliseconds patience) const {
         const bool finished = mDone.wait_for(patience) == std::future_status::ready;
         if (finished) {
             wait();
         }
-        return JobProgress::of(mMade.load(std::memory_order_relaxed), mCount, finished);
+        return Misc::JobProgress::of(mMade.load(std::memory_order_relaxed), mCount, finished);
     }
 
 private:

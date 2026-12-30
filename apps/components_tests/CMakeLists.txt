@@ -16,15 +16,15 @@ target_sources(
         crashcatcher/crashnote.cpp
         crashcatcher/crashpackage.cpp
         crashcatcher/crashsummary.cpp
-        detournavigator/asyncnavmeshupdater.cpp
-        detournavigator/gettilespositions.cpp
-        detournavigator/navigator.cpp
-        detournavigator/navmeshtilescache.cpp
-        detournavigator/navmeshtilestore.cpp
-        detournavigator/recastmeshbuilder.cpp
-        detournavigator/recastmeshobject.cpp
-        detournavigator/settingsutils.cpp
-        detournavigator/tilecachedrecastmeshmanager.cpp
+        nav/asyncnavmeshupdater.cpp
+        nav/gettilespositions.cpp
+        nav/navigator.cpp
+        nav/navmeshtilescache.cpp
+        nav/navmeshtilestore.cpp
+        nav/recastmeshbuilder.cpp
+        nav/recastmeshobject.cpp
+        nav/settingsutils.cpp
+        nav/tilecachedrecastmeshmanager.cpp
         esm/testconversions.cpp
         esm/testfixedstring.cpp
         esm/testgameformat.cpp
@@ -56,6 +56,7 @@ target_sources(
         fx/lexer.cpp
         fx/technique.cpp
         l10n/shippedmessages.cpp
+        loadinglistener/screenwait.cpp
         lua/testasync.cpp
         lua/testconfiguration.cpp
         lua/testinputactions.cpp

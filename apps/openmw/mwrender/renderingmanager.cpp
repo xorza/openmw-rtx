@@ -32,10 +32,10 @@
 #include <apps/openmw/mwworld/worldmodel.hpp>
 #include <components/debug/debugdraw.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/navigator.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/nav/navigator/navigator.hpp>
 #include <components/nifosg/nifloader.hpp>
 #include <components/resource/imagemanager.hpp>
 #include <components/resource/keyframemanager.hpp>
@@ -118,7 +118,7 @@ RenderingManager::RenderingManager(
     osg::ref_ptr<osg::Group> rootNode,
     Resource::ResourceSystem* resourceSystem,
     const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
-    DetourNavigator::Navigator& navigator,
+    Nav::Navigator& navigator,
     const MWWorld::GroundcoverStore& groundcoverStore,
     SceneUtil::UnrefQueue& unrefQueue
 )

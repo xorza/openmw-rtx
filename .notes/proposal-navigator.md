@@ -644,6 +644,9 @@ A verb, `nav`:
 
 **The move**
 
+- **The old files move into the new folders first, each to the part it ends in**, and are rewritten there. A batch then
+  reads as a change to them, and an upstream fix still finds the file. The folders are libraries of their own once what
+  is in them keeps the rules: today a build includes Bullet and the cache includes the mesh.
 - **A new library, `components/nav`, takes the place of upstream's folder** *(user)*.
 - **The old folder is deleted, and its files that hold behaviour stay off the kept-deleted list**, so an upstream fix
   arrives as a conflict and is carried over by hand. Upstream made 23 changes there in the past year, 9 of them to the
@@ -711,7 +714,6 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.
 6. **The stages** and `Misc::Result`, with their tests, held against the old build over captured cells. The tile's
    version goes up here, with the block and the tile-local ground. `toVoxels` holds a very wide creature to the widest
    size whose tiles join. A small walker's paths on land that the voxels do not join are traced to their cause, and

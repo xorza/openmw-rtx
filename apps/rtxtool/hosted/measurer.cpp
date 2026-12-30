@@ -41,10 +41,10 @@
 #include <apps/rtxtool/model/runrecord.hpp>
 #include <components/crashcatcher/crash.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/stats.hpp>
 #include <components/files/conversion.hpp>
 #include <components/misc/result.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/navigator/stats.hpp>
 #include <components/platform/heap.hpp>
 #include <components/platform/memory.hpp>
 #include <components/platform/process.hpp>

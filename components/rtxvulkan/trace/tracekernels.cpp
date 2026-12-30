@@ -411,7 +411,7 @@ TraceTuple TraceKernels::tupleFor(const TraceSubject& subject) const {
     return TraceTuple{};
 }
 
-JobProgress TraceKernels::await(const KernelSet set, const std::chrono::milliseconds patience) const {
+Misc::JobProgress TraceKernels::await(const KernelSet set, const std::chrono::milliseconds patience) const {
     // **The drawing set's failure is every set's, from the moment it is known**: the job that threw it states
     // its own failure only once the throw has left it, and a bounded ask in between read a compile still running
     // and threw nothing.
@@ -425,9 +425,9 @@ JobProgress TraceKernels::await(const KernelSet set, const std::chrono::millisec
 
     if (mDrawn.wait_for(patience) == std::future_status::ready) {
         mDrawn.get();
-        return JobProgress{ .mMade = sDrawing, .mCount = sDrawing };
+        return Misc::JobProgress{ .mMade = sDrawing, .mCount = sDrawing };
     }
-    return JobProgress::of(mCompiling.waitFor(std::chrono::milliseconds::zero()).mMade, sDrawing, false);
+    return Misc::JobProgress::of(mCompiling.waitFor(std::chrono::milliseconds::zero()).mMade, sDrawing, false);
 }
 
 const ComputePipeline<Shaders::StageConstants>& TraceKernels::stage(const Stage stage, const TraceTuple tuple) const {

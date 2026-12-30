@@ -14,12 +14,12 @@
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/manualref.hpp>
 #include <apps/openmw/mwworld/ptr.hpp>
-#include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/makenavmesh.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/settings.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadnpc.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/navigator/settings.hpp>
+#include <components/nav/tile/makenavmesh.hpp>
+#include <components/nav/types/agentbounds.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/bulletshapemanager.hpp>
 #include <components/resource/resourcesystem.hpp>
@@ -42,11 +42,10 @@ bool isWalker(const ESM::Creature& creature) {
 }
 
 bool isTaken(const osg::Vec3f& halfExtents) {
-    const DetourNavigator::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
-    return DetourNavigator::isSupportedAgentBounds(
+    const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
+    return Nav::isSupportedAgentBounds(
         navigator.getSettings().mRecast,
-        DetourNavigator::AgentBounds{
-            .mShapeType = Settings::game().mActorCollisionShapeType, .mHalfExtents = halfExtents }
+        Nav::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType, .mHalfExtents = halfExtents }
     );
 }
 

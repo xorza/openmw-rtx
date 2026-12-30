@@ -9,7 +9,7 @@
 #include <osg/Stats>
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/stats.hpp>
+#include <components/nav/navigator/stats.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/rtx/common/mebibytes.hpp>
@@ -79,10 +79,10 @@ CacheAsks CacheAsks::since(const CacheAsks& earlier) const {
 
 GameCaches gameCachesOf(
     const std::span<const NamedCacheStats> resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator,
+    const Nav::AsyncNavMeshUpdaterStats& navigator,
     const CacheBudgetRead& budget
 ) {
-    const DetourNavigator::NavMeshTilesCacheStats& tiles = navigator.mCache;
+    const Nav::NavMeshTilesCacheStats& tiles = navigator.mCache;
     GameCaches caches{
         .mHeld = CachesHeld{ .mResources = {},
             .mNavigatorBytes = tiles.mNavMeshCacheSize,
@@ -116,10 +116,7 @@ GameCaches gameCachesOf(
     return caches;
 }
 
-GameCaches readGameCaches(
-    Resource::ResourceSystem& resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator
-) {
+GameCaches readGameCaches(Resource::ResourceSystem& resources, const Nav::AsyncNavMeshUpdaterStats& navigator) {
     const Resource::CacheBudget& budget = resources.getCacheBudget();
     return gameCachesOf(
         readResourceCaches(resources), navigator,

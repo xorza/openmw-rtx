@@ -18,10 +18,10 @@
 #include <apps/openmw/mwworld/class.hpp>
 #include <apps/openmw/mwworld/inventorystore.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
-#include <components/detournavigator/agentbounds.hpp>
 #include <components/lua/luastate.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/finitevalues.hpp>
+#include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
 
 #include "types.hpp"
@@ -403,8 +403,7 @@ void addActorBindings(sol::table actor, const Context& context) {
         );
     };
     actor["getPathfindingAgentBounds"] = [](sol::this_state thisState, const LObject& o) {
-        const DetourNavigator::AgentBounds agentBounds
-            = MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(o.ptr());
+        const Nav::AgentBounds agentBounds = MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(o.ptr());
         sol::table result(thisState, sol::create);
         result["shapeType"] = agentBounds.mShapeType;
         result["halfExtents"] = Misc::Convert::toGlm(agentBounds.mHalfExtents);

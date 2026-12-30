@@ -5,9 +5,9 @@
 #include <osg/ref_ptr>
 
 #include <apps/openmw/mwbase/environment.hpp>
-#include <components/detournavigator/recastmesh.hpp> // IWYU pragma: keep: the mesh whole, which a shared pointer to it is read through
-#include <components/detournavigator/recastmeshtiles.hpp>
-#include <components/detournavigator/settings.hpp>
+#include <components/nav/navigator/settings.hpp>
+#include <components/nav/scene/recastmeshtiles.hpp>
+#include <components/nav/tile/recastmesh.hpp> // IWYU pragma: keep: the mesh whole, which a shared pointer to it is read through
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
 #include <components/sceneutil/detourdebugdraw.hpp>
@@ -38,7 +38,7 @@ bool RecastMesh::toggle() {
     return mEnabled;
 }
 
-void RecastMesh::update(const DetourNavigator::RecastMeshTiles& tiles, const DetourNavigator::Settings& settings) {
+void RecastMesh::update(const Nav::RecastMeshTiles& tiles, const Nav::Settings& settings) {
     if (!mEnabled) {
         return;
     }

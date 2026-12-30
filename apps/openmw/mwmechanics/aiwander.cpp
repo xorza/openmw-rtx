@@ -16,11 +16,11 @@
 #include <apps/openmw/mwworld/datetimemanager.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/navigatorutils.hpp>
 #include <components/esm3/aisequence.hpp>
 #include <components/misc/coordinateconverter.hpp>
 #include <components/misc/pathgridutils.hpp>
 #include <components/misc/rng.hpp>
+#include <components/nav/navigator/navigatorutils.hpp>
 
 #include "actorutil.hpp"
 #include "character.hpp"
@@ -232,8 +232,8 @@ bool AiWander::execute(
             = MWBase::Environment::get().getESMStore()->get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
         const auto agentBounds = MWBase::Environment::get().getWorld()->getPathfindingAgentBounds(actor);
         constexpr float endTolerance = 0;
-        const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
-        const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
+        const Nav::Flags navigatorFlags = getNavigatorFlags(actor);
+        const Nav::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
         mPathFinder.buildPath(
             actor, pos.asVec3(), mDestination, getPathGridGraph(pathgrid), agentBounds, navigatorFlags, areaCosts,
             endTolerance, PathType::Full
@@ -359,8 +359,8 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     const auto agentBounds = world.getPathfindingAgentBounds(actor);
     const auto navigator = world.getNavigator();
-    const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
-    const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
+    const Nav::Flags navigatorFlags = getNavigatorFlags(actor);
+    const Nav::AreaCosts areaCosts = getAreaCosts(actor, navigatorFlags);
     Misc::Rng::Generator& prng = world.getPrng();
 
     do {
@@ -372,7 +372,7 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
             // findRandomPointAroundCircle uses wanderDistance as limit for random and not as exact distance
             const auto getRandom
                 = []() { return Misc::Rng::rollProbability(MWBase::Environment::get().getWorld()->getPrng()); };
-            auto destination = DetourNavigator::findRandomPointAroundCircle(
+            auto destination = Nav::findRandomPointAroundCircle(
                 *navigator, agentBounds, mInitialActorPosition, wanderRadius, navigatorFlags, getRandom
             );
             if (destination.has_value()) {
@@ -380,9 +380,8 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
                 if (direction.length() > static_cast<float>(wanderDistance)) {
                     direction.normalize();
                     const osg::Vec3f adjustedDestination = mInitialActorPosition + direction * wanderRadius;
-                    destination = DetourNavigator::raycast(
-                        *navigator, agentBounds, currentPosition, adjustedDestination, navigatorFlags
-                    );
+                    destination
+                        = Nav::raycast(*navigator, agentBounds, currentPosition, adjustedDestination, navigatorFlags);
                     if (destination.has_value()
                         && (*destination - mInitialActorPosition).length() > static_cast<float>(wanderDistance)) {
                         continue;
@@ -640,9 +639,9 @@ void AiWander::setPathToAnAllowedPosition(
         checkpoints[i] = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(path[i]));
     }
 
-    const DetourNavigator::AgentBounds agentBounds = world.getPathfindingAgentBounds(actor);
-    const DetourNavigator::Flags flags = getNavigatorFlags(actor);
-    const DetourNavigator::AreaCosts areaCosts = getAreaCosts(actor, flags);
+    const Nav::AgentBounds agentBounds = world.getPathfindingAgentBounds(actor);
+    const Nav::Flags flags = getNavigatorFlags(actor);
+    const Nav::AreaCosts areaCosts = getAreaCosts(actor, flags);
     constexpr float endTolerance = 0;
     mPathFinder.buildPath(
         actor, start, randomAllowedPosition, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, PathType::Full,

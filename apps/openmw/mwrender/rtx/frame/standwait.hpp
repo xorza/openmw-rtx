@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <optional>
 
-#include <components/rtx/common/jobprogress.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/renderer/crossinghold.hpp>
 #include <components/rtx/renderer/worldlack.hpp>
 
@@ -52,7 +52,7 @@ public:
     [[nodiscard]] Next covered(const Covered& after, std::chrono::steady_clock::time_point now);
 
     /// How far the wait has come, of what the first cover left: done once whole or given up.
-    Rtx::JobProgress getProgress() const;
+    Misc::JobProgress getProgress() const;
 
     /// What the wait held the game for, ended at `now`.
     Rtx::CrossingHold getHold(std::chrono::steady_clock::time_point now) const;

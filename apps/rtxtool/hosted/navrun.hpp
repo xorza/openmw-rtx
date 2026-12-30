@@ -23,7 +23,7 @@
 #include "walker.hpp"
 #include "walkerchoice.hpp"
 
-namespace DetourNavigator {
+namespace Nav {
 struct AgentBounds;
 }
 

@@ -166,11 +166,15 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 
 **The navigator** (`docs/navigator.md`), whose decisions and refusals stand there:
 
+- `components/detournavigator` is `components/nav`, a folder for each part, and its namespace `Nav`, with the tests and
+  the benchmark beside it. The rebuild lands there (`.notes/proposal-navigator.md`). Cost: an upstream change to one of
+  its files reaches it through git's rename detection until the file is rewritten, and conflicts from then on; a new
+  file of upstream's arrives in the old folder and is carried over by hand.
 - Its tile cache under the caches' byte budget, yielding first (`NavMeshTilesCache` a `Resource::BudgetedCache`), and
   `[Navigator] max nav mesh tiles cache size` gone. It is keyed on the tile store's `ContentStore::Key` in place of
   `RecastMeshData`, a job's key made once in `processInitialJob`. `releaseItem` lowers a use count under the lock, where
   a tile in use could be filed free (a fix upstream could take).
-- Its tiles in the content store (`DetourNavigator::NavMeshTileStore`) in place of the SQLite database, which leaves the
+- Its tiles in the content store (`Nav::NavMeshTileStore`) in place of the SQLite database, which leaves the
   build. A tile is keyed on its recast mesh's triangles, so `MeshSource` and `ObjectTransform` go. `[Navigator]` loses
   `write to navmeshdb` and `max navmeshdb file size`, and Recast is the pinned commit. Cost: a conflict with every
   upstream change to the database worker, the input serialization, `RecastMesh`, `RecastMeshBuilder::addObject`,
@@ -185,7 +189,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   gone, a `Job` saying whether its mesh lacked its tile (`mAbsentTile`); queues, held jobs and last updates are keyed by
   a mesh's tile (`MeshTile`) in place of agent and tile; a job whose tile is at work is held (`JobQueue::hold`); delayed
   jobs are a heap by due time; a wait flushes the jobs it stands on (`JobQueue::flush`), and they are popped first
-  (`popAbsentCloserThan`); a due delayed job ranks with the rest; and the clock is handed in (`DetourNavigator::Clock`).
+  (`popAbsentCloserThan`); a due delayed job ranks with the rest; and the clock is handed in (`Nav::Clock`).
   `fillPolyMesh` answers true with no polygon where Recast found no contour, so an empty tile is kept as one. Cost: a
   conflict with most upstream edits to those three classes, and with any new use of `mPresentTiles` or of the
   agent-and-tile key.
@@ -196,7 +200,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   builds from the manager's copies. `CommulativeAabb`, `reportNavMeshChange` and the per-object revisions are gone, with
   upstream's test `update_changed_multiple_times_object_should_delay_navmesh_change`; other tests let a move rest
   (`letRest`).
-- The game says at the add whether an object stands where the content placed it (`DetourNavigator::ObjectPlacement`,
+- The game says at the add whether an object stands where the content placed it (`Nav::ObjectPlacement`,
   from `MWWorld::getNavigatorPlacement`), through every `addObject` of the navigator and its tests; `MWWorld::CellRef`
   marks its position or scale written (`isPlacedAsMade`), and `LiveCellRefBase::loadImp` keeps the mark over a load.
 

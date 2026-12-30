@@ -33,8 +33,6 @@
 #include <apps/openmw/mwworld/ptr.hpp>
 #include <apps/rtxtool/model/benchrun.hpp>
 #include <components/crashcatcher/crashinstall.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/waitconditiontype.hpp>
 #include <components/esm/attr.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
@@ -45,6 +43,8 @@
 #include <components/esm3/loadweap.hpp>
 #include <components/misc/rng.hpp>
 #include <components/misc/worldposition.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/types/waitconditiontype.hpp>
 #include <components/rtx/world/weather.hpp>
 
 namespace RtxTool {
@@ -310,9 +310,9 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     // a different path from then on. Waited for here and not every frame, because a route's cells bring tiles
     // with them. No hang, as long as it takes: the wait is the stop's own, and the frame it holds up is drawn
     // after it.
-    if (DetourNavigator::Navigator* navigator = world.getNavigator()) {
+    if (Nav::Navigator* navigator = world.getNavigator()) {
         const Crash::HangPause waiting;
-        navigator->wait(DetourNavigator::WaitConditionType::allJobsDone, nullptr);
+        navigator->wait(Nav::WaitConditionType::allJobsDone, nullptr);
     }
 
     // A stop is a discontinuity, and only a worldspace change says so on its own: a teleport from Balmora to

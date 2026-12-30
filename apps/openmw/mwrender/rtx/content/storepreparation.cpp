@@ -9,10 +9,10 @@
 
 #include <apps/openmw/mwrender/rtx/world/classmasks.hpp>
 #include <components/debug/debuglog.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/common/mebibytes.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
 #include <components/rtx/preprocess/passkit/contentpass.hpp>
@@ -57,7 +57,7 @@ StorePreparation::StorePreparation(const Setup& setup, Rtx::PreparationContent c
           std::move(content)
       ) {}
 
-Rtx::JobProgress StorePreparation::await(const std::chrono::milliseconds patience) {
+Misc::JobProgress StorePreparation::await(const std::chrono::milliseconds patience) {
     return mRun.awaitProgress(patience);
 }
 

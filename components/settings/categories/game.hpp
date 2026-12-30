@@ -6,7 +6,7 @@
 
 #include <glm/vec3.hpp>
 
-#include <components/detournavigator/collisionshapetype.hpp>
+#include <components/nav/types/collisionshapetype.hpp>
 #include <components/settings/sanitizerimpl.hpp>
 #include <components/settings/settingvalue.hpp>
 
@@ -65,8 +65,7 @@ struct GameCategory : WithIndex {
     SettingValue<glm::vec3> mDefaultActorPathfindHalfExtents{ mIndex, "Game", "default actor pathfind half extents",
         makeMaxStrictSanitizerVec3f(glm::vec3(0, 0, 0)) };
     SettingValue<bool> mDayNightSwitches{ mIndex, "Game", "day night switches" };
-    SettingValue<DetourNavigator::CollisionShapeType> mActorCollisionShapeType{ mIndex, "Game",
-        "actor collision shape type" };
+    SettingValue<Nav::CollisionShapeType> mActorCollisionShapeType{ mIndex, "Game", "actor collision shape type" };
     SettingValue<bool> mPlayerMovementIgnoresAnimation{ mIndex, "Game", "player movement ignores animation" };
     SettingValue<bool> mTerrainObstructsFocus{ mIndex, "Game", "terrain obstructs focus" };
 };

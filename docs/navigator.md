@@ -6,7 +6,7 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
 `research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
 `research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
 
-- **The navigator's tiles in the content store** *(user)* (`DetourNavigator::NavMeshTileStore`): a tile is keyed by
+- **The navigator's tiles in the content store** *(user)* (`Nav::NavMeshTileStore`): a tile is keyed by
   everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The navigator's mesh holds an object where it last rested** *(user)* (`TileCachedRecastMeshManager::settle`): built
@@ -23,11 +23,11 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
 - **Every other tile is kept, one that changed after it was first made too** *(user)*. Refused: upstream's rule for its
   database: a tile at a cell's edge is changed by the cells arriving beside it at every crossing, and was built from
   nothing each time.
-- **A navigator tile with no mesh is kept as one** *(user)* (`DetourNavigator::isEmpty`), and a build that failed is
+- **A navigator tile with no mesh is kept as one** *(user)* (`Nav::isEmpty`), and a build that failed is
   not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
   apart by Recast's error log, which some failed allocations do not write.
 - **The game says at the add whether an object stands where the content placed it** *(user)*
-  (`DetourNavigator::ObjectPlacement`): a cell entered again adds an object where a script left it, which the navigator
+  (`Nav::ObjectPlacement`): a cell entered again adds an object where a script left it, which the navigator
   cannot tell. Refused: a tile's first write held until it has stood a while; every object whose record names a script,
   which misses what another object's script moves.
 - **A cell reference says whether its pose and scale are the ones it was made with** *(user)*
@@ -51,7 +51,7 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
 - **A wait takes the navigator jobs it stands on out of their delay** *(user)* (`JobQueue::flush`), as the kernel's
   `flush_delayed_work` does ([kernel.org](https://docs.kernel.org/core-api/workqueue.html)). Refused: no delay for any
   tile the mesh lacks, which leaves one changed every frame built every frame.
-- **A navigator job is of a mesh's tile** *(user)* (`DetourNavigator::MeshTile`). Refused: upstream's key of agent and
+- **A navigator job is of a mesh's tile** *(user)* (`Nav::MeshTile`). Refused: upstream's key of agent and
   tile, under which a post for an agent's new mesh was dropped behind a queued job of the mesh before; the manager
   cancelling a mesh's jobs, a call every such place must remember.
 - **The navigator's delayed jobs are a heap by the time each is due** *(user)* (`JobQueue::mDelayed`), as Java's

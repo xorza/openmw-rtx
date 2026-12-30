@@ -8,9 +8,9 @@
 #include <string>
 #include <vector>
 
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/common/cardaddress.hpp>
 #include <components/rtx/common/index.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/containers/slots.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
 #include <components/rtx/frame/renderprofile.hpp>
@@ -109,7 +109,7 @@ public:
     void setIndirectLighting(bool traced) override;
     void setBounceRays(std::uint32_t rays) override;
 
-    JobProgress awaitKernels(KernelSet, std::chrono::milliseconds) override { return {}; }
+    Misc::JobProgress awaitKernels(KernelSet, std::chrono::milliseconds) override { return {}; }
 
     FrameTraced renderFrame(const FrameRequest& request) override;
 

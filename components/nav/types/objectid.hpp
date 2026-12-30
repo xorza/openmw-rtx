@@ -1,0 +1,32 @@
+#pragma once
+
+#include <cstddef>
+#include <functional>
+
+namespace Nav {
+class ObjectId {
+public:
+    template <class T>
+    explicit ObjectId(T* value) noexcept
+        : mValue(reinterpret_cast<std::size_t>(value)) {}
+
+    explicit ObjectId(std::size_t value) noexcept
+        : mValue(value) {}
+
+    std::size_t value() const noexcept { return mValue; }
+
+    friend bool operator<(const ObjectId lhs, const ObjectId rhs) noexcept { return lhs.mValue < rhs.mValue; }
+
+    friend bool operator==(const ObjectId lhs, const ObjectId rhs) noexcept { return lhs.mValue == rhs.mValue; }
+
+private:
+    std::size_t mValue;
+};
+} // namespace Nav
+
+namespace std {
+template <>
+struct hash<Nav::ObjectId> {
+    std::size_t operator()(const Nav::ObjectId value) const noexcept { return value.value(); }
+};
+} // namespace std

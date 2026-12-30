@@ -12,7 +12,7 @@
 #include <thread>
 #include <vector>
 
-#include <components/rtx/common/jobprogress.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/rtx/renderer/renderer.hpp>
 #include <components/rtx/threads/job.hpp>
@@ -100,7 +100,7 @@ public:
 
     /// Waits `patience` at most for `set`'s kernels, and says how many are made, every tuple's counted as one;
     /// throws what making one threw. For a host drawing a loading screen while it waits.
-    JobProgress await(KernelSet set, std::chrono::milliseconds patience) const;
+    Misc::JobProgress await(KernelSet set, std::chrono::milliseconds patience) const;
 
     /// `stage`'s kernel of `tuple`, which `tupleFor` answered.
     const ComputePipeline<Shaders::StageConstants>& stage(Stage stage, TraceTuple tuple) const;

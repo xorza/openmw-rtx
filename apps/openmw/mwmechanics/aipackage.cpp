@@ -12,11 +12,11 @@
 #include <apps/openmw/mwworld/containerstore.hpp>
 #include <apps/openmw/mwworld/esmstore.hpp>
 #include <apps/openmw/mwworld/worldmodel.hpp>
-#include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/navigator.hpp>
 #include <components/esm3/loadcell.hpp>
 #include <components/esm3/loadland.hpp>
 #include <components/misc/coordinateconverter.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/types/agentbounds.hpp>
 #include <components/settings/values.hpp>
 
 #include "actorutil.hpp"
@@ -100,7 +100,7 @@ bool MWMechanics::AiPackage::pathTo(
 
     const osg::Vec3f position = actor.getRefData().getPosition().asVec3(); // position of the actor
     MWBase::World* world = MWBase::Environment::get().getWorld();
-    const DetourNavigator::AgentBounds agentBounds = world->getPathfindingAgentBounds(actor);
+    const Nav::AgentBounds agentBounds = world->getPathfindingAgentBounds(actor);
 
     /// Stops the actor when it gets too close to a unloaded cell or when the actor is playing a scripted animation
     //... At current time, the first test is unnecessary. AI shuts down when actor is more than
@@ -445,7 +445,7 @@ void MWMechanics::AiPackage::lookForPath(
 ) {
     const MWBase::World* world = MWBase::Environment::get().getWorld();
     const ESM::Pathgrid* pathgrid = world->getStore().get<ESM::Pathgrid>().search(*actor.getCell()->getCell());
-    const DetourNavigator::Flags navigatorFlags = getNavigatorFlags(actor);
+    const Nav::Flags navigatorFlags = getNavigatorFlags(actor);
     mPathFinder.buildLimitedPath(
         actor, actor.getRefData().getPosition().asVec3(), dest, getPathGridGraph(pathgrid),
         world->getPathfindingAgentBounds(actor), navigatorFlags, getAreaCosts(actor, navigatorFlags), endTolerance,
@@ -453,41 +453,38 @@ void MWMechanics::AiPackage::lookForPath(
     );
 }
 
-DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::Ptr& actor) const {
+Nav::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::Ptr& actor) const {
     const MWWorld::Class& actorClass = actor.getClass();
-    DetourNavigator::Flags result = DetourNavigator::Flag_none;
+    Nav::Flags result = Nav::Flag_none;
 
     if ((actorClass.isPureWaterCreature(actor)
             || (getTypeId() != AiPackageTypeId::Wander
                 && ((Settings::game().mAllowActorsToFollowOverWaterSurface && getTypeId() == AiPackageTypeId::Follow)
                     || actorClass.canSwim(actor) || hasWaterWalking(actor))))
         && actorClass.getSwimSpeed(actor) > 0) {
-        result |= DetourNavigator::Flag_swim;
+        result |= Nav::Flag_swim;
     }
 
     if (actorClass.canWalk(actor) && actor.getClass().getWalkSpeed(actor) > 0) {
-        result |= DetourNavigator::Flag_walk;
+        result |= Nav::Flag_walk;
         if (getTypeId() != AiPackageTypeId::Wander) {
-            result |= DetourNavigator::Flag_usePathgrid;
+            result |= Nav::Flag_usePathgrid;
         }
     }
 
     if (canOpenDoors(actor) && getTypeId() != AiPackageTypeId::Wander) {
-        result |= DetourNavigator::Flag_openDoor;
+        result |= Nav::Flag_openDoor;
     }
 
     return result;
 }
 
-DetourNavigator::AreaCosts MWMechanics::AiPackage::getAreaCosts(
-    const MWWorld::Ptr& actor,
-    DetourNavigator::Flags flags
-) const {
-    DetourNavigator::AreaCosts costs;
+Nav::AreaCosts MWMechanics::AiPackage::getAreaCosts(const MWWorld::Ptr& actor, Nav::Flags flags) const {
+    Nav::AreaCosts costs;
     const MWWorld::Class& actorClass = actor.getClass();
 
     const float walkSpeed = [&] {
-        if ((flags & DetourNavigator::Flag_walk) == 0) {
+        if ((flags & Nav::Flag_walk) == 0) {
             return 0.0f;
         }
         if (getTypeId() == AiPackageTypeId::Wander) {
@@ -497,7 +494,7 @@ DetourNavigator::AreaCosts MWMechanics::AiPackage::getAreaCosts(
     }();
 
     const float swimSpeed = [&] {
-        if ((flags & DetourNavigator::Flag_swim) == 0) {
+        if ((flags & Nav::Flag_swim) == 0) {
             return 0.0f;
         }
         if (hasWaterWalking(actor)) {

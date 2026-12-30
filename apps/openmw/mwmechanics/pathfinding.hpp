@@ -10,8 +10,8 @@
 
 #include <osg/Vec3f>
 
-#include <components/detournavigator/areatype.hpp>
-#include <components/detournavigator/flags.hpp>
+#include <components/nav/types/areatype.hpp>
+#include <components/nav/types/flags.hpp>
 
 namespace MWWorld {
 class CellStore;
@@ -19,7 +19,7 @@ class ConstPtr;
 class Ptr;
 } // namespace MWWorld
 
-namespace DetourNavigator {
+namespace Nav {
 struct AgentBounds;
 }
 
@@ -125,9 +125,9 @@ public:
         const MWWorld::ConstPtr& actor,
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const DetourNavigator::Flags flags,
-        const DetourNavigator::AreaCosts& areaCosts,
+        const Nav::AgentBounds& agentBounds,
+        const Nav::Flags flags,
+        const Nav::AreaCosts& areaCosts,
         float endTolerance,
         PathType pathType,
         std::span<const osg::Vec3f> checkpoints = {}
@@ -138,9 +138,9 @@ public:
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
         const PathgridGraph& pathgridGraph,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const DetourNavigator::Flags flags,
-        const DetourNavigator::AreaCosts& areaCosts,
+        const Nav::AgentBounds& agentBounds,
+        const Nav::Flags flags,
+        const Nav::AreaCosts& areaCosts,
         float endTolerance,
         PathType pathType,
         std::span<const osg::Vec3f> checkpoints = {}
@@ -151,9 +151,9 @@ public:
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
         const PathgridGraph& pathgridGraph,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const DetourNavigator::Flags flags,
-        const DetourNavigator::AreaCosts& areaCosts,
+        const Nav::AgentBounds& agentBounds,
+        const Nav::Flags flags,
+        const Nav::AreaCosts& areaCosts,
         float endTolerance,
         PathType pathType
     );
@@ -164,8 +164,8 @@ public:
         float pointTolerance,
         float destinationTolerance,
         UpdateFlags updateFlags,
-        const DetourNavigator::AgentBounds& agentBounds,
-        DetourNavigator::Flags pathFlags
+        const Nav::AgentBounds& agentBounds,
+        Nav::Flags pathFlags
     );
 
     bool checkPathCompleted() const { return mConstructed && mPath.empty(); }
@@ -214,9 +214,9 @@ private:
         const MWWorld::ConstPtr& actor,
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const DetourNavigator::Flags flags,
-        const DetourNavigator::AreaCosts& areaCosts,
+        const Nav::AgentBounds& agentBounds,
+        const Nav::Flags flags,
+        const Nav::AreaCosts& areaCosts,
         float endTolerance,
         PathType pathType,
         std::span<const osg::Vec3f> checkpoints

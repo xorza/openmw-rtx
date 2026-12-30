@@ -7,7 +7,7 @@
 
 #include <components/resource/cachestats.hpp>
 
-namespace DetourNavigator {
+namespace Nav {
 struct AsyncNavMeshUpdaterStats;
 }
 
@@ -95,16 +95,13 @@ struct CacheBudgetRead {
 /// The two readings out of what the game's own stats state.
 GameCaches gameCachesOf(
     std::span<const NamedCacheStats> resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator,
+    const Nav::AsyncNavMeshUpdaterStats& navigator,
     const CacheBudgetRead& budget
 );
 
 /// The two readings of the game now: `resources`' caches and budget, and the navigator's tiles as `navigator`
 /// states them.
-GameCaches readGameCaches(
-    Resource::ResourceSystem& resources,
-    const DetourNavigator::AsyncNavMeshUpdaterStats& navigator
-);
+GameCaches readGameCaches(Resource::ResourceSystem& resources, const Nav::AsyncNavMeshUpdaterStats& navigator);
 
 /// The caches as one line: each resource cache `<name> loaded <n> (<r> again) of <g> asks, <c> waited on a load in
 /// flight, holds <b> MiB`, what a run's loaders read, how much of it a cache that kept more would have saved, and

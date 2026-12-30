@@ -8,9 +8,9 @@
 #include <RecastDebugDraw.h>
 #include <osg/Group>
 
-#include <components/detournavigator/recastmesh.hpp>
-#include <components/detournavigator/recastmeshbuilder.hpp>
-#include <components/detournavigator/settings.hpp>
+#include <components/nav/navigator/settings.hpp>
+#include <components/nav/scene/recastmeshbuilder.hpp>
+#include <components/nav/tile/recastmesh.hpp>
 
 #include "detourdebugdraw.hpp"
 
@@ -38,16 +38,16 @@ std::vector<float> calculateNormals(const std::vector<float>& vertices, const st
 
 namespace SceneUtil {
 osg::ref_ptr<osg::Group> createRecastMeshGroup(
-    const DetourNavigator::RecastMesh& recastMesh,
-    const DetourNavigator::RecastSettings& settings,
+    const Nav::RecastMesh& recastMesh,
+    const Nav::RecastSettings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet
 ) {
-    using namespace DetourNavigator;
+    using namespace Nav;
 
     const osg::ref_ptr<osg::Group> group(new osg::Group);
 
     DebugDraw debugDraw(*group, debugDrawStateSet, osg::Vec3f(0, 0, 0), 1.0f);
-    const DetourNavigator::Mesh& mesh = recastMesh.getMesh();
+    const Nav::Mesh& mesh = recastMesh.getMesh();
     std::vector<std::int32_t> indices = mesh.getIndices();
     std::vector<float> vertices = mesh.getVertices();
 

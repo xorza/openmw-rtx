@@ -39,15 +39,6 @@
 #include <apps/openmw/mwrender/renderingmanager.hpp>
 #include <components/crashcatcher/crashnote.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/cellgridbounds.hpp>
-#include <components/detournavigator/debug.hpp> // IWYU pragma: keep: AgentBounds' operator<<, which a log line's template calls
-#include <components/detournavigator/heightfieldshape.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/objectid.hpp>
-#include <components/detournavigator/objectplacement.hpp>
-#include <components/detournavigator/updateguard.hpp>
-#include <components/detournavigator/waitconditiontype.hpp>
 #include <components/esm/esmbridge.hpp>
 #include <components/esm/esmterrain.hpp>
 #include <components/esm/util.hpp>
@@ -59,6 +50,15 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/convert.hpp>
 #include <components/misc/resourcehelpers.hpp>
+#include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: AgentBounds' operator<<, which a log line's template calls
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/scene/updateguard.hpp>
+#include <components/nav/types/agentbounds.hpp>
+#include <components/nav/types/cellgridbounds.hpp>
+#include <components/nav/types/heightfieldshape.hpp>
+#include <components/nav/types/objectid.hpp>
+#include <components/nav/types/objectplacement.hpp>
+#include <components/nav/types/waitconditiontype.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -190,8 +190,8 @@ void addObject(
     const MWWorld::World& world,
     const MWPhysics::PhysicsSystem& physics,
     MWWorld::LowestPoints& lowestPoints,
-    DetourNavigator::Navigator& navigator,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr
+    Nav::Navigator& navigator,
+    const Nav::UpdateGuard* navigatorUpdateGuard = nullptr
 ) {
     if (const auto object = physics.getObject(ptr)) {
         setLowestPoint(lowestPoints, *object);
@@ -201,8 +201,7 @@ void addObject(
             return;
         }
 
-        const DetourNavigator::ObjectPlacement placement
-            = MWWorld::getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData());
+        const Nav::ObjectPlacement placement = MWWorld::getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData());
 
         if (ptr.getClass().isDoor() && !ptr.getCellRef().getTeleport()) {
             btVector3 aabbMin;
@@ -236,18 +235,17 @@ void addObject(
             const auto connectionEnd = endPoint.mHit ? endPoint.mHitPos : end;
 
             navigator.addObject(
-                DetourNavigator::ObjectId(object),
-                DetourNavigator::DoorShapes(object->getShapeInstance(), connectionStart, connectionEnd), transform,
-                placement, navigatorUpdateGuard
+                Nav::ObjectId(object), Nav::DoorShapes(object->getShapeInstance(), connectionStart, connectionEnd),
+                transform, placement, navigatorUpdateGuard
             );
         } else {
             navigator.addObject(
-                DetourNavigator::ObjectId(object), DetourNavigator::ObjectShapes(object->getShapeInstance()),
-                object->getTransform(), placement, navigatorUpdateGuard
+                Nav::ObjectId(object), Nav::ObjectShapes(object->getShapeInstance()), object->getTransform(), placement,
+                navigatorUpdateGuard
             );
         }
     } else if (physics.getActor(ptr)) {
-        const DetourNavigator::AgentBounds agentBounds = world.getPathfindingAgentBounds(ptr);
+        const Nav::AgentBounds agentBounds = world.getPathfindingAgentBounds(ptr);
         if (!navigator.addAgent(agentBounds)) {
             Log(Debug::Warning) << "Agent bounds are not supported by navigator for " << ptr.toString() << ": "
                                 << agentBounds;
@@ -397,7 +395,7 @@ void Scene::update(float duration) {
     preloadCells(duration);
 }
 
-void Scene::unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navigatorUpdateGuard) {
+void Scene::unloadCell(CellStore* cell, const Nav::UpdateGuard* navigatorUpdateGuard) {
     const auto active = std::ranges::find(mActiveCells, cell);
     if (active == mActiveCells.end()) {
         return;
@@ -409,7 +407,7 @@ void Scene::unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navi
     cell->forEach(visitor, true); // Include objects being teleported by Lua
     for (const auto& ptr : visitor.mObjects) {
         if (const auto object = mPhysics->getObject(ptr)) {
-            mNavigator.removeObject(DetourNavigator::ObjectId(object), navigatorUpdateGuard);
+            mNavigator.removeObject(Nav::ObjectId(object), navigatorUpdateGuard);
             mPhysics->remove(ptr);
         } else if (mPhysics->getActor(ptr)) {
             mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
@@ -468,9 +466,9 @@ void Scene::loadCell(
     Loading::Listener* loadingListener,
     bool respawn,
     const osg::Vec3f& position,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard
+    const Nav::UpdateGuard* navigatorUpdateGuard
 ) {
-    using DetourNavigator::HeightfieldShape;
+    using Nav::HeightfieldShape;
 
     assert(std::ranges::find(mActiveCells, &cell) == mActiveCells.end());
     mActiveCells.push_back(&cell);
@@ -507,9 +505,9 @@ void Scene::loadCell(
             const osg::Vec2i cellPosition(cellX, cellY);
             const HeightfieldShape shape = [&]() -> HeightfieldShape {
                 if (data == nullptr) {
-                    return DetourNavigator::HeightfieldPlane{ static_cast<float>(ESM::Land::DEFAULT_HEIGHT) };
+                    return Nav::HeightfieldPlane{ static_cast<float>(ESM::Land::DEFAULT_HEIGHT) };
                 }
-                DetourNavigator::HeightfieldSurface heights{};
+                Nav::HeightfieldSurface heights{};
                 heights.mHeights = data->getHeights().data();
                 heights.mSize = static_cast<std::size_t>(data->getLandSize());
                 heights.mMinHeight = data->getMinHeight();
@@ -672,7 +670,7 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
         }
     }
 
-    const DetourNavigator::CellGridBounds cellGridBounds{
+    const Nav::CellGridBounds cellGridBounds{
         .mCenter = osg::Vec2i(playerCellX, playerCellY),
         .mHalfSize = halfGridSize,
     };
@@ -741,7 +739,7 @@ void Scene::changeCellGrid(const osg::Vec3f& pos, ESM::ExteriorCellLocation play
     mCellLoaded = true;
 }
 
-void Scene::addPostponedPhysicsObjects(const DetourNavigator::UpdateGuard* navigatorUpdateGuard) {
+void Scene::addPostponedPhysicsObjects(const Nav::UpdateGuard* navigatorUpdateGuard) {
     for (const auto& cell : mActiveCells) {
         cell->forEach([&](const MWWorld::Ptr& ptr) {
             if (ptr.mRef->mData.mPhysicsPostponed) {
@@ -789,7 +787,7 @@ void Scene::testExteriorCells() {
             * Constants::CellSizeInUnits;
         const osg::Vec2i cellPosition(it->mData.mX, it->mData.mY);
 
-        const DetourNavigator::CellGridBounds cellGridBounds{
+        const Nav::CellGridBounds cellGridBounds{
             .mCenter = osg::Vec2i(it->mData.mX, it->mData.mY),
             .mHalfSize = Constants::CellGridRadius,
         };
@@ -800,7 +798,7 @@ void Scene::testExteriorCells() {
 
         mNavigator.update(position, navigatorUpdateGuard.get());
         navigatorUpdateGuard.reset();
-        mNavigator.wait(DetourNavigator::WaitConditionType::requiredTilesPresent, nullptr);
+        mNavigator.wait(Nav::WaitConditionType::requiredTilesPresent, nullptr);
         navigatorUpdateGuard = mNavigator.makeUpdateGuard();
 
         auto iter = mActiveCells.begin();
@@ -857,7 +855,7 @@ void Scene::testInteriorCells() {
 
         mNavigator.update(position.asVec3(), navigatorUpdateGuard.get());
         navigatorUpdateGuard.reset();
-        mNavigator.wait(DetourNavigator::WaitConditionType::requiredTilesPresent, nullptr);
+        mNavigator.wait(Nav::WaitConditionType::requiredTilesPresent, nullptr);
         navigatorUpdateGuard = mNavigator.makeUpdateGuard();
 
         auto iter = mActiveCells.begin();
@@ -923,7 +921,7 @@ Scene::Scene(
     MWWorld::World& world,
     MWRender::RenderingManager& rendering,
     MWPhysics::PhysicsSystem* physics,
-    DetourNavigator::Navigator& navigator
+    Nav::Navigator& navigator
 )
     : mWorld(world)
     , mPhysics(physics)
@@ -1081,7 +1079,7 @@ void Scene::markCellAsUnchanged() {
 void Scene::insertCell(
     CellStore& cell,
     Loading::Listener* loadingListener,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard
+    const Nav::UpdateGuard* navigatorUpdateGuard
 ) {
     InsertVisitor insertVisitor(cell, loadingListener);
     cell.forEach(insertVisitor);
@@ -1115,7 +1113,7 @@ void Scene::removeObjectFromScene(const Ptr& ptr, bool keepActive) {
     MWBase::Environment::get().getLuaManager()->objectRemovedFromScene(ptr);
     if (const auto object = mPhysics->getObject(ptr)) {
         mLowestPoints.remove(object);
-        mNavigator.removeObject(DetourNavigator::ObjectId(object), nullptr);
+        mNavigator.removeObject(Nav::ObjectId(object), nullptr);
     } else if (mPhysics->getActor(ptr)) {
         mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
     }

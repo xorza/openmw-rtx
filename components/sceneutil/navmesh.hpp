@@ -12,7 +12,7 @@ class Group;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator {
+namespace Nav {
 struct Settings;
 }
 
@@ -27,7 +27,7 @@ enum NavMeshTileDrawFlags : std::uint8_t {
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(
     const dtNavMesh& navMesh,
     const dtMeshTile& meshTile,
-    const DetourNavigator::Settings& settings,
+    const Nav::Settings& settings,
     const osg::ref_ptr<osg::StateSet>& debugDrawStateSet,
     std::uint8_t flags,
     std::uint32_t minSalt,

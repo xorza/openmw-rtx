@@ -16,7 +16,6 @@ openmw_rtx_library(
         halffloat.hpp
         holdtier.hpp
         index.hpp
-        jobprogress.hpp
         letgo.hpp
         maproom.hpp
         mebibytes.hpp

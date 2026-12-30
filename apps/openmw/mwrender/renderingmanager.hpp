@@ -62,10 +62,10 @@ class UnrefQueue;
 class Light;
 } // namespace SceneUtil
 
-namespace DetourNavigator {
+namespace Nav {
 struct Navigator;
 struct AgentBounds;
-} // namespace DetourNavigator
+} // namespace Nav
 
 namespace MWWorld {
 class CellStore;
@@ -105,7 +105,7 @@ public:
         osg::ref_ptr<osg::Group> rootNode,
         Resource::ResourceSystem* resourceSystem,
         const std::shared_ptr<SceneUtil::WorkQueue>& workQueue,
-        DetourNavigator::Navigator& navigator,
+        Nav::Navigator& navigator,
         const MWWorld::GroundcoverStore& groundcoverStore,
         SceneUtil::UnrefQueue& unrefQueue
     );
@@ -377,7 +377,7 @@ private:
 
     std::shared_ptr<SceneUtil::Light> mSunLight;
 
-    DetourNavigator::Navigator& mNavigator;
+    Nav::Navigator& mNavigator;
     std::unique_ptr<NavMesh> mNavMesh;
     std::unique_ptr<ActorsPaths> mActorsPaths;
     NavigationView mNavigationView;

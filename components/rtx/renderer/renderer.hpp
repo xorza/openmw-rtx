@@ -9,8 +9,8 @@
 
 #include <osg/Vec2d>
 
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/common/cardaddress.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/frame/camera.hpp>
 #include <components/rtx/frame/frameoptions.hpp>
 #include <components/rtx/frame/reconstruction.hpp>
@@ -152,7 +152,7 @@ public:
     /// threads of its own, and returns without them, so a host shows this on a loading screen.
     /// Every call that traces waits for the kernels it draws with first, so a host that never
     /// asks is right all the same, and held on its first trace instead.
-    virtual JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) = 0;
+    virtual Misc::JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) = 0;
 
     /// Traces one frame; `standScene` first, which is an assert. Returns before the device has
     /// drawn it, so the caller can place the next one meanwhile, and `finishFrame` reads back

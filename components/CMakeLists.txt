@@ -246,92 +246,92 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
-        detournavigator/asyncnavmeshupdater.cpp
-        detournavigator/collisionshapetype.cpp
-        detournavigator/debug.cpp
-        detournavigator/findrandompointaroundcircle.cpp
-        detournavigator/gettilespositions.cpp
-        detournavigator/makenavmesh.cpp
-        detournavigator/navigator.cpp
-        detournavigator/navigatorimpl.cpp
-        detournavigator/navigatorutils.cpp
-        detournavigator/navmeshcacheitem.cpp
-        detournavigator/navmeshmanager.cpp
-        detournavigator/navmeshtilescache.cpp
-        detournavigator/navmeshtilestore.cpp
-        detournavigator/navmeshtileview.cpp
-        detournavigator/offmeshconnectionsmanager.cpp
-        detournavigator/preparednavmeshdata.cpp
-        detournavigator/raycast.cpp
-        detournavigator/recast.cpp
-        detournavigator/recastcontext.cpp
-        detournavigator/recastmesh.cpp
-        detournavigator/recastmeshbuilder.cpp
-        detournavigator/recastmeshobject.cpp
-        detournavigator/serialization.cpp
-        detournavigator/settings.cpp
-        detournavigator/stats.cpp
-        detournavigator/tilecachedrecastmeshmanager.cpp
+        nav/debugdraw/debug.cpp
+        nav/mesh/findrandompointaroundcircle.cpp
+        nav/mesh/navmeshcacheitem.cpp
+        nav/mesh/navmeshtileview.cpp
+        nav/mesh/raycast.cpp
+        nav/navigator/asyncnavmeshupdater.cpp
+        nav/navigator/navigator.cpp
+        nav/navigator/navigatorimpl.cpp
+        nav/navigator/navigatorutils.cpp
+        nav/navigator/navmeshmanager.cpp
+        nav/navigator/settings.cpp
+        nav/navigator/stats.cpp
+        nav/scene/gettilespositions.cpp
+        nav/scene/offmeshconnectionsmanager.cpp
+        nav/scene/recastmeshbuilder.cpp
+        nav/scene/recastmeshobject.cpp
+        nav/scene/tilecachedrecastmeshmanager.cpp
+        nav/store/navmeshtilescache.cpp
+        nav/store/navmeshtilestore.cpp
+        nav/store/serialization.cpp
+        nav/tile/makenavmesh.cpp
+        nav/tile/preparednavmeshdata.cpp
+        nav/tile/recast.cpp
+        nav/tile/recastcontext.cpp
+        nav/tile/recastmesh.cpp
+        nav/types/collisionshapetype.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
-                detournavigator/agentbounds.hpp
-                detournavigator/areatype.hpp
-                detournavigator/asyncnavmeshupdater.hpp
-                detournavigator/bounds.hpp
-                detournavigator/cellgridbounds.hpp
-                detournavigator/changetype.hpp
-                detournavigator/clock.hpp
-                detournavigator/collisionshapetype.hpp
-                detournavigator/debug.hpp
-                detournavigator/exceptions.hpp
-                detournavigator/findrandompointaroundcircle.hpp
-                detournavigator/findsmoothpath.hpp
-                detournavigator/flags.hpp
-                detournavigator/gettilespositions.hpp
-                detournavigator/guardednavmeshcacheitem.hpp
-                detournavigator/heightfieldshape.hpp
-                detournavigator/makenavmesh.hpp
-                detournavigator/navigator.hpp
-                detournavigator/navigatorimpl.hpp
-                detournavigator/navigatorstub.hpp
-                detournavigator/navigatorutils.hpp
-                detournavigator/navmeshcacheitem.hpp
-                detournavigator/navmeshdata.hpp
-                detournavigator/navmeshmanager.hpp
-                detournavigator/navmeshtilescache.hpp
-                detournavigator/navmeshtilestore.hpp
-                detournavigator/navmeshtileview.hpp
-                detournavigator/objectid.hpp
-                detournavigator/offmeshconnection.hpp
-                detournavigator/offmeshconnectionsmanager.hpp
-                detournavigator/preparednavmeshdata.hpp
-                detournavigator/preparednavmeshdatatuple.hpp
-                detournavigator/raycast.hpp
-                detournavigator/recast.hpp
-                detournavigator/recastallocutils.hpp
-                detournavigator/recastcontext.hpp
-                detournavigator/recastglobalallocator.hpp
-                detournavigator/recastmesh.hpp
-                detournavigator/recastmeshbuilder.hpp
-                detournavigator/recastmeshobject.hpp
-                detournavigator/recastmeshtiles.hpp
-                detournavigator/recastparams.hpp
-                detournavigator/recasttempallocator.hpp
-                detournavigator/ref.hpp
-                detournavigator/serialization.hpp
-                detournavigator/settings.hpp
-                detournavigator/settingsutils.hpp
-                detournavigator/sharednavmeshcacheitem.hpp
-                detournavigator/stats.hpp
-                detournavigator/status.hpp
-                detournavigator/tilebounds.hpp
-                detournavigator/tilecachedrecastmeshmanager.hpp
-                detournavigator/tileposition.hpp
-                detournavigator/tilespositionsrange.hpp
-                detournavigator/updateguard.hpp
-                detournavigator/version.hpp
-                detournavigator/waitconditiontype.hpp
+                nav/debugdraw/debug.hpp
+                nav/mesh/findrandompointaroundcircle.hpp
+                nav/mesh/findsmoothpath.hpp
+                nav/mesh/guardednavmeshcacheitem.hpp
+                nav/mesh/navmeshcacheitem.hpp
+                nav/mesh/navmeshtileview.hpp
+                nav/mesh/raycast.hpp
+                nav/mesh/sharednavmeshcacheitem.hpp
+                nav/navigator/asyncnavmeshupdater.hpp
+                nav/navigator/clock.hpp
+                nav/navigator/navigator.hpp
+                nav/navigator/navigatorimpl.hpp
+                nav/navigator/navigatorstub.hpp
+                nav/navigator/navigatorutils.hpp
+                nav/navigator/navmeshmanager.hpp
+                nav/navigator/settings.hpp
+                nav/navigator/stats.hpp
+                nav/navigator/version.hpp
+                nav/scene/changetype.hpp
+                nav/scene/gettilespositions.hpp
+                nav/scene/offmeshconnectionsmanager.hpp
+                nav/scene/recastmeshbuilder.hpp
+                nav/scene/recastmeshobject.hpp
+                nav/scene/recastmeshtiles.hpp
+                nav/scene/tilecachedrecastmeshmanager.hpp
+                nav/scene/updateguard.hpp
+                nav/store/navmeshtilescache.hpp
+                nav/store/navmeshtilestore.hpp
+                nav/store/serialization.hpp
+                nav/tile/bounds.hpp
+                nav/tile/exceptions.hpp
+                nav/tile/makenavmesh.hpp
+                nav/tile/navmeshdata.hpp
+                nav/tile/offmeshconnection.hpp
+                nav/tile/preparednavmeshdata.hpp
+                nav/tile/preparednavmeshdatatuple.hpp
+                nav/tile/recast.hpp
+                nav/tile/recastallocutils.hpp
+                nav/tile/recastcontext.hpp
+                nav/tile/recastglobalallocator.hpp
+                nav/tile/recastmesh.hpp
+                nav/tile/recastparams.hpp
+                nav/tile/recasttempallocator.hpp
+                nav/tile/ref.hpp
+                nav/tile/settingsutils.hpp
+                nav/tile/tilebounds.hpp
+                nav/tile/tileposition.hpp
+                nav/tile/tilespositionsrange.hpp
+                nav/types/agentbounds.hpp
+                nav/types/areatype.hpp
+                nav/types/cellgridbounds.hpp
+                nav/types/collisionshapetype.hpp
+                nav/types/flags.hpp
+                nav/types/heightfieldshape.hpp
+                nav/types/objectid.hpp
+                nav/types/status.hpp
+                nav/types/waitconditiontype.hpp
 )
 
 target_sources(
@@ -910,12 +910,14 @@ target_sources(
     PRIVATE
         loadinglistener/asynclistener.cpp
         loadinglistener/reporter.cpp
+        loadinglistener/screenwait.cpp
     PUBLIC
         FILE_SET HEADERS
             FILES
                 loadinglistener/asynclistener.hpp
                 loadinglistener/loadinglistener.hpp
                 loadinglistener/reporter.hpp
+                loadinglistener/screenwait.hpp
 )
 
 target_sources(
@@ -1033,6 +1035,7 @@ target_sources(
                 misc/glmio.hpp
                 misc/guarded.hpp
                 misc/hashstate.hpp
+                misc/jobprogress.hpp
                 misc/math.hpp
                 misc/mathutil.hpp
                 misc/messageformatparser.hpp

@@ -197,13 +197,13 @@ std::filesystem::path ContentPreparation::manifestOf(const ContentStore::Store& 
     return store.getDirectory() / sManifestName;
 }
 
-JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience) {
+Misc::JobProgress ContentPreparation::awaitProgress(const std::chrono::milliseconds patience) {
     // **The walks counted, the last held back until every chain is made too**, so a waiter does not
     // take the queue's tail for the end.
     const auto count = static_cast<std::uint32_t>(mWalked.size());
     std::unique_lock lock(mMutex);
     mToWaiter.wait_for(lock, patience, [&] { return mFinished; });
-    return JobProgress::of(mMade, count, mFinished);
+    return Misc::JobProgress::of(mMade, count, mFinished);
 }
 
 double ContentPreparation::secondsNow() const {

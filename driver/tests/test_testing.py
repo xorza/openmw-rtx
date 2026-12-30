@@ -71,7 +71,7 @@ class DurationsTest(unittest.TestCase):
 
     def test_upstreams_cases_and_cases_outside_the_checkout_are_left_out(self):
         report = {"testsuites": [{"name": "DetourNavigatorNavigatorTest", "testsuite": [
-            case("update_should_be_limited", "1.28s", "apps/components_tests/detournavigator/navigator.cpp"),
+            case("update_should_be_limited", "1.28s", "apps/components_tests/nav/navigator.cpp"),
             {"name": "elsewhere", "time": "2s", "file": "/usr/include/gtest/gtest.h"},
         ]}]}
         self.assertEqual(durations(report, FORK, ROOT), {})

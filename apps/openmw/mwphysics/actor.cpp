@@ -22,7 +22,7 @@ Actor::Actor(
     const Resource::BulletShape& shape,
     PhysicsTaskScheduler* scheduler,
     bool canWaterWalk,
-    DetourNavigator::CollisionShapeType collisionShapeType
+    Nav::CollisionShapeType collisionShapeType
 )
     : PtrHolder(ptr, ptr.getRefData().getWorldPosition())
     , mStandingOnPtr(nullptr)
@@ -43,15 +43,15 @@ Actor::Actor(
 
     if (mMeshTranslation.x() == 0.0 && mMeshTranslation.y() == 0.0 && extRatio >= 1.f / 1.1f && extRatio <= 1.1f) {
         switch (collisionShapeType) {
-            case DetourNavigator::CollisionShapeType::Aabb:
+            case Nav::CollisionShapeType::Aabb:
                 mShape = std::make_unique<btBoxShape>(halfExtents);
                 mRotationallyInvariant = true;
                 break;
-            case DetourNavigator::CollisionShapeType::RotatingBox:
+            case Nav::CollisionShapeType::RotatingBox:
                 mShape = std::make_unique<btBoxShape>(halfExtents);
                 mRotationallyInvariant = false;
                 break;
-            case DetourNavigator::CollisionShapeType::Cylinder:
+            case Nav::CollisionShapeType::Cylinder:
                 mShape = std::make_unique<btCylinderShapeZ>(halfExtents);
                 mRotationallyInvariant = true;
                 break;
@@ -60,7 +60,7 @@ Actor::Actor(
     } else {
         mShape = std::make_unique<btBoxShape>(halfExtents);
         mRotationallyInvariant = false;
-        mCollisionShapeType = DetourNavigator::CollisionShapeType::RotatingBox;
+        mCollisionShapeType = Nav::CollisionShapeType::RotatingBox;
     }
 
     mConvexShape = static_cast<btConvexShape*>(mShape.get());

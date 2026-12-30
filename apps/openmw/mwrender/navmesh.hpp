@@ -7,9 +7,9 @@
 
 #include <osg/ref_ptr>
 
-#include <components/detournavigator/tileposition.hpp>
-#include <components/detournavigator/version.hpp>
 #include <components/misc/guarded.hpp>
+#include <components/nav/navigator/version.hpp>
+#include <components/nav/tile/tileposition.hpp>
 #include <components/settings/navmeshrendermode.hpp>
 
 class dtNavMesh;
@@ -20,10 +20,10 @@ class Geometry;
 class StateSet;
 } // namespace osg
 
-namespace DetourNavigator {
+namespace Nav {
 class NavMeshCacheItem;
 struct Settings;
-} // namespace DetourNavigator
+} // namespace Nav
 
 namespace SceneUtil {
 class WorkQueue;
@@ -45,8 +45,8 @@ public:
     bool toggle();
 
     void update(
-        const std::shared_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>>& navMesh,
-        const DetourNavigator::Settings& settings
+        const std::shared_ptr<Misc::ScopeGuarded<Nav::NavMeshCacheItem>>& navMesh,
+        const Nav::Settings& settings
     );
 
     void reset();
@@ -61,7 +61,7 @@ public:
 
 private:
     struct Tile {
-        DetourNavigator::Version mVersion;
+        Nav::Version mVersion;
         osg::ref_ptr<osg::Group> mGroup;
     };
 
@@ -76,9 +76,9 @@ private:
     Settings::NavMeshRenderMode mMode;
 
     /// The mesh drawn, which another size's differs from however the sizes are counted.
-    std::weak_ptr<Misc::ScopeGuarded<DetourNavigator::NavMeshCacheItem>> mShown;
-    DetourNavigator::Version mVersion;
-    std::map<DetourNavigator::TilePosition, Tile> mTiles;
+    std::weak_ptr<Misc::ScopeGuarded<Nav::NavMeshCacheItem>> mShown;
+    Nav::Version mVersion;
+    std::map<Nav::TilePosition, Tile> mTiles;
     std::vector<std::shared_ptr<CreateNavMeshTileGroups>> mWorkItems;
 };
 } // namespace MWRender

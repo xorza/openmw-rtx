@@ -29,7 +29,7 @@ void loadSettingInt(const Settings::SettingValue<std::int32_t>& value, QComboBox
     comboBox.setCurrentIndex(value);
 }
 
-void loadSettingInt(const Settings::SettingValue<DetourNavigator::CollisionShapeType>& value, QComboBox& comboBox) {
+void loadSettingInt(const Settings::SettingValue<Nav::CollisionShapeType>& value, QComboBox& comboBox) {
     comboBox.setCurrentIndex(static_cast<std::int32_t>(value.get()));
 }
 
@@ -37,8 +37,8 @@ void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<std::int32
     value.set(comboBox.currentIndex());
 }
 
-void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<DetourNavigator::CollisionShapeType>& value) {
-    value.set(static_cast<DetourNavigator::CollisionShapeType>(comboBox.currentIndex()));
+void saveSettingInt(const QComboBox& comboBox, Settings::SettingValue<Nav::CollisionShapeType>& value) {
+    value.set(static_cast<Nav::CollisionShapeType>(comboBox.currentIndex()));
 }
 
 void loadSettingInt(const Settings::SettingValue<std::int32_t>& value, QSpinBox& spinBox) {

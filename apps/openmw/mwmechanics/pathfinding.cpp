@@ -16,11 +16,11 @@
 #include <apps/openmw/mwworld/cellstore.hpp>
 #include <apps/openmw/mwworld/class.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/debug.hpp>
-#include <components/detournavigator/navigatorutils.hpp>
 #include <components/misc/coordinateconverter.hpp>
 #include <components/misc/math.hpp>
 #include <components/misc/pathgridutils.hpp>
+#include <components/nav/debugdraw/debug.hpp>
+#include <components/nav/navigator/navigatorutils.hpp>
 
 #include "actorutil.hpp"
 #include "pathgrid.hpp"
@@ -99,12 +99,12 @@ bool isAlmostStraight(const osg::Vec3f& p1, const osg::Vec3f& p2, const osg::Vec
 }
 
 struct IsValidShortcut {
-    const DetourNavigator::Navigator* mNavigator;
-    const DetourNavigator::AgentBounds mAgentBounds;
-    const DetourNavigator::Flags mFlags;
+    const Nav::Navigator* mNavigator;
+    const Nav::AgentBounds mAgentBounds;
+    const Nav::Flags mFlags;
 
     bool operator()(const osg::Vec3f& start, const osg::Vec3f& end) const {
-        const auto position = DetourNavigator::raycast(*mNavigator, mAgentBounds, start, end, mFlags);
+        const auto position = Nav::raycast(*mNavigator, mAgentBounds, start, end, mFlags);
         return position.has_value() && std::abs((position.value() - start).length2() - (end - start).length2()) <= 1;
     }
 };
@@ -303,8 +303,8 @@ void PathFinder::update(
     float pointTolerance,
     float destinationTolerance,
     UpdateFlags updateFlags,
-    const DetourNavigator::AgentBounds& agentBounds,
-    DetourNavigator::Flags pathFlags
+    const Nav::AgentBounds& agentBounds,
+    Nav::Flags pathFlags
 ) {
     if (mPath.empty()) {
         return;
@@ -374,9 +374,9 @@ void PathFinder::buildPathByNavMesh(
     const MWWorld::ConstPtr& actor,
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const DetourNavigator::Flags flags,
-    const DetourNavigator::AreaCosts& areaCosts,
+    const Nav::AgentBounds& agentBounds,
+    const Nav::Flags flags,
+    const Nav::AreaCosts& areaCosts,
     float endTolerance,
     PathType pathType,
     std::span<const osg::Vec3f> checkpoints
@@ -400,9 +400,9 @@ void PathFinder::buildPath(
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
     const PathgridGraph& pathgridGraph,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const DetourNavigator::Flags flags,
-    const DetourNavigator::AreaCosts& areaCosts,
+    const Nav::AgentBounds& agentBounds,
+    const Nav::Flags flags,
+    const Nav::AreaCosts& areaCosts,
     float endTolerance,
     PathType pathType,
     std::span<const osg::Vec3f> checkpoints
@@ -419,10 +419,10 @@ void PathFinder::buildPath(
         );
     }
 
-    if (origin == PathOrigin::NotFound && (flags & DetourNavigator::Flag_usePathgrid) == 0) {
+    if (origin == PathOrigin::NotFound && (flags & Nav::Flag_usePathgrid) == 0) {
         origin = buildPathByNavigatorImpl(
-            actor, startPoint, endPoint, agentBounds, flags | DetourNavigator::Flag_usePathgrid, areaCosts,
-            endTolerance, pathType, checkpoints
+            actor, startPoint, endPoint, agentBounds, flags | Nav::Flag_usePathgrid, areaCosts, endTolerance, pathType,
+            checkpoints
         );
     }
 
@@ -445,9 +445,9 @@ PathOrigin PathFinder::buildPathByNavigatorImpl(
     const MWWorld::ConstPtr& actor,
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const DetourNavigator::Flags flags,
-    const DetourNavigator::AreaCosts& areaCosts,
+    const Nav::AgentBounds& agentBounds,
+    const Nav::Flags flags,
+    const Nav::AreaCosts& areaCosts,
     float endTolerance,
     PathType pathType,
     std::span<const osg::Vec3f> checkpoints
@@ -455,28 +455,27 @@ PathOrigin PathFinder::buildPathByNavigatorImpl(
     mPath.clear();
 
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
-    const DetourNavigator::Navigator& navigator = *world.getNavigator();
-    const DetourNavigator::FoundPath found = DetourNavigator::findPath(
+    const Nav::Navigator& navigator = *world.getNavigator();
+    const Nav::FoundPath found = Nav::findPath(
         navigator, agentBounds, startPoint, endPoint, flags, areaCosts, endTolerance, checkpoints,
         std::back_inserter(mPath)
     );
 
     if (!mPath.empty()) {
-        if (pathType == PathType::Partial && found.mStatus == DetourNavigator::Status::PartialPath) {
+        if (pathType == PathType::Partial && found.mStatus == Nav::Status::PartialPath) {
             return PathOrigin::MeshPart;
         }
-        if (found.mStatus == DetourNavigator::Status::Success) {
+        if (found.mStatus == Nav::Status::Success) {
             return found.mOverPathgrid ? PathOrigin::MeshAndPathgrid : PathOrigin::Mesh;
         }
         mPath.clear();
     }
 
-    Log(Debug::Debug) << "Build path by navigator error: \"" << DetourNavigator::getMessage(found.mStatus)
-                      << "\" for \"" << actor.getClass().getName(actor) << "\" (" << actor.getBase() << ") from "
-                      << startPoint << " to " << endPoint << " with flags (" << DetourNavigator::WriteFlags{ flags }
-                      << ")";
+    Log(Debug::Debug) << "Build path by navigator error: \"" << Nav::getMessage(found.mStatus) << "\" for \""
+                      << actor.getClass().getName(actor) << "\" (" << actor.getBase() << ") from " << startPoint
+                      << " to " << endPoint << " with flags (" << Nav::WriteFlags{ flags } << ")";
 
-    return found.mStatus == DetourNavigator::Status::NavMeshNotFound ? PathOrigin::NoMesh : PathOrigin::NotFound;
+    return found.mStatus == Nav::Status::NavMeshNotFound ? PathOrigin::NoMesh : PathOrigin::NotFound;
 }
 
 void PathFinder::buildLimitedPath(
@@ -484,9 +483,9 @@ void PathFinder::buildLimitedPath(
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
     const PathgridGraph& pathgridGraph,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const DetourNavigator::Flags flags,
-    const DetourNavigator::AreaCosts& areaCosts,
+    const Nav::AgentBounds& agentBounds,
+    const Nav::Flags flags,
+    const Nav::AreaCosts& areaCosts,
     float endTolerance,
     PathType pathType
 ) {

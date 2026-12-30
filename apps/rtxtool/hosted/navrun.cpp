@@ -28,13 +28,6 @@
 #include <components/crashcatcher/crashinstall.hpp>
 #include <components/debug/debugging.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/areatype.hpp>
-#include <components/detournavigator/flags.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/navigatorutils.hpp>
-#include <components/detournavigator/status.hpp>
-#include <components/detournavigator/waitconditiontype.hpp>
 #include <components/esm/position.hpp>
 #include <components/esm/refid.hpp>
 #include <components/esm3/loadcell.hpp>
@@ -43,6 +36,13 @@
 #include <components/misc/constants.hpp>
 #include <components/misc/coordinateconverter.hpp>
 #include <components/misc/worldposition.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/navigator/navigatorutils.hpp>
+#include <components/nav/types/agentbounds.hpp>
+#include <components/nav/types/areatype.hpp>
+#include <components/nav/types/flags.hpp>
+#include <components/nav/types/status.hpp>
+#include <components/nav/types/waitconditiontype.hpp>
 #include <components/settings/values.hpp>
 
 #include "stager.hpp"
@@ -50,7 +50,7 @@
 namespace RtxTool {
 struct NavRun::Size {
     std::string_view mName;
-    DetourNavigator::AgentBounds mBounds;
+    Nav::AgentBounds mBounds;
 };
 
 namespace {
@@ -117,11 +117,11 @@ std::int32_t middleOf(const std::int32_t cell) {
 /// Lets every tile be built, so what is asked next is asked of the whole mesh.
 void awaitMesh() {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
-    DetourNavigator::Navigator& navigator = *world.getNavigator();
+    Nav::Navigator& navigator = *world.getNavigator();
     navigator.update(placeOf(world.getPlayerPtr()), nullptr);
     // No hang, as long as it takes: a cold store builds here.
     const Crash::HangPause waiting;
-    navigator.wait(DetourNavigator::WaitConditionType::allJobsDone, nullptr);
+    navigator.wait(Nav::WaitConditionType::allJobsDone, nullptr);
 }
 
 /// A name a section may have, out of a cell's.
@@ -255,7 +255,7 @@ bool NavRun::askNext() {
         }
     }
 
-    DetourNavigator::Navigator& navigator = *world.getNavigator();
+    Nav::Navigator& navigator = *world.getNavigator();
     std::erase_if(sizes, [&](const Size& size) { return !navigator.addAgent(size.mBounds); });
     awaitMesh();
     for (const MWWorld::CellStore* const cell : MWBase::Environment::get().getWorldScene()->getActiveCells()) {
@@ -285,21 +285,20 @@ void NavRun::askCell(const MWWorld::CellStore& cell, const Size& size) {
         .mWalker = std::string(size.mName),
         .mHalfExtents = size.mBounds.mHalfExtents };
     const std::vector<osg::Vec3f> nodes = nodesOf(cell, *pathgrid);
-    const DetourNavigator::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
+    const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
 
     // Of the ground alone, without the links that carry these very edges into the mesh.
-    constexpr DetourNavigator::Flags flags
-        = DetourNavigator::Flag_walk | DetourNavigator::Flag_swim | DetourNavigator::Flag_openDoor;
+    constexpr Nav::Flags flags = Nav::Flag_walk | Nav::Flag_swim | Nav::Flag_openDoor;
     std::vector<osg::Vec3f> way;
     for (const GridEdge& edge : edgesOf(*pathgrid)) {
         const osg::Vec3f& from = nodes[edge.mFrom];
         const osg::Vec3f& to = nodes[edge.mTo];
         way.clear();
-        const DetourNavigator::FoundPath found = DetourNavigator::findPath(
-            navigator, size.mBounds, from, to, flags, DetourNavigator::AreaCosts{}, 0.0f, {}, std::back_inserter(way)
+        const Nav::FoundPath found = Nav::findPath(
+            navigator, size.mBounds, from, to, flags, Nav::AreaCosts{}, 0.0f, {}, std::back_inserter(way)
         );
         ++asked.mAsked;
-        if (found.mStatus != DetourNavigator::Status::Success) {
+        if (found.mStatus != Nav::Status::Success) {
             asked.mLost.push_back(edge);
             continue;
         }

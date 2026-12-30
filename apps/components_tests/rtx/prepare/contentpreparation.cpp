@@ -30,11 +30,11 @@
 #include <apps/components_tests/rtx/support/graph.hpp>
 #include <apps/components_tests/rtx/support/image.hpp>
 #include <components/contentstore/store.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/nifosg/controller.hpp>
 #include <components/resource/cachebudget.hpp>
 #include <components/resource/memoryarbiter.hpp>
 #include <components/resource/systemsampler.hpp>
-#include <components/rtx/common/jobprogress.hpp>
 #include <components/rtx/mirror/reading/surfacedescription.hpp>
 #include <components/rtx/mirror/templates/contentsource.hpp>
 #include <components/rtx/prepare/contentpreparation.hpp>
@@ -145,7 +145,7 @@ struct Prepared {
 
 void awaitDone(ContentPreparation& preparation) {
     const Testing::WaitBound bound(Testing::sColdPatience);
-    for (JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
+    for (Misc::JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
         progress = preparation.awaitProgress(std::chrono::milliseconds(100))) {
         if (bound.passed()) {
             ADD_FAILURE() << "the preparation was " << progress.mMade << " of " << progress.mCount

@@ -5,7 +5,7 @@
 #include <mutex>
 #include <type_traits>
 
-#include <components/detournavigator/navmeshcacheitem.hpp>
+#include <components/nav/mesh/navmeshcacheitem.hpp>
 
 namespace Misc {
 template <class T>

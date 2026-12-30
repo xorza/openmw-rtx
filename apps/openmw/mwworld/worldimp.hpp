@@ -90,7 +90,7 @@ private:
 
     std::unique_ptr<MWWorld::Player> mPlayer;
     std::unique_ptr<MWPhysics::PhysicsSystem> mPhysics;
-    std::unique_ptr<DetourNavigator::Navigator> mNavigator;
+    std::unique_ptr<Nav::Navigator> mNavigator;
     std::unique_ptr<MWRender::RenderingManager> mRendering;
     std::unique_ptr<MWWorld::Scene> mWorldScene;
     std::unique_ptr<MWWorld::WeatherStore> mWeatherStore;
@@ -199,13 +199,10 @@ private:
     // After a collision object's transform or shape changed.
     void collisionObjectChanged(
         const MWPhysics::Object& object,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr
+        const Nav::UpdateGuard* navigatorUpdateGuard = nullptr
     );
 
-    void updateNavigatorObject(
-        const MWPhysics::Object& object,
-        const DetourNavigator::UpdateGuard* navigatorUpdateGuard = nullptr
-    );
+    void updateNavigatorObject(const MWPhysics::Object& object, const Nav::UpdateGuard* navigatorUpdateGuard = nullptr);
 
     void ensureNeededRecords();
 
@@ -795,11 +792,11 @@ public:
     /// Preload VFX associated with this effect list
     void preloadEffects(const ESM::EffectList* effectList) override;
 
-    DetourNavigator::Navigator* getNavigator() const override;
+    Nav::Navigator* getNavigator() const override;
 
     void setNavMeshNumberToRender(const std::size_t value) override;
 
-    DetourNavigator::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const override;
+    Nav::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const override;
 
     bool hasCollisionWithDoor(
         const MWWorld::ConstPtr& door,

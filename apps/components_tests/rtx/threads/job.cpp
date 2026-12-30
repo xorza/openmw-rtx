@@ -8,7 +8,7 @@
 #include <gtest/gtest.h>
 
 #include <apps/components_tests/rtx/support/bound.hpp>
-#include <components/rtx/common/jobprogress.hpp>
+#include <components/misc/jobprogress.hpp>
 #include <components/rtx/threads/job.hpp>
 
 namespace Rtx {
@@ -32,7 +32,7 @@ TEST(RtxJobTest, progressIsHeldShortOfTheCountUntilFinished) {
         Row{ 0, 0, false, 0 },
     };
     for (const Row& row : rows) {
-        const JobProgress read = JobProgress::of(row.mMade, row.mCount, row.mFinished);
+        const Misc::JobProgress read = Misc::JobProgress::of(row.mMade, row.mCount, row.mFinished);
         EXPECT_EQ(read.mMade, row.mRead) << row.mMade << " of " << row.mCount;
         EXPECT_EQ(read.mCount, row.mCount);
         EXPECT_EQ(read.isDone(), row.mFinished || row.mCount == 0) << row.mMade << " of " << row.mCount;
@@ -59,7 +59,7 @@ TEST(RtxJobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
         self.advance();
     });
 
-    JobProgress progress = job.waitFor(std::chrono::milliseconds(1));
+    Misc::JobProgress progress = job.waitFor(std::chrono::milliseconds(1));
     while (progress.mMade < 3) {
         progress = job.waitFor(std::chrono::milliseconds(1));
     }

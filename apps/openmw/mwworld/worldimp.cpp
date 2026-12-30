@@ -43,12 +43,6 @@
 #include <apps/openmw/mwrender/vismask.hpp>
 #include <apps/openmw/mwscript/globalscripts.hpp>
 #include <components/debug/debuglog.hpp>
-#include <components/detournavigator/agentbounds.hpp>
-#include <components/detournavigator/debug.hpp>
-#include <components/detournavigator/navigator.hpp>
-#include <components/detournavigator/settings.hpp>
-#include <components/detournavigator/stats.hpp>
-#include <components/detournavigator/updateguard.hpp>
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/esmreader.hpp>
 #include <components/esm3/esmwriter.hpp>
@@ -75,6 +69,12 @@
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
+#include <components/nav/debugdraw/debug.hpp>
+#include <components/nav/navigator/navigator.hpp>
+#include <components/nav/navigator/settings.hpp>
+#include <components/nav/navigator/stats.hpp>
+#include <components/nav/scene/updateguard.hpp>
+#include <components/nav/types/agentbounds.hpp>
 #include <components/resource/bulletshape.hpp>
 #include <components/resource/resourcesystem.hpp>
 #include <components/resource/scenemanager.hpp>
@@ -246,11 +246,11 @@ void World::init(
     );
 
     if (Settings::navigator().mEnable) {
-        auto navigatorSettings = DetourNavigator::makeSettingsFromSettingsManager(maxRecastLogLevel);
+        auto navigatorSettings = Nav::makeSettingsFromSettingsManager(maxRecastLogLevel);
         navigatorSettings.mRecast.mSwimHeightScale = mSwimHeightScale;
-        mNavigator = DetourNavigator::makeNavigator(navigatorSettings, mCachePath, mResourceSystem->getCacheBudget());
+        mNavigator = Nav::makeNavigator(navigatorSettings, mCachePath, mResourceSystem->getCacheBudget());
     } else {
-        mNavigator = DetourNavigator::makeNavigatorStub();
+        mNavigator = Nav::makeNavigatorStub();
     }
 
     mRendering = std::make_unique<MWRender::RenderingManager>(
@@ -485,7 +485,7 @@ World::~World() {
 
     if (Settings::navigator().mWaitForAllJobsOnExit && mNavigator != nullptr) {
         Log(Debug::Verbose) << "Waiting for all navmesh jobs to be done...";
-        mNavigator->wait(DetourNavigator::WaitConditionType::allJobsDone, nullptr);
+        mNavigator->wait(Nav::WaitConditionType::allJobsDone, nullptr);
     }
 }
 
@@ -1140,7 +1140,7 @@ void World::scaleObject(const Ptr& ptr, float scale, bool force) {
     }
 
     if (mPhysics->getActor(ptr)) {
-        const DetourNavigator::AgentBounds agentBounds = getPathfindingAgentBounds(ptr);
+        const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(ptr);
         if (!mNavigator->addAgent(agentBounds)) {
             Log(Debug::Warning) << "Scaled agent bounds are not supported by navigator: " << agentBounds;
         }
@@ -1390,20 +1390,14 @@ void World::updateNavigator(const std::chrono::nanoseconds elapsed) {
     mNavigator->update(getPlayerPtr().getRefData().getPosition().asVec3(), navigatorUpdateGuard.get());
 }
 
-void World::collisionObjectChanged(
-    const MWPhysics::Object& object,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard
-) {
+void World::collisionObjectChanged(const MWPhysics::Object& object, const Nav::UpdateGuard* navigatorUpdateGuard) {
     mWorldScene->updateLowestPoint(object);
     updateNavigatorObject(object, navigatorUpdateGuard);
 }
 
-void World::updateNavigatorObject(
-    const MWPhysics::Object& object,
-    const DetourNavigator::UpdateGuard* navigatorUpdateGuard
-) {
-    const DetourNavigator::ObjectShapes shapes(object.getShapeInstance());
-    mNavigator->updateObject(DetourNavigator::ObjectId(&object), shapes, object.getTransform(), navigatorUpdateGuard);
+void World::updateNavigatorObject(const MWPhysics::Object& object, const Nav::UpdateGuard* navigatorUpdateGuard) {
+    const Nav::ObjectShapes shapes(object.getShapeInstance());
+    mNavigator->updateObject(Nav::ObjectId(&object), shapes, object.getTransform(), navigatorUpdateGuard);
 }
 
 const MWPhysics::RayCastingInterface* World::getRayCasting() const {
@@ -1573,7 +1567,7 @@ void World::update(float duration, bool paused) {
 
     if (mWorldScene->hasCellLoaded()) {
         mNavigator->wait(
-            DetourNavigator::WaitConditionType::requiredTilesPresent,
+            Nav::WaitConditionType::requiredTilesPresent,
             MWBase::Environment::get().getWindowManager()->getLoadingScreen()
         );
         mWorldScene->resetCellLoaded();
@@ -2228,7 +2222,7 @@ void World::renderPlayer() {
 
     applyLoopingParticles(player);
 
-    const DetourNavigator::AgentBounds agentBounds = getPathfindingAgentBounds(getPlayerConstPtr());
+    const Nav::AgentBounds agentBounds = getPathfindingAgentBounds(getPlayerConstPtr());
     if (!mNavigator->addAgent(agentBounds)) {
         Log(Debug::Warning) << "Player agent bounds are not supported by navigator: " << agentBounds;
     }
@@ -3624,7 +3618,7 @@ void World::preloadEffects(const ESM::EffectList* effectList) {
     }
 }
 
-DetourNavigator::Navigator* World::getNavigator() const {
+Nav::Navigator* World::getNavigator() const {
     return mNavigator.get();
 }
 
@@ -3632,13 +3626,13 @@ void World::setNavMeshNumberToRender(const std::size_t value) {
     mRendering->setNavMeshNumber(value);
 }
 
-DetourNavigator::AgentBounds World::getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const {
+Nav::AgentBounds World::getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const {
     const MWPhysics::Actor* physicsActor = mPhysics->getActor(actor);
     if (physicsActor == nullptr || !actor.isInCell() || actor.getCell()->isExterior()) {
-        return DetourNavigator::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
+        return Nav::AgentBounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
             .mHalfExtents = Misc::Convert::toOsg(Settings::game().mDefaultActorPathfindHalfExtents.get()) };
     }
-    return DetourNavigator::AgentBounds{ .mShapeType = physicsActor->getCollisionShapeType(),
+    return Nav::AgentBounds{ .mShapeType = physicsActor->getCollisionShapeType(),
         .mHalfExtents = physicsActor->getHalfExtents() };
 }
 
@@ -3673,7 +3667,7 @@ bool World::isAreaOccupiedByOtherActor(const MWWorld::ConstPtr& actor, const osg
 }
 
 void World::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats) const {
-    DetourNavigator::reportStats(mNavigator->getStats(), frameNumber, stats);
+    Nav::reportStats(mNavigator->getStats(), frameNumber, stats);
     mPhysics->reportStats(frameNumber, stats);
     mWorldScene->reportStats(frameNumber, stats);
 }

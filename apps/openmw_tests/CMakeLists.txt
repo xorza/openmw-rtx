@@ -50,7 +50,6 @@ target_sources(
         mwrender/waterwakes.cpp
         mwrender/rtxsupport.cpp
         mwrender/rtxwindow.cpp
-        mwrender/screenwait.cpp
         mwrender/searules.cpp
         mwrender/skystate.cpp
         mwrender/traceclocks.cpp

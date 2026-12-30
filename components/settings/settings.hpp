@@ -12,7 +12,7 @@
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
-#include <components/detournavigator/collisionshapetype.hpp>
+#include <components/nav/types/collisionshapetype.hpp>
 #include <components/rtx/options/upscale.hpp>
 #include <components/sdlutil/vsyncmode.hpp>
 #include <components/vfs/pathutil.hpp>
@@ -117,7 +117,7 @@ public:
     static void set(std::string_view setting, std::string_view category, bool value);
     static void set(std::string_view setting, std::string_view category, const glm::vec2& value);
     static void set(std::string_view setting, std::string_view category, const glm::vec3& value);
-    static void set(std::string_view setting, std::string_view category, DetourNavigator::CollisionShapeType value);
+    static void set(std::string_view setting, std::string_view category, Nav::CollisionShapeType value);
     static void set(std::string_view setting, std::string_view category, const std::vector<std::string>& value);
     static void set(std::string_view setting, std::string_view category, const MyGUI::Colour& value);
     static void set(std::string_view setting, std::string_view category, HrtfMode value);
@@ -188,11 +188,11 @@ inline glm::vec3 Manager::getImpl<glm::vec3>(std::string_view setting, std::stri
 }
 
 template <>
-inline DetourNavigator::CollisionShapeType Manager::getImpl<DetourNavigator::CollisionShapeType>(
+inline Nav::CollisionShapeType Manager::getImpl<Nav::CollisionShapeType>(
     std::string_view setting,
     std::string_view category
 ) {
-    return DetourNavigator::toCollisionShapeType(getInt(setting, category));
+    return Nav::toCollisionShapeType(getInt(setting, category));
 }
 
 template <>
