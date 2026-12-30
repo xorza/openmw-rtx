@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <functional>
 #include <optional>
@@ -18,19 +17,10 @@ class Geometry;
 class Texture;
 } // namespace osg
 
-namespace Resource {
-class ImageManager;
-}
-
 namespace Shader {
-/// Every texture type a shader reads by name. `normalHeightMap` is not among them: a shader
-/// reads it as `normalMap`.
-inline constexpr std::array<std::string_view, 10> sDefaultTextures = { "diffuseMap", "normalMap", "emissiveMap",
-    "darkMap", "detailMap", "envMap", "specularMap", "decalMap", "bumpMap", "glossMap" };
-
 /// The name a shader reads the texture at `unit` by: its `SceneUtil::TextureType`, or
-/// `diffuseMap` at unit nought where that is neither in `sDefaultTextures` nor
-/// `normalHeightMap`. Good for as long as the state set is.
+/// `diffuseMap` at unit nought where that is not one `SceneUtil::isTextureTypeRecognized` knows.
+/// Good for as long as the state set is.
 std::string_view textureNameAt(const osg::StateSet& stateSet, const osg::Texture& texture, std::uint32_t unit);
 
 /// `node`'s state set to change: the node's own where it has none yet, and a shallow copy set on
@@ -39,7 +29,8 @@ osg::StateSet* getWritableStateSet(osg::Node& node);
 
 /// The `[Shaders]` switches and patterns that lead from a diffuse texture's file name to its
 /// companion maps: `foo.dds` to `foo_nh.dds`, or to `foo_n.dds` where there is no `_nh`, and to
-/// `foo_spec.dds`.
+/// `foo_spec.dds`. The loaders attach the maps, by these rules and the game's the file is of
+/// (`NifOsg::Loader::setAutoUseNormalMaps`), whichever renderer draws them.
 struct AutoMapRules {
     bool mNormalMaps = false;
     std::string mNormalMapPattern;
@@ -49,42 +40,11 @@ struct AutoMapRules {
     std::string mSpecularMapPattern;
 };
 
-/// Appends to `into` every file `rules` may lead `diffuse`, a diffuse map's file name, to, whether
-/// or not one stands there: the files the maps `attachAutoMaps` adds beside it depend on.
+/// Appends to `into` every file the loaders may lead `diffuse`, a diffuse map's file name, to under
+/// `rules`, whether or not one stands there: the files the maps attached beside it depend on. That
+/// includes the normal map an Oblivion model's loader looks for whatever `rules` say
+/// (`Misc::ResourceHelpers::getAutoNormalMapNameForTES4`).
 void appendCompanionPaths(const AutoMapRules& rules, std::string_view diffuse, std::vector<std::string>& into);
-
-/// What `attachAutoMaps` added, with the unit of each map, or -1 where it added none.
-struct AttachedMaps {
-    const osg::Texture* mNormalMap = nullptr;
-    std::int32_t mNormalUnit = -1;
-
-    /// Whether the normal map is the `_nh` file, which carries height in its alpha.
-    bool mNormalHeight = false;
-
-    std::int32_t mSpecularUnit = -1;
-};
-
-/// Adds the maps `diffuseMap`'s file name leads to under `rules`, where the state set has none of
-/// that kind: each at the next free unit past what `units` and the state set written to list,
-/// with its `SceneUtil::TextureType`, and addressed and filtered as the diffuse map is.
-///
-/// @param normalMap,specularMap what the state set already binds, which an added map would
-///        replace, so none is added in their place.
-/// @param bumpMap what the state set binds as a bump map. A normal map with its file name is the
-///        same file, and is not added.
-/// @param writable the state set to add to, or null to take `getWritableStateSet(node)` at the
-///        first map found.
-AttachedMaps attachAutoMaps(
-    const AutoMapRules& rules,
-    Resource::ImageManager& images,
-    const osg::Texture& diffuseMap,
-    const osg::Texture* normalMap,
-    const osg::Texture* specularMap,
-    const osg::Texture* bumpMap,
-    const osg::StateSet::TextureAttributeList& units,
-    osg::StateSet*& writable,
-    osg::Node& node
-);
 
 /// Runs `adjust` on the geometry a skinned or morphed `drawable` is drawn from, and sets that
 /// geometry again where `adjust` answers that it changed it: the copies the drawable draws from
@@ -105,29 +65,24 @@ std::optional<std::uint32_t> coordinatesFor(const osg::Geometry& geometry, std::
 /// the coordinates at `unit`, which the caller found it has.
 void generateTangents(osg::Geometry& geometry, std::uint32_t unit);
 
-/// What a renderer that runs no `ShaderVisitor` still needs of it: the companion maps and the
-/// tangents a normal map is read through, by the same rules over the same state sets, so both
-/// renderers find the same maps.
+/// What a renderer that runs no `ShaderVisitor` still needs of it: the tangents a normal map is
+/// read through, the content's own or one its loader attached, built as the shader visitor builds
+/// them.
 class MapVisitor : public osg::NodeVisitor {
 public:
-    /// @param rules held by reference, for the one traversal this is made for.
-    MapVisitor(const AutoMapRules& rules, Resource::ImageManager& images);
+    MapVisitor();
 
     void apply(osg::Node& node) override;
     void apply(osg::Drawable& drawable) override;
 
 private:
-    /// Attaches what `node`'s own state set leads to, and notes its normal map where it has
-    /// one, bound or attached.
-    void attach(osg::Node& node);
+    /// Notes the normal map `node`'s own state set binds, where it binds one.
+    void note(const osg::Node& node);
 
     /// Builds `geometry`'s tangents at `sTangentUnit` with `osgUtil::TangentSpaceGenerator`,
     /// from the coordinates the normal map in force reads, as `ShaderVisitor::adjustGeometry`
     /// does. Answers whether it built any.
     bool buildTangents(osg::Geometry& geometry) const;
-
-    const AutoMapRules& mRules;
-    Resource::ImageManager& mImages;
 
     /// The unit of the normal map in force at the node being visited, or -1 where there is
     /// none: set by the nearest state set that binds one and carried down to what it shades, as

@@ -21,6 +21,7 @@
 #include <components/sceneutil/billboardgeometry.hpp>
 #include <components/sceneutil/glextensions.hpp>
 #include <components/sceneutil/material.hpp>
+#include <components/sceneutil/texturetype.hpp>
 #include <components/sceneutil/util.hpp>
 #include <components/stereo/stereomanager.hpp>
 
@@ -133,14 +134,9 @@ private:
 
 ShaderVisitor::ShaderRequirements::ShaderRequirements() = default;
 
-ShaderVisitor::ShaderVisitor(
-    ShaderManager& shaderManager,
-    Resource::ImageManager& imageManager,
-    std::string defaultShaderPrefix
-)
+ShaderVisitor::ShaderVisitor(ShaderManager& shaderManager, std::string defaultShaderPrefix)
     : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
     , mShaderManager(shaderManager)
-    , mImageManager(imageManager)
     , mDefaultShaderPrefix(std::move(defaultShaderPrefix)) {}
 
 void ShaderVisitor::apply(osg::Node& node) {
@@ -223,60 +219,36 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
     osg::ref_ptr<AddedState> addedState = getAddedState(*stateset);
 
     if (!texAttributes.empty()) {
-        const osg::Texture* diffuseMap = nullptr;
         const osg::Texture* normalMap = nullptr;
-        const osg::Texture* specularMap = nullptr;
-        const osg::Texture* bumpMap = nullptr;
         for (std::uint32_t unit = 0; unit < texAttributes.size(); ++unit) {
             const osg::StateAttribute* attr = stateset->getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
             if (attr) {
                 const osg::Texture* texture = attr->asTexture();
                 if (texture) {
-                    std::string texName(textureNameAt(*stateset, *texture, unit));
+                    std::string texType(textureNameAt(*stateset, *texture, unit));
 
-                    if (texName == "normalHeightMap") {
+                    if (texType == "normalHeightMap") {
                         mRequirements.back().mNormalHeight = true;
-                        texName = "normalMap";
+                        texType = "normalMap";
                     }
 
-                    if (!texName.empty()) {
-                        mRequirements.back().mTextures[static_cast<std::int32_t>(unit)] = texName;
-                        if (texName == "normalMap") {
+                    if (!texType.empty()) {
+                        mRequirements.back().mTextures[static_cast<std::int32_t>(unit)] = texType;
+                        if (texType == "normalMap") {
                             mRequirements.back().mTexStageRequiringTangents = static_cast<std::int32_t>(unit);
                             normalMap = texture;
-                        } else if (texName == "diffuseMap") {
+                        } else if (texType == "diffuseMap") {
                             std::int32_t applyMode = 0;
                             // Oblivion parallax
                             if (node.getUserValue("applyMode", applyMode) && applyMode == 4) {
                                 mRequirements.back().mDiffuseHeight = true;
                                 mRequirements.back().mTexStageRequiringTangents = static_cast<std::int32_t>(unit);
                             }
-                            diffuseMap = texture;
-                        } else if (texName == "specularMap") {
-                            specularMap = texture;
-                        } else if (texName == "bumpMap") {
-                            bumpMap = texture;
                         }
                     } else {
                         Log(Debug::Error) << "ShaderVisitor encountered unknown texture " << texture;
                     }
                 }
-            }
-        }
-
-        if (diffuseMap != nullptr) {
-            const AttachedMaps attached = attachAutoMaps(
-                mAutoMaps, mImageManager, *diffuseMap, normalMap, specularMap, bumpMap, texAttributes, writableStateSet,
-                node
-            );
-            if (attached.mNormalMap != nullptr) {
-                normalMap = attached.mNormalMap;
-                mRequirements.back().mTextures[attached.mNormalUnit] = "normalMap";
-                mRequirements.back().mTexStageRequiringTangents = attached.mNormalUnit;
-                mRequirements.back().mNormalHeight = attached.mNormalHeight;
-            }
-            if (attached.mSpecularUnit >= 0) {
-                mRequirements.back().mTextures[attached.mSpecularUnit] = "specularMap";
             }
         }
 
@@ -392,9 +364,9 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     }
 
     ShaderManager::DefineMap defineMap;
-    for (const std::string_view name : sDefaultTextures) {
-        defineMap[std::string(name)] = "0";
-        defineMap[std::string(name) + std::string("UV")] = "0";
+    for (const std::string_view textureType : SceneUtil::sDefaultTextureTypes) {
+        defineMap[std::string(textureType)] = "0";
+        defineMap[std::string(textureType) + std::string("UV")] = "0";
     }
     for (const auto& texture : reqs.mTextures) {
         defineMap[texture.second] = "1";
@@ -643,10 +615,6 @@ void ShaderVisitor::apply(osg::Drawable& drawable) {
 
 void ShaderVisitor::setAllowedToModifyStateSets(bool allowed) {
     mAllowedToModifyStateSets = allowed;
-}
-
-void ShaderVisitor::setAutoMaps(const AutoMapRules& rules) {
-    mAutoMaps = rules;
 }
 
 void ShaderVisitor::setConvertAlphaTestToAlphaToCoverage(bool convert) {

@@ -136,7 +136,9 @@ std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store,
     const VFS::Manager& vfs = *resources.getVFS();
     std::vector<Rtx::PreparationLayer> layers;
     const auto add = [&](VFS::Path::NormalizedView texture) {
-        const Terrain::LayerInfo info = storage->getLayerInfo(Misc::ResourceHelpers::correctTexturePath(texture, vfs));
+        const Terrain::LayerInfo info = storage->getLayerInfo(
+            Misc::ResourceHelpers::correctTexturePath(texture, vfs), ESM::GameFormat::TES3
+        );
         layers.push_back(
             Rtx::PreparationLayer{
                 .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) }
