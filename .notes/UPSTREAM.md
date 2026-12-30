@@ -218,6 +218,9 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and `RenderingManager`, and
   `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in `aipackage.cpp` or to
   `PathFinder::buildPath`.
+- An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorHalfExtents`), which
+  `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the size
+  of a creature that stands nowhere. Cost: a conflict where upstream changes either.
 - The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in
   their own colour (`SceneUtil::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
   group is marked `STATIC`, which lets the ray tracer keep it on the card. Cost: a conflict where upstream changes

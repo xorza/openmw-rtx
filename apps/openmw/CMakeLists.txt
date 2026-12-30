@@ -592,6 +592,7 @@ target_sources(
     PRIVATE
         mwphysics/actor.cpp
         mwphysics/actorconvexcallback.cpp
+        mwphysics/actorshape.cpp
         mwphysics/closestnotmerayresultcallback.cpp
         mwphysics/contacttestresultcallback.cpp
         mwphysics/contacttestwrapper.cpp
@@ -609,6 +610,7 @@ target_sources(
             FILES
                 mwphysics/actor.hpp
                 mwphysics/actorconvexcallback.hpp
+                mwphysics/actorshape.hpp
                 mwphysics/closestnotmerayresultcallback.hpp
                 mwphysics/collisiontype.hpp
                 mwphysics/constants.hpp

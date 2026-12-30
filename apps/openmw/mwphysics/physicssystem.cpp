@@ -35,6 +35,7 @@
 #include <components/settings/values.hpp>
 
 #include "actor.hpp"
+#include "actorshape.hpp"
 #include "closestnotmerayresultcallback.hpp"
 #include "collisiontype.hpp"
 #include "contacttestresultcallback.hpp"
@@ -557,16 +558,8 @@ void PhysicsSystem::updatePosition(const MWWorld::Ptr& ptr) {
 }
 
 void PhysicsSystem::addActor(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh) {
-    const VFS::Path::Normalized animationMesh
-        = Misc::ResourceHelpers::correctActorModelPath(mesh, mResourceSystem->getVFS());
-    std::shared_ptr<const Resource::BulletShape> shape = mShapeManager->getShape(animationMesh);
-
-    // Try to get shape from basic model as fallback for creatures
-    if (!ptr.getClass().isNpc() && shape && shape->mCollisionBox.mExtents.length2() == 0) {
-        if (animationMesh != mesh) {
-            shape = mShapeManager->getShape(mesh);
-        }
-    }
+    const std::shared_ptr<const Resource::BulletShape> shape
+        = loadActorShape(ptr, mesh, *mShapeManager, *mResourceSystem->getVFS());
 
     if (!shape) {
         return;

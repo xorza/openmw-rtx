@@ -15,6 +15,7 @@ target_sources(
         mwlua/testobjectcache.cpp
         mwmechanics/obstacle.cpp
         mwmechanics/pathfinding.cpp
+        mwphysics/actorshape.cpp
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp

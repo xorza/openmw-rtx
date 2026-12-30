@@ -382,7 +382,7 @@ NavigatorGround makeNavigatorGround(const Cell& cell, float waterLevel, const ES
 /// The model `ptr` is drawn and collides with, empty for a hidden marker.
 VFS::Path::Normalized getSceneModel(const ConstPtr& ptr);
 
-/// Whether an object of `shape` stands in the mesh: one that collides with more than sight, and any swinging door.
+/// Whether an object of `shape` stands in the mesh: one an actor collides with.
 bool standsInNavMesh(const ConstPtr& ptr, const Resource::BulletShape& shape);
 
 /// The size everyone paths at outdoors, and a person indoors.
@@ -405,11 +405,7 @@ std::shared_ptr<Resource::BulletShapeInstance> loadObjectShape(
     const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView model,
     Resource::BulletShapeManager& shapes, const VFS::Manager& vfs);
 
-// mwphysics/actorshape.hpp: the first half of PhysicsSystem::addActor, and the size Actor works out
-std::shared_ptr<const Resource::BulletShape> loadActorShape(
-    const MWWorld::ConstPtr& ptr, VFS::Path::NormalizedView model,
-    Resource::BulletShapeManager& shapes, const VFS::Manager& vfs);
-osg::Vec3f getActorHalfExtents(const MWWorld::ConstPtr& ptr, const Resource::BulletShape& shape);  // scaled
+// mwphysics/actorshape.hpp, which stands: loadActorShape and getActorHalfExtents
 ```
 
 ### The bake
@@ -724,8 +720,7 @@ batch 5 on, `./omw release tour` over a full store and the `nav` verb's record a
     - Over random orders of tiles put and taken, `areJoined` agrees with a flood over the polygons.
     - Goals on land are held against a flood over the voxels, and none a person can reach is lost.
     - Timed on land: a tile's update of the islands, and the worst search within one cell.
-9. **The one rule**: `getCollisionType`, `loadObjectShape`, `loadActorShape`, `getActorHalfExtents`, `getSceneModel`,
-   `navigatorcontent`, with the scene and the physics calling them. No tile's key changes: a vanilla tour over a store
+9. **The one rule**: `getCollisionType`, `loadObjectShape`, `getSceneModel`, `navigatorcontent`, with the scene and the physics calling them. No tile's key changes: a vanilla tour over a store
    it has filled builds no more tiles after than before.
 10. **The store**: `Place` and `Index` entries. Equal tiles are written once; a file cut short is a miss.
 11. **The bake**: the store lent by `World`, `bakePlace`, `NavMeshPreparation`, the engine's call.
