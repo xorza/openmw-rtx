@@ -1,5 +1,8 @@
 # Proposal: the navigator's tiles prepared on the loading screen
 
+**Waits for `proposal-navigator-overhaul.md`**, which changes what a stored tile is and takes over this plan's thread
+priority and moves. Its names replace the ones below.
+
 On a first visit the game builds the navigation tiles around the player while the player waits: over an empty store, 18
 of a vanilla tour's 93 legs stopped on "Building Navigation Mesh", the longest for 2.5 s. The tool meant to prevent
 this, `openmw-navmeshtool`, does not. The figures are in `docs/research/2026-12-30-baking-the-navigators-tiles.md`.
