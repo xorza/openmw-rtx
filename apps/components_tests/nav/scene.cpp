@@ -147,11 +147,11 @@ TEST_F(NavSceneTest, anObjectStandsWhereItLastRested) {
     takeChanged();
 
     const struct {
-        const char* mName;
+        const char* mName = nullptr;
         std::optional<float> mTold;
-        std::chrono::nanoseconds mElapsed;
-        float mTop;
-        bool mChanges;
+        std::chrono::nanoseconds mElapsed{};
+        float mTop = 0;
+        bool mChanges = false;
     } steps[] = {
         { "told and seen", 5.0f, 0ns, 100, false },
         { "a paused world", std::nullopt, 0ns, 100, false },
