@@ -48,6 +48,7 @@ constexpr auto sSettings = std::to_array<SettingSupport>({
     { "Cells", "cache expiry delay", {} },
     { "Cells", "target framerate", sLoadingBudget },
     { "Fog", "", sFog },
+    { "Game", "actors processing range", {} },
     { "Game", "day night switches", {} },
     { "Game", "graphic herbalism", {} },
     { "Game", "shield sheathing", {} },

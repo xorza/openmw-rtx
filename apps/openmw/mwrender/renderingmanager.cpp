@@ -140,7 +140,9 @@ RenderingManager::RenderingManager(
     mNavMesh = std::make_unique<NavMesh>(
         mRootNode, mWorkQueue, Settings::navigator().mEnableNavMeshRender, Settings::navigator().mNavMeshRenderMode
     );
-    mActorsPaths = std::make_unique<ActorsPaths>(mRootNode, Settings::navigator().mEnableAgentsPathsRender);
+    mActorsPaths = std::make_unique<ActorsPaths>(
+        mRootNode, *mResourceSystem->getSceneManager(), Settings::navigator().mEnableAgentsPathsRender
+    );
     mRecastMesh = std::make_unique<RecastMesh>(mRootNode, Settings::navigator().mEnableRecastMeshRender);
     mPathgrid = std::make_unique<Pathgrid>(mRootNode);
 
@@ -350,7 +352,6 @@ void RenderingManager::addCell(const MWWorld::CellStore* store) {
 
 void RenderingManager::removeCell(const MWWorld::CellStore* store) {
     mPathgrid->removeCell(store);
-    mActorsPaths->removeCell(store);
     mObjects->removeCell(store);
 
     if (store->getCell()->isExterior()) {
@@ -448,6 +449,7 @@ void RenderingManager::update(float dt, bool paused) {
 
     updateNavMesh();
     updateRecastMesh();
+    mActorsPaths->update();
 
     if (mUpdateProjectionMatrix || mRenderer.getPresentation().mFrame != mProjectedFrame) {
         mUpdateProjectionMatrix = false;
@@ -561,7 +563,6 @@ void RenderingManager::scaleObject(const MWWorld::Ptr& ptr, const osg::Vec3f& sc
 }
 
 void RenderingManager::removeObject(const MWWorld::Ptr& ptr) {
-    mActorsPaths->remove(ptr);
     mObjects->removeObject(ptr);
     mFrame.getWakes().remove(ptr);
 }
@@ -855,7 +856,6 @@ RenderingManager::RayResult RenderingManager::castCameraToViewportRay(
 
 void RenderingManager::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated) {
     mObjects->updatePtr(old, updated);
-    mActorsPaths->updatePtr(old, updated);
     mFrame.getWakes().updatePtr(old, updated);
 }
 
@@ -1245,20 +1245,6 @@ void RenderingManager::exportSceneGraph(
 
 LandManager* RenderingManager::getLandManager() const {
     return mTerrainStorage->getLandManager();
-}
-
-void RenderingManager::updateActorPath(
-    const MWWorld::ConstPtr& actor,
-    const std::deque<osg::Vec3f>& path,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const osg::Vec3f& start,
-    const osg::Vec3f& end
-) const {
-    mActorsPaths->update(actor, path, agentBounds, start, end, mNavigator.getSettings());
-}
-
-void RenderingManager::removeActorPath(const MWWorld::ConstPtr& actor) const {
-    mActorsPaths->remove(actor);
 }
 
 void RenderingManager::setNavMeshNumber(const std::size_t value) {

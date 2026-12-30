@@ -1217,7 +1217,6 @@ target_sources(
 target_sources(
     openmw-components
     PRIVATE
-        sceneutil/agentpath.cpp
         sceneutil/animblendrules.cpp
         sceneutil/attach.cpp
         sceneutil/billboardgeometry.cpp
@@ -1264,7 +1263,6 @@ target_sources(
     PUBLIC
         FILE_SET HEADERS
             FILES
-                sceneutil/agentpath.hpp
                 sceneutil/animblendrules.hpp
                 sceneutil/attach.hpp
                 sceneutil/billboardgeometry.hpp
@@ -1293,6 +1291,7 @@ target_sources(
                 sceneutil/memorybarrier.hpp
                 sceneutil/morphgeometry.hpp
                 sceneutil/mwshadowtechnique.hpp
+                sceneutil/navigationcolours.hpp
                 sceneutil/navmesh.hpp
                 sceneutil/nodecallback.hpp
                 sceneutil/offscreenframing.hpp

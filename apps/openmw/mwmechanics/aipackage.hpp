@@ -126,6 +126,8 @@ public:
 
     osg::Vec3f getNextPathPoint(const osg::Vec3f& destination) const;
 
+    const PathFinder& getPathFinder() const { return mPathFinder; }
+
     float getNextPathPointTolerance(float speed, float duration, const osg::Vec3f& halfExtents) const;
 
 protected:

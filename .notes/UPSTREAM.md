@@ -212,6 +212,12 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   (`a door without collision bars no path`), with two small meshes of its own.
 - `ObstacleCheck::update` keeps the way it chose to dodge, where it chose one each time and dropped it, so a stuck actor
   always went left and forward. It takes a position and a speed in place of the actor, which a test can hand it.
+- An actor's path is shown by a view that reads the actors (`MWRender::ActorsPaths`), where the AI told the renderer of
+  each. `PathFinder` keeps what a path was asked for and how it was found (`PathAnswer`), `findPath` says whether it goes
+  over the pathgrid, and `addPointToPath` is `buildStraightPath` or `extendStraightTo`. A fight that ended or a path not
+  found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and `RenderingManager`, and
+  `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in `aipackage.cpp` or to
+  `PathFinder::buildPath`.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 

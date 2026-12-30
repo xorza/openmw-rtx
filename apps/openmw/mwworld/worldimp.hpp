@@ -797,16 +797,6 @@ public:
 
     DetourNavigator::Navigator* getNavigator() const override;
 
-    void updateActorPath(
-        const MWWorld::ConstPtr& actor,
-        const std::deque<osg::Vec3f>& path,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const osg::Vec3f& start,
-        const osg::Vec3f& end
-    ) const override;
-
-    void removeActorPath(const MWWorld::ConstPtr& actor) const override;
-
     void setNavMeshNumberToRender(const std::size_t value) override;
 
     DetourNavigator::AgentBounds getPathfindingAgentBounds(const MWWorld::ConstPtr& actor) const override;

@@ -344,7 +344,7 @@ public:
     Stats getStats() const;
 };
 
-// navigator/queries.hpp: Status is today's; no Detour header leaves the library
+// navigator/queries.hpp: FoundPath and Status are today's; no Detour header leaves the library
 enum class Reach : std::uint8_t { Goal, Nearest };                      // the whole path or none, or as near as it gets
 struct PathRequest {
     osg::Vec3f mStart, mEnd;
@@ -354,7 +354,7 @@ struct PathRequest {
     float mEndTolerance;                                                // in the game's units, as every length here
     std::span<const osg::Vec3f> mCheckpoints;
 };
-Status findPath(const Navigator&, const AgentBounds&, const PathRequest&, std::vector<osg::Vec3f>& path);
+FoundPath findPath(const Navigator&, const AgentBounds&, const PathRequest&, std::vector<osg::Vec3f>& path);
 
 // navigator/bakeplace.hpp
 struct BakedPlace { ContentStore::Key mPlace; std::vector<ContentStore::Key> mTiles; };     // what the index takes
@@ -500,41 +500,11 @@ In `openmw-rtxtool view`:
 
 ### The paths of everyone else
 
-The console's `tap` draws them today, each a near-black line. The AI hands its path to the drawer every frame, through
-the world and the renderer, and the drawer keeps a copy. The copy outlives its actor's walk: a fight that ends, or a
-path that is not found, leaves the old line standing. Each line is also built anew as a scene node every frame.
-
-**The view asks, and the AI no longer tells.** Each frame the drawer goes over the active actors, reads the path of the
-package each is at, and refills one list of lines. It keeps nothing of an actor, so no line can be stale.
-
-```
-today   AiPackage ─► World ─► RenderingManager ─► ActorsPaths ── a copy an actor, dropped at some ends of a walk
-then    ActorsPaths ─► the active actors ─► AiSequence's package ─► PathFinder
-```
-
-**A path says how it was found.** `PathFinder` learns it as it builds one, and today forgets it:
+The console's `tap` draws them. `ActorsPaths` goes over the active actors each frame, reads the path of the package
+each is at (`PathFinder::getAnswer`), and refills one list of lines. It keeps nothing of an actor. The harness adds whom
+to show:
 
 ```cpp
-// mwmechanics/pathfinding.hpp
-enum class PathOrigin : std::uint8_t {
-    Mesh,
-    MeshAndPathgrid,                            // over a pathgrid link as well
-    MeshPart,                                   // as near as the mesh gets
-    Pathgrid,                                   // the mesh had no way: Morrowind's own nodes
-    Straight,                                   // by choice: the way is open, or the actor flies or swims
-    NoMesh,                                     // straight on, as there is no mesh here
-    NotFound,                                   // looked for in vain
-};
-class PathFinder {                              // what it gains; addPointToPath goes
-public:
-    void extendStraightTo(const osg::Vec3f& goal);                      // past the end of what was found
-    PathOrigin getOrigin() const;
-    const osg::Vec3f& getGoal() const;                                  // what was asked for, found or not
-    bool endsStraight() const;                                          // its last leg is such an extension
-};
-// mwmechanics/aipackage.hpp
-const PathFinder& getPathFinder() const;
-
 // mwrender/actorspaths.hpp
 enum class PathsShown : std::uint8_t { None, Chosen, All };
 struct ShownActors {                            // by number and not by pointer: one that is gone is not met
@@ -595,8 +565,6 @@ A verb, `nav`:
   work twice, and none posted is forgotten.
 - **Old against new, over captured cells**, square by square, then by paths. Every difference is given a reason. It goes
   with the old code.
-- **What is drawn of a path is a function of the path**, tested without a world: each origin's colour, the dashes, the
-  leg past the end, a path of no points.
 - **A fuzz target for `TileMesh::parse`.**
 - **No allocation in a warm build or query**, held by a test. Benchmarks a stage, a query and the block.
 
@@ -714,6 +682,10 @@ A verb, `nav`:
 - **The mesh is not traced geometry.** The denoiser and the upscaler would blur it, and it cannot hold lines. Nor has it
   an acceleration structure with rays of its own, which needs the raster pass for the lines all the same.
 - **Everyone's paths can be seen, by how each was found, and an actor aimed at shows its mesh** *(user)*.
+- **A path keeps what it was asked for as one value**, `PathAnswer`: the origin, the goal, whether its last leg is
+  blind, and whether its walker has arrived. It is there or not as a whole, so a path nobody asked for has no origin.
+- **`findPath` says whether a path goes over the pathgrid**, read off the polygons it found. Refused: telling it by the
+  flags asked with, as every package but wandering allows the links from the start.
 - **The view reads the actors' paths** *(user)*, as the crowd tool of
   [RecastDemo](https://github.com/recastnavigation/recastnavigation/blob/main/RecastDemo/Source/Tool_Crowd.cpp)
   reads its crowd's each time it draws. Refused: more calls that tell the drawer to forget, one for each way a walk can
@@ -734,10 +706,8 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-3. **Eyes**: the overlay's colours and lines, the keys and the walkers. `PathOrigin`, and `ActorsPaths` reading the
-   actors, with `updateActorPath` and `removeActorPath` gone.
-    - Each origin is seen once in `view`, at a place noted for it. With the paths hidden no actor is read.
-    - An actor whose fight ends, whose path is not found, who dies or is unloaded leaves no line.
+3. **Eyes**: the overlay's colours and lines, tiles kept on the card, the keys and the walkers.
+    - Each origin is seen once in `view`, at a place noted for it.
 4. **The `nav` verb**, asking and walking. The rest is judged by it.
 5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.
 6. **The stages** and `Misc::Result`, with their tests, held against the old build over captured cells. The tile's

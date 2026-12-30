@@ -5,13 +5,13 @@
 #include <cstdint>
 #include <deque>
 #include <iterator>
+#include <optional>
 #include <span>
 
 #include <osg/Vec3f>
 
 #include <components/detournavigator/areatype.hpp>
 #include <components/detournavigator/flags.hpp>
-#include <components/detournavigator/status.hpp>
 
 namespace MWWorld {
 class CellStore;
@@ -71,6 +71,35 @@ enum class PathType {
     Partial,
 };
 
+/// How a path was found.
+enum class PathOrigin : std::uint8_t {
+    /// Over the navigation mesh.
+    Mesh,
+    /// Over the mesh, and over a link of the content's pathgrid that joins what the mesh does not.
+    MeshAndPathgrid,
+    /// Over the mesh, as near to the goal as it gets.
+    MeshPart,
+    /// From node to node of the content's pathgrid, as the mesh had no way.
+    Pathgrid,
+    /// Straight by choice: the way is open, or the actor flies or swims.
+    Straight,
+    /// Straight on, as there is no mesh here.
+    NoMesh,
+    /// Looked for in vain: there is no path.
+    NotFound,
+};
+
+/// What a path was asked for, and what came of it.
+struct PathAnswer {
+    PathOrigin mOrigin;
+    /// What was asked for, found or not.
+    osg::Vec3f mGoal;
+    /// The last leg goes where nobody looked for a way: straight on from the end of what was found.
+    bool mEndsStraight = false;
+    /// Its walker is where it was going, though points of the path may be left.
+    bool mArrived = false;
+};
+
 class PathFinder {
 public:
     using UpdateFlags = std::uint32_t;
@@ -87,6 +116,7 @@ public:
         mConstructed = false;
         mPath.clear();
         mCell = nullptr;
+        mAnswer.reset();
     }
 
     void buildStraightPath(const osg::Vec3f& endPoint);
@@ -153,24 +183,34 @@ public:
 
     const MWWorld::CellStore* getPathCell() const { return mCell; }
 
-    void addPointToPath(const osg::Vec3f& point) {
-        mConstructed = true;
-        mPath.push_back(point);
+    /// None where no path was asked for since the last was cleared.
+    const std::optional<PathAnswer>& getAnswer() const { return mAnswer; }
+
+    /// Goes straight on to `goal` from the end of the path there is.
+    void extendStraightTo(const osg::Vec3f& goal);
+
+    void setArrived(bool value) {
+        if (mAnswer.has_value()) {
+            mAnswer->mArrived = value;
+        }
     }
 
 private:
     bool mConstructed = false;
     std::deque<osg::Vec3f> mPath;
     const MWWorld::CellStore* mCell = nullptr;
+    std::optional<PathAnswer> mAnswer;
 
-    void buildPathByPathgridImpl(
+    /// Whether the last leg, if any, leaves the pathgrid for the goal.
+    bool buildPathByPathgridImpl(
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
         const PathgridGraph& pathgridGraph,
         std::back_insert_iterator<std::deque<osg::Vec3f>> out
     );
 
-    [[nodiscard]] DetourNavigator::Status buildPathByNavigatorImpl(
+    /// Fills the path from the mesh: `NoMesh` or `NotFound`, and no point, where it has none.
+    [[nodiscard]] PathOrigin buildPathByNavigatorImpl(
         const MWWorld::ConstPtr& actor,
         const osg::Vec3f& startPoint,
         const osg::Vec3f& endPoint,
@@ -179,8 +219,7 @@ private:
         const DetourNavigator::AreaCosts& areaCosts,
         float endTolerance,
         PathType pathType,
-        std::span<const osg::Vec3f> checkpoints,
-        std::back_insert_iterator<std::deque<osg::Vec3f>> out
+        std::span<const osg::Vec3f> checkpoints
     );
 };
 } // namespace MWMechanics

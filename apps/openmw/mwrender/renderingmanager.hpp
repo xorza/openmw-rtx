@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <map>
 #include <memory>
 #include <span>
@@ -311,16 +310,6 @@ public:
     LandManager* getLandManager() const;
 
     bool toggleBorders();
-
-    void updateActorPath(
-        const MWWorld::ConstPtr& actor,
-        const std::deque<osg::Vec3f>& path,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const osg::Vec3f& start,
-        const osg::Vec3f& end
-    ) const;
-
-    void removeActorPath(const MWWorld::ConstPtr& actor) const;
 
     void setNavMeshNumber(const std::size_t value);
 

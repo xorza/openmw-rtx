@@ -413,7 +413,6 @@ void Scene::unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navi
             mPhysics->remove(ptr);
         } else if (mPhysics->getActor(ptr)) {
             mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
-            mRendering.removeActorPath(ptr);
             mPhysics->remove(ptr);
         } else {
             ptr.mRef->mData.mPhysicsPostponed = false;

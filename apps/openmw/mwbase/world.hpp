@@ -2,7 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <map>
 #include <optional>
 #include <set>
@@ -632,16 +631,6 @@ public:
     virtual void preloadEffects(const ESM::EffectList* effectList) = 0;
 
     virtual DetourNavigator::Navigator* getNavigator() const = 0;
-
-    virtual void updateActorPath(
-        const MWWorld::ConstPtr& actor,
-        const std::deque<osg::Vec3f>& path,
-        const DetourNavigator::AgentBounds& agentBounds,
-        const osg::Vec3f& start,
-        const osg::Vec3f& end
-    ) const = 0;
-
-    virtual void removeActorPath(const MWWorld::ConstPtr& actor) const = 0;
 
     virtual void setNavMeshNumberToRender(const std::size_t value) = 0;
 

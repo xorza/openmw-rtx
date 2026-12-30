@@ -23,9 +23,9 @@ namespace DetourNavigator {
  * @param endTolerance defines maximum allowed distance to end path point in addition to agentHalfExtents, in the game's
  * units as every other length.
  * @param checkpoints is a sequence of positions the path should go over if possible.
- * @return Status.
+ * @return how the search ended, and whether the path goes over the pathgrid.
  */
-inline Status findPath(
+inline FoundPath findPath(
     const Navigator& navigator,
     const AgentBounds& agentBounds,
     const osg::Vec3f& start,
@@ -38,7 +38,7 @@ inline Status findPath(
 ) {
     const auto navMesh = navigator.getNavMesh(agentBounds);
     if (navMesh == nullptr) {
-        return Status::NavMeshNotFound;
+        return { .mStatus = Status::NavMeshNotFound };
     }
     const Settings& settings = navigator.getSettings();
     FromNavMeshCoordinatesIterator outTransform(out, settings.mRecast);

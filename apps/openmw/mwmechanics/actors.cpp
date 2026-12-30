@@ -1760,7 +1760,6 @@ void Actors::killDeadActors() {
             continue;
         }
 
-        MWBase::Environment::get().getWorld()->removeActorPath(actor.getPtr());
         CharacterController::KillResult killResult = actor.getCharacterController().kill();
         if (killResult == CharacterController::Result_DeathAnimStarted) {
             // Play dying words

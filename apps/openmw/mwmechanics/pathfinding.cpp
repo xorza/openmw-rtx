@@ -1,6 +1,7 @@
 #include "pathfinding.hpp"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -169,7 +170,7 @@ bool checkWayIsClear(const osg::Vec3f& from, const osg::Vec3f& to, float offsetX
  *    j = @.x in local coordinates (i.e. within the cell)
  *    k = @.x in world coordinates
  */
-void PathFinder::buildPathByPathgridImpl(
+bool PathFinder::buildPathByPathgridImpl(
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
     const PathgridGraph& pathgridGraph,
@@ -181,7 +182,7 @@ void PathFinder::buildPathByPathgridImpl(
     // Maybe there is no pathgrid for this cell.  Just go to destination and let
     // physics take care of any blockages.
     if (!pathgrid || pathgrid->mPoints.empty()) {
-        return;
+        return false;
     }
 
     // NOTE: getClosestPoint expects local coordinates
@@ -206,7 +207,7 @@ void PathFinder::buildPathByPathgridImpl(
     float startTo1stNodeLength2 = Misc::distanceSquared(pathgrid->mPoints[startNode], startPointInLocalCoords);
     if ((startToEndLength2 < startTo1stNodeLength2) || (startToEndLength2 < endTolastNodeLength2)) {
         *out++ = endPoint;
-        return;
+        return true;
     }
 
     // AiWander has logic that depends on whether a path was created,
@@ -268,6 +269,7 @@ void PathFinder::buildPathByPathgridImpl(
     if (endNode.second) {
         *out++ = endPoint;
     }
+    return endNode.second;
 }
 
 float PathFinder::getZAngleToNext(float x, float y) const {
@@ -354,9 +356,18 @@ void PathFinder::update(
 }
 
 void PathFinder::buildStraightPath(const osg::Vec3f& endPoint) {
-    mPath.clear();
+    clearPath();
     mPath.push_back(endPoint);
     mConstructed = true;
+    mAnswer = PathAnswer{ .mOrigin = PathOrigin::Straight, .mGoal = endPoint, .mEndsStraight = true };
+}
+
+void PathFinder::extendStraightTo(const osg::Vec3f& goal) {
+    assert(mAnswer.has_value());
+    assert(!mPath.empty());
+    mPath.push_back(goal);
+    mAnswer->mGoal = goal;
+    mAnswer->mEndsStraight = true;
 }
 
 void PathFinder::buildPathByNavMesh(
@@ -370,23 +381,18 @@ void PathFinder::buildPathByNavMesh(
     PathType pathType,
     std::span<const osg::Vec3f> checkpoints
 ) {
-    mPath.clear();
-
     // If it's not possible to build path over navmesh due to disabled navmesh generation fallback to straight path
-    DetourNavigator::Status status = buildPathByNavigatorImpl(
-        actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, pathType, checkpoints,
-        std::back_inserter(mPath)
+    const PathOrigin origin = buildPathByNavigatorImpl(
+        actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, pathType, checkpoints
     );
 
-    if (status != DetourNavigator::Status::Success) {
-        mPath.clear();
-    }
-
-    if (status == DetourNavigator::Status::NavMeshNotFound) {
+    const bool straight = origin == PathOrigin::NoMesh;
+    if (straight) {
         mPath.push_back(endPoint);
     }
 
     mConstructed = !mPath.empty();
+    mAnswer = PathAnswer{ .mOrigin = origin, .mGoal = endPoint, .mEndsStraight = straight };
 }
 
 void PathFinder::buildPath(
@@ -404,41 +410,38 @@ void PathFinder::buildPath(
     mPath.clear();
     mCell = actor.getCell();
 
-    DetourNavigator::Status status = DetourNavigator::Status::NavMeshNotFound;
+    const bool walks = !actor.getClass().isPureWaterCreature(actor) && !actor.getClass().isPureFlyingCreature(actor);
+    PathOrigin origin = walks ? PathOrigin::NoMesh : PathOrigin::Straight;
 
-    if (!actor.getClass().isPureWaterCreature(actor) && !actor.getClass().isPureFlyingCreature(actor)) {
-        status = buildPathByNavigatorImpl(
-            actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, pathType, checkpoints,
-            std::back_inserter(mPath)
+    if (walks) {
+        origin = buildPathByNavigatorImpl(
+            actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance, pathType, checkpoints
         );
-        if (status != DetourNavigator::Status::Success) {
-            mPath.clear();
-        }
     }
 
-    if (status != DetourNavigator::Status::NavMeshNotFound && mPath.empty()
-        && (flags & DetourNavigator::Flag_usePathgrid) == 0) {
-        status = buildPathByNavigatorImpl(
+    if (origin == PathOrigin::NotFound && (flags & DetourNavigator::Flag_usePathgrid) == 0) {
+        origin = buildPathByNavigatorImpl(
             actor, startPoint, endPoint, agentBounds, flags | DetourNavigator::Flag_usePathgrid, areaCosts,
-            endTolerance, pathType, checkpoints, std::back_inserter(mPath)
+            endTolerance, pathType, checkpoints
         );
-        if (status != DetourNavigator::Status::Success) {
-            mPath.clear();
-        }
     }
 
+    bool endsStraight = false;
     if (mPath.empty()) {
-        buildPathByPathgridImpl(startPoint, endPoint, pathgridGraph, std::back_inserter(mPath));
-    }
-
-    if (status == DetourNavigator::Status::NavMeshNotFound && mPath.empty()) {
-        mPath.push_back(endPoint);
+        endsStraight = buildPathByPathgridImpl(startPoint, endPoint, pathgridGraph, std::back_inserter(mPath));
+        if (!mPath.empty()) {
+            origin = PathOrigin::Pathgrid;
+        } else if (origin != PathOrigin::NotFound) {
+            mPath.push_back(endPoint);
+            endsStraight = true;
+        }
     }
 
     mConstructed = !mPath.empty();
+    mAnswer = PathAnswer{ .mOrigin = origin, .mGoal = endPoint, .mEndsStraight = endsStraight };
 }
 
-DetourNavigator::Status PathFinder::buildPathByNavigatorImpl(
+PathOrigin PathFinder::buildPathByNavigatorImpl(
     const MWWorld::ConstPtr& actor,
     const osg::Vec3f& startPoint,
     const osg::Vec3f& endPoint,
@@ -447,26 +450,33 @@ DetourNavigator::Status PathFinder::buildPathByNavigatorImpl(
     const DetourNavigator::AreaCosts& areaCosts,
     float endTolerance,
     PathType pathType,
-    std::span<const osg::Vec3f> checkpoints,
-    std::back_insert_iterator<std::deque<osg::Vec3f>> out
+    std::span<const osg::Vec3f> checkpoints
 ) {
+    mPath.clear();
+
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     const DetourNavigator::Navigator& navigator = *world.getNavigator();
-    const DetourNavigator::Status status = DetourNavigator::findPath(
-        navigator, agentBounds, startPoint, endPoint, flags, areaCosts, endTolerance, checkpoints, out
+    const DetourNavigator::FoundPath found = DetourNavigator::findPath(
+        navigator, agentBounds, startPoint, endPoint, flags, areaCosts, endTolerance, checkpoints,
+        std::back_inserter(mPath)
     );
 
-    if (pathType == PathType::Partial && status == DetourNavigator::Status::PartialPath) {
-        return DetourNavigator::Status::Success;
+    if (!mPath.empty()) {
+        if (pathType == PathType::Partial && found.mStatus == DetourNavigator::Status::PartialPath) {
+            return PathOrigin::MeshPart;
+        }
+        if (found.mStatus == DetourNavigator::Status::Success) {
+            return found.mOverPathgrid ? PathOrigin::MeshAndPathgrid : PathOrigin::Mesh;
+        }
+        mPath.clear();
     }
 
-    if (status != DetourNavigator::Status::Success) {
-        Log(Debug::Debug) << "Build path by navigator error: \"" << DetourNavigator::getMessage(status) << "\" for \""
-                          << actor.getClass().getName(actor) << "\" (" << actor.getBase() << ") from " << startPoint
-                          << " to " << endPoint << " with flags (" << DetourNavigator::WriteFlags{ flags } << ")";
-    }
+    Log(Debug::Debug) << "Build path by navigator error: \"" << DetourNavigator::getMessage(found.mStatus)
+                      << "\" for \"" << actor.getClass().getName(actor) << "\" (" << actor.getBase() << ") from "
+                      << startPoint << " to " << endPoint << " with flags (" << DetourNavigator::WriteFlags{ flags }
+                      << ")";
 
-    return status;
+    return found.mStatus == DetourNavigator::Status::NavMeshNotFound ? PathOrigin::NoMesh : PathOrigin::NotFound;
 }
 
 void PathFinder::buildLimitedPath(

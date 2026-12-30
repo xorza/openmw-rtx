@@ -1,124 +1,108 @@
 #include "actorspaths.hpp"
 
-#include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <utility>
 
+#include <osg/BlendFunc>
+#include <osg/Group>
 #include <osg/LineWidth>
 #include <osg/StateSet>
 
 #include <apps/openmw/mwbase/environment.hpp>
+#include <apps/openmw/mwbase/mechanicsmanager.hpp>
 #include <apps/openmw/mwbase/world.hpp>
-#include <components/detournavigator/settings.hpp>
-#include <components/resource/resourcesystem.hpp>
+#include <apps/openmw/mwmechanics/aipackage.hpp>
+#include <apps/openmw/mwmechanics/aisequence.hpp>
+#include <apps/openmw/mwmechanics/creaturestats.hpp>
+#include <apps/openmw/mwworld/class.hpp>
 #include <components/resource/scenemanager.hpp>
-#include <components/sceneutil/agentpath.hpp>
-#include <components/sceneutil/detourdebugdraw.hpp>
 #include <components/sceneutil/material.hpp>
+#include <components/settings/values.hpp>
 
+#include "pathlines.hpp"
 #include "vismask.hpp"
 
 namespace MWRender {
 namespace {
-osg::ref_ptr<osg::StateSet> makeGroupStateSet() {
-    osg::ref_ptr<SceneUtil::Material> material
-        = new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse });
-
+osg::ref_ptr<osg::StateSet> makeStateSet() {
     osg::ref_ptr<osg::StateSet> stateSet = new osg::StateSet;
-    stateSet->setAttribute(material);
-    return stateSet;
-}
-
-osg::ref_ptr<osg::StateSet> makeDebugDrawStateSet() {
-    osg::ref_ptr<osg::StateSet> stateSet = new osg::StateSet;
+    stateSet->setAttribute(
+        new SceneUtil::Material({ .mVertexColorMode = SceneUtil::VertexColorModes::AmbientAndDiffuse })
+    );
     stateSet->setAttributeAndModes(new osg::LineWidth());
-
+    stateSet->setAttributeAndModes(new osg::BlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA));
+    stateSet->setMode(GL_BLEND, osg::StateAttribute::ON);
     return stateSet;
 }
 } // namespace
 
-ActorsPaths::ActorsPaths(const osg::ref_ptr<osg::Group>& root, bool enabled)
-    : mRootNode(root)
-    , mEnabled(enabled)
-    , mGroupStateSet(makeGroupStateSet())
-    , mDebugDrawStateSet(makeDebugDrawStateSet()) {}
+ActorsPaths::ActorsPaths(osg::ref_ptr<osg::Group> root, Resource::SceneManager& sceneManager, bool enabled)
+    : mRootNode(std::move(root))
+    , mVertices(new osg::Vec3Array)
+    , mColours(new osg::Vec4Array)
+    , mLines(new osg::DrawArrays(osg::PrimitiveSet::LINES))
+    , mGeometry(new osg::Geometry) {
+    mGeometry->setNodeMask(Mask_Debug);
+    mGeometry->setStateSet(makeStateSet());
+    mGeometry->setUseDisplayList(false);
+    mGeometry->setDataVariance(osg::Object::DYNAMIC);
+    mGeometry->setCullingActive(false);
+    mGeometry->setVertexArray(mVertices);
+    mGeometry->setColorArray(mColours, osg::Array::BIND_PER_VERTEX);
+    mGeometry->addPrimitiveSet(mLines);
+    sceneManager.recreateShaders(mGeometry, "debug");
+
+    if (enabled) {
+        toggle();
+    }
+}
 
 ActorsPaths::~ActorsPaths() {
     if (mEnabled) {
-        disable();
+        toggle();
     }
 }
 
 bool ActorsPaths::toggle() {
+    mEnabled = !mEnabled;
     if (mEnabled) {
-        disable();
+        mRootNode->addChild(mGeometry);
     } else {
-        enable();
+        mRootNode->removeChild(mGeometry);
     }
-
     return mEnabled;
 }
 
-void ActorsPaths::update(
-    const MWWorld::ConstPtr& actor,
-    const std::deque<osg::Vec3f>& path,
-    const DetourNavigator::AgentBounds& agentBounds,
-    const osg::Vec3f& start,
-    const osg::Vec3f& end,
-    const DetourNavigator::Settings& settings
-) {
+void ActorsPaths::update() {
     if (!mEnabled) {
         return;
     }
 
-    const auto group = mGroups.find(actor.mRef);
-    if (group != mGroups.end()) {
-        mRootNode->removeChild(group->second.mNode);
-    }
-
-    osg::ref_ptr<osg::Group> newGroup
-        = SceneUtil::createAgentPathGroup(path, agentBounds, start, end, settings.mRecast, mDebugDrawStateSet);
-    newGroup->setNodeMask(Mask_Debug);
-    newGroup->setStateSet(mGroupStateSet);
-
-    MWBase::Environment::get().getResourceSystem()->getSceneManager()->recreateShaders(newGroup, "debug");
-
-    mRootNode->addChild(newGroup);
-    mGroups.insert_or_assign(group, actor.mRef, Group{ actor.mCell, std::move(newGroup) });
-}
-
-void ActorsPaths::remove(const MWWorld::ConstPtr& actor) {
-    const auto group = mGroups.find(actor.mRef);
-    if (group != mGroups.end()) {
-        mRootNode->removeChild(group->second.mNode);
-        mGroups.erase(group);
-    }
-}
-
-void ActorsPaths::removeCell(const MWWorld::CellStore* const store) {
-    for (auto it = mGroups.begin(); it != mGroups.end();) {
-        if (it->second.mCell == store) {
-            mRootNode->removeChild(it->second.mNode);
-            it = mGroups.erase(it);
-        } else {
-            ++it;
+    mVertices->clear();
+    mColours->clear();
+    mActors.clear();
+    MWBase::Environment::get().getMechanicsManager()->getActorsInRange(
+        MWBase::Environment::get().getWorld()->getPlayerPtr().getRefData().getPosition().asVec3(),
+        static_cast<float>(Settings::game().mActorsProcessingRange), mActors
+    );
+    for (const MWWorld::Ptr& actor : mActors) {
+        const MWMechanics::CreatureStats& stats = actor.getClass().getCreatureStats(actor);
+        const MWMechanics::AiSequence& packages = stats.getAiSequence();
+        if (stats.isDead() || packages.isEmpty()) {
+            continue;
+        }
+        const MWMechanics::PathFinder& path = packages.getActivePackage().getPathFinder();
+        if (path.getAnswer().has_value()) {
+            appendPathLines(
+                actor.getRefData().getPosition().asVec3(), path.getPath(), *path.getAnswer(), *mVertices, *mColours
+            );
         }
     }
-}
 
-void ActorsPaths::updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated) {
-    const auto it = mGroups.find(old.mRef);
-    if (it == mGroups.end()) {
-        return;
-    }
-    it->second.mCell = updated.mCell;
-}
-
-void ActorsPaths::enable() {
-    std::ranges::for_each(mGroups, [&](const Groups::value_type& v) { mRootNode->addChild(v.second.mNode); });
-    mEnabled = true;
-}
-
-void ActorsPaths::disable() {
-    std::ranges::for_each(mGroups, [&](const Groups::value_type& v) { mRootNode->removeChild(v.second.mNode); });
-    mEnabled = false;
+    mVertices->dirty();
+    mColours->dirty();
+    mLines->setCount(static_cast<std::int32_t>(mVertices->size()));
+    mLines->dirty();
 }
 } // namespace MWRender

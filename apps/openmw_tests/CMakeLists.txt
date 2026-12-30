@@ -14,6 +14,7 @@ target_sources(
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
         mwmechanics/obstacle.cpp
+        mwmechanics/pathfinding.cpp
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp
@@ -32,6 +33,7 @@ target_sources(
         mwrender/sessiontimes.cpp
         mwrender/eyereader.cpp
         mwrender/localmap.cpp
+        mwrender/pathlines.cpp
         mwrender/pendingpaints.cpp
         mwrender/pixels.cpp
         mwrender/precipitation.cpp

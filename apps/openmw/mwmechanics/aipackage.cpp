@@ -110,7 +110,6 @@ bool MWMechanics::AiPackage::pathTo(
         || MWBase::Environment::get().getMechanicsManager()->checkScriptedAnimationPlaying(actor)) {
         actor.getClass().getMovementSettings(actor).mPosition[0] = 0;
         actor.getClass().getMovementSettings(actor).mPosition[1] = 0;
-        world->updateActorPath(actor, mPathFinder.getPath(), agentBounds, position, dest);
         return false;
     }
 
@@ -153,8 +152,7 @@ bool MWMechanics::AiPackage::pathTo(
                     // if start point is closer to the target then last point of path (excluding target itself) then go
                     // straight on the target
                     if (distance(position, dest) <= distance(dest, *pPointBeforeDest)) {
-                        mPathFinder.clearPath();
-                        mPathFinder.addPointToPath(dest);
+                        mPathFinder.buildStraightPath(dest);
                     }
                 }
             }
@@ -164,9 +162,8 @@ bool MWMechanics::AiPackage::pathTo(
                 const osg::Vec3f& lastPos = mPathFinder.getPath().back(); // Get the end of the proposed path
 
                 if (distance(dest, lastPos) > 100) { // End of the path is far from the destination
-                    mPathFinder.addPointToPath(
-                        dest
-                    ); // Adds the final destination to the path, to try to get to where you want to go
+                    // Adds the final destination to the path, to try to get to where you want to go
+                    mPathFinder.extendStraightTo(dest);
                 }
             }
         }
@@ -196,14 +193,14 @@ bool MWMechanics::AiPackage::pathTo(
         // turn to destination point
         zTurn(actor, getZAngleToPoint(position, dest));
         smoothTurn(actor, getXAngleToPoint(position, dest), 0);
-        world->removeActorPath(actor);
+        mPathFinder.setArrived(true);
         return true;
     }
     if (mPathFinder.getPath().empty()) {
         return false;
     }
 
-    world->updateActorPath(actor, mPathFinder.getPath(), agentBounds, position, dest);
+    mPathFinder.setArrived(false);
 
     if (mRotateOnTheRunChecks == 0
         || isReachableRotatingOnTheRun(
@@ -359,8 +356,7 @@ bool MWMechanics::AiPackage::shortcutPath(
 
     if (isPathClear) // can shortcut the path
     {
-        mPathFinder.clearPath();
-        mPathFinder.addPointToPath(endPoint);
+        mPathFinder.buildStraightPath(endPoint);
         return true;
     }
 

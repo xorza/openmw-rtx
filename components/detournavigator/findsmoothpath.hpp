@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
@@ -94,6 +95,21 @@ inline std::optional<std::size_t> findPolygonPath(
     return static_cast<std::size_t>(pathLen);
 }
 
+/// What a search over the mesh came to.
+struct FoundPath {
+    Status mStatus = Status::NavMeshNotFound;
+
+    /// Whether the way goes over a link of the content's pathgrid, which the ground alone does not join.
+    bool mOverPathgrid = false;
+};
+
+inline bool isOverPathgrid(const dtNavMesh& navMesh, std::span<const dtPolyRef> polygonPath) {
+    return std::ranges::any_of(polygonPath, [&](const dtPolyRef ref) {
+        std::uint8_t area = AreaType_null;
+        return dtStatusSucceed(navMesh.getPolyArea(ref, &area)) && area == AreaType_pathgrid;
+    });
+}
+
 Status makeSmoothPath(
     const dtNavMeshQuery& navMeshQuery,
     const osg::Vec3f& start,
@@ -127,7 +143,7 @@ Status makeSmoothPath(
     return Status::Success;
 }
 
-Status findSmoothPath(
+FoundPath findSmoothPath(
     const dtNavMeshQuery& navMeshQuery,
     const osg::Vec3f& halfExtents,
     const osg::Vec3f& start,
@@ -155,7 +171,7 @@ Status findSmoothPath(
             start.ptr(), polyHalfExtents.ptr(), &queryFilter, &startRef, startNavMeshPos.ptr()
         );
         dtStatusFailed(status) || startRef == 0) {
-        return Status::StartPolygonNotFound;
+        return { .mStatus = Status::StartPolygonNotFound };
     }
 
     osg::Vec3f endNavMeshPos;
@@ -164,7 +180,7 @@ Status findSmoothPath(
     if (const dtStatus status
         = navMeshQuery.findNearestPoly(end.ptr(), endPolyHalfExtents.ptr(), &queryFilter, &endRef, endNavMeshPos.ptr());
         dtStatusFailed(status) || endRef == 0) {
-        return Status::EndPolygonNotFound;
+        return { .mStatus = Status::EndPolygonNotFound };
     }
 
     std::vector<dtPolyRef> polygonPath(settings.mMaxPolygonPathSize);
@@ -172,6 +188,8 @@ Status findSmoothPath(
     dtPolyRef currentRef = startRef;
     osg::Vec3f currentNavMeshPos = startNavMeshPos;
     bool skipFirst = false;
+    bool overPathgrid = false;
+    const dtNavMesh& navMesh = *navMeshQuery.getAttachedNavMesh();
 
     for (std::size_t i = 0; i < checkpoints.size(); ++i) {
         const osg::Vec3f checkpointPos = checkpoints[i];
@@ -206,9 +224,10 @@ Status findSmoothPath(
         );
 
         if (smoothStatus != Status::Success) {
-            return smoothStatus;
+            return { .mStatus = smoothStatus };
         }
 
+        overPathgrid |= isOverPathgrid(navMesh, polygonPathBuffer.first(*toCheckpointPathSize));
         currentRef = checkpointRef;
         currentNavMeshPos = checkpointNavMeshPos;
         skipFirst = true;
@@ -219,18 +238,19 @@ Status findSmoothPath(
     );
 
     if (!toEndPathSize.has_value()) {
-        return Status::FindPathOverPolygonsFailed;
+        return { .mStatus = Status::FindPathOverPolygonsFailed };
     }
 
     if (*toEndPathSize == 0) {
-        return currentRef == endRef ? Status::Success : Status::PartialPath;
+        return { .mStatus = currentRef == endRef ? Status::Success : Status::PartialPath,
+            .mOverPathgrid = overPathgrid };
     }
 
     osg::Vec3f targetNavMeshPos;
     if (const dtStatus status
         = navMeshQuery.closestPointOnPoly(polygonPath[*toEndPathSize - 1], end.ptr(), targetNavMeshPos.ptr(), nullptr);
         dtStatusFailed(status)) {
-        return Status::TargetPolygonNotFound;
+        return { .mStatus = Status::TargetPolygonNotFound };
     }
 
     const Status smoothStatus = makeSmoothPath(
@@ -239,9 +259,12 @@ Status findSmoothPath(
     );
 
     if (smoothStatus != Status::Success) {
-        return smoothStatus;
+        return { .mStatus = smoothStatus };
     }
 
-    return polygonPath[*toEndPathSize - 1] == endRef ? Status::Success : Status::PartialPath;
+    return {
+        .mStatus = polygonPath[*toEndPathSize - 1] == endRef ? Status::Success : Status::PartialPath,
+        .mOverPathgrid = overPathgrid || isOverPathgrid(navMesh, polygonPathBuffer.first(*toEndPathSize)),
+    };
 }
 } // namespace DetourNavigator

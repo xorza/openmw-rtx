@@ -96,3 +96,5 @@ components/doc.hpp
 files/logo/
 files/shaders/compatibility/logo.frag
 files/shaders/compatibility/logo.vert
+components/sceneutil/agentpath.cpp
+components/sceneutil/agentpath.hpp

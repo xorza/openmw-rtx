@@ -307,7 +307,7 @@ sol::table initNearbyPackage(const Context& context) {
 
               std::vector<osg::Vec3f> path;
 
-              const DetourNavigator::Status status = DetourNavigator::findPath(
+              const DetourNavigator::FoundPath found = DetourNavigator::findPath(
                   *MWBase::Environment::get().getWorld()->getNavigator(), agentBounds, source, destination,
                   includeFlags, areaCosts, destinationTolerance, checkpoints, std::back_inserter(path)
               );
@@ -316,7 +316,7 @@ sol::table initNearbyPackage(const Context& context) {
               for (std::size_t i = 0; i < path.size(); ++i) {
                   result[i + 1] = Misc::Convert::toGlm(path[i]);
               }
-              return std::make_tuple(status, result);
+              return std::make_tuple(found.mStatus, result);
           };
 
     api["findRandomPointAroundCircle"]

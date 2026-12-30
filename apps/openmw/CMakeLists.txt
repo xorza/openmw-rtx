@@ -665,6 +665,7 @@ target_sources(
         mwrender/objects.cpp
         mwrender/opaqueblit.cpp
         mwrender/pathgrid.cpp
+        mwrender/pathlines.cpp
         mwrender/pingpongcanvas.cpp
         mwrender/pingpongcull.cpp
         mwrender/pixels.cpp
@@ -738,6 +739,7 @@ target_sources(
                 mwrender/offscreenview.hpp
                 mwrender/opaqueblit.hpp
                 mwrender/pathgrid.hpp
+                mwrender/pathlines.hpp
                 mwrender/pingpongcanvas.hpp
                 mwrender/pingpongcull.hpp
                 mwrender/pixels.hpp

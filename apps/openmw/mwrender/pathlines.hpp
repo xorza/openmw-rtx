@@ -1,0 +1,23 @@
+#pragma once
+
+#include <deque>
+
+#include <osg/Array>
+#include <osg/Vec3f>
+
+namespace MWMechanics {
+struct PathAnswer;
+}
+
+namespace MWRender {
+/// Appends the lines that show the path of an actor whose feet stand at `position`: a pair of vertices a line, and a
+/// colour a vertex that says how the path was found. A leg nobody looked a way for is dashed, and a path not found is
+/// a cross at the actor and a fainter line to its goal. Nothing for an actor that has arrived.
+void appendPathLines(
+    const osg::Vec3f& position,
+    const std::deque<osg::Vec3f>& points,
+    const MWMechanics::PathAnswer& answer,
+    osg::Vec3Array& vertices,
+    osg::Vec4Array& colours
+);
+} // namespace MWRender
