@@ -191,6 +191,79 @@ TEST(RtxDebugWalkTest, aVertexIsLaidAboutTheFramesOrigin) {
     EXPECT_EQ(world.mLines[0].mPosition, stands.narrowed());
 }
 
+/// **A node that holds still is taken apart once**: its lines first, its triangles after them, under one number and in
+/// one place in memory for as long as each walk meets it, and in neither of the frame's own lists. It is laid about
+/// the corner nearest it, so a frame about another corner moves it by the whole tiles between: a tile stands at
+/// (8,192, 0, 0), its own corner (8,192, 0), and a frame about the world's own corner has it 8,192 along x.
+/// Moved, or replaced by its drawer, it is another; not met, it is gone and comes back as another.
+TEST(RtxDebugWalkTest, aStillNodeIsTakenApartOnce) {
+    const osg::Vec4f red(1.0f, 0.0f, 0.0f, 1.0f);
+    const auto makeTile = [&] {
+        osg::ref_ptr<osg::Group> tile = new osg::Group;
+        tile->setNodeMask(Mask_Debug);
+        tile->setDataVariance(osg::Object::STATIC);
+        tile->addChild(
+            drawn({ osg::Vec3f(), osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f) }, { red }, GL_TRIANGLES)
+        );
+        tile->addChild(drawn({ osg::Vec3f(), osg::Vec3f(2.0f, 0.0f, 0.0f) }, { red }, GL_LINES));
+        return tile;
+    };
+
+    osg::ref_ptr<osg::Group> root = new osg::Group;
+    osg::ref_ptr<osg::MatrixTransform> placed = new osg::MatrixTransform(osg::Matrix::translate(8192.0, 0.0, 0.0));
+    osg::ref_ptr<osg::Group> tile = makeTile();
+    placed->addChild(tile);
+    root->addChild(placed);
+    root->addChild(makeTile());
+    osg::ref_ptr<osg::Geometry> loose = drawn({ osg::Vec3f(), osg::Vec3f(3.0f, 0.0f, 0.0f) }, { red }, GL_LINES);
+    loose->setNodeMask(Mask_Debug);
+    root->addChild(loose);
+
+    DebugWalk walk;
+    const Rtx::DebugLines first = walk.walk(*root, sView, Rtx::SceneOrigin());
+    EXPECT_EQ(first.mLines.size(), 2u) << "the loose line alone";
+    EXPECT_TRUE(first.mTriangles.empty());
+    ASSERT_EQ(first.mMeshes.size(), 2u);
+    const Rtx::DebugMesh far = first.mMeshes[0];
+    const Rtx::DebugMesh near = first.mMeshes[1];
+    EXPECT_NE(far.mId, near.mId);
+    EXPECT_EQ(far.mAt, osg::Vec3f(8192.0f, 0.0f, 0.0f));
+    EXPECT_EQ(near.mAt, osg::Vec3f());
+    ASSERT_EQ(far.mVertices.size(), 5u);
+    EXPECT_EQ(far.mLineCount, 2u);
+    EXPECT_EQ(far.mVertices[1].mPosition, osg::Vec3f(2.0f, 0.0f, 0.0f)) << "the line's end, about its own corner";
+    EXPECT_EQ(far.mVertices[4].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f)) << "the triangle's last corner";
+
+    const Rtx::DebugLines second
+        = walk.walk(*root, sView, Rtx::SceneOrigin::nearest(Misc::WorldPosition(8192.0, 8192.0, 0.0)));
+    ASSERT_EQ(second.mMeshes.size(), 2u);
+    EXPECT_EQ(second.mMeshes[0].mId, far.mId);
+    EXPECT_EQ(second.mMeshes[0].mVertices.data(), far.mVertices.data()) << "taken apart again";
+    EXPECT_EQ(second.mMeshes[0].mAt, osg::Vec3f(0.0f, -8192.0f, 0.0f));
+    EXPECT_EQ(second.mMeshes[1].mId, near.mId);
+    EXPECT_EQ(second.mMeshes[1].mAt, osg::Vec3f(-8192.0f, -8192.0f, 0.0f));
+
+    placed->setMatrix(osg::Matrix::translate(8193.0, 0.0, 0.0));
+    const Rtx::DebugMesh moved = walk.walk(*root, sView, Rtx::SceneOrigin()).mMeshes[0];
+    EXPECT_NE(moved.mId, far.mId);
+    ASSERT_EQ(moved.mVertices.size(), 5u);
+    EXPECT_EQ(moved.mVertices[1].mPosition, osg::Vec3f(3.0f, 0.0f, 0.0f));
+
+    placed->replaceChild(tile, makeTile());
+    const Rtx::DebugMesh replaced = walk.walk(*root, sView, Rtx::SceneOrigin()).mMeshes[0];
+    EXPECT_NE(replaced.mId, moved.mId);
+
+    root->removeChild(placed);
+    const Rtx::DebugLines left = walk.walk(*root, sView, Rtx::SceneOrigin());
+    ASSERT_EQ(left.mMeshes.size(), 1u);
+    EXPECT_EQ(left.mMeshes[0].mId, near.mId);
+
+    root->addChild(placed);
+    const Rtx::DebugLines back = walk.walk(*root, sView, Rtx::SceneOrigin());
+    ASSERT_EQ(back.mMeshes.size(), 2u);
+    EXPECT_NE(back.mMeshes[1].mId, replaced.mId) << "one let go of came back under its old number";
+}
+
 TEST(RtxDebugWalkTest, aPolygonUnderLineModeIsItsEdges) {
     osg::ref_ptr<osg::Group> shapes = new osg::Group;
     shapes->setNodeMask(Mask_Debug);

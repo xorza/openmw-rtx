@@ -16,6 +16,7 @@
 #include <osg/Vec2i>
 #include <osg/Vec3d>
 #include <osg/Vec3f>
+#include <osg/Vec3i>
 #include <osg/Vec4f>
 
 #include <apps/components_tests/rtx/support/displaycurve.hpp>
@@ -1283,6 +1284,53 @@ TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
     EXPECT_NEAR(std::int32_t{ shown(50.0f, {}, 0.25f, 2.0f)[middle] }, 128, 1) << "the line at a gamma of two";
 }
 
+/// **A mesh that holds still is taken once and drawn until a frame leaves it out.** A red face over the whole
+/// picture fifty ahead of the eye, handed over under the number 7 and laid a hundred units off, so it is drawn where it
+/// stands only with `mAt` added. A second frame hands over the same number with a green one's vertices, and the red one
+/// is drawn: nothing was read again. Under another number it is the green one, and with `mAt` putting it behind the
+/// wall, none. After a frame without it, the number is free again: the green one is drawn under 7.
+TEST_F(RtxVisibilityTest, aStillDebugMeshIsTakenOnce) {
+    constexpr std::uint32_t size = 9;
+    constexpr std::size_t middle = centreValueOf(size);
+
+    SceneIdentities identities;
+    const SceneDesc scene = makeWall(identities);
+    const Shaders::VisibilityConstants camera
+        = wallCamera(size, osg::Vec3f(2.0f, 2.0f, 2.0f), osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f));
+
+    const auto faceOf = [](const osg::Vec4f& colour) {
+        return std::array<DebugVertex, 3>{
+            DebugVertex{ .mPosition = osg::Vec3f(-500.0f, 50.0f, -500.0f), .mColour = colour },
+            DebugVertex{ .mPosition = osg::Vec3f(500.0f, 50.0f, -500.0f), .mColour = colour },
+            DebugVertex{ .mPosition = osg::Vec3f(0.0f, 50.0f, 500.0f), .mColour = colour },
+        };
+    };
+    const std::array<DebugVertex, 3> red = faceOf(osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
+    const std::array<DebugVertex, 3> green = faceOf(osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
+
+    const auto middleWith = [&](const std::span<const DebugMesh> meshes) {
+        shoot(scene, {}, camera, size, Shot{ .mDebug = { .mMeshes = meshes } });
+        std::vector<std::uint8_t> pixels;
+        mRenderer.readPixels(pixels);
+        return osg::Vec3i(pixels[middle], pixels[middle + 1], pixels[middle + 2]);
+    };
+    const auto middleOf = [&](const std::uint64_t id, const std::array<DebugVertex, 3>& face, const float along) {
+        const std::array<DebugMesh, 1> meshes{ DebugMesh{
+            .mId = id, .mAt = osg::Vec3f(0.0f, along, 0.0f), .mVertices = face, .mLineCount = 0 } };
+        return middleWith(meshes);
+    };
+
+    const osg::Vec3i bare = middleWith({});
+    ASSERT_EQ(bare.x(), bare.y()) << "the wall is not grey";
+
+    EXPECT_EQ(middleOf(7, red, -100.0f), osg::Vec3i(255, 0, 0));
+    EXPECT_EQ(middleOf(7, green, -100.0f), osg::Vec3i(255, 0, 0)) << "the mesh was read again";
+    EXPECT_EQ(middleOf(7, green, 0.0f), bare) << "behind the wall";
+    EXPECT_EQ(middleOf(8, green, -100.0f), osg::Vec3i(0, 255, 0));
+    EXPECT_EQ(middleOf(7, green, -100.0f), osg::Vec3i(0, 255, 0)) << "the mesh outlived the frame that left it out";
+    EXPECT_EQ(middleWith({}), bare);
+}
+
 /// **What stands between the water's surface and its bed is drawn whole.** Every other pixel of a split surface
 /// stops at the plane, and the ones between go on to the bed, so a face tested against its own pixel alone was a
 /// checkerboard. Calm water over a black bed fifty units down, and a red face at twenty that fills the picture:
@@ -1309,7 +1357,7 @@ TEST_F(RtxVisibilityTest, aDebugFaceUnderTheWaterIsDrawnWhole) {
         };
         shoot(
             scene, {}, camera, size,
-            Shot{ .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mDebug = { .mLines = {}, .mTriangles = face } }
+            Shot{ .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mDebug = { .mTriangles = face } }
         );
         std::vector<std::uint8_t> pixels;
         mRenderer.readPixels(pixels);

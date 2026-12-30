@@ -19,6 +19,7 @@
 #include <components/rtxvulkan/pipeline/pipeline.hpp>
 #include <components/rtxvulkan/pipeline/shadercode.hpp>
 
+#include "debugmeshes.hpp"
 #include "tonepass.hpp"
 
 namespace Rtx {
@@ -109,9 +110,6 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
     const Image& target = what.mTarget;
     const Image& surface = what.mSurface;
     const Shaders::LineConstants& constants = what.mConstants;
-    const Buffer& vertices = what.mVertices;
-    const std::uint32_t lineCount = what.mLineCount;
-    const std::uint32_t triangleCount = what.mTriangleCount;
 
     assert(
         constants.mExtent.x() == target.getWidth() && constants.mExtent.y() == target.getHeight()
@@ -122,19 +120,12 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
         && constants.mTraced.y() == surface.getHeight() && "a traced extent other than the surface channel's"
     );
 
-    if (lineCount == 0 && triangleCount == 0) {
-        return;
-    }
+    assert(!what.mDraws.empty());
 
     const GpuZone timed(timer, commands, FrameZone::Lines);
 
     // Both vertex stages write Vulkan's own clip space, `+Y` down as the picture is indexed.
     beginDrawingOver(commands, target, ClipUp::Down, Underneath::Kept);
-
-    const VkBuffer bound = vertices.getHandle();
-    const VkDeviceSize offset = 0;
-    vkCmdBindVertexBuffers(commands, 0, 1, &bound, &offset);
-    vertices.nameForNext();
 
     // Each pipeline is handed the set and the block again: a push is only defined against
     // the layout in force, and the two layouts are the same in everything but the handle.
@@ -144,17 +135,33 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
 
         bind(commands, pipeline);
         pushDescriptors(commands, pipeline, traced);
-        pipeline.push(commands, constants);
+    };
+    const auto take = [&](const GraphicsPipeline<Shaders::LineConstants>& pipeline, const DebugDraw& draw) {
+        const VkBuffer bound = draw.mVertices->getHandle();
+        const VkDeviceSize offset = 0;
+        vkCmdBindVertexBuffers(commands, 0, 1, &bound, &offset);
+        draw.mVertices->nameForNext();
+
+        Shaders::LineConstants about = constants;
+        about.mOrigin -= draw.mAt;
+        pipeline.push(commands, about);
     };
 
-    // The faces first, so a mesh's lines lie over its fill.
-    if (triangleCount != 0) {
-        use(mTriangles);
-        vkCmdDraw(commands, triangleCount, 1, lineCount, 0);
+    // Every face first, so a mesh's lines lie over its fill and its neighbour's.
+    use(mTriangles);
+    for (const DebugDraw& draw : what.mDraws) {
+        if (draw.mTriangleCount != 0) {
+            take(mTriangles, draw);
+            vkCmdDraw(commands, draw.mTriangleCount, 1, draw.mLineCount, 0);
+        }
     }
-    if (lineCount != 0) {
-        use(mLines);
-        vkCmdDraw(commands, sLineCorners, lineCount / 2, 0, 0);
+
+    use(mLines);
+    for (const DebugDraw& draw : what.mDraws) {
+        if (draw.mLineCount != 0) {
+            take(mLines, draw);
+            vkCmdDraw(commands, sLineCorners, draw.mLineCount / 2, 0, 0);
+        }
     }
 
     vkCmdEndRendering(commands);

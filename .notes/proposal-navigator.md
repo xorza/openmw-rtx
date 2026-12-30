@@ -474,9 +474,7 @@ World ── owns ── Nav::TileStore                   declared before the na
 ## Seeing it
 
 **The overlay is there already.** The console's `togglenavmesh` draws the mesh in the ray tracer, by a raster pass after
-the upscaler that tests against the trace's own distance. Walls hide it and nothing ghosts. What it needs:
-
-- **Tiles kept on the card.** Today the whole mesh is flattened again each frame.
+the upscaler that tests against the trace's own distance. Walls hide it, but for a faint trace of its lines, and nothing ghosts.
 
 In `openmw-rtxtool view`:
 
@@ -698,6 +696,9 @@ A verb, `nav`:
 - **A line is a quad worked out in the vertex stage.** Vulkan's wide lines are a feature a device may lack, and a
   geometry stage is slow on some. Hidden lines keep 15% of their alpha and hidden faces nothing, as the ground hides
   most of a mesh and its fill would tint the whole picture.
+- **What holds still is kept on the card by its node.** A debug node marked `STATIC` is taken apart once and handed to
+  the renderer under a number, a buffer each, until a frame leaves it out. Refused: a list of what came and went, which
+  goes out of step on the first frame that is dropped.
 - **An origin is told a path, not a point.** Paths come whole from one source, but for the leg added past the end.
 - **`togglenavmesh`, `tap` and `setnavmeshnumber` stay**, and set the same view the keys do. The number picks from the
   sizes in use, which the navigator lists.
@@ -707,7 +708,7 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-3. **Eyes**: tiles kept on the card, the keys and the walkers.
+3. **Eyes**: the keys and the walkers.
     - Each origin is seen once in `view`, at a place noted for it.
 4. **The `nav` verb**, asking and walking. The rest is judged by it.
 5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.

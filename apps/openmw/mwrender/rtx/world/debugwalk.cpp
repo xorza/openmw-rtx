@@ -128,14 +128,20 @@ Rtx::DebugLines DebugWalk::walk(osg::Node& root, const std::uint32_t view, const
     setTraversalMask(view & ~Mask_Scene);
     mLines.clear();
     mTriangles.clear();
+    mMeshes.clear();
     mHere.makeIdentity();
     mOrigin = origin;
+    mIntoLines = &mLines;
+    mIntoTriangles = &mTriangles;
     mDrawn = {};
     mUnderDebug = false;
+    ++mWalks;
 
     root.accept(*this);
 
-    return Rtx::DebugLines{ .mLines = mLines, .mTriangles = mTriangles };
+    std::erase_if(mStill, [this](const auto& entry) { return entry.second.mMetAt != mWalks; });
+
+    return Rtx::DebugLines{ .mLines = mLines, .mTriangles = mTriangles, .mMeshes = mMeshes };
 }
 
 void DebugWalk::take(const osg::StateSet* stateSet) {
@@ -158,7 +164,7 @@ void DebugWalk::apply(osg::Node& node) {
     const Drawn above = mDrawn;
     const bool underAbove = mUnderDebug;
     enter(node);
-    traverse(node);
+    descend(node);
     mDrawn = above;
     mUnderDebug = underAbove;
 }
@@ -168,6 +174,55 @@ void DebugWalk::enter(const osg::Node& node) {
     // A node of `Mask_Debug` and no other bit: one whose mask is left at its all-ones default
     // carries the bit too, as every group of the world does.
     mUnderDebug = mUnderDebug || (node.getNodeMask() & ~Mask_Debug) == 0;
+}
+
+void DebugWalk::descend(osg::Node& node) {
+    const bool within = mIntoLines != &mLines;
+    if (!mUnderDebug || within || node.getDataVariance() != osg::Object::STATIC) {
+        traverse(node);
+        return;
+    }
+
+    Still& still = mStill[&node];
+    if (still.mNode == nullptr || still.mWhere != mHere || still.mDrawn != mDrawn) {
+        takeApart(node, still);
+    }
+    still.mMetAt = mWalks;
+
+    if (!still.mVertices.empty()) {
+        mMeshes.push_back(
+            Rtx::DebugMesh{
+                .mId = still.mId,
+                .mAt = mOrigin.about(still.mOrigin.getWorld()),
+                .mVertices = still.mVertices,
+                .mLineCount = still.mLineCount,
+            }
+        );
+    }
+}
+
+void DebugWalk::takeApart(osg::Node& node, Still& still) {
+    const Rtx::SceneOrigin frame = mOrigin;
+    const osg::Vec3d middle = osg::Vec3d(node.getBound().center()) * mHere;
+
+    still.mNode = &node;
+    still.mId = ++mTakenApart;
+    still.mWhere = mHere;
+    still.mDrawn = mDrawn;
+    still.mOrigin = Rtx::SceneOrigin::nearest(Misc::WorldPosition(middle));
+    still.mVertices.clear();
+
+    std::vector<Rtx::DebugVertex> triangles;
+    mOrigin = still.mOrigin;
+    mIntoLines = &still.mVertices;
+    mIntoTriangles = &triangles;
+    traverse(node);
+    mOrigin = frame;
+    mIntoLines = &mLines;
+    mIntoTriangles = &mTriangles;
+
+    still.mLineCount = static_cast<std::uint32_t>(still.mVertices.size());
+    still.mVertices.insert(still.mVertices.end(), triangles.begin(), triangles.end());
 }
 
 void DebugWalk::apply(osg::Transform& transform) {
@@ -182,7 +237,7 @@ void DebugWalk::apply(osg::Transform& transform) {
     transform.computeLocalToWorldMatrix(here, this);
     mHere = osg::Matrixd(here);
 
-    traverse(transform);
+    descend(transform);
     mHere = above;
     mDrawn = drawnAbove;
     mUnderDebug = underAbove;
@@ -215,8 +270,8 @@ void DebugWalk::apply(osg::Drawable& drawable) {
     taker.mPainted = &painted;
     taker.mHere = &mHere;
     taker.mOrigin = mOrigin;
-    taker.mLines = &mLines;
-    taker.mTriangles = &mTriangles;
+    taker.mLines = mIntoLines;
+    taker.mTriangles = mIntoTriangles;
 
     for (const osg::ref_ptr<osg::PrimitiveSet>& primitives : geometry->getPrimitiveSetList()) {
         primitives->accept(taker);

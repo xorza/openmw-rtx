@@ -157,6 +157,8 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
                 continue;
             }
             group->setNodeMask(Mask_Debug);
+            // A tile that changes is drawn by a group of its own.
+            group->setDataVariance(osg::Object::STATIC);
             group->setStateSet(mGroupStateSet);
             MWBase::Environment::get().getResourceSystem()->getSceneManager()->recreateShaders(group, "debug");
             updatedTiles.emplace_back(position, Tile{ version, std::move(group) });

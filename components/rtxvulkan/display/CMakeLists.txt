@@ -20,6 +20,7 @@ openmw_rtx_library(
         openmw-rtx-vulkan-device
     SOURCES
         bloompass.cpp
+        debugmeshes.cpp
         displaychain.cpp
         exposurepass.cpp
         linepass.cpp
@@ -27,6 +28,7 @@ openmw_rtx_library(
         tonepass.cpp
     HEADERS
         bloompass.hpp
+        debugmeshes.hpp
         displaychain.hpp
         exposurepass.hpp
         linepass.hpp
