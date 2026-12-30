@@ -732,8 +732,6 @@ A verb, `nav`:
 - **A run writes a dozen or two tiles that no later run finds.** Three `nav` runs over a store that holds the rest of
   vanilla wrote 18, 20 and 12, and none twice. Which objects are in them, and why they count as resting, is not known.
 
-- **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
-  the renderer (`World::setWaterHeight`) and never the navigator, so walkers go on by the old water.
 
 ## Plan
 

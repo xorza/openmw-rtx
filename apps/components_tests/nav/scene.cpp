@@ -383,6 +383,49 @@ TEST_F(NavSceneTest, waterOfACellEndsWithIt) {
     EXPECT_EQ(mScene.getStats().mWaters, 1u);
 }
 
+/// **Water stands at the level where it last rested**, as an object does: a script may drain a room a little each
+/// frame. It keeps its cell and its size, and a cell without water is told nothing.
+TEST_F(NavSceneTest, waterStandsAtTheLevelWhereItLastRested) {
+    using namespace std::chrono_literals;
+    mScene.edit().addWater({ 0, 0 }, sNoBounds, 7);
+    mScene.edit().add(mId, { .mGround = mBox }, at(0), ObjectPlacement::Placed);
+    takeChanged();
+
+    const struct {
+        const char* mName;
+        std::optional<float> mTold;
+        std::chrono::nanoseconds mElapsed;
+        float mLevel;
+        bool mChanges;
+    } steps[] = {
+        { "told and seen", 5.0f, 0ns, 7, false },
+        { "told again, which starts the rest anew", 4.0f, 249ms, 7, false },
+        { "told the same, which does not", 4.0f, 250ms - 1ns, 7, false },
+        { "rested", std::nullopt, 1ns, 4, true },
+        { "told away", 9.0f, 0ns, 4, false },
+        { "and back where it rests", 4.0f, 0ns, 4, false },
+        { "so nothing is left to rest", std::nullopt, 1h, 4, false },
+    };
+
+    for (const auto& [name, told, elapsed, level, changes] : steps) {
+        SCOPED_TRACE(name);
+        const std::uint64_t stamp = mScene.getStamp({ 0, 0 });
+        {
+            SceneEdit edit = mScene.edit();
+            if (told.has_value()) {
+                edit.moveWater({ 0, 0 }, *told);
+                edit.moveWater({ 1, 0 }, *told);
+            }
+            edit.settle(elapsed);
+        }
+        const TileGeometry geometry = gather({ 0, 0 });
+        ASSERT_EQ(geometry.mWater.size(), 1u);
+        EXPECT_EQ(geometry.mWater[0].mLevel, level);
+        EXPECT_EQ(takeChanged(), changes ? std::vector{ makeRange(0, 0, 1, 1) } : std::vector<TileRange>());
+        EXPECT_EQ(mScene.getStamp({ 0, 0 }) != stamp, changes);
+    }
+}
+
 /// **Land is cut along the diagonals physics cuts it along**, so an actor's feet and its path are on one ground:
 /// against Bullet's own shape as the game sets it up, over a cell of 5 heights a side at a cell below nought.
 TEST(NavCollectTrianglesTest, landIsCutAsPhysicsCutsIt) {

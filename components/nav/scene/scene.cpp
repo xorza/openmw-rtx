@@ -153,6 +153,19 @@ void SceneEdit::addWater(const osg::Vec2i& cell, const std::int32_t cellSize, co
     mScene.noteChange(water);
 }
 
+void SceneEdit::moveWater(const osg::Vec2i& cell, const float level) {
+    const auto found = std::ranges::find(mScene.mWaters, cell, &Scene::Water::mCell);
+    if (found == mScene.mWaters.end()) {
+        return;
+    }
+    if (level == found->mLevel) {
+        found->mTold.reset();
+    } else if (level != found->mTold) {
+        found->mTold = level;
+        found->mSeenAt.reset();
+    }
+}
+
 void SceneEdit::removeWater(const osg::Vec2i& cell) {
     const auto found = std::ranges::find(mScene.mWaters, cell, &Scene::Water::mCell);
     if (found != mScene.mWaters.end()) {
@@ -165,11 +178,7 @@ void SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
     assert(elapsed >= std::chrono::nanoseconds::zero());
     mScene.mWorldTime += elapsed;
     std::erase_if(mScene.mStirring, [&](Scene::Object* const object) {
-        if (!object->mSeenAt.has_value()) {
-            object->mSeenAt = mScene.mWorldTime;
-            return false;
-        }
-        if (mScene.mWorldTime - *object->mSeenAt < mScene.mRestTime) {
+        if (!mScene.hasRested(object->mSeenAt)) {
             return false;
         }
 
@@ -191,6 +200,14 @@ void SceneEdit::settle(const std::chrono::nanoseconds elapsed) {
         }
         return true;
     });
+    for (Scene::Water& water : mScene.mWaters) {
+        if (water.mTold.has_value() && mScene.hasRested(water.mSeenAt)) {
+            water.mLevel = *water.mTold;
+            water.mTold.reset();
+            water.mStamp = ++mScene.mStamps;
+            mScene.noteChange(water);
+        }
+    }
 }
 
 void SceneEdit::clear() {
@@ -317,6 +334,14 @@ TileRange Scene::findRange() const {
         }
     }
     return range;
+}
+
+bool Scene::hasRested(std::optional<std::chrono::nanoseconds>& seenAt) const {
+    if (!seenAt.has_value()) {
+        seenAt = mWorldTime;
+        return false;
+    }
+    return mWorldTime - *seenAt >= mRestTime;
 }
 
 TileRange Scene::findTiles(const std::span<const ShapePart> parts) const {

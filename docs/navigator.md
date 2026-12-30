@@ -27,6 +27,8 @@ debugdraw              the mesh and its ground as an overlay draws them
   at each moment, a tile under a floating scrap was built several times a second. The cost: what travels and never rests
   stays where it last did. Refused: out of the mesh while it moves, as Unity has it, which is right where agents steer
   round what moves, and nothing here does; a kept heightfield, for the smaller part of a build.
+- **Water a script moves rests as an object does** (`Nav::SceneEdit::moveWater`), as a script drains a room a little
+  each frame. Its tiles are kept across sessions: the level it is left at is the same for everyone who plays on.
 - **A rest is `min update interval` of the world's own time.** Refused: a wall clock, which takes a pause for a rest and
   makes two runs differ; one step untold, which a script on a timer defeats.
 - **A tile is built from what the scene holds** (`Nav::ShapePart`), so a build made for another reason takes no pose in

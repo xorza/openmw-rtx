@@ -253,6 +253,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   so a class overrides it only for more. An outdoor cell of a later game that is not flagged as holding water took it
   into the navigator and left it there; unloading takes out the water of every cell. Cost: a conflict where upstream
   adds a class with collisions of its own, or changes how a cell loads its ground.
+- `World::setWaterHeight` tells the navigator too, where the water a script raised or lowered left the mesh as it was. A
+  candidate for upstream.
 - The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in
   their own colour (`Nav::NavigationColours`), where ground was white and Detour's palette named the rest. A tile's
   group is marked `STATIC`, which lets the ray tracer keep it on the card. Cost: a conflict where upstream changes

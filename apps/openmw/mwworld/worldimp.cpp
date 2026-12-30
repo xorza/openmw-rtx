@@ -1869,6 +1869,8 @@ void World::getDoorMarkers(CellStore& cell, std::vector<World::DoorMarker>& out)
 void World::setWaterHeight(const float height) {
     mPhysics->setWaterHeight(height);
     mRendering->setWaterHeight(height);
+    const Cell& cell = *getPlayerPtr().getCell()->getCell();
+    mNavigator->edit().moveWater(osg::Vec2i(cell.getGridX(), cell.getGridY()), height);
 }
 
 bool World::toggleWater() {

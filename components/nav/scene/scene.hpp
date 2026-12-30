@@ -107,6 +107,10 @@ private:
 
         /// None for water without bounds.
         std::optional<TileRange> mTiles;
+
+        /// The level it was last told, none while that is where it rests, and when, as an object's.
+        std::optional<float> mTold = {};
+        std::optional<std::chrono::nanoseconds> mSeenAt = {};
         std::uint64_t mStamp = 0;
     };
 
@@ -148,6 +152,9 @@ private:
     static IndexValue makeIndexValue(const Object& object);
 
     TileRange findRange() const;
+
+    /// Whether what was last told of at `seenAt` rests now. The first time it is asked, that is now.
+    bool hasRested(std::optional<std::chrono::nanoseconds>& seenAt) const;
 
     TileRange findTiles(std::span<const ShapePart> parts) const;
 
@@ -200,9 +207,13 @@ public:
 
     /// Puts water at `level` over a cell, or over everything where `cellSize` is the largest there is.
     void addWater(const osg::Vec2i& cell, std::int32_t cellSize, float level);
+
+    /// Tells the level of the water over a cell, which stands in the tiles where it last rested, as an object does.
+    /// Nothing for a cell without water.
+    void moveWater(const osg::Vec2i& cell, float level);
     void removeWater(const osg::Vec2i& cell);
 
-    /// The world has run `elapsed` longer. **An object rests once it has gone the rest time untold**
+    /// The world has run `elapsed` longer. **What moves rests once it has gone the rest time untold**
     /// (`docs/navigator.md`, "The navigator's mesh holds an object where it last rested"), and its tiles change
     /// once. Called after the step's moves, with nought while the world is paused.
     void settle(std::chrono::nanoseconds elapsed);
