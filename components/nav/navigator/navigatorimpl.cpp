@@ -17,7 +17,7 @@ NavigatorImpl::NavigatorImpl(
     std::unique_ptr<NavMeshTileStore>&& store,
     Resource::CacheBudget& budget
 )
-    : mSettings(std::move(settings))
+    : mSettings(settings)
     , mNavMeshManager(mSettings, std::move(store), budget) {}
 
 bool NavigatorImpl::addAgent(const AgentBounds& agentBounds) {

@@ -72,7 +72,7 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem {
         , mNavMesh(std::move(navMesh))
         , mGroupStateSet(groupStateSet)
         , mDebugDrawStateSet(debugDrawStateSet)
-        , mSettings(std::move(settings))
+        , mSettings(settings)
         , mTiles(tiles)
         , mMode(mode) {}
 

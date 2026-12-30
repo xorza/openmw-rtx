@@ -69,7 +69,7 @@
 #include <components/misc/pathhelpers.hpp>
 #include <components/misc/resourcehelpers.hpp>
 #include <components/misc/rng.hpp>
-#include <components/nav/debugdraw/debug.hpp>
+#include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: the sizes' operator<<, which a log line calls
 #include <components/nav/navigator/navigator.hpp>
 #include <components/nav/navigator/settings.hpp>
 #include <components/nav/navigator/stats.hpp>

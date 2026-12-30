@@ -89,12 +89,6 @@ Settings makeSettingsFromSettingsManager(Debug::Level maxLogLevel) {
     result.mMaxTilesNumber = std::min(limits.mMaxTiles, ::Settings::navigator().mMaxTilesNumber.get());
     result.mWaitUntilMinDistanceToPlayer = ::Settings::navigator().mWaitUntilMinDistanceToPlayer;
     result.mAsyncNavMeshUpdaterThreads = ::Settings::navigator().mAsyncNavMeshUpdaterThreads;
-    result.mEnableWriteRecastMeshToFile = ::Settings::navigator().mEnableWriteRecastMeshToFile;
-    result.mEnableWriteNavMeshToFile = ::Settings::navigator().mEnableWriteNavMeshToFile;
-    result.mRecastMeshPathPrefix = ::Settings::navigator().mRecastMeshPathPrefix;
-    result.mNavMeshPathPrefix = ::Settings::navigator().mNavMeshPathPrefix;
-    result.mEnableRecastMeshFileNameRevision = ::Settings::navigator().mEnableRecastMeshFileNameRevision;
-    result.mEnableNavMeshFileNameRevision = ::Settings::navigator().mEnableNavMeshFileNameRevision;
     result.mMinUpdateInterval = std::chrono::milliseconds(::Settings::navigator().mMinUpdateIntervalMs);
     result.mEnableNavMeshDiskCache = ::Settings::navigator().mEnableNavMeshDiskCache;
 

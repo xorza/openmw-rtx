@@ -1,14 +1,9 @@
 #include "debug.hpp"
 
 #include <array>
-#include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
 #include <ostream>
-#include <system_error>
 
-#include <DetourNavMesh.h>
 #include <DetourStatus.h>
 #include <osg/io_utils>
 
@@ -16,7 +11,6 @@
 #include <components/nav/navigator/settings.hpp>
 #include <components/nav/navigator/version.hpp>
 #include <components/nav/tile/recastmesh.hpp>
-#include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilespositionsrange.hpp>
 
 namespace Nav {
@@ -189,92 +183,5 @@ std::ostream& operator<<(std::ostream& stream, const DetourSettings& value) {
                   << ".mMaxNavMeshQueryNodes = " << value.mMaxNavMeshQueryNodes
                   << ", .mMaxPolygonPathSize = " << value.mMaxPolygonPathSize
                   << ", .mMaxSmoothPathSize = " << value.mMaxSmoothPathSize << "}";
-}
-
-void writeToFile(
-    const RecastMesh& recastMesh,
-    const std::string& pathPrefix,
-    const std::string& revision,
-    const BuildSettings& settings
-) {
-    const auto path = pathPrefix + "recastmesh" + revision + ".obj";
-    std::ofstream file(std::filesystem::path(path), std::ios::out);
-    if (!file.is_open()) {
-        throw std::system_error(errno, std::generic_category(), "Failed to open file to write recast mesh: " + path);
-    }
-    file.exceptions(std::ios::failbit | std::ios::badbit);
-    file.precision(std::numeric_limits<float>::max_exponent10);
-    std::vector<float> vertices = recastMesh.getMesh().getVertices();
-    for (std::size_t i = 0; i < vertices.size(); i += 3) {
-        file << "v " << toNavMeshCoordinates(settings, vertices[i]) << ' '
-             << toNavMeshCoordinates(settings, vertices[i + 2]) << ' '
-             << toNavMeshCoordinates(settings, vertices[i + 1]) << '\n';
-    }
-    std::size_t count = 0;
-    for (std::int32_t v : recastMesh.getMesh().getIndices()) {
-        if (count % 3 == 0) {
-            if (count != 0) {
-                file << '\n';
-            }
-            file << 'f';
-        }
-        file << ' ' << (v + 1);
-        ++count;
-    }
-    file << '\n';
-}
-
-void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const std::string& revision) {
-    const std::int32_t navMeshSetMagic = 'M' << 24 | 'S' << 16 | 'E' << 8 | 'T'; //'MSET';
-    const std::int32_t navMeshSetVersion = 1;
-
-    struct NavMeshSetHeader {
-        std::int32_t magic;
-        std::int32_t version;
-        std::int32_t numTiles;
-        dtNavMeshParams params;
-    };
-
-    struct NavMeshTileHeader {
-        dtTileRef tileRef;
-        std::int32_t dataSize;
-    };
-
-    const auto path = pathPrefix + "all_tiles_navmesh" + revision + ".bin";
-    std::ofstream file(std::filesystem::path(path), std::ios::out | std::ios::binary);
-    if (!file.is_open()) {
-        throw std::system_error(errno, std::generic_category(), "Failed to open file to write navmesh: " + path);
-    }
-    file.exceptions(std::ios::failbit | std::ios::badbit);
-
-    NavMeshSetHeader header{};
-    header.magic = navMeshSetMagic;
-    header.version = navMeshSetVersion;
-    header.numTiles = 0;
-    for (std::int32_t i = 0; i < navMesh.getMaxTiles(); ++i) {
-        const auto tile = navMesh.getTile(i);
-        if (!tile || !tile->header || !tile->dataSize) {
-            continue;
-        }
-        header.numTiles++;
-    }
-    header.params = *navMesh.getParams();
-
-    using const_char_ptr = const char*;
-    file.write(reinterpret_cast<const_char_ptr>(&header), sizeof(header));
-
-    for (std::int32_t i = 0; i < navMesh.getMaxTiles(); ++i) {
-        const auto tile = navMesh.getTile(i);
-        if (!tile || !tile->header || !tile->dataSize) {
-            continue;
-        }
-
-        NavMeshTileHeader tileHeader{};
-        tileHeader.tileRef = navMesh.getTileRef(tile);
-        tileHeader.dataSize = tile->dataSize;
-
-        file.write(reinterpret_cast<const_char_ptr>(&tileHeader), sizeof(tileHeader));
-        file.write(reinterpret_cast<const_char_ptr>(tile->data), tile->dataSize);
-    }
 }
 } // namespace Nav

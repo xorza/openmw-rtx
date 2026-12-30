@@ -10,10 +10,6 @@ namespace Nav {
 namespace Tests {
 inline Settings makeSettings() {
     Settings result;
-    result.mEnableWriteRecastMeshToFile = false;
-    result.mEnableWriteNavMeshToFile = false;
-    result.mEnableRecastMeshFileNameRevision = false;
-    result.mEnableNavMeshFileNameRevision = false;
     result.mRecast.mBorderSize = 16;
     result.mRecast.mCellHeight = 0.2f;
     result.mRecast.mCellSize = 0.2f;

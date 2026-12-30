@@ -182,6 +182,8 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
 - `openmw-navmeshtool`, its protocol, its generator and the launcher's Navigation Mesh Cache tab are gone, as the game
   prepares its content itself. Cost: the kept-deleted list takes upstream's changes to the tool, and a change to that
   part of `datafilespage` conflicts.
+- The dumps of a tile's ground and of the mesh to files are gone, with their six settings in `[Navigator]`: the overlay
+  shows both where they lie. Cost: an upstream change to `writeToFile` or to one of its callers.
 - What is kept: a tile that holds what moved never is (`RecastMesh::holdsMoved`), and every other is, one of
   `ChangeType::update` too, where upstream neither asks its database for a changed tile nor writes one. Upstream's test
   `post_for_update_change_type_should_not_update_cache` expects the hit under a new name.

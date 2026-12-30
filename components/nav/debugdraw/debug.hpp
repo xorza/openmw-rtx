@@ -1,7 +1,6 @@
 #pragma once
 
 #include <iosfwd>
-#include <string>
 
 #include <DetourStatus.h>
 
@@ -12,8 +11,6 @@
 #include <components/nav/types/areatype.hpp>
 #include <components/nav/types/flags.hpp>
 #include <components/nav/types/status.hpp>
-
-class dtNavMesh;
 
 namespace Nav {
 struct Version;
@@ -62,15 +59,4 @@ std::ostream& operator<<(std::ostream& stream, const TilesPositionsRange& value)
 std::ostream& operator<<(std::ostream& stream, const AreaCosts& value);
 
 std::ostream& operator<<(std::ostream& stream, const DetourSettings& value);
-
-class RecastMesh;
-struct BuildSettings;
-
-void writeToFile(
-    const RecastMesh& recastMesh,
-    const std::string& pathPrefix,
-    const std::string& revision,
-    const BuildSettings& settings
-);
-void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const std::string& revision);
 } // namespace Nav

@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <format>
 #include <limits>
 #include <optional>
 #include <type_traits>
@@ -13,7 +12,7 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/nav/debugdraw/debug.hpp>
+#include <components/nav/debugdraw/debug.hpp> // IWYU pragma: keep: the operator<< its log lines call
 #include <components/nav/scene/gathergeometry.hpp>
 #include <components/nav/store/navmeshtilestore.hpp>
 #include <components/nav/store/tilekey.hpp>
@@ -25,7 +24,6 @@
 
 #include "settings.hpp"
 #include "shouldaddtile.hpp"
-#include "version.hpp"
 
 namespace Nav {
 namespace {
@@ -61,38 +59,6 @@ std::size_t getNextJobId() {
     return nextJobId.fetch_add(1);
 }
 
-std::string makeRevision(const Version& version) {
-    return std::format(".{}.{}", version.mGeneration, version.mRevision);
-}
-
-void writeDebugRecastMesh(const Settings& settings, const TilePosition& tilePosition, const RecastMesh& recastMesh) {
-    if (!settings.mEnableWriteRecastMeshToFile) {
-        return;
-    }
-    std::string revision;
-    if (settings.mEnableRecastMeshFileNameRevision) {
-        revision = makeRevision(recastMesh.getVersion());
-    }
-    writeToFile(
-        recastMesh, std::format("{}{}.{}.", settings.mRecastMeshPathPrefix, tilePosition.x(), tilePosition.y()),
-        revision, settings.mRecast
-    );
-}
-
-void writeDebugNavMesh(
-    const Settings& settings,
-    const GuardedNavMeshCacheItem& navMeshCacheItem,
-    const Version& version
-) {
-    if (!settings.mEnableWriteNavMeshToFile) {
-        return;
-    }
-    std::string revision;
-    if (settings.mEnableNavMeshFileNameRevision) {
-        revision = makeRevision(version);
-    }
-    writeToFile(navMeshCacheItem.lockConst()->getImpl(), settings.mNavMeshPathPrefix, revision);
-}
 } // namespace
 
 std::ostream& operator<<(std::ostream& stream, JobStatus value) {
@@ -643,12 +609,6 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
         return markAsEmpty(job, navMeshCacheItem);
     }
 
-    try {
-        writeDebugRecastMesh(mSettings, job.mChangedTile, *recastMesh);
-    } catch (const std::exception& e) {
-        Log(Debug::Warning) << "Failed to write debug recast mesh: " << e.what();
-    }
-
     job.mKey = makeTileKey(digestGeometry(geometry, settings), getSize(job));
     if (NavMeshTilesCache::Value cached = mNavMeshTilesCache.get(*job.mKey)) {
         return putKeptTile(job, std::move(cached), navMeshCacheItem);
@@ -761,14 +721,6 @@ JobStatus AsyncNavMeshUpdater::putTile(
                             << ") of worldspace=" << job.mWorldspace << ": " << mesh.getPolygonCount()
                             << " polygons and " << offMeshConnections.size() << " links, where a tile holds "
                             << mSettings.get().mRecast.mMaxPolygons << ", status=" << status;
-    }
-
-    const Version navMeshVersion = navMeshCacheItem.lockConst()->getVersion();
-
-    try {
-        writeDebugNavMesh(mSettings, navMeshCacheItem, navMeshVersion);
-    } catch (const std::exception& e) {
-        Log(Debug::Warning) << "Failed to write debug navmesh: " << e.what();
     }
 
     return isSuccess(status) ? JobStatus::Done : JobStatus::Fail;
