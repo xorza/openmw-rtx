@@ -30,7 +30,8 @@ public:
 
     // Updates internal state, call each frame for moving actor
     void update(
-        const MWWorld::Ptr& actor,
+        const osg::Vec3f& position,
+        float speed,
         const osg::Vec3f& destination,
         float duration,
         MWWorld::MovementDirectionFlags supportedMovementDirection

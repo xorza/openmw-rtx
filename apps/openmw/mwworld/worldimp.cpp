@@ -1402,9 +1402,6 @@ void World::updateNavigatorObject(
     const MWPhysics::Object& object,
     const DetourNavigator::UpdateGuard* navigatorUpdateGuard
 ) {
-    if (object.getShapeInstance()->mVisualCollisionType != Resource::VisualCollisionType::None) {
-        return;
-    }
     const DetourNavigator::ObjectShapes shapes(object.getShapeInstance());
     mNavigator->updateObject(DetourNavigator::ObjectId(&object), shapes, object.getTransform(), navigatorUpdateGuard);
 }

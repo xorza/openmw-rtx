@@ -71,7 +71,12 @@ bool NavigatorImpl::addObjectImpl(
         const ObjectId avoidId(avoidShape);
         const CollisionShape avoidCollisionShape(shapes.mShapeInstance, *avoidShape);
         if (mNavMeshManager.addObject(avoidId, avoidCollisionShape, transform, AreaType_null, placement, guard)) {
-            updateAvoidShapeId(id, avoidId, guard);
+            // An id added again without a removal has its old area replaced.
+            const auto [avoid, added] = mAvoidIds.emplace(id, avoidId);
+            if (!added) {
+                mNavMeshManager.removeObject(avoid->second, guard);
+                avoid->second = avoidId;
+            }
             result = true;
         }
     }
@@ -101,10 +106,7 @@ void NavigatorImpl::updateObject(
 ) {
     mNavMeshManager.updateObject(id, transform, AreaType_ground, guard);
     if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get()) {
-        const ObjectId avoidId(avoidShape);
-        if (mNavMeshManager.updateObject(avoidId, transform, AreaType_null, guard)) {
-            updateAvoidShapeId(id, avoidId, guard);
-        }
+        mNavMeshManager.updateObject(ObjectId(avoidShape), transform, AreaType_null, guard);
     }
 }
 
@@ -126,10 +128,7 @@ void NavigatorImpl::removeObject(const ObjectId id, const UpdateGuard* guard) {
     const auto avoid = mAvoidIds.find(id);
     if (avoid != mAvoidIds.end()) {
         mNavMeshManager.removeObject(avoid->second, guard);
-    }
-    const auto water = mWaterIds.find(id);
-    if (water != mWaterIds.end()) {
-        mNavMeshManager.removeObject(water->second, guard);
+        mAvoidIds.erase(avoid);
     }
     mNavMeshManager.removeOffMeshConnections(id);
 }
@@ -203,23 +202,6 @@ Stats NavigatorImpl::getStats() const {
 
 RecastMeshTiles NavigatorImpl::getRecastMeshTiles() const {
     return mNavMeshManager.getRecastMeshTiles();
-}
-
-void NavigatorImpl::updateAvoidShapeId(const ObjectId id, const ObjectId avoidId, const UpdateGuard* guard) {
-    updateId(id, avoidId, mWaterIds, guard);
-}
-
-void NavigatorImpl::updateId(
-    const ObjectId id,
-    const ObjectId updateId,
-    std::unordered_map<ObjectId, ObjectId>& ids,
-    const UpdateGuard* guard
-) {
-    auto inserted = ids.insert(std::make_pair(id, updateId));
-    if (!inserted.second) {
-        mNavMeshManager.removeObject(inserted.first->second, guard);
-        inserted.first->second = updateId;
-    }
 }
 
 void NavigatorImpl::removeUnusedNavMeshes() {

@@ -56,3 +56,9 @@ Its tiles, and the updater that makes them. The figures are in `research/2026-12
   cancelling a mesh's jobs, a call every such place must remember.
 - **The navigator's delayed jobs are a heap by the time each is due** *(user)* (`JobQueue::mDelayed`), as Java's
   `DelayQueue`.
+- **The navigator's thread is not lowered** *(user)*. With every core busy and every tile stored, no frame waited for a
+  tile. On a handheld a flight's median frame grew by 0.6 to 0.9 ms, as more tiles are built while it flies. Refused:
+  below normal, which cost the handheld the same and fell behind where tiles were missing. Refused: raising the thread
+  while a frame waits, which Linux does not let a thread in the idle class do.
+- **The path's tolerance is read in the game's units**, as the Lua reference and the callers in pursuit and combat mean
+  it. Refused: the mesh's units, where a script's 1 was 34.

@@ -4,19 +4,24 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <filesystem>
+#include <future>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <thread>
+#include <tuple>
 #include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include <BulletCollision/CollisionShapes/btBoxShape.h>
+#include <DetourAlloc.h>
 #include <DetourNavMesh.h>
 
 #include <components/contentstore/key.hpp>
@@ -85,6 +90,43 @@ struct UnlockOnLoad : Loading::Listener {
     void loadingOn() override { mGuard.reset(); }
 };
 
+/// Stops the thread that makes a tile's data at the allocation Detour makes it in, until it is let go. A static,
+/// as Detour's allocator is a function without user data.
+class TileMakingStopped {
+public:
+    TileMakingStopped() {
+        sStopped = this;
+        dtAllocSetCustom(&allocate, &std::free);
+    }
+
+    ~TileMakingStopped() {
+        dtAllocSetCustom(nullptr, nullptr);
+        sStopped = nullptr;
+    }
+
+    TileMakingStopped(const TileMakingStopped&) = delete;
+    TileMakingStopped& operator=(const TileMakingStopped&) = delete;
+
+    void awaitReached() { mReached.get_future().wait(); }
+
+    void letGo() { mLetGo.set_value(); }
+
+private:
+    static void* allocate(std::size_t size, dtAllocHint hint) {
+        if (hint == DT_ALLOC_PERM && !sStopped->mTaken.exchange(true)) {
+            sStopped->mReached.set_value();
+            sStopped->mLetGo.get_future().wait();
+        }
+        return std::malloc(size);
+    }
+
+    static inline TileMakingStopped* sStopped = nullptr;
+
+    std::atomic<bool> mTaken = false;
+    std::promise<void> mReached;
+    std::promise<void> mLetGo;
+};
+
 struct DetourNavigatorAsyncNavMeshUpdaterTest : Test {
     Settings mSettings = makeSettings();
     TileCachedRecastMeshManager mRecastMeshManager{ mSettings.mRecast };
@@ -117,6 +159,64 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, post_should_generate_navmesh_tile
     updater.wait(WaitConditionType::allJobsDone, &mListener);
     EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
     EXPECT_EQ(updater.getStats().mPosted, 1);
+}
+
+/// **A path query does not wait while a tile is made**: the mesh is free to lock with a worker stopped inside
+/// Detour's making of the tile's data, on the way of a tile just built and of one the store was asked for.
+TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, mesh_should_not_be_locked_while_a_tile_is_made) {
+    mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+    addHeightFieldPlane(mRecastMeshManager);
+    for (const bool stored : { false, true }) {
+        SCOPED_TRACE(stored);
+        AsyncNavMeshUpdater updater(
+            mSettings, mRecastMeshManager, mOffMeshConnectionsManager,
+            stored ? std::make_unique<NavMeshTileStore>(TestingOpenMW::currentTestDirPath() / "navmesh") : nullptr,
+            mBudget
+        );
+        const auto navMeshCacheItem = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+
+        TileMakingStopped making;
+        updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+        making.awaitReached();
+        std::future<void> locked = std::async(std::launch::async, [&] { std::ignore = navMeshCacheItem->lock(); });
+        EXPECT_EQ(locked.wait_for(std::chrono::seconds(1)), std::future_status::ready);
+        making.letGo();
+        locked.wait();
+        updater.wait(WaitConditionType::allJobsDone, &mListener);
+        EXPECT_NE(navMeshCacheItem->lockConst()->getImpl().getTileRefAt(0, 0, 0), 0u);
+    }
+}
+
+/// **A tile the mesh has no room for is told as failed**, and the one it was to replace as lost: Detour refuses a
+/// tile of more polygons than the mesh's limit has bits for.
+TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, tile_of_too_many_polygons_should_fail) {
+    mRecastMeshManager.setWorldspace(mWorldspace, nullptr);
+    addHeightFieldPlane(mRecastMeshManager);
+    addObject(mBox, mRecastMeshManager);
+    AsyncNavMeshUpdater updater(mSettings, mRecastMeshManager, mOffMeshConnectionsManager, nullptr, mBudget);
+    const auto built = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 1 }, mSettings);
+    updater.post(mAgentBounds, built, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
+    updater.wait(WaitConditionType::allJobsDone, &mListener);
+
+    const auto locked = built->lockConst();
+    const dtMeshTile* const tile = getTile(locked->getImpl(), mPlayerTile);
+    ASSERT_NE(tile, nullptr);
+    ASSERT_GT(tile->header->polyCount, 1);
+    const auto copyTile = [&] {
+        auto* const data = static_cast<std::uint8_t*>(dtAlloc(static_cast<std::size_t>(tile->dataSize), DT_ALLOC_PERM));
+        std::memcpy(data, tile->data, static_cast<std::size_t>(tile->dataSize));
+        return NavMeshData(data, tile->dataSize);
+    };
+
+    NavMeshCacheItem roomy(1, mSettings);
+    EXPECT_EQ(roomy.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::added);
+
+    mSettings.mDetour.mMaxPolys = 1;
+    NavMeshCacheItem small(1, mSettings);
+    EXPECT_EQ(small.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::failed);
+    small.markAsEmpty(mPlayerTile);
+    EXPECT_EQ(small.updateTile(mPlayerTile, {}, copyTile()), UpdateNavMeshStatus::lost);
+    EXPECT_FALSE(small.isEmptyTile(mPlayerTile));
 }
 
 TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, wait_requires_rebuilt_tile) {

@@ -33,8 +33,6 @@ and `baking-the-navigators-tiles`. *(user)* marks a decision the user made.
 - **The tool gathers another neighbourhood than the game.** The game builds a tile from the nine cells it has loaded,
   the tool from the whole world, so an object reaching in from a tenth cell makes another tile.
 - **The bake is a second route.** Content is prepared on the loading screen; tiles need a button on a launcher tab.
-- **A waiting frame stands on a thread that runs last.** The navigator's worker lowers itself to the system's idle
-  class. On a busy machine, waits over a full store took 2.6 and 6.5 s.
 
 What is good stays: Recast and Detour, the store found by content, the memory budget, objects held where they rest, and
 the order in which a wait is served.
@@ -475,8 +473,8 @@ World ── owns ── Nav::TileStore                   declared before the na
 
 ## Seeing it
 
-**The overlay is there already.** The console's `tnm` draws the mesh in the ray tracer, by a raster pass after the
-upscaler that tests against the trace's own distance. Walls hide it and nothing ghosts. What it needs:
+**The overlay is there already.** The console's `togglenavmesh` draws the mesh in the ray tracer, by a raster pass after
+the upscaler that tests against the trace's own distance. Walls hide it and nothing ghosts. What it needs:
 
 - **Colours that say something**: ground, water, doors and pathgrid links each their own, where ground is white today.
 - **Lines two pixels wide, over the fill**, and a faint trace of what a wall hides.
@@ -656,10 +654,6 @@ A verb, `nav`:
   next job reads 1,681 slots, beside a build of milliseconds.
 - **A job is of an area's tile**, where it was of a mesh's. It keeps what that decision was for: no job of a mesh that
   is gone is taken for one of its successor's.
-- **The navigator's thread is not lowered** *(user)*. With every core busy and every tile stored, no frame waited for a
-  tile. On a handheld a flight's median frame grew by 0.6 to 0.9 ms, as more tiles are built while it flies. Refused:
-  below normal, which cost the handheld the same and fell behind where tiles were missing. Refused: raising the thread
-  while a frame waits, which Linux does not let a thread in the idle class do.
 - **The game goes on asking for tiles at the loaded grid's edge.** They are built in the background and nothing waits
   for them. Refused: asking only for tiles whose cells are all loaded, which cuts the mesh at about 6,190 units where
   actors move out to 7,168.
@@ -732,18 +726,16 @@ A verb, `nav`:
   [Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-the-gameplay-debugger-in-unreal-engine)
   wants one pressed. The last one aimed at stays, so looking away to follow its path keeps it.
 - **An origin is told a path, not a point.** Paths come whole from one source, but for the leg added past the end.
-- **`tnm`, `tap` and `setnavmeshnumber` stay**, and set the same view the keys do. The number picks from the sizes in
-  use, which the navigator lists.
-- **The path's tolerance is read in the game's units**, as the Lua reference and the callers in pursuit and combat mean
-  it. Read in the mesh's, a script's 1 is 34 today.
+- **`togglenavmesh`, `tap` and `setnavmeshnumber` stay**, and set the same view the keys do. The number picks from the
+  sizes in use, which the navigator lists.
 
 ## Plan
 
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-1. **Faults that stand alone**, each with a failing test first: the lock held while a tile is made, the avoid area lost,
-   the tile over the limit, the dodge that never changes, the tolerance in the wrong units, the thread's priority.
+1. **Faults that stand alone**: done. The lock held while a tile is made, the avoid area lost, the tile over the limit,
+   the dodge that never changes, the tolerance in the wrong units, the thread's priority.
 2. **The tool goes**: `apps/navmeshtool`, `components/navmeshtool`, `generatenavmeshtile.*`, `recastmeshprovider.hpp`,
    the launcher tab with its process handling, their CMake and install lines, and the tests that
    drive them. The paths go on `.github/kept-deleted.txt`.

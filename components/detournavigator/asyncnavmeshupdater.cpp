@@ -13,7 +13,6 @@
 
 #include <components/debug/debuglog.hpp>
 #include <components/loadinglistener/loadinglistener.hpp>
-#include <components/misc/thread.hpp>
 
 #include "debug.hpp"
 #include "makenavmesh.hpp"
@@ -543,7 +542,6 @@ AsyncNavMeshUpdaterStats AsyncNavMeshUpdater::getStats() const {
 // NOLINTNEXTLINE(bugprone-exception-escape)
 void AsyncNavMeshUpdater::process() noexcept {
     Log(Debug::Debug) << "Start process navigator jobs by thread=" << std::this_thread::get_id();
-    Misc::setCurrentThreadIdlePriority();
     while (!mShouldStop) {
         if (auto job = getNextJob(); job != mJobs.end()) {
             try {
@@ -685,16 +683,7 @@ JobStatus AsyncNavMeshUpdater::processInitialJob(Job& job, GuardedNavMeshCacheIt
         return markAsEmpty(job, navMeshCacheItem);
     }
 
-    const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
-
-    const UpdateNavMeshStatus status = navMeshCacheItem.lock()->updateTile(
-        job.mChangedTile, std::move(cachedNavMeshData),
-        makeNavMeshTileData(
-            *preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile, mSettings.get().mRecast
-        )
-    );
-
-    return handleUpdateNavMeshStatus(status, navMeshCacheItem);
+    return putTile(job, *preparedNavMeshDataPtr, std::move(cachedNavMeshData), navMeshCacheItem);
 }
 
 JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem) {
@@ -734,16 +723,7 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
             return markAsEmpty(job, navMeshCacheItem);
         }
 
-        const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
-
-        const UpdateNavMeshStatus status = navMeshCacheItem.lock()->updateTile(
-            job.mChangedTile, std::move(cachedNavMeshData),
-            makeNavMeshTileData(
-                *preparedNavMeshDataPtr, offMeshConnections, job.mAgentBounds, job.mChangedTile, mSettings.get().mRecast
-            )
-        );
-
-        return handleUpdateNavMeshStatus(status, navMeshCacheItem);
+        return putTile(job, *preparedNavMeshDataPtr, std::move(cachedNavMeshData), navMeshCacheItem);
     }();
 
     if (result == JobStatus::Done && generatedNavMeshData) {
@@ -753,10 +733,26 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
     return result;
 }
 
-JobStatus AsyncNavMeshUpdater::handleUpdateNavMeshStatus(
-    UpdateNavMeshStatus status,
-    const GuardedNavMeshCacheItem& navMeshCacheItem
+JobStatus AsyncNavMeshUpdater::putTile(
+    const Job& job,
+    const PreparedNavMeshData& data,
+    NavMeshTilesCache::Value&& cached,
+    GuardedNavMeshCacheItem& navMeshCacheItem
 ) {
+    const auto offMeshConnections = mOffMeshConnectionsManager.get().get(job.mChangedTile);
+    // Made ahead of the lock, which every path query of the mesh waits on.
+    NavMeshData tile
+        = makeNavMeshTileData(data, offMeshConnections, job.mAgentBounds, job.mChangedTile, mSettings.get().mRecast);
+    const UpdateNavMeshStatus status
+        = navMeshCacheItem.lock()->updateTile(job.mChangedTile, std::move(cached), std::move(tile));
+
+    if (!isSuccess(status)) {
+        Log(Debug::Warning) << "Navmesh of agent=" << job.mAgentBounds << " refused tile=(" << job.mChangedTile
+                            << ") of worldspace=" << job.mWorldspace << ": " << data.mPolyMesh.npolys
+                            << " polygons and " << offMeshConnections.size() << " links, where a tile holds "
+                            << mSettings.get().mDetour.mMaxPolys << ", status=" << status;
+    }
+
     const Version navMeshVersion = navMeshCacheItem.lockConst()->getVersion();
 
     try {

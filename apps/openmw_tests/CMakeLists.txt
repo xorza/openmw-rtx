@@ -13,6 +13,7 @@ target_sources(
         mwlua/surfacelight.cpp
         mwlua/testmwscriptbindings.cpp
         mwlua/testobjectcache.cpp
+        mwmechanics/obstacle.cpp
         mwphysics/object.cpp
         mwphysics/ptrholder.cpp
         mwphysics/stepper.cpp

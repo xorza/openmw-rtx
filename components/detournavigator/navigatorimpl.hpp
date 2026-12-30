@@ -113,22 +113,12 @@ private:
     std::optional<TilePosition> mLastPlayerPosition;
     std::map<AgentBounds, std::size_t> mAgents;
     std::unordered_map<ObjectId, ObjectId> mAvoidIds;
-    std::unordered_map<ObjectId, ObjectId> mWaterIds;
 
     inline bool addObjectImpl(
         const ObjectId id,
         const ObjectShapes& shapes,
         const btTransform& transform,
         ObjectPlacement placement,
-        const UpdateGuard* guard
-    );
-
-    inline void updateAvoidShapeId(const ObjectId id, const ObjectId avoidId, const UpdateGuard* guard);
-
-    inline void updateId(
-        const ObjectId id,
-        const ObjectId updateId,
-        std::unordered_map<ObjectId, ObjectId>& ids,
         const UpdateGuard* guard
     );
 

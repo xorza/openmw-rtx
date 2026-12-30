@@ -196,6 +196,11 @@ void addObject(
     if (const auto object = physics.getObject(ptr)) {
         setLowestPoint(lowestPoints, *object);
 
+        // Actors walk through a shape made for the eye or the camera alone, a door's as well.
+        if (object->getShapeInstance()->mVisualCollisionType != Resource::VisualCollisionType::None) {
+            return;
+        }
+
         const DetourNavigator::ObjectPlacement placement
             = MWWorld::getNavigatorPlacement(ptr.getCellRef(), ptr.getRefData());
 
@@ -235,7 +240,7 @@ void addObject(
                 DetourNavigator::DoorShapes(object->getShapeInstance(), connectionStart, connectionEnd), transform,
                 placement, navigatorUpdateGuard
             );
-        } else if (object->getShapeInstance()->mVisualCollisionType == Resource::VisualCollisionType::None) {
+        } else {
             navigator.addObject(
                 DetourNavigator::ObjectId(object), DetourNavigator::ObjectShapes(object->getShapeInstance()),
                 object->getTransform(), placement, navigatorUpdateGuard
@@ -404,9 +409,7 @@ void Scene::unloadCell(CellStore* cell, const DetourNavigator::UpdateGuard* navi
     cell->forEach(visitor, true); // Include objects being teleported by Lua
     for (const auto& ptr : visitor.mObjects) {
         if (const auto object = mPhysics->getObject(ptr)) {
-            if (object->getShapeInstance()->mVisualCollisionType == Resource::VisualCollisionType::None) {
-                mNavigator.removeObject(DetourNavigator::ObjectId(object), navigatorUpdateGuard);
-            }
+            mNavigator.removeObject(DetourNavigator::ObjectId(object), navigatorUpdateGuard);
             mPhysics->remove(ptr);
         } else if (mPhysics->getActor(ptr)) {
             mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
@@ -1113,9 +1116,7 @@ void Scene::removeObjectFromScene(const Ptr& ptr, bool keepActive) {
     MWBase::Environment::get().getLuaManager()->objectRemovedFromScene(ptr);
     if (const auto object = mPhysics->getObject(ptr)) {
         mLowestPoints.remove(object);
-        if (object->getShapeInstance()->mVisualCollisionType == Resource::VisualCollisionType::None) {
-            mNavigator.removeObject(DetourNavigator::ObjectId(object), nullptr);
-        }
+        mNavigator.removeObject(DetourNavigator::ObjectId(object), nullptr);
     } else if (mPhysics->getActor(ptr)) {
         mNavigator.removeAgent(mWorld.getPathfindingAgentBounds(ptr));
     }

@@ -109,7 +109,7 @@ UpdateNavMeshStatus NavMeshCacheItem::updateTile(
         mUsedTiles.erase(position);
         ++mVersion.mRevision;
     }
-    return UpdateNavMeshStatusBuilder().removed(removed).failed((addStatus & DT_OUT_OF_MEMORY) != 0).getResult();
+    return UpdateNavMeshStatusBuilder().removed(removed).failed(true).getResult();
 }
 
 UpdateNavMeshStatus NavMeshCacheItem::removeTile(const TilePosition& position) {

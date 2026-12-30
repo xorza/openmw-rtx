@@ -261,6 +261,28 @@ testing.registerLocalTest('findPath',
         }))
     end)
 
+-- The navmesh is made beside the game, so what the doors leave of the way is waited for.
+testing.registerLocalTestStep('a door without collision bars no path - way',
+    function(barred)
+        local src = util.vector3(3896, 4096, 1745)
+        local dst = util.vector3(4296, 4096, 1745)
+        local options = {
+            agentBounds = types.Actor.getPathfindingAgentBounds(self),
+            includeFlags = nearby.NAVIGATOR_FLAGS.Walk + nearby.NAVIGATOR_FLAGS.Swim,
+        }
+        local deadline = core.getRealTime() + 10
+        while true do
+            local status, path = nearby.findPath(src, dst, options)
+            testing.expectEqual(status, nearby.FIND_PATH_STATUS.Success, 'Status')
+            if (#path > 2) == barred then
+                return
+            end
+            testing.expectLessOrEqual(core.getRealTime(), deadline,
+                'The way of ' .. #path .. ' points should be ' .. (barred and 'barred' or 'straight'))
+            coroutine.yield()
+        end
+    end)
+
 testing.registerLocalTest('findPath with checkpoints',
     function()
         local src = util.vector3(4096, 4096, 1745)

@@ -1,4 +1,5 @@
 #include <array>
+#include <chrono>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
@@ -451,26 +452,29 @@ TEST_F(DetourNavigatorNavigatorTest, only_one_heightfield_per_cell_is_allowed) {
     EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion(), version);
 }
 
-TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
+constexpr std::array<btScalar, 5 * 5> avoidedHeights{ {
+    -25, -25, -25, -25, -25, // row 0
+    -25, -25, -25, -25, -25, // row 1
+    -25, -25, -25, -25, -25, // row 2
+    -25, -25, -25, -25, -25, // row 3
+    -25, -25, -25, -25, -25 // row 4
+} };
+
+/// The default ground with an avoid area across it: the way from the start to the end goes over four points round the
+/// area, and over two where there is none.
+std::shared_ptr<const Resource::BulletShapeInstance> makeAvoidedGround() {
     auto bulletShape = std::make_shared<Resource::BulletShape>();
+    auto ground = makeSquareHeightfieldTerrainShape(defaultHeightfieldDataScalar);
+    ground->setLocalScaling(btVector3(128, 128, 1));
+    bulletShape->mCollisionShape.reset(ground.release());
+    auto avoided = makeSquareHeightfieldTerrainShape(avoidedHeights);
+    avoided->setLocalScaling(btVector3(128, 128, 1));
+    bulletShape->mAvoidCollisionShape.reset(avoided.release());
+    return std::make_shared<const Resource::BulletShapeInstance>(bulletShape);
+}
 
-    std::unique_ptr<btHeightfieldTerrainShape> shapePtr
-        = makeSquareHeightfieldTerrainShape(defaultHeightfieldDataScalar);
-    shapePtr->setLocalScaling(btVector3(128, 128, 1));
-    bulletShape->mCollisionShape.reset(shapePtr.release());
-
-    std::array<btScalar, 5 * 5> heightfieldDataAvoid{ {
-        -25, -25, -25, -25, -25, // row 0
-        -25, -25, -25, -25, -25, // row 1
-        -25, -25, -25, -25, -25, // row 2
-        -25, -25, -25, -25, -25, // row 3
-        -25, -25, -25, -25, -25 // row 4
-    } };
-    std::unique_ptr<btHeightfieldTerrainShape> shapeAvoidPtr = makeSquareHeightfieldTerrainShape(heightfieldDataAvoid);
-    shapeAvoidPtr->setLocalScaling(btVector3(128, 128, 1));
-    bulletShape->mAvoidCollisionShape.reset(shapeAvoidPtr.release());
-
-    auto instance = std::make_shared<const Resource::BulletShapeInstance>(bulletShape);
+TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
+    const auto instance = makeAvoidedGround();
 
     ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
     mNavigator->addObject(
@@ -491,6 +495,105 @@ TEST_F(DetourNavigatorNavigatorTest, path_should_be_around_avoid_shape) {
             Vec3fEq(249.3332977294921875, 192.666656494140625, 6.666663646697998046875),
             Vec3fEq(460, 56.66664886474609375, 51.999996185302734375)))
         << mPath;
+
+    // Moved up by 50, the ground takes its avoid area along: the same way round, 50 higher.
+    btTransform lifted = mTransform;
+    lifted.getOrigin().setZ(50);
+    mNavigator->updateObject(ObjectId(instance->mCollisionShape.get()), ObjectShapes(instance), lifted, nullptr);
+    mNavigator->settle(std::chrono::nanoseconds::zero(), nullptr);
+    mNavigator->settle(mSettings.mMinUpdateInterval, nullptr);
+    mNavigator->update(mPlayerPosition, nullptr);
+    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+
+    mPath.clear();
+    mOut = std::back_inserter(mPath);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
+
+    EXPECT_THAT(mPath,
+        ElementsAre( //
+            Vec3fEq(56.66664886474609375, 460, 101.999996185302734375),
+            Vec3fEq(192.666656494140625, 249.3332977294921875, 56.666663646697998046875),
+            Vec3fEq(249.3332977294921875, 192.666656494140625, 56.666663646697998046875),
+            Vec3fEq(460, 56.66664886474609375, 101.999996185302734375)))
+        << mPath;
+}
+
+/// **An object that is gone holds no avoid area**: one added again under its id with another area leaves alone what
+/// was made since where the old area stood, as a shape's freed address is given out again.
+TEST_F(DetourNavigatorNavigatorTest, removed_object_should_forget_its_avoid_shape) {
+    const auto here = makeAvoidedGround();
+    const auto away = makeAvoidedGround();
+    const std::int32_t firstOwner = 0;
+    const std::int32_t secondOwner = 0;
+    const ObjectId first(&firstOwner);
+    const ObjectId second(&secondOwner);
+    const btTransform far(btMatrix3x3::getIdentity(), btVector3(4096, 4096, 0));
+
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    mNavigator->addObject(first, ObjectShapes(here), mTransform, ObjectPlacement::Placed, nullptr);
+    mNavigator->removeObject(first, nullptr);
+    mNavigator->addObject(second, ObjectShapes(here), mTransform, ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(first, ObjectShapes(away), far, ObjectPlacement::Placed, nullptr);
+    mNavigator->update(mPlayerPosition, nullptr);
+    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
+    EXPECT_EQ(mPath.size(), 4u) << mPath;
+}
+
+/// **An object the navigator was never given is nothing to move or to remove**: the scene keeps out what actors walk
+/// through, and says of every object alike that it moved or went. The avoid area across the way stays another's.
+TEST_F(DetourNavigatorNavigatorTest, object_never_added_should_be_nothing_to_update_or_remove) {
+    const auto ground = makeAvoidedGround();
+    const auto unknown = makeAvoidedGround();
+    const std::int32_t owner = 0;
+    const std::int32_t unknownOwner = 0;
+
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    mNavigator->addObject(ObjectId(&owner), ObjectShapes(ground), mTransform, ObjectPlacement::Placed, nullptr);
+    mNavigator->update(mPlayerPosition, nullptr);
+    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+    const Version version = mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion();
+
+    mNavigator->updateObject(ObjectId(&unknownOwner), ObjectShapes(unknown), mTransform, nullptr);
+    mNavigator->removeObject(ObjectId(&unknownOwner), nullptr);
+    mNavigator->update(mPlayerPosition, nullptr);
+    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+
+    EXPECT_EQ(mNavigator->getNavMesh(mAgentBounds)->lockConst()->getVersion(), version);
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
+    EXPECT_EQ(mPath.size(), 4u) << mPath;
+}
+
+/// **An id added again without a removal takes its new avoid area for the old one**: the area across the way goes,
+/// and the one away is the id's.
+TEST_F(DetourNavigatorNavigatorTest, object_added_again_should_replace_its_avoid_shape) {
+    const auto here = makeAvoidedGround();
+    const auto away = makeAvoidedGround();
+    const std::int32_t owner = 0;
+    const ObjectId id(&owner);
+    const btTransform far(btMatrix3x3::getIdentity(), btVector3(4096, 4096, 0));
+
+    ASSERT_TRUE(mNavigator->addAgent(mAgentBounds));
+    mNavigator->addObject(id, ObjectShapes(here), mTransform, ObjectPlacement::Placed, nullptr);
+    mNavigator->addObject(id, ObjectShapes(away), far, ObjectPlacement::Placed, nullptr);
+    mNavigator->update(mPlayerPosition, nullptr);
+    mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
+
+    EXPECT_EQ(
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, mEndTolerance, {}, mOut),
+        Status::Success
+    );
+    EXPECT_EQ(mPath.size(), 2u) << mPath;
 }
 
 TEST_F(DetourNavigatorNavigatorTest, path_should_be_over_water_ground_lower_than_water_with_only_swim_flag) {
@@ -915,11 +1018,27 @@ TEST_F(DetourNavigatorNavigatorTest, end_tolerance_should_extent_available_desti
     mNavigator->update(mPlayerPosition, nullptr);
     mNavigator->wait(WaitConditionType::allJobsDone, &mListener);
 
-    const float endTolerance = 1000.0f;
+    // The end is looked for in a box four half extents wide, 4 * 29 = 116 units, and the tolerance wider. Without one,
+    // or with too short a one, the box misses the ground nearest the end, and the path ends at ground farther off.
+    for (const float endTolerance : { 0.0f, 10.0f }) {
+        SCOPED_TRACE(endTolerance);
+        mPath.clear();
+        mOut = std::back_inserter(mPath);
+        EXPECT_EQ(
+            findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, endTolerance, {}, mOut),
+            Status::Success
+        );
+        EXPECT_THAT(mPath,
+            ElementsAre( //
+                Vec3fEq(56.66664886474609375, 460, -2.5371119976043701171875),
+                Vec3fEq(324, 188.000030517578125, -48.66677093505859375)))
+            << mPath;
+    }
 
+    mPath.clear();
+    mOut = std::back_inserter(mPath);
     EXPECT_EQ(
-        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, endTolerance, {}, mOut),
-        Status::Success
+        findPath(*mNavigator, mAgentBounds, mStart, mEnd, Flag_walk, mAreaCosts, 50.0f, {}, mOut), Status::Success
     );
 
     EXPECT_THAT(mPath,

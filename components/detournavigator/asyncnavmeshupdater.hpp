@@ -314,9 +314,12 @@ private:
 
     inline JobStatus processJobWithStoreResult(Job& job, GuardedNavMeshCacheItem& navMeshCacheItem);
 
-    inline JobStatus handleUpdateNavMeshStatus(
-        UpdateNavMeshStatus status,
-        const GuardedNavMeshCacheItem& navMeshCacheItem
+    /// Puts the tile made of `data` into the job's mesh, which holds `cached` for as long as it holds the tile.
+    inline JobStatus putTile(
+        const Job& job,
+        const PreparedNavMeshData& data,
+        NavMeshTilesCache::Value&& cached,
+        GuardedNavMeshCacheItem& navMeshCacheItem
     );
 
     inline JobIt getNextJob() noexcept;

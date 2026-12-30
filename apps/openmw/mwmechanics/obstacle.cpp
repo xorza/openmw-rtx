@@ -114,7 +114,7 @@ bool ObstacleCheck::isEvading() const {
 }
 
 /*
- * input   - actor, duration (time since last check)
+ * input   - position and speed of the actor, duration (time since last check)
  * output  - true if evasive action needs to be taken
  *
  * Walking state transitions (player greeting check not shown):
@@ -132,13 +132,12 @@ bool ObstacleCheck::isEvading() const {
  *
  */
 void ObstacleCheck::update(
-    const MWWorld::Ptr& actor,
+    const osg::Vec3f& position,
+    float speed,
     const osg::Vec3f& destination,
     float duration,
     MWWorld::MovementDirectionFlags supportedMovementDirection
 ) {
-    const auto position = actor.getRefData().getPosition().asVec3();
-
     if (mWalkState == WalkState::Initial) {
         mWalkState = WalkState::Norm;
         mStateDuration = 0;
@@ -154,7 +153,7 @@ void ObstacleCheck::update(
             mDestination = destination;
         }
 
-        const float distSameSpot = distanceSameSpot * actor.getClass().getCurrentSpeed(actor) * duration;
+        const float distSameSpot = distanceSameSpot * speed * duration;
         const float prevDistance = (destination - mPrev).length();
         const float currentDistance = (destination - position).length();
         const float movedDistance = prevDistance - currentDistance;
@@ -182,16 +181,14 @@ void ObstacleCheck::update(
 
         mWalkState = WalkState::Evade;
         mStateDuration = 0;
-        std::size_t newEvadeDirectionIndex = mEvadeDirectionIndex;
-        do {
-            ++newEvadeDirectionIndex;
-            if (newEvadeDirectionIndex == std::size(evadeDirections)) {
-                newEvadeDirectionIndex = 0;
-            }
-            if ((evadeDirections[newEvadeDirectionIndex].mRequiredAnimation & supportedMovementDirection) != 0) {
+        // The next way there is an animation for, and the same again where there is none.
+        for (std::size_t i = 1; i <= std::size(evadeDirections); ++i) {
+            const std::size_t next = (mEvadeDirectionIndex + i) % std::size(evadeDirections);
+            if ((evadeDirections[next].mRequiredAnimation & supportedMovementDirection) != 0) {
+                mEvadeDirectionIndex = next;
                 break;
             }
-        } while (mEvadeDirectionIndex != newEvadeDirectionIndex);
+        }
         return;
     }
 

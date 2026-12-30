@@ -20,7 +20,8 @@ namespace DetourNavigator {
  * @param end path at given point.
  * @param includeFlags setup allowed navmesh areas.
  * @param out the beginning of the destination range.
- * @param endTolerance defines maximum allowed distance to end path point in addition to agentHalfExtents.
+ * @param endTolerance defines maximum allowed distance to end path point in addition to agentHalfExtents, in the game's
+ * units as every other length.
  * @param checkpoints is a sequence of positions the path should go over if possible.
  * @return Status.
  */
@@ -45,7 +46,8 @@ inline Status findPath(
     return findSmoothPath(
         locked->getQuery(), toNavMeshCoordinates(settings.mRecast, agentBounds.mHalfExtents),
         toNavMeshCoordinates(settings.mRecast, start), toNavMeshCoordinates(settings.mRecast, end), includeFlags,
-        areaCosts, settings.mDetour, endTolerance, ToNavMeshCoordinatesSpan(checkpoints, settings.mRecast), outTransform
+        areaCosts, settings.mDetour, toNavMeshCoordinates(settings.mRecast, endTolerance),
+        ToNavMeshCoordinatesSpan(checkpoints, settings.mRecast), outTransform
     );
 }
 

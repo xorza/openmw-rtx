@@ -222,7 +222,9 @@ bool MWMechanics::AiPackage::pathTo(
     smoothTurn(actor, mPathFinder.getXAngleToNext(position.x(), position.y(), position.z()), 0);
 
     const auto destination = getNextPathPoint(dest);
-    mObstacleCheck.update(actor, destination, duration, supportedMovementDirections);
+    mObstacleCheck.update(
+        position, actor.getClass().getCurrentSpeed(actor), destination, duration, supportedMovementDirections
+    );
 
     if (smoothMovement) {
         const float smoothTurnReservedDist = 150;

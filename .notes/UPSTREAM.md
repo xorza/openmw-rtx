@@ -198,6 +198,19 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   from `MWWorld::getNavigatorPlacement`), through every `addObject` of the navigator and its tests; `MWWorld::CellRef`
   marks its position or scale written (`isPlacedAsMade`), and `LiveCellRefBase::loadImp` keeps the mark over a load.
 
+- Faults mended, each with a test that failed (all candidates for upstream). A tile is made before the mesh is locked
+  (`AsyncNavMeshUpdater::putTile`), where a path query waited for Detour's build. An object's avoid area moves with it
+  and is forgotten with it: a move took it away, and an area's id outlived its object. A tile Detour refuses is told as
+  failed, whatever the reason, and logged. A path's end tolerance is in the game's units (`findPath`), where 1 meant 34
+  of them.
+- The updater's threads run at the normal priority, where upstream lowers them to idle (`docs/navigator.md`).
+- What actors walk through, a shape for the eye or the camera alone, stays out of the navigator where it is a door as
+  well, as the bake tool has it. `addObject` in `scene.cpp` decides that alone, and the scene updates and removes every
+  object alike: such a door was added, then never updated or removed. The integration suite holds it
+  (`a door without collision bars no path`), with two small meshes of its own.
+- `ObstacleCheck::update` keeps the way it chose to dodge, where it chose one each time and dropped it, so a stuck actor
+  always went left and forward. It takes a position and a speed in place of the actor, which a test can hand it.
+
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 
 - the wind held on a paused frame (`MWWorld::windSpeedAfter`), as upstream holds the thunder;
