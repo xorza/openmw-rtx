@@ -243,92 +243,7 @@ target_sources(
                 debug/writeflags.hpp
 )
 
-target_sources(
-    openmw-components
-    PRIVATE
-        nav/debugdraw/debug.cpp
-        nav/debugdraw/detourdebugdraw.cpp
-        nav/debugdraw/navmeshtilegroup.cpp
-        nav/debugdraw/recastmeshgroup.cpp
-        nav/mesh/findrandompointaroundcircle.cpp
-        nav/mesh/navmesh.cpp
-        nav/mesh/raycast.cpp
-        nav/navigator/navigator.cpp
-        nav/navigator/navigatorutils.cpp
-        nav/navigator/stats.cpp
-        nav/navigator/tileschedule.cpp
-        nav/scene/collecttriangles.cpp
-        nav/scene/scene.cpp
-        nav/scene/shapeparts.cpp
-        nav/store/navmeshtilescache.cpp
-        nav/store/navmeshtilestore.cpp
-        nav/store/tilekey.cpp
-        nav/tile/agentvoxels.cpp
-        nav/tile/builderror.cpp
-        nav/tile/buildpolygons.cpp
-        nav/tile/recastcontext.cpp
-        nav/tile/tilearea.cpp
-        nav/tile/tilebytes.cpp
-        nav/tile/tilegeometry.cpp
-        nav/tile/tilemesh.cpp
-        nav/tile/voxelfield.cpp
-        nav/types/collisionshapetype.cpp
-    PUBLIC
-        FILE_SET HEADERS
-            FILES
-                nav/debugdraw/debug.hpp
-                nav/debugdraw/detourdebugdraw.hpp
-                nav/debugdraw/navigationcolours.hpp
-                nav/debugdraw/navmeshtilegroup.hpp
-                nav/debugdraw/recastmeshgroup.hpp
-                nav/mesh/detoursettings.hpp
-                nav/mesh/findrandompointaroundcircle.hpp
-                nav/mesh/findsmoothpath.hpp
-                nav/mesh/navmesh.hpp
-                nav/mesh/raycast.hpp
-                nav/navigator/navigator.hpp
-                nav/navigator/navigatorutils.hpp
-                nav/navigator/settings.hpp
-                nav/navigator/stats.hpp
-                nav/navigator/tileschedule.hpp
-                nav/scene/collecttriangles.hpp
-                nav/scene/scene.hpp
-                nav/scene/scenestats.hpp
-                nav/scene/shapeparts.hpp
-                nav/store/navmeshtilescache.hpp
-                nav/store/navmeshtilescachestats.hpp
-                nav/store/navmeshtilestore.hpp
-                nav/store/tilekey.hpp
-                nav/tile/agentvoxels.hpp
-                nav/tile/builderror.hpp
-                nav/tile/buildpolygons.hpp
-                nav/tile/buildsettings.hpp
-                nav/tile/recastallocutils.hpp
-                nav/tile/recastcontext.hpp
-                nav/tile/recastglobalallocator.hpp
-                nav/tile/recastparams.hpp
-                nav/tile/recasttempallocator.hpp
-                nav/tile/settingsutils.hpp
-                nav/tile/tilearea.hpp
-                nav/tile/tilebounds.hpp
-                nav/tile/tilebytes.hpp
-                nav/tile/tilegeometry.hpp
-                nav/tile/tilemesh.hpp
-                nav/tile/tileposition.hpp
-                nav/tile/tilerange.hpp
-                nav/tile/tilewindow.hpp
-                nav/tile/voxelfield.hpp
-                nav/types/agentbounds.hpp
-                nav/types/areatype.hpp
-                nav/types/cellgridbounds.hpp
-                nav/types/collisionshapetype.hpp
-                nav/types/flags.hpp
-                nav/types/heightfieldshape.hpp
-                nav/types/link.hpp
-                nav/types/objectid.hpp
-                nav/types/objectplacement.hpp
-                nav/types/status.hpp
-)
+target_sources(openmw-components PRIVATE PUBLIC FILE_SET HEADERS FILES)
 
 target_sources(
     openmw-components
@@ -1623,9 +1538,6 @@ target_link_libraries(
         MyGUI::MyGUI
         sol3
         Lua::Lua
-        RecastNavigation::DebugUtils
-        RecastNavigation::Detour
-        RecastNavigation::Recast
         openmw-platform-io
         smhasher
         rgbcx
@@ -1738,23 +1650,27 @@ add_dependencies(openmw-components-qt qm-files)
 
 add_subdirectory(graphite)
 
-# The settings store the ray tracer's choices as its own types, whose two libraries stand below this one.
+# The settings store the ray tracer's choices and the navigator's kinds of body as those name them, in libraries that
+# stand below this one.
 include("${PROJECT_SOURCE_DIR}/cmake/RtxLibraries.cmake")
 target_link_libraries(
     openmw-components
     PUBLIC
+        openmw-nav-types
         openmw-rtx-options
         openmw-rtx-shaders
 )
 openmw_rtx_record_library(
     openmw-components
     ""
+    openmw-nav-types
     openmw-rtx-options
     openmw-rtx-shaders
 )
 
 # The fork's folders over this one, but for `dlss`, which is over the file reads alone.
 add_subdirectory(dlss)
+add_subdirectory(nav)
 add_subdirectory(sky)
 add_subdirectory(rtx)
 add_subdirectory(myguirtx)

@@ -1,0 +1,26 @@
+# The navigator shown to a person: as text, and as groups an overlay draws.
+openmw_rtx_library(
+    openmw-nav-debugdraw
+    DEPENDS
+        openmw-nav-types
+        openmw-nav-tile
+    PRIVATE_DEPENDS
+        openmw-components
+        openmw-nav-mesh
+    LINKS
+        OpenSceneGraph::osg
+        RecastNavigation::DebugUtils
+    PRIVATE_LINKS
+        RecastNavigation::Detour
+    SOURCES
+        debug.cpp
+        detourdebugdraw.cpp
+        navmeshtilegroup.cpp
+        recastmeshgroup.cpp
+    HEADERS
+        debug.hpp
+        detourdebugdraw.hpp
+        navigationcolours.hpp
+        navmeshtilegroup.hpp
+        recastmeshgroup.hpp
+)

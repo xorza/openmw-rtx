@@ -7,6 +7,19 @@ The scene it is built from, its tiles, and the schedule that asks for them. The 
 `research/2026-12-05-a-crossing-waits-behind-tiles-built-again.md` and
 `research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
 
+```
+types        what the settings, the AI and Lua name; below openmw-components
+  ↑
+tile         one tile, from plain values to the bytes Detour takes: Recast
+  ↑    ↑    ↑
+scene store mesh       physics' shapes │ memory and disk │ Detour's queries
+  ↑    ↑    ↑
+navigator              the schedule, the threads, and what they keep in step
+debugdraw              the mesh and its ground as an overlay draws them
+```
+
+- **Each folder is a library, and knows one of the engines it stands on**, so a tile is built and tested with no
+  physics, and a scene with no Recast. `RtxSourceTreeTest` holds it.
 - **The navigator's tiles in the content store** *(user)* (`Nav::NavMeshTileStore`): a tile is keyed by
   everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.

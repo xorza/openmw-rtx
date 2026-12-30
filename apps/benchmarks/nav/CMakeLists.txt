@@ -4,6 +4,7 @@ target_link_libraries(
     PRIVATE
         benchmark::benchmark
         openmw-components
+        openmw-nav-store
 )
 
 add_executable(openmw_nav_tilebuild_benchmark tilebuild.cpp)
@@ -12,4 +13,5 @@ target_link_libraries(
     PRIVATE
         benchmark::benchmark
         openmw-components
+        openmw-nav-store
 )

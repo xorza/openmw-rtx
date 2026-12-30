@@ -1,0 +1,20 @@
+# The tiles round the player as Detour has them, and the questions asked of them.
+openmw_rtx_library(
+    openmw-nav-mesh
+    DEPENDS
+        openmw-components
+        openmw-nav-types
+        openmw-nav-tile
+    LINKS
+        RecastNavigation::Detour
+    SOURCES
+        findrandompointaroundcircle.cpp
+        navmesh.cpp
+        raycast.cpp
+    HEADERS
+        detoursettings.hpp
+        findrandompointaroundcircle.hpp
+        findsmoothpath.hpp
+        navmesh.hpp
+        raycast.hpp
+)

@@ -1,4 +1,4 @@
-# **The ray tracer's libraries, one a folder, and the one statement of what each may reach**: a library names the
+# **The ray tracer's libraries and the navigator's, one a folder, and the one statement of what each may reach**: a library names the
 # libraries it includes from, and no others. Three checks hold it, each to what the others cannot see: CMake refuses a
 # cycle of targets (`cmake/Links.cmake`), `RtxSourceTreeTest` an include from a library not named and a library named
 # that nothing includes from, and `omw build` a symbol only such a library defines (`driver/libraries.py`), which

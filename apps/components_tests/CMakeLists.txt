@@ -205,6 +205,8 @@ target_link_libraries(
         GTest::gmock
         openmw-components
         openmw-dlss
+        openmw-nav
+        openmw-nav-debugdraw
         openmw-sky
         openmw-myguirtx
         openmw-rtx-tablemakers

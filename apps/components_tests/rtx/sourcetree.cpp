@@ -7,6 +7,7 @@
 #include <format>
 #include <fstream>
 #include <functional>
+#include <initializer_list>
 #include <iterator>
 #include <map>
 #include <memory>
@@ -36,6 +37,7 @@ std::string genericName(const std::filesystem::path& path) {
 const std::filesystem::path sRoot{ OPENMW_PROJECT_SOURCE_DIR };
 const std::filesystem::path sCore = sRoot / "components" / "rtx";
 const std::filesystem::path sBackend = sRoot / "components" / "rtxvulkan";
+const std::filesystem::path sNavigator = sRoot / "components" / "nav";
 const std::filesystem::path sSky = sRoot / "components" / "sky";
 const std::filesystem::path sDlss = sRoot / "components" / "dlss";
 const std::filesystem::path sTests = sRoot / "apps" / "components_tests";
@@ -45,7 +47,7 @@ const std::filesystem::path sHarness = sRoot / "apps" / "rtxtool";
 /// The fork's own code, which the conventions the rules hold are written for: upstream's is not
 /// brought in line with them.
 const std::vector<std::filesystem::path> sForkCode{ sCore, sBackend, sRoot / "components" / "myguirtx",
-    sRoot / "components" / "contentstore", sGameSide, sHarness, sRoot / "apps" / "rtxbuild" };
+    sRoot / "components" / "contentstore", sNavigator, sGameSide, sHarness, sRoot / "apps" / "rtxbuild" };
 
 bool isWordChar(const char c) {
     return std::isalnum(static_cast<std::uint8_t>(c)) || c == '_';
@@ -298,6 +300,21 @@ void PrintTo(const LineRule& rule, std::ostream* out) {
     *out << rule.mName;
 }
 
+/// What an `#include` line names, where that begins with one of `beginnings`.
+std::optional<std::string> includeOfAny(
+    const std::string_view code,
+    const std::initializer_list<std::string_view> beginnings
+) {
+    const std::optional<Included> included = includedBy(code);
+    if (!included.has_value() || included->mQuoted) {
+        return std::nullopt;
+    }
+    const std::string spelled = '<' + included->mPath;
+    const bool isMet
+        = std::ranges::any_of(beginnings, [&](const std::string_view with) { return spelled.starts_with(with); });
+    return isMet ? std::optional(included->mPath) : std::nullopt;
+}
+
 const std::array sLineRules{
     /// **Every Vulkan handle the backend owns is held by `Rtx::Owned`.** `handled.hpp` is the one place
     /// `vkDestroyX(device, handle, allocator)` is spelled; a class that spells it itself pays a destructor,
@@ -378,6 +395,26 @@ const std::array sLineRules{
         .mExample = "if (properties.vendorID == 0x10de)",
         .mAllowedFiles = { "driverprofile.cpp", "physicaldevice.cpp", "pipelinecache.cpp" },
         .mFix = "ask a capability of the driver's profile, chosen once at device creation" },
+    /// **Each library under the navigator knows one of the engines it stands on** (`docs/navigator.md`), and the
+    /// graph does not say so, as both come with what they link: physics is the scene's, Recast and Detour the
+    /// tile's and the mesh's.
+    LineRule{ .mName = "physicsReachesTheNavigatorThroughItsSceneAlone",
+        .mPlaces = { sNavigator / "types", sNavigator / "tile", sNavigator / "store", sNavigator / "mesh",
+            sNavigator / "navigator", sNavigator / "debugdraw" },
+        .mMatch = [](std::string_view code) { return includeOfAny(code, { "<Bullet", "<LinearMath", "<btBullet" }); },
+        .mExample = "#include <LinearMath/btVector3.h>",
+        .mFix = "hand the scene the shape, and take triangles from it" },
+    LineRule{ .mName = "recastIsTheTilesAndTheMeshsAlone",
+        .mPlaces = { sNavigator / "types", sNavigator / "scene", sNavigator / "store", sNavigator / "navigator" },
+        .mMatch = [](std::string_view code) { return includeOfAny(code, { "<Recast", "<Detour", "<DebugDraw" }); },
+        .mExample = "#include <DetourNavMesh.h>",
+        .mFix = "build the tile in `tile`, or ask it of the mesh in `mesh`" },
+    /// The game reads the player's settings (`mwworld/navigatorsettings`), so a test and a tool set their own.
+    LineRule{ .mName = "theNavigatorReadsNoSettingOfThePlayers",
+        .mPlaces = { sNavigator },
+        .mMatch = [](std::string_view code) { return includeOfAny(code, { "<components/settings/" }); },
+        .mExample = "#include <components/settings/values.hpp>",
+        .mFix = "take it as a member of `Nav::Settings`" },
 };
 
 struct RtxSourceTreeTest : ::testing::Test {
@@ -679,8 +716,8 @@ TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
 
     std::vector<std::string> found;
     std::map<const Library*, std::set<std::string, std::less<>>> used;
-    for (const std::filesystem::path& root :
-        { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss, sRoot / "apps" / "openmw", sHarness }) {
+    for (const std::filesystem::path& root : { sCore, sBackend, sRoot / "components" / "myguirtx", sNavigator, sSky,
+             sDlss, sRoot / "apps" / "openmw", sHarness }) {
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
             const std::string relative = genericName(file.lexically_relative(sRoot));
             // The game's `main` is of its program, which ties the libraries, and not of the library beside it.
@@ -908,7 +945,7 @@ TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
 
     std::vector<std::string> found;
     for (const std::filesystem::path& root :
-        { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss, sGameSide, sHarness }) {
+        { sCore, sBackend, sRoot / "components" / "myguirtx", sNavigator, sSky, sDlss, sGameSide, sHarness }) {
         ASSERT_TRUE(std::filesystem::exists(root / "CMakeLists.txt")) << root;
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
             const std::string name = genericName(file.filename());

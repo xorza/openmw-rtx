@@ -1,0 +1,24 @@
+# The navigator: its schedule, its threads and what they keep in step.
+openmw_rtx_library(
+    openmw-nav
+    DEPENDS
+        openmw-components
+        openmw-nav-types
+        openmw-nav-tile
+        openmw-nav-scene
+        openmw-nav-store
+        openmw-nav-mesh
+    LINKS
+        Threads::Threads
+    SOURCES
+        navigator.cpp
+        navigatorutils.cpp
+        stats.cpp
+        tileschedule.cpp
+    HEADERS
+        navigator.hpp
+        navigatorutils.hpp
+        settings.hpp
+        stats.hpp
+        tileschedule.hpp
+)

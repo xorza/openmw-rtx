@@ -8,6 +8,7 @@ openmw_rtx_library(
         openmw-rtx-containers
         openmw-rtx-renderer
     PRIVATE_DEPENDS
+        openmw-nav
         openmw-rtx-image
         openmw-rtx-scene
     PRIVATE_LINKS

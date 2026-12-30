@@ -42,6 +42,7 @@ apps/openmw                      the game
 
 Beside the stack:
   components/contentstore        what is derived from the content, kept across sessions
+  components/nav                 the navigator: where actors can walk (docs/navigator.md)
   components/myguirtx            MyGUI's backend over Rtx::GuiRenderer
   components/crashcatcher        the crash catcher: a Crashpad monitor process
   apps/rtxbuild                  what the build computes: shaders, tables
@@ -72,8 +73,8 @@ harness. OpenSceneGraph stays the content loader whatever draws.
 - **The played game is a host too** *(user)* (`PlayedHost`), so the engine always has one and names no renderer.
   Refused: the engine making the ray tracer, which holds the game and the renderer in one library; the host in the
   engine's constructor, which changes one more line of upstream's for what an assert in `go` holds.
-- **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`), which it stores as the
-  ray tracer's own types, and below the rest of the core. `contentstore` and `platform` stay in it: neither closes a
+- **`openmw-components` stands above the settings' vocabulary** (`rtx/options`, `rtx/shaders`, `nav/types`), which it
+  stores as the ray tracer's and the navigator's own types, and below the rest of both. `contentstore` and `platform` stay in it: neither closes a
   cycle, and a library below it would take the log and the path conversions out of upstream's for no edge cut.
 
 ## The seam: `MWRender::Renderer`

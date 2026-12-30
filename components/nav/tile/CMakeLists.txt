@@ -1,0 +1,42 @@
+# One tile, from plain values to the bytes Detour takes.
+openmw_rtx_library(
+    openmw-nav-tile
+    DEPENDS
+        openmw-components
+        openmw-nav-types
+    LINKS
+        OpenSceneGraph::osg
+        RecastNavigation::Recast
+    PRIVATE_LINKS
+        RecastNavigation::Detour
+    SOURCES
+        agentvoxels.cpp
+        builderror.cpp
+        buildpolygons.cpp
+        recastcontext.cpp
+        tilearea.cpp
+        tilebytes.cpp
+        tilegeometry.cpp
+        tilemesh.cpp
+        voxelfield.cpp
+    HEADERS
+        agentvoxels.hpp
+        builderror.hpp
+        buildpolygons.hpp
+        buildsettings.hpp
+        recastallocutils.hpp
+        recastcontext.hpp
+        recastglobalallocator.hpp
+        recastparams.hpp
+        recasttempallocator.hpp
+        settingsutils.hpp
+        tilearea.hpp
+        tilebounds.hpp
+        tilebytes.hpp
+        tilegeometry.hpp
+        tilemesh.hpp
+        tileposition.hpp
+        tilerange.hpp
+        tilewindow.hpp
+        voxelfield.hpp
+)

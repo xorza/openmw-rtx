@@ -55,6 +55,9 @@ target_sources(
 set(hosted_depends
     openmw-lib
     openmw-components
+    openmw-nav-types
+    openmw-nav-tile
+    openmw-nav
     openmw-rtx-common
     openmw-rtx-options
     openmw-rtx-containers

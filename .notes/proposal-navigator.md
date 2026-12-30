@@ -127,7 +127,7 @@ tile         one tile, from values to bytes: Recast, Detour's tile builder
 scene store mesh       Bullet │ disk and RAM │ Detour's queries
   ↑    ↑    ↑
 navigator              the navigator, its schedule, its threads, and the bake of a place
-debugdraw              flat vertex lists, over tile and mesh
+debugdraw              the mesh and its ground as an overlay draws them, over tile and mesh
 ```
 
 | library | may not include |
@@ -139,8 +139,7 @@ debugdraw              flat vertex lists, over tile and mesh
 | `mesh` | `scene`, `store`, Bullet |
 | `navigator` | the settings' values, the loading listener, ESM but for `RefId` |
 
-About 9,700 lines come to an estimated 6,700. `mwworld/navigatorsettings` reads the settings, and `mwrender` turns the
-debug lists into nodes. `JobProgress` moves to `components/misc` and `awaitOnScreen` to `components/loadinglistener`,
+About 9,700 lines come to an estimated 6,700. `mwworld/navigatorsettings` reads the settings. `JobProgress` moves to `components/misc` and `awaitOnScreen` to `components/loadinglistener`,
 since neither is the renderer's.
 
 ### The stages
@@ -752,6 +751,10 @@ A verb, `nav`:
   from a stack the worker keeps it took the same: 4.97 ms against 4.99 alone, 6.28 against 6.30 with twelve at work.
   The stack would have held 3 MB a worker for good.
 
+- **`debugdraw` draws into the scene graph's groups, and makes no flat lists.** Recast's own drawing goes through an
+  interface that takes a vertex at a time, and the overlay is its one user. The three files that did it moved in from
+  `sceneutil` as they were, beside the navigator's log operators.
+
 ## Found
 
 - **Water a script raises or lowers leaves the mesh as it was.** `SetWaterLevel` and `ModWaterLevel` reach physics and
@@ -765,32 +768,6 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-7. **The scene, the schedule and the area**: `Edit`, a job for all sizes, `Navigator` without its interface. The first
-   part is in, as drawn below. Left, each a commit:
-    1. A library a folder.
-
-    ```
-    Navigator ── owns ── Scene            its own lock, held by an Edit
-      ├─ mMutex guards ─ TileSchedule     which tiles are wanted, at work, and due
-      │                  Walker[32]       a size, how many use it, its NavMesh (shared with the job at work)
-      ├─ NavMeshTilesCache, NavMeshTileStore
-      └─ workers: take ─► Scene::gather ─► key ─► cache, store, or fillVoxels once and buildPolygons
-                  ─► makeTileBytes ─► NavMesh::put ─► finish
-    ```
-
-    ```cpp
-    // tile/tilearea.hpp: the tiles wanted: a circle about the player, cut to what is loaded
-    struct TileArea { TilePosition mCentre; std::int32_t mReach; TileRange mLoaded; bool contains(TilePosition) const; };
-    // tile/tilewindow.hpp: a flat array round the centre, a slot a tile, found by the remainder
-    template <class T> class TileWindow;
-    // scene/shapeparts.hpp: a collision shape as it stood when it was told: each part, its pose, scale and area
-    struct ShapePart { const btCollisionShape* mShape; btTransform mTransform; btVector3 mScaling; AreaType mArea; };
-    // scene/collecttriangles.hpp: a part's, and a land's, triangles that reach a tile
-    ```
-
-    - **Locks nest one way**: an edit's, the navigator's, a mesh's. A worker holds one at a time but as it finishes.
-    - **A mesh is told the area**, and lets go at once of what fell out of it. A worker takes those tiles out of Detour's
-      mesh, and a tile finished too late is not put.
 8. **Islands and the larger search**: `Islands`, `MeshQueries`, and `Reach` in place of the AI's `PathType`.
    `max nav mesh query nodes` goes to 8,192.
     - Two floors apart are two islands; a tile, a door or a pathgrid link between them makes one; taking it away, two.

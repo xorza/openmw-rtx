@@ -1014,15 +1014,29 @@ target_link_libraries(
         osg-ffmpeg-videoplayer
         oics
         openmw-components
+        openmw-nav-types
+        openmw-nav-tile
+        openmw-nav-scene
+        openmw-nav-store
+        openmw-nav-mesh
+        openmw-nav
+        openmw-nav-debugdraw
         openmw-sky
         openmw-rtx-options
         Threads::Threads
 )
-# Nothing of the ray tracer but the choices the settings window offers.
+# The navigator, and nothing of the ray tracer but the choices the settings window offers.
 openmw_rtx_record_library(
     openmw-lib
     apps/openmw
     openmw-components
+    openmw-nav-types
+    openmw-nav-tile
+    openmw-nav-scene
+    openmw-nav-store
+    openmw-nav-mesh
+    openmw-nav
+    openmw-nav-debugdraw
     openmw-sky
     openmw-rtx-options
 )
