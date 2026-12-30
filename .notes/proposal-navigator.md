@@ -144,7 +144,7 @@ since neither is the renderer's.
 
 ### The stages
 
-`BuildSettings` is today's `RecastSettings` without its log level, `TileRange` today's `TilesPositionsRange`, and
+`BuildSettings` is today's `RecastSettings` renamed, its log level kept, `TileRange` today's `TilesPositionsRange`, and
 `TimePoint` the steady clock's. A type not declared here keeps its present form.
 
 ```cpp

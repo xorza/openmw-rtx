@@ -2,8 +2,8 @@
 #include <gtest/gtest.h>
 
 #include <components/nav/debugdraw/debug.hpp>
-#include <components/nav/navigator/settings.hpp>
 #include <components/nav/scene/gettilespositions.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 
 namespace {
 using namespace testing;
@@ -16,7 +16,7 @@ struct CollectTilesPositions {
 };
 
 struct DetourNavigatorGetTilesPositionsTest : Test {
-    RecastSettings mSettings;
+    BuildSettings mSettings;
     std::vector<TilePosition> mTilesPositions;
     CollectTilesPositions mCollect{ mTilesPositions };
 

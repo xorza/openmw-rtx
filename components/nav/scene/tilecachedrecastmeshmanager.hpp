@@ -35,7 +35,7 @@ struct TileCachedRecastMeshManagerStats;
 
 class TileCachedRecastMeshManager {
 public:
-    explicit TileCachedRecastMeshManager(const RecastSettings& settings);
+    explicit TileCachedRecastMeshManager(const BuildSettings& settings);
 
     ScopedUpdateGuard makeUpdateGuard() {
         mMutex.lock();
@@ -137,7 +137,7 @@ private:
     using WaterIndexValue = std::pair<IndexBox, std::map<osg::Vec2i, WaterData>::const_iterator>;
     using HeightfieldIndexValue = std::pair<IndexBox, std::map<osg::Vec2i, HeightfieldData>::const_iterator>;
 
-    const RecastSettings& mSettings;
+    const BuildSettings& mSettings;
     TilesPositionsRange mRange;
     ESM::RefId mWorldspace;
     std::unordered_map<ObjectId, std::unique_ptr<ObjectData>> mObjects;

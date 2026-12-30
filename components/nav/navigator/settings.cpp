@@ -42,8 +42,8 @@ NavMeshLimits getNavMeshTileLimits(const DetourSettings& settings) {
     };
 }
 
-RecastSettings makeRecastSettingsFromSettingsManager(Debug::Level maxLogLevel) {
-    RecastSettings result;
+BuildSettings makeRecastSettingsFromSettingsManager(Debug::Level maxLogLevel) {
+    BuildSettings result;
 
     result.mBorderSize = ::Settings::navigator().mBorderSize;
     result.mCellHeight = ::Settings::navigator().mCellHeight;

@@ -18,7 +18,7 @@ struct PreparedNavMeshData;
 struct NavMeshData;
 struct OffMeshConnection;
 struct AgentBounds;
-struct RecastSettings;
+struct BuildSettings;
 
 inline float getLength(const osg::Vec2i& value) {
     return std::sqrt(static_cast<float>(osg::square(value.x()) + osg::square(value.y())));
@@ -45,7 +45,7 @@ std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(
     ESM::RefId worldspace,
     const TilePosition& tilePosition,
     const AgentBounds& agentBounds,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 
 NavMeshData makeNavMeshTileData(
@@ -53,10 +53,10 @@ NavMeshData makeNavMeshTileData(
     std::span<const OffMeshConnection> offMeshConnections,
     const AgentBounds& agentBounds,
     const TilePosition& tile,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 
 void initEmptyNavMesh(const Settings& settings, dtNavMesh& navMesh);
 
-bool isSupportedAgentBounds(const RecastSettings& settings, const AgentBounds& agentBounds);
+bool isSupportedAgentBounds(const BuildSettings& settings, const AgentBounds& agentBounds);
 } // namespace Nav

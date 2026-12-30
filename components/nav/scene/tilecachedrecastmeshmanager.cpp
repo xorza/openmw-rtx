@@ -73,7 +73,7 @@ TilesPositionsRange getIndexRange(const auto& index) {
 }
 } // namespace
 
-TileCachedRecastMeshManager::TileCachedRecastMeshManager(const RecastSettings& settings)
+TileCachedRecastMeshManager::TileCachedRecastMeshManager(const BuildSettings& settings)
     : mSettings(settings)
     , mRange(infiniteRange) {}
 

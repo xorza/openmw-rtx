@@ -25,7 +25,7 @@ using namespace Nav;
 using namespace Nav::Tests;
 
 struct DetourNavigatorTileCachedRecastMeshManagerTest : Test {
-    RecastSettings mSettings;
+    BuildSettings mSettings;
     const std::shared_ptr<const Resource::BulletShape> mShape = std::make_shared<Resource::BulletShape>();
     const std::shared_ptr<const Resource::BulletShapeInstance> mInstance
         = std::make_shared<Resource::BulletShapeInstance>(mShape);

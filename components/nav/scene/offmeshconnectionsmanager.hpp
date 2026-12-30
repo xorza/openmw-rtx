@@ -14,7 +14,7 @@
 namespace Nav {
 class OffMeshConnectionsManager {
 public:
-    explicit OffMeshConnectionsManager(const RecastSettings& settings);
+    explicit OffMeshConnectionsManager(const BuildSettings& settings);
 
     void add(const ObjectId id, const OffMeshConnection& value);
 
@@ -28,7 +28,7 @@ private:
         std::map<TilePosition, std::unordered_set<ObjectId>> mByTilePosition;
     };
 
-    const RecastSettings& mSettings;
+    const BuildSettings& mSettings;
     Misc::ScopeGuarded<Values> mValues;
 };
 } // namespace Nav

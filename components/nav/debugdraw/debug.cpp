@@ -195,7 +195,7 @@ void writeToFile(
     const RecastMesh& recastMesh,
     const std::string& pathPrefix,
     const std::string& revision,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     const auto path = pathPrefix + "recastmesh" + revision + ".obj";
     std::ofstream file(std::filesystem::path(path), std::ios::out);

@@ -5,14 +5,14 @@
 #include <set>
 #include <vector>
 
-#include <components/nav/navigator/settings.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/offmeshconnection.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tileposition.hpp>
 #include <components/nav/types/objectid.hpp>
 
 namespace Nav {
-OffMeshConnectionsManager::OffMeshConnectionsManager(const RecastSettings& settings)
+OffMeshConnectionsManager::OffMeshConnectionsManager(const BuildSettings& settings)
     : mSettings(settings) {}
 
 void OffMeshConnectionsManager::add(const ObjectId id, const OffMeshConnection& value) {

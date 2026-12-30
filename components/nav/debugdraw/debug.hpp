@@ -64,13 +64,13 @@ std::ostream& operator<<(std::ostream& stream, const AreaCosts& value);
 std::ostream& operator<<(std::ostream& stream, const DetourSettings& value);
 
 class RecastMesh;
-struct RecastSettings;
+struct BuildSettings;
 
 void writeToFile(
     const RecastMesh& recastMesh,
     const std::string& pathPrefix,
     const std::string& revision,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const std::string& revision);
 } // namespace Nav

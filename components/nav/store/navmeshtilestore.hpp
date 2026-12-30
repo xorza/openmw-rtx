@@ -13,7 +13,7 @@
 namespace Nav {
 struct AgentBounds;
 struct PreparedNavMeshData;
-struct RecastSettings;
+struct BuildSettings;
 class RecastMesh;
 
 /// The folder the navigator's tiles stand in under the user's cache directory.
@@ -41,7 +41,7 @@ public:
     /// The key of the tile `recastMesh` makes for `agentBounds` at `tilePosition` of `worldspace`: a digest of
     /// everything Recast builds it from, the mesh's triangles among them.
     static ContentStore::Key keyOf(
-        const RecastSettings& settings,
+        const BuildSettings& settings,
         const AgentBounds& agentBounds,
         ESM::RefId worldspace,
         const TilePosition& tilePosition,

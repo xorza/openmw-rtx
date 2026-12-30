@@ -11,7 +11,7 @@
 #include <components/debug/debuglog.hpp>
 #include <components/misc/bytebuffer.hpp>
 #include <components/misc/compression.hpp>
-#include <components/nav/navigator/settings.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/preparednavmeshdata.hpp>
 #include <components/nav/tile/recastmesh.hpp>
 #include <components/nav/types/agentbounds.hpp>
@@ -34,7 +34,7 @@ constexpr std::size_t sLz4ExpansionMost = 255;
 constexpr std::uint32_t sStoredUserId = 1;
 
 /// Each value a run of its own, in a fixed order, so no struct's padding reaches the key.
-void addSettings(ContentStore::Digest& digest, const RecastSettings& settings) {
+void addSettings(ContentStore::Digest& digest, const BuildSettings& settings) {
     digest.add(settings.mCellHeight);
     digest.add(settings.mCellSize);
     digest.add(settings.mDetailSampleDist);
@@ -94,7 +94,7 @@ NavMeshTileStore::NavMeshTileStore(const std::filesystem::path& directory)
     : mStore(directory, sTilePolicy) {}
 
 ContentStore::Key NavMeshTileStore::keyOf(
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const AgentBounds& agentBounds,
     const ESM::RefId worldspace,
     const TilePosition& tilePosition,

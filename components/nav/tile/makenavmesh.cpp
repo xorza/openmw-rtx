@@ -86,27 +86,27 @@ std::vector<std::uint16_t> getOffMeshFlags(std::span<const OffMeshConnection> co
     return result;
 }
 
-float getHeight(const RecastSettings& settings, const AgentBounds& agentBounds) {
+float getHeight(const BuildSettings& settings, const AgentBounds& agentBounds) {
     return getAgentHeight(agentBounds) * settings.mRecastScaleFactor;
 }
 
-float getMaxClimb(const RecastSettings& settings) {
+float getMaxClimb(const BuildSettings& settings) {
     return settings.mMaxClimb * settings.mRecastScaleFactor;
 }
 
-float getRadius(const RecastSettings& settings, const AgentBounds& agentBounds) {
+float getRadius(const BuildSettings& settings, const AgentBounds& agentBounds) {
     return getAgentRadius(agentBounds) * settings.mRecastScaleFactor;
 }
 
-float getSwimLevel(const RecastSettings& settings, const float waterLevel, const float agentHalfExtentsZ) {
+float getSwimLevel(const BuildSettings& settings, const float waterLevel, const float agentHalfExtentsZ) {
     return waterLevel - settings.mSwimHeightScale * agentHalfExtentsZ - agentHalfExtentsZ;
 }
 
-std::int32_t getWalkableHeight(const RecastSettings& settings, const AgentBounds& agentBounds) {
+std::int32_t getWalkableHeight(const BuildSettings& settings, const AgentBounds& agentBounds) {
     return static_cast<std::int32_t>(std::ceil(getHeight(settings, agentBounds) / settings.mCellHeight));
 }
 
-std::int32_t getWalkableRadius(const RecastSettings& settings, const AgentBounds& agentBounds) {
+std::int32_t getWalkableRadius(const BuildSettings& settings, const AgentBounds& agentBounds) {
     return static_cast<std::int32_t>(std::ceil(getRadius(settings, agentBounds) / settings.mCellSize));
 }
 
@@ -119,7 +119,7 @@ struct RecastParams {
     std::int32_t mWalkableRadius = 0;
 };
 
-RecastParams makeRecastParams(const RecastSettings& settings, const AgentBounds& agentBounds) {
+RecastParams makeRecastParams(const BuildSettings& settings, const AgentBounds& agentBounds) {
     RecastParams result;
 
     result.mWalkableHeight = getWalkableHeight(settings, agentBounds);
@@ -138,7 +138,7 @@ RecastParams makeRecastParams(const RecastSettings& settings, const AgentBounds&
     const TilePosition& tilePosition,
     float minZ,
     float maxZ,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     rcHeightfield& solid
 ) {
     const std::int32_t size = settings.mTileSize + settings.mBorderSize * 2;
@@ -185,7 +185,7 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
 [[nodiscard]] bool rasterizeTriangles(
     RecastContext& context,
     const Mesh& mesh,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const RecastParams& params,
     rcHeightfield& solid
 ) {
@@ -263,7 +263,7 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     RecastContext& context,
     float agentHalfExtentsZ,
     const std::vector<CellWater>& water,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const RecastParams& params,
     const TileBounds& realTileBounds,
     rcHeightfield& solid
@@ -286,7 +286,7 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     RecastContext& context,
     const TileBounds& realTileBounds,
     const std::vector<FlatHeightfield>& heightfields,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const RecastParams& params,
     rcHeightfield& solid
 ) {
@@ -306,7 +306,7 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
 [[nodiscard]] bool rasterizeTriangles(
     RecastContext& context,
     const std::vector<Heightfield>& heightfields,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const RecastParams& params,
     rcHeightfield& solid
 ) {
@@ -324,7 +324,7 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     const TilePosition& tilePosition,
     float agentHalfExtentsZ,
     const RecastMesh& recastMesh,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const RecastParams& params,
     rcHeightfield& solid
 ) {
@@ -475,7 +475,7 @@ void setPolyMeshFlags(rcPolyMesh& polyMesh) {
 
 [[nodiscard]] bool fillPolyMesh(
     RecastContext& context,
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     const RecastParams& params,
     rcHeightfield& solid,
     rcPolyMesh& polyMesh,
@@ -527,7 +527,7 @@ void setPolyMeshFlags(rcPolyMesh& polyMesh) {
 std::pair<float, float> getBoundsByZ(
     const RecastMesh& recastMesh,
     float agentHalfExtentsZ,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     float minZ = 0;
     float maxZ = 0;
@@ -567,7 +567,7 @@ std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(
     ESM::RefId worldspace,
     const TilePosition& tilePosition,
     const AgentBounds& agentBounds,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     RecastContext context(worldspace, tilePosition, agentBounds, recastMesh.getVersion(), settings.mMaxLogLevel);
 
@@ -608,7 +608,7 @@ NavMeshData makeNavMeshTileData(
     std::span<const OffMeshConnection> offMeshConnections,
     const AgentBounds& agentBounds,
     const TilePosition& tile,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     const auto offMeshConVerts = getOffMeshVerts(offMeshConnections);
     const std::vector<float> offMeshConRad(offMeshConnections.size(), getRadius(settings, agentBounds));
@@ -674,7 +674,7 @@ void initEmptyNavMesh(const Settings& settings, dtNavMesh& navMesh) {
     }
 }
 
-bool isSupportedAgentBounds(const RecastSettings& settings, const AgentBounds& agentBounds) {
+bool isSupportedAgentBounds(const BuildSettings& settings, const AgentBounds& agentBounds) {
     return isValidWalkableHeight(getWalkableHeight(settings, agentBounds))
         && isValidWalkableRadius(getWalkableRadius(settings, agentBounds));
 }

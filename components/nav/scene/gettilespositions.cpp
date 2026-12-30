@@ -5,7 +5,7 @@
 #include <BulletCollision/CollisionShapes/btCollisionShape.h>
 
 #include <components/misc/convert.hpp>
-#include <components/nav/navigator/settings.hpp>
+#include <components/nav/tile/buildsettings.hpp>
 #include <components/nav/tile/settingsutils.hpp>
 #include <components/nav/tile/tilebounds.hpp>
 #include <components/nav/tile/tileposition.hpp>
@@ -14,7 +14,7 @@ namespace Nav {
 TilesPositionsRange makeTilesPositionsRange(
     const osg::Vec2f& aabbMin,
     const osg::Vec2f& aabbMax,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     osg::Vec2f min = toNavMeshCoordinates(settings, aabbMin);
     osg::Vec2f max = toNavMeshCoordinates(settings, aabbMax);
@@ -40,7 +40,7 @@ TilesPositionsRange makeTilesPositionsRange(
 TilesPositionsRange makeTilesPositionsRange(
     const btCollisionShape& shape,
     const btTransform& transform,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     const TileBounds bounds = makeObjectTileBounds(shape, transform);
     return makeTilesPositionsRange(bounds.mMin, bounds.mMax, settings);
@@ -50,7 +50,7 @@ TilesPositionsRange makeTilesPositionsRange(
     const btCollisionShape& shape,
     const btTransform& transform,
     const TileBounds& bounds,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     if (const auto intersection = getIntersection(bounds, makeObjectTileBounds(shape, transform))) {
         return makeTilesPositionsRange(intersection->mMin, intersection->mMax, settings);
@@ -61,7 +61,7 @@ TilesPositionsRange makeTilesPositionsRange(
 TilesPositionsRange makeTilesPositionsRange(
     const std::int32_t cellSize,
     const btVector3& shift,
-    const RecastSettings& settings
+    const BuildSettings& settings
 ) {
     const std::int32_t halfCellSize = cellSize / 2;
     const btTransform transform(btMatrix3x3::getIdentity(), shift);

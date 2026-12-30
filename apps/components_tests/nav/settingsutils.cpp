@@ -8,7 +8,7 @@ using namespace testing;
 using namespace Nav;
 
 struct DetourNavigatorGetTilePositionTest : Test {
-    RecastSettings mSettings;
+    BuildSettings mSettings;
 
     DetourNavigatorGetTilePositionTest() {
         mSettings.mCellSize = 0.5;
@@ -37,7 +37,7 @@ TEST_F(DetourNavigatorGetTilePositionTest, tile_position_works_for_negative_coor
 }
 
 struct DetourNavigatorMakeTileBoundsTest : Test {
-    RecastSettings mSettings;
+    BuildSettings mSettings;
 
     DetourNavigatorMakeTileBoundsTest() {
         mSettings.mCellSize = 0.5;

@@ -15,31 +15,31 @@ class Vec2f;
 }
 
 namespace Nav {
-struct RecastSettings;
+struct BuildSettings;
 
 TilesPositionsRange makeTilesPositionsRange(
     const osg::Vec2f& aabbMin,
     const osg::Vec2f& aabbMax,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 
 TilesPositionsRange makeTilesPositionsRange(
     const btCollisionShape& shape,
     const btTransform& transform,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 
 TilesPositionsRange makeTilesPositionsRange(
     const btCollisionShape& shape,
     const btTransform& transform,
     const TileBounds& bounds,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 
 TilesPositionsRange makeTilesPositionsRange(
     const std::int32_t cellSize,
     const btVector3& shift,
-    const RecastSettings& settings
+    const BuildSettings& settings
 );
 
 template <class Callback>

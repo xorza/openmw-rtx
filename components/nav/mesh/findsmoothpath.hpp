@@ -30,7 +30,7 @@ public:
     using pointer = osg::Vec3f*;
     using reference = osg::Vec3f&;
 
-    explicit FromNavMeshCoordinatesIterator(OutputIterator& impl, const RecastSettings& settings)
+    explicit FromNavMeshCoordinatesIterator(OutputIterator& impl, const BuildSettings& settings)
         : mImpl(impl)
         , mSettings(settings) {}
 
@@ -54,13 +54,13 @@ public:
 
 private:
     std::reference_wrapper<OutputIterator> mImpl;
-    std::reference_wrapper<const RecastSettings> mSettings;
+    std::reference_wrapper<const BuildSettings> mSettings;
 };
 
 template <class T>
 class ToNavMeshCoordinatesSpan {
 public:
-    explicit ToNavMeshCoordinatesSpan(std::span<T> span, const RecastSettings& settings)
+    explicit ToNavMeshCoordinatesSpan(std::span<T> span, const BuildSettings& settings)
         : mSpan(span)
         , mSettings(settings) {}
 
@@ -70,7 +70,7 @@ public:
 
 private:
     std::span<T> mSpan;
-    const RecastSettings& mSettings;
+    const BuildSettings& mSettings;
 };
 
 inline std::optional<std::size_t> findPolygonPath(

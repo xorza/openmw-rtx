@@ -52,7 +52,7 @@ osg::Vec2f getMinCellGridPosition(const osg::Vec2i& center, std::int32_t offset,
 }
 
 TilesPositionsRange makeCellGridRange(
-    const RecastSettings& settings,
+    const BuildSettings& settings,
     ESM::RefId worldspace,
     const CellGridBounds& bounds
 ) {
@@ -79,7 +79,7 @@ TilesPositionsRange makeRange(
     return result;
 }
 
-TilePosition toNavMeshTilePosition(const RecastSettings& settings, const osg::Vec3f& position) {
+TilePosition toNavMeshTilePosition(const BuildSettings& settings, const osg::Vec3f& position) {
     return getTilePosition(settings, toNavMeshCoordinates(settings, position));
 }
 } // namespace

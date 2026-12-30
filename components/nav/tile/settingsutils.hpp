@@ -13,29 +13,29 @@
 #include "tileposition.hpp"
 
 namespace Nav {
-inline float toNavMeshCoordinates(const RecastSettings& settings, float value) {
+inline float toNavMeshCoordinates(const BuildSettings& settings, float value) {
     return value * settings.mRecastScaleFactor;
 }
 
-inline osg::Vec2f toNavMeshCoordinates(const RecastSettings& settings, osg::Vec2f position) {
+inline osg::Vec2f toNavMeshCoordinates(const BuildSettings& settings, osg::Vec2f position) {
     return position * settings.mRecastScaleFactor;
 }
 
-inline osg::Vec3f toNavMeshCoordinates(const RecastSettings& settings, osg::Vec3f position) {
+inline osg::Vec3f toNavMeshCoordinates(const BuildSettings& settings, osg::Vec3f position) {
     std::swap(position.y(), position.z());
     return position * settings.mRecastScaleFactor;
 }
 
-inline TileBounds toNavMeshCoordinates(const RecastSettings& settings, const TileBounds& value) {
+inline TileBounds toNavMeshCoordinates(const BuildSettings& settings, const TileBounds& value) {
     return TileBounds{ .mMin = toNavMeshCoordinates(settings, value.mMin),
         .mMax = toNavMeshCoordinates(settings, value.mMax) };
 }
 
-inline float fromNavMeshCoordinates(const RecastSettings& settings, float value) {
+inline float fromNavMeshCoordinates(const BuildSettings& settings, float value) {
     return value / settings.mRecastScaleFactor;
 }
 
-inline osg::Vec3f fromNavMeshCoordinates(const RecastSettings& settings, osg::Vec3f position) {
+inline osg::Vec3f fromNavMeshCoordinates(const BuildSettings& settings, osg::Vec3f position) {
     const auto factor = 1.0f / settings.mRecastScaleFactor;
     position *= factor;
     std::swap(position.y(), position.z());
@@ -43,11 +43,11 @@ inline osg::Vec3f fromNavMeshCoordinates(const RecastSettings& settings, osg::Ve
 }
 
 // Returns value in NavMesh coordinates
-inline float getTileSize(const RecastSettings& settings) {
+inline float getTileSize(const BuildSettings& settings) {
     return static_cast<float>(settings.mTileSize) * settings.mCellSize;
 }
 
-inline std::int32_t getTilePosition(const RecastSettings& settings, float position) {
+inline std::int32_t getTilePosition(const BuildSettings& settings, float position) {
     const float v = std::floor(position / getTileSize(settings));
     if (v < static_cast<float>(std::numeric_limits<std::int32_t>::min())) {
         return std::numeric_limits<std::int32_t>::min();
@@ -59,17 +59,17 @@ inline std::int32_t getTilePosition(const RecastSettings& settings, float positi
 }
 
 // Returns integer tile position for position in navmesh coordinates
-inline TilePosition getTilePosition(const RecastSettings& settings, const osg::Vec2f& position) {
+inline TilePosition getTilePosition(const BuildSettings& settings, const osg::Vec2f& position) {
     return TilePosition(getTilePosition(settings, position.x()), getTilePosition(settings, position.y()));
 }
 
 // Returns integer tile position for position in navmesh coordinates
-inline TilePosition getTilePosition(const RecastSettings& settings, const osg::Vec3f& position) {
+inline TilePosition getTilePosition(const BuildSettings& settings, const osg::Vec3f& position) {
     return getTilePosition(settings, osg::Vec2f(position.x(), position.z()));
 }
 
 // Returns tile bounds in navmesh coordinates
-inline TileBounds makeTileBounds(const RecastSettings& settings, const TilePosition& tilePosition) {
+inline TileBounds makeTileBounds(const BuildSettings& settings, const TilePosition& tilePosition) {
     return TileBounds{
         .mMin = osg::Vec2f(static_cast<float>(tilePosition.x()), static_cast<float>(tilePosition.y()))
             * getTileSize(settings),
@@ -79,11 +79,11 @@ inline TileBounds makeTileBounds(const RecastSettings& settings, const TilePosit
 }
 
 // Returns border size relative to cell size
-inline float getBorderSize(const RecastSettings& settings) {
+inline float getBorderSize(const BuildSettings& settings) {
     return static_cast<float>(settings.mBorderSize) * settings.mCellSize;
 }
 
-inline float getRealTileSize(const RecastSettings& settings) {
+inline float getRealTileSize(const BuildSettings& settings) {
     return static_cast<float>(settings.mTileSize) * settings.mCellSize / settings.mRecastScaleFactor;
 }
 
@@ -92,7 +92,7 @@ inline float getMaxNavmeshAreaRadius(const Settings& settings) {
 }
 
 // Returns tile bounds in real coordinates
-inline TileBounds makeRealTileBoundsWithBorder(const RecastSettings& settings, const TilePosition& tilePosition) {
+inline TileBounds makeRealTileBoundsWithBorder(const BuildSettings& settings, const TilePosition& tilePosition) {
     TileBounds result = makeTileBounds(settings, tilePosition);
     const float border = getBorderSize(settings);
     result.mMin -= osg::Vec2f(border, border);

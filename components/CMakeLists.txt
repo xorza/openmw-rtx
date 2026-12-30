@@ -305,6 +305,7 @@ target_sources(
                 nav/store/navmeshtilestore.hpp
                 nav/store/serialization.hpp
                 nav/tile/bounds.hpp
+                nav/tile/buildsettings.hpp
                 nav/tile/exceptions.hpp
                 nav/tile/makenavmesh.hpp
                 nav/tile/navmeshdata.hpp
