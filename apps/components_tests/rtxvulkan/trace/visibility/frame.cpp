@@ -1196,6 +1196,11 @@ TEST_F(RtxVisibilityTest, aDeformedMeshIsTracedAgainstItsNewVerticesWithoutRebui
 /// across the middle of the frame, drawn at fifty units ahead (replacing the wall's grey along the
 /// middle row at full alpha) and hidden at a hundred and fifty. A triangle over the lower half at a
 /// quarter alpha is blended, so a pixel it covers is a quarter of the way from the wall to red.
+///
+/// **A line is two pixels wide.** Its middle runs three tenths of a pixel under the middle row's centre, so it
+/// covers from seven tenths above that centre to one and three tenths under it: that row and the next. One that
+/// keeps a half of its alpha where it is hidden is half way to red there. A line lies over a face, whichever stands
+/// nearer.
 TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
     SceneIdentities identities;
     constexpr std::uint32_t size = 33;
@@ -1206,15 +1211,18 @@ TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
     const Shaders::VisibilityConstants camera
         = wallCamera(size, osg::Vec3f(2.0f, 2.0f, 2.0f), osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f));
 
-    const auto shown = [&](float ahead, std::span<const DebugVertex> triangles, float red = 1.0f, float gamma = 1.0f) {
+    const auto shown = [&](float ahead, std::span<const DebugVertex> triangles, float red = 1.0f, float gamma = 1.0f,
+                           float hidden = 0.0f) {
         // Half a unit under the eye's own height: fifty ahead that is three tenths of a
         // pixel under the middle row's centre, so the line rasterizes on that row and not
         // on the boundary between two.
         const std::array<DebugVertex, 2> line{
             DebugVertex{ .mPosition = osg::Vec3f(-500.0f, -100.0f + ahead, -0.5f),
-                .mColour = osg::Vec4f(red, 0.0f, 0.0f, 1.0f) },
-            DebugVertex{
-                .mPosition = osg::Vec3f(500.0f, -100.0f + ahead, -0.5f), .mColour = osg::Vec4f(red, 0.0f, 0.0f, 1.0f) },
+                .mColour = osg::Vec4f(red, 0.0f, 0.0f, 1.0f),
+                .mHidden = hidden },
+            DebugVertex{ .mPosition = osg::Vec3f(500.0f, -100.0f + ahead, -0.5f),
+                .mColour = osg::Vec4f(red, 0.0f, 0.0f, 1.0f),
+                .mHidden = hidden },
         };
         shoot(scene, {}, camera, size, Shot{ .mGamma = gamma, .mDebug = { .mLines = line, .mTriangles = triangles } });
 
@@ -1233,6 +1241,16 @@ TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
     EXPECT_EQ(std::int32_t{ lined[middle + 1] }, 0);
     EXPECT_EQ(lined[low], bare[low]) << "the line reached a row it does not cross";
 
+    constexpr std::size_t row = std::size_t{ size } * 4;
+    EXPECT_EQ(lined[middle - row + 1], bare[middle - row + 1]) << "the line reached the row above";
+    EXPECT_EQ(std::int32_t{ lined[middle + row] }, 255) << "the line's second row";
+    EXPECT_EQ(std::int32_t{ lined[middle + row + 1] }, 0) << "the line's second row";
+    EXPECT_EQ(lined[middle + 2 * row + 1], bare[middle + 2 * row + 1]) << "the line reached a third row";
+
+    const std::vector<std::uint8_t> traced = shown(150.0f, {}, 1.0f, 1.0f, 0.5f);
+    EXPECT_NEAR(std::int32_t{ traced[middle] }, static_cast<std::int32_t>(0.5f * bare[middle] + 0.5f * 255.0f), 1);
+    EXPECT_NEAR(std::int32_t{ traced[middle + 1] }, static_cast<std::int32_t>(0.5f * bare[middle + 1]), 1);
+
     // A triangle over the lower half, fifty ahead, at a quarter alpha: over what the wall
     // encodes to, a quarter of the way to red.
     const std::array<DebugVertex, 3> lower{
@@ -1246,11 +1264,64 @@ TEST_F(RtxVisibilityTest, aDebugLineIsDrawnInFrontOfTheTraceAndNotBehindIt) {
     EXPECT_NEAR(std::int32_t{ filled[low + 1] }, static_cast<std::int32_t>(0.75f * bare[low + 1]), 1);
     EXPECT_EQ(filled[middle], bare[middle]) << "the triangle reached a row above it";
 
+    // A green face over the whole picture, nearer than the line: the line is drawn over it.
+    const osg::Vec4f green(0.0f, 1.0f, 0.0f, 1.0f);
+    const std::array<DebugVertex, 3> nearer{
+        DebugVertex{ .mPosition = osg::Vec3f(-500.0f, -60.0f, -500.0f), .mColour = green },
+        DebugVertex{ .mPosition = osg::Vec3f(500.0f, -60.0f, -500.0f), .mColour = green },
+        DebugVertex{ .mPosition = osg::Vec3f(0.0f, -60.0f, 500.0f), .mColour = green },
+    };
+    const std::vector<std::uint8_t> over = shown(50.0f, nearer);
+    EXPECT_EQ(std::int32_t{ over[low + 1] }, 255) << "the face is not in the picture";
+    EXPECT_EQ(std::int32_t{ over[middle] }, 255) << "the line is under the face";
+    EXPECT_EQ(std::int32_t{ over[middle + 1] }, 0) << "the line is under the face";
+
     // **And raised to the player's gamma with the picture under it**, as the rasterizer
     // raises its debug draws with the world. A line of red 0.25 is 63.75 of 255 at a gamma
     // of one, and at a gamma of two it is raised by a half, `0.25^(1/2)` = 0.5: 127.5.
     EXPECT_NEAR(std::int32_t{ shown(50.0f, {}, 0.25f)[middle] }, 64, 1) << "the line at a gamma of one";
     EXPECT_NEAR(std::int32_t{ shown(50.0f, {}, 0.25f, 2.0f)[middle] }, 128, 1) << "the line at a gamma of two";
+}
+
+/// **What stands between the water's surface and its bed is drawn whole.** Every other pixel of a split surface
+/// stops at the plane, and the ones between go on to the bed, so a face tested against its own pixel alone was a
+/// checkerboard. Calm water over a black bed fifty units down, and a red face at twenty that fills the picture:
+/// every pixel is red, the first and last column included. At sixty the face is under the bed, and none is.
+TEST_F(RtxVisibilityTest, aDebugFaceUnderTheWaterIsDrawnWhole) {
+    constexpr std::uint32_t size = 16;
+    constexpr float extent = 4000.0f;
+
+    const Shaders::VisibilityConstants camera = wallCamera(
+        size, osg::Vec3f(2.0f, 2.0f, 2.0f), osg::Vec3f(0.0f, -100.0f, 200.0f), osg::Vec3f(0.0f, 0.0f, 0.0f)
+    );
+    SceneIdentities identities;
+    SceneDesc scene = makeOpenWater(identities, extent);
+    addQuad(
+        scene, sheetAt(extent, -50.0f), scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.0f, 0.0f, 0.0f) })
+    );
+
+    const auto redPixels = [&](const float depth) {
+        const osg::Vec4f red(1.0f, 0.0f, 0.0f, 1.0f);
+        const std::array<DebugVertex, 3> face{
+            DebugVertex{ .mPosition = osg::Vec3f(-extent, -extent, -depth), .mColour = red },
+            DebugVertex{ .mPosition = osg::Vec3f(extent, -extent, -depth), .mColour = red },
+            DebugVertex{ .mPosition = osg::Vec3f(0.0f, extent, -depth), .mColour = red },
+        };
+        shoot(
+            scene, {}, camera, size,
+            Shot{ .mSea = SeaState{ .mSignificantHeight = 0.0f }, .mDebug = { .mLines = {}, .mTriangles = face } }
+        );
+        std::vector<std::uint8_t> pixels;
+        mRenderer.readPixels(pixels);
+
+        std::uint32_t count = 0;
+        for (std::size_t at = 0; at < pixels.size(); at += 4) {
+            count += pixels[at] == 255 && pixels[at + 1] == 0 ? 1 : 0;
+        }
+        return count;
+    };
+    EXPECT_EQ(redPixels(20.0f), size * size);
+    EXPECT_EQ(redPixels(60.0f), 0u);
 }
 
 /// The player's arms are seen through their own eye and stand in front of everything: two decisions the

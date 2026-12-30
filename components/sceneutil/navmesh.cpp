@@ -11,11 +11,29 @@
 #include <osg/Group>
 #include <osg/ref_ptr>
 
+#include <components/detournavigator/areatype.hpp>
 #include <components/detournavigator/settings.hpp>
 
 #include "detourdebugdraw.hpp"
+#include "navigationcolours.hpp"
 
 namespace {
+std::uint32_t colourOfArea(const std::uint8_t area) {
+    using namespace DetourNavigator;
+    namespace Colours = SceneUtil::NavigationColours;
+
+    switch (area) {
+        case AreaType_water:
+            return Colours::sWater;
+        case AreaType_door:
+            return Colours::sDoor;
+        case AreaType_pathgrid:
+            return Colours::sPathgrid;
+        default:
+            return Colours::sGround;
+    }
+}
+
 // Copied from
 // https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/DebugUtils/Source/DetourDebugDraw.cpp#L26-L38
 float distancePtLine2d(const float* pt, const float* p, const float* q) {
@@ -70,9 +88,9 @@ void drawPolyBoundaries(
                         }
                     }
                     if (con) {
-                        c = duRGBA(255, 255, 255, 48);
+                        c = SceneUtil::NavigationColours::withAlpha(SceneUtil::NavigationColours::sBorderJoined, 48);
                     } else {
-                        c = duRGBA(0, 0, 0, 48);
+                        c = SceneUtil::NavigationColours::withAlpha(SceneUtil::NavigationColours::sBorderAlone, 160);
                     }
                 } else {
                     c = duRGBA(0, 48, 64, 32);
@@ -186,7 +204,7 @@ void drawMeshTile(
             } else if (flags & NavMeshTileDrawFlagsHeat) {
                 col = heatToColor(heat, static_cast<std::int32_t>(alpha));
             } else {
-                col = duTransCol(dd->areaToCol(p->getArea()), alpha);
+                col = duTransCol(colourOfArea(p->getArea()), alpha);
             }
         }
 
@@ -224,7 +242,7 @@ void drawMeshTile(
             if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i))) {
                 col = duRGBA(255, 196, 0, 220);
             } else {
-                col = duDarkenCol(duTransCol(dd->areaToCol(p->getArea()), 220));
+                col = duTransCol(colourOfArea(p->getArea()), 220);
             }
 
             const dtOffMeshConnection* con = &tile->offMeshCons[i - tile->header->offMeshBase];

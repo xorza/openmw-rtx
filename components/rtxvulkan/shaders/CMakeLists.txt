@@ -93,6 +93,7 @@ set(RTX_SHADERS
     display/histogram.comp
     display/line.frag
     display/line.vert
+    display/wideline.vert
     display/sdrread.comp
     display/sunglare.comp
     display/tone.comp

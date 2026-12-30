@@ -30,7 +30,8 @@ namespace MWRender {
 /// stack keeps them: under `PolygonMode::LINE`, which the collision drawer and the cell borders
 /// set, a triangle or a quad is its edges and not a face; and where nothing turns `GL_BLEND`
 /// on, a colour's alpha is not read — the cell borders paint their yellow at an alpha of
-/// nought, and only the navmesh blends.
+/// nought, and only the navmesh and the actors' paths blend. A line that blends keeps a faint trace where the
+/// world hides it, and a face does not.
 ///
 /// The lists live across frames and are refilled: a walk allocates nothing after the busiest
 /// frame so far.

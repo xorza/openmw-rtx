@@ -24,6 +24,9 @@
 
 namespace MWRender {
 namespace {
+/// The part of a blended line's alpha left where the world hides it.
+constexpr float sHiddenLine = 0.15f;
+
 /// The colour a vertex was painted, off whichever array and binding the drawer used.
 class Painted {
 public:
@@ -82,8 +85,11 @@ struct Taker {
     void operator()(std::uint32_t) const {}
 
     void operator()(const std::uint32_t a, const std::uint32_t b) const {
-        mLines->push_back(vertexAt(a));
-        mLines->push_back(vertexAt(b));
+        for (const std::uint32_t end : { a, b }) {
+            Rtx::DebugVertex vertex = vertexAt(end);
+            vertex.mHidden = mDrawn.mBlends ? sHiddenLine : 0.0f;
+            mLines->push_back(vertex);
+        }
     }
 
     void operator()(const std::uint32_t a, const std::uint32_t b, const std::uint32_t c) const {

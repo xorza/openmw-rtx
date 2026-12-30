@@ -12,6 +12,9 @@ namespace Rtx {
 struct DebugVertex {
     osg::Vec3f mPosition;
     osg::Vec4f mColour;
+
+    /// The part of the alpha left where the world stands in front: nought for what a wall hides whole.
+    float mHidden = 0.0f;
 };
 
 /// What the game's debug modes drew this frame — the navmesh, the pathgrid, the actors' paths,

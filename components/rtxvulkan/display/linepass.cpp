@@ -1,5 +1,6 @@
 #include "linepass.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstddef>
@@ -22,8 +23,13 @@
 
 namespace Rtx {
 namespace {
-/// The two stages both pipelines of the pass run.
-constexpr std::array<std::string_view, 2> sModules{ "line.vert.spv", "line.frag.spv" };
+constexpr std::string_view sLineVertex = "wideline.vert.spv";
+constexpr std::string_view sTriangleVertex = "line.vert.spv";
+constexpr std::string_view sFragment = "line.frag.spv";
+constexpr std::array<std::string_view, 3> sModules{ sLineVertex, sTriangleVertex, sFragment };
+
+/// The corners of the two triangles a line is drawn as.
+constexpr std::uint32_t sLineCorners = 6;
 
 /// The trace's surface channel, whose distance every fragment reads.
 constexpr std::array<VkDescriptorSetLayoutBinding, 1> sBindings{
@@ -31,29 +37,61 @@ constexpr std::array<VkDescriptorSetLayoutBinding, 1> sBindings{
         Shaders::LINE_BIND_SURFACE, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1, VK_SHADER_STAGE_FRAGMENT_BIT, nullptr },
 };
 
-constexpr std::array<VkVertexInputBindingDescription, 1> sVertexBindings{
+/// A triangle's corner is a vertex, and a line's two ends are an instance.
+constexpr std::array<VkVertexInputBindingDescription, 1> sTriangleBindings{
     VkVertexInputBindingDescription{ 0, sizeof(DebugVertex), VK_VERTEX_INPUT_RATE_VERTEX },
 };
-
-constexpr std::array<VkVertexInputAttributeDescription, 2> sVertexAttributes{
-    VkVertexInputAttributeDescription{
-        Shaders::LINE_ATTRIBUTE_POSITION, 0, VK_FORMAT_R32G32B32_SFLOAT, offsetof(DebugVertex, mPosition) },
-    VkVertexInputAttributeDescription{
-        Shaders::LINE_ATTRIBUTE_COLOUR, 0, VK_FORMAT_R32G32B32A32_SFLOAT, offsetof(DebugVertex, mColour) }
+constexpr std::array<VkVertexInputBindingDescription, 1> sLineBindings{
+    VkVertexInputBindingDescription{ 0, 2 * sizeof(DebugVertex), VK_VERTEX_INPUT_RATE_INSTANCE },
 };
 
-/// The pipeline that draws `topology` over the shown frame.
-GraphicsPipelineSpec describePipeline(const PipelineLayout& layout, VkFormat target, VkPrimitiveTopology topology) {
+/// Where a `DebugVertex` that is the `end`th of a binding's is read from.
+constexpr std::array<VkVertexInputAttributeDescription, Shaders::LINE_ATTRIBUTES> attributesOf(
+    const std::uint32_t end
+) {
+    const std::uint32_t location = end * Shaders::LINE_ATTRIBUTES;
+    const std::uint32_t offset = end * static_cast<std::uint32_t>(sizeof(DebugVertex));
+    return {
+        VkVertexInputAttributeDescription{ location + Shaders::LINE_ATTRIBUTE_POSITION, 0, VK_FORMAT_R32G32B32_SFLOAT,
+            offset + static_cast<std::uint32_t>(offsetof(DebugVertex, mPosition)) },
+        VkVertexInputAttributeDescription{ location + Shaders::LINE_ATTRIBUTE_COLOUR, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
+            offset + static_cast<std::uint32_t>(offsetof(DebugVertex, mColour)) },
+        VkVertexInputAttributeDescription{ location + Shaders::LINE_ATTRIBUTE_HIDDEN, 0, VK_FORMAT_R32_SFLOAT,
+            offset + static_cast<std::uint32_t>(offsetof(DebugVertex, mHidden)) },
+    };
+}
+
+constexpr auto sTriangleAttributes = attributesOf(0);
+constexpr auto sLineAttributes = [] {
+    std::array<VkVertexInputAttributeDescription, std::size_t{ 2 } * Shaders::LINE_ATTRIBUTES> both{};
+    std::ranges::copy(attributesOf(0), both.begin());
+    std::ranges::copy(attributesOf(1), both.begin() + Shaders::LINE_ATTRIBUTES);
+    return both;
+}();
+
+GraphicsPipelineSpec describeLines(const PipelineLayout& layout, VkFormat target) {
     return GraphicsPipelineSpec{
         .mLayout = layout,
-        .mVertexBindings = sVertexBindings,
-        .mVertexAttributes = sVertexAttributes,
+        .mVertexBindings = sLineBindings,
+        .mVertexAttributes = sLineAttributes,
         .mColourFormat = target,
         .mBlend = Blend::Over,
-        .mTopology = topology,
-        .mVertexModule = sModules[0],
-        .mFragmentModule = sModules[1],
-        .mName = topology == VK_PRIMITIVE_TOPOLOGY_LINE_LIST ? "debug lines" : "debug triangles",
+        .mVertexModule = sLineVertex,
+        .mFragmentModule = sFragment,
+        .mName = "debug lines",
+    };
+}
+
+GraphicsPipelineSpec describeTriangles(const PipelineLayout& layout, VkFormat target) {
+    return GraphicsPipelineSpec{
+        .mLayout = layout,
+        .mVertexBindings = sTriangleBindings,
+        .mVertexAttributes = sTriangleAttributes,
+        .mColourFormat = target,
+        .mBlend = Blend::Over,
+        .mVertexModule = sTriangleVertex,
+        .mFragmentModule = sFragment,
+        .mName = "debug triangles",
     };
 }
 } // namespace
@@ -64,8 +102,8 @@ LinePass::LinePass(const Device& device, const VkFormat target)
 LinePass::LinePass(const Device& device, const VkFormat target, ShaderCode&& code)
     : mTarget(target)
     , mLayout(graphicsLayout<Shaders::LineConstants>(device, sBindings))
-    , mLines(device, code, describePipeline(mLayout, target, VK_PRIMITIVE_TOPOLOGY_LINE_LIST))
-    , mTriangles(device, code, describePipeline(mLayout, target, VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST)) {}
+    , mLines(device, code, describeLines(mLayout, target))
+    , mTriangles(device, code, describeTriangles(mLayout, target)) {}
 
 void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTimer* timer) const {
     const Image& target = what.mTarget;
@@ -90,7 +128,7 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
 
     const GpuZone timed(timer, commands, FrameZone::Lines);
 
-    // `line.vert` writes Vulkan's own clip space, `+Y` down as the picture is indexed.
+    // Both vertex stages write Vulkan's own clip space, `+Y` down as the picture is indexed.
     beginDrawingOver(commands, target, ClipUp::Down, Underneath::Kept);
 
     const VkBuffer bound = vertices.getHandle();
@@ -100,23 +138,24 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
 
     // Each pipeline is handed the set and the block again: a push is only defined against
     // the layout in force, and the two layouts are the same in everything but the handle.
-    const auto draw
-        = [&](const GraphicsPipeline<Shaders::LineConstants>& pipeline, std::uint32_t first, std::uint32_t count) {
-              if (count == 0) {
-                  return;
-              }
+    const auto use = [&](const GraphicsPipeline<Shaders::LineConstants>& pipeline) {
+        DescriptorWrites traced(pipeline);
+        traced.image(Shaders::LINE_BIND_SURFACE, surface.describeStorage());
 
-              DescriptorWrites traced(pipeline);
-              traced.image(Shaders::LINE_BIND_SURFACE, surface.describeStorage());
+        bind(commands, pipeline);
+        pushDescriptors(commands, pipeline, traced);
+        pipeline.push(commands, constants);
+    };
 
-              bind(commands, pipeline);
-              pushDescriptors(commands, pipeline, traced);
-              pipeline.push(commands, constants);
-              vkCmdDraw(commands, count, 1, first, 0);
-          };
-
-    draw(mLines, 0, lineCount);
-    draw(mTriangles, lineCount, triangleCount);
+    // The faces first, so a mesh's lines lie over its fill.
+    if (triangleCount != 0) {
+        use(mTriangles);
+        vkCmdDraw(commands, triangleCount, 1, lineCount, 0);
+    }
+    if (lineCount != 0) {
+        use(mLines);
+        vkCmdDraw(commands, sLineCorners, lineCount / 2, 0, 0);
+    }
 
     vkCmdEndRendering(commands);
 }

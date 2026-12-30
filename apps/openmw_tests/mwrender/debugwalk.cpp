@@ -117,6 +117,7 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     EXPECT_EQ(lines.mLines[0].mColour, osg::Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
     EXPECT_EQ(lines.mLines[1].mColour, osg::Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
     EXPECT_EQ(lines.mLines[3].mColour, osg::Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
+    EXPECT_EQ(lines.mLines[0].mHidden, 0.0f) << "an opaque line is not seen through the world";
 
     // A quad is two triangles, and the scene's triangle is not among them. It blends, so its
     // alpha stands.
@@ -126,6 +127,22 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     EXPECT_EQ(lines.mTriangles[5].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f));
     for (const Rtx::DebugVertex& vertex : lines.mTriangles) {
         EXPECT_EQ(vertex.mColour, osg::Vec4f(0.5f, 0.5f, 0.5f, 0.25f));
+        EXPECT_EQ(vertex.mHidden, 0.0f) << "a face kept a trace where the world hides it";
+    }
+
+    // A line that blends keeps its alpha, and fifteen hundredths of it where the world hides it.
+    osg::ref_ptr<osg::Geometry> path = drawn(
+        { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(1.0f, 0.0f, 0.0f) }, { osg::Vec4f(0.0f, 1.0f, 0.0f, 0.5f) }, GL_LINES
+    );
+    path->setNodeMask(Mask_Debug);
+    path->getOrCreateStateSet()->setMode(GL_BLEND, osg::StateAttribute::ON);
+    osg::ref_ptr<osg::Group> paths = new osg::Group;
+    paths->addChild(path);
+    const Rtx::DebugLines blended = walk.walk(*paths, sView, Rtx::SceneOrigin());
+    ASSERT_EQ(blended.mLines.size(), 2u);
+    for (const Rtx::DebugVertex& vertex : blended.mLines) {
+        EXPECT_EQ(vertex.mColour, osg::Vec4f(0.0f, 1.0f, 0.0f, 0.5f));
+        EXPECT_EQ(vertex.mHidden, 0.15f);
     }
 
     // And the next walk starts over rather than adding to the last.

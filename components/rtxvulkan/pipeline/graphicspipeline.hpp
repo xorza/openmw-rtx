@@ -63,10 +63,6 @@ struct GraphicsPipelineSpec {
     /// stages.
     std::span<const std::uint32_t> mSpecialization = {};
 
-    /// What the vertices make: triangles, which the interface is, or lines, which the debug
-    /// modes are.
-    VkPrimitiveTopology mTopology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
-
     /// The stages' compiled SPIR-V, by name among the device's shaders.
     std::string_view mVertexModule;
     std::string_view mFragmentModule;

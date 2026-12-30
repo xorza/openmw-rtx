@@ -218,6 +218,9 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and `RenderingManager`, and
   `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in `aipackage.cpp` or to
   `PathFinder::buildPath`.
+- The navmesh overlay paints ground, water, doors, pathgrid links and a tile's border with nothing beyond it each in
+  their own colour (`SceneUtil::NavigationColours`), where ground was white and Detour's palette named the rest. Cost: a
+  conflict where upstream changes `drawMeshTile`.
 
 **Runs that repeat**: two runs of one seed must draw the same frames (`./omw repeat`), and each of these broke it:
 

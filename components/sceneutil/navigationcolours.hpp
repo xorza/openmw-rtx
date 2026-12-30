@@ -13,6 +13,15 @@ constexpr std::uint32_t withAlpha(std::uint32_t colour, std::uint32_t alpha) {
     return (colour & 0x00FFFFFFu) | (alpha << 24);
 }
 
+/// What a polygon of the mesh stands on.
+inline constexpr std::uint32_t sGround = pack(90, 170, 255);
+inline constexpr std::uint32_t sWater = pack(30, 60, 200);
+inline constexpr std::uint32_t sDoor = pack(255, 90, 180);
+
+/// An edge a tile shares with the next one, where the two join, and where nothing on the other side meets it.
+inline constexpr std::uint32_t sBorderJoined = pack(255, 255, 255);
+inline constexpr std::uint32_t sBorderAlone = pack(255, 120, 90);
+
 /// A link of the content's pathgrid, and a path that goes over one.
 inline constexpr std::uint32_t sPathgrid = pack(180, 90, 255);
 

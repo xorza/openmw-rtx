@@ -54,8 +54,8 @@ private:
 
     VkFormat mTarget;
 
-    /// Two, because a topology is baked into a pipeline: the navmesh is triangles and its
-    /// edges, the pathgrid its lines, the collision shapes both.
+    /// Two, because a triangle is read a corner at a time and a line, drawn as a quad, both its ends at once:
+    /// the navmesh is triangles and its edges, the pathgrid its lines, the collision shapes both.
     PipelineLayout mLayout;
     GraphicsPipeline<Shaders::LineConstants> mLines;
     GraphicsPipeline<Shaders::LineConstants> mTriangles;

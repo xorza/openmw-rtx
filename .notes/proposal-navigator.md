@@ -476,8 +476,6 @@ World ── owns ── Nav::TileStore                   declared before the na
 **The overlay is there already.** The console's `togglenavmesh` draws the mesh in the ray tracer, by a raster pass after
 the upscaler that tests against the trace's own distance. Walls hide it and nothing ghosts. What it needs:
 
-- **Colours that say something**: ground, water, doors and pathgrid links each their own, where ground is white today.
-- **Lines two pixels wide, over the fill**, and a faint trace of what a wall hides.
 - **Tiles kept on the card.** Today the whole mesh is flattened again each frame.
 
 In `openmw-rtxtool view`:
@@ -697,6 +695,9 @@ A verb, `nav`:
 - **The crosshair chooses with no key**, where
   [Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-the-gameplay-debugger-in-unreal-engine)
   wants one pressed. The last one aimed at stays, so looking away to follow its path keeps it.
+- **A line is a quad worked out in the vertex stage.** Vulkan's wide lines are a feature a device may lack, and a
+  geometry stage is slow on some. Hidden lines keep 15% of their alpha and hidden faces nothing, as the ground hides
+  most of a mesh and its fill would tint the whole picture.
 - **An origin is told a path, not a point.** Paths come whole from one source, but for the leg added past the end.
 - **`togglenavmesh`, `tap` and `setnavmeshnumber` stay**, and set the same view the keys do. The number picks from the
   sizes in use, which the navigator lists.
@@ -706,7 +707,7 @@ A verb, `nav`:
 Each batch leaves the build and the tests green, and what it changes of upstream's goes into `.notes/UPSTREAM.md`. From
 batch 5 on, `./omw release tour` over a full store and the `nav` verb's record are compared before and after.
 
-3. **Eyes**: the overlay's colours and lines, tiles kept on the card, the keys and the walkers.
+3. **Eyes**: tiles kept on the card, the keys and the walkers.
     - Each origin is seen once in `view`, at a place noted for it.
 4. **The `nav` verb**, asking and walking. The rest is judged by it.
 5. **Moves and names alone**: `components/nav`, `JobProgress`, `awaitOnScreen`. No tile's key changes.

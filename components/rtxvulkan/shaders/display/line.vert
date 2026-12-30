@@ -2,7 +2,7 @@
 
 #extension GL_GOOGLE_include_directive : require
 
-// A debug vertex in the world, projected through the frame's camera: `screenOf`, which is `rayAt` run
+// A debug triangle's vertex in the world, projected through the frame's camera: `screenOf`, which is `rayAt` run
 // backwards, handed to the rasterizer with `ahead` as the divide — which is Vulkan's clip space, and `+Y`
 // down as the image is indexed.
 
@@ -18,9 +18,11 @@ layout(push_constant, scalar) uniform Push
 
 layout(location = LINE_ATTRIBUTE_POSITION) in vec3 inPosition;
 layout(location = LINE_ATTRIBUTE_COLOUR) in vec4 inColour;
+layout(location = LINE_ATTRIBUTE_HIDDEN) in float inHidden;
 
 layout(location = 0) out vec3 outOffset;
 layout(location = 1) out vec4 outColour;
+layout(location = 2) out float outHidden;
 
 void main()
 {
@@ -31,6 +33,7 @@ void main()
 
     outOffset = offset;
     outColour = inColour;
+    outHidden = inHidden;
 
     countNotFinite(gl_Position);
     countNotFinite(outOffset);
