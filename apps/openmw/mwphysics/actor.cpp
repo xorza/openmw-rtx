@@ -36,31 +36,12 @@ Actor::Actor(
     mOriginalHalfExtents = box.mHalfExtents;
 
     const btVector3 halfExtents = Misc::Convert::toBullet(mOriginalHalfExtents);
-    float extRatio = 0.f;
-    if (mOriginalHalfExtents.y() != 0.f) {
-        extRatio = mOriginalHalfExtents.x() / mOriginalHalfExtents.y();
-    }
-
-    if (mMeshTranslation.x() == 0.0 && mMeshTranslation.y() == 0.0 && extRatio >= 1.f / 1.1f && extRatio <= 1.1f) {
-        switch (collisionShapeType) {
-            case Nav::CollisionShapeType::Aabb:
-                mShape = std::make_unique<btBoxShape>(halfExtents);
-                mRotationallyInvariant = true;
-                break;
-            case Nav::CollisionShapeType::RotatingBox:
-                mShape = std::make_unique<btBoxShape>(halfExtents);
-                mRotationallyInvariant = false;
-                break;
-            case Nav::CollisionShapeType::Cylinder:
-                mShape = std::make_unique<btCylinderShapeZ>(halfExtents);
-                mRotationallyInvariant = true;
-                break;
-        }
-        mCollisionShapeType = collisionShapeType;
+    mCollisionShapeType = getActorShapeType(box, collisionShapeType);
+    mRotationallyInvariant = mCollisionShapeType != Nav::CollisionShapeType::RotatingBox;
+    if (mCollisionShapeType == Nav::CollisionShapeType::Cylinder) {
+        mShape = std::make_unique<btCylinderShapeZ>(halfExtents);
     } else {
         mShape = std::make_unique<btBoxShape>(halfExtents);
-        mRotationallyInvariant = false;
-        mCollisionShapeType = Nav::CollisionShapeType::RotatingBox;
     }
 
     mConvexShape = static_cast<btConvexShape*>(mShape.get());

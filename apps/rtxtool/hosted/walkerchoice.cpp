@@ -31,7 +31,8 @@ namespace {
 constexpr float sAboutHere = 8192.0f;
 
 /// What walkers are told apart by: the width first, which is what a gap lets through.
-std::tuple<float, float> sizeOf(const osg::Vec3f& halfExtents) {
+std::tuple<float, float> sizeOf(const WalkerChoice::Chosen& chosen) {
+    const osg::Vec3f& halfExtents = chosen.mBounds.mHalfExtents;
     return { std::max(halfExtents.x(), halfExtents.y()), halfExtents.z() };
 }
 
@@ -41,10 +42,8 @@ bool isWalker(const ESM::Creature& creature) {
         && (creature.mFlags & ESM::Creature::Flies) == 0;
 }
 
-bool isTaken(const osg::Vec3f& halfExtents) {
+bool isTaken(const Nav::AgentBounds& bounds) {
     const Nav::Navigator& navigator = *MWBase::Environment::get().getWorld()->getNavigator();
-    const Nav::AgentBounds bounds{ .mShapeType = Settings::game().mActorCollisionShapeType,
-        .mHalfExtents = halfExtents };
     return Nav::toVoxels(bounds, navigator.getSettings().mRecast).has_value();
 }
 
@@ -56,21 +55,25 @@ Resource::BulletShapeManager makeShapes() {
     );
 }
 
-/// The actor of `id` and its size, or nothing where it has no shape or none the navigator takes.
-std::optional<WalkerChoice::Chosen> sizeUp(const ESM::RefId& id, Resource::BulletShapeManager& shapes) {
-    const MWWorld::ManualRef reference(*MWBase::Environment::get().getESMStore(), id);
-    const MWWorld::Ptr& ptr = reference.getPtr();
+/// The actor `ptr` and its size, or nothing where it has no shape or none the navigator takes.
+std::optional<WalkerChoice::Chosen> sizeUp(const MWWorld::ConstPtr& ptr, Resource::BulletShapeManager& shapes) {
     const std::shared_ptr<const Resource::BulletShape> shape = MWPhysics::loadActorShape(
         ptr, ptr.getClass().getCorrectedModel(ptr), shapes, *MWBase::Environment::get().getResourceSystem()->getVFS()
     );
     if (shape == nullptr) {
         return std::nullopt;
     }
-    const osg::Vec3f halfExtents = MWPhysics::getActorHalfExtents(ptr, *shape);
-    if (halfExtents.length2() == 0.0f || !isTaken(halfExtents)) {
+    const Nav::AgentBounds bounds = MWPhysics::getActorBounds(ptr, *shape, Settings::game().mActorCollisionShapeType);
+    if (!isTaken(bounds)) {
         return std::nullopt;
     }
-    return WalkerChoice::Chosen{ .mId = id, .mHalfExtents = halfExtents };
+    return WalkerChoice::Chosen{ .mId = ptr.getCellRef().getRefId(), .mBounds = bounds };
+}
+
+/// As `sizeUp`, of one of `id` that stands nowhere.
+std::optional<WalkerChoice::Chosen> sizeUp(const ESM::RefId& id, Resource::BulletShapeManager& shapes) {
+    const MWWorld::ManualRef reference(*MWBase::Environment::get().getESMStore(), id);
+    return sizeUp(reference.getPtr(), shapes);
 }
 } // namespace
 
@@ -99,6 +102,7 @@ std::optional<WalkerChoice::Chosen> WalkerChoice::choose(const std::string_view 
 }
 
 std::optional<WalkerChoice::Chosen> WalkerChoice::chooseLargestAbout(const osg::Vec3f& where) {
+    Resource::BulletShapeManager shapes = makeShapes();
     std::optional<Chosen> largest;
     std::vector<MWWorld::Ptr> actors;
     MWBase::Environment::get().getMechanicsManager()->getActorsInRange(where, sAboutHere, actors);
@@ -106,9 +110,9 @@ std::optional<WalkerChoice::Chosen> WalkerChoice::chooseLargestAbout(const osg::
         if (actor.getType() != ESM::Creature::sRecordId || !isWalker(*actor.get<ESM::Creature>()->mBase)) {
             continue;
         }
-        const osg::Vec3f halfExtents = MWBase::Environment::get().getWorld()->getHalfExtents(actor);
-        if (isTaken(halfExtents) && (!largest.has_value() || sizeOf(halfExtents) > sizeOf(largest->mHalfExtents))) {
-            largest = Chosen{ .mId = actor.getCellRef().getRefId(), .mHalfExtents = halfExtents };
+        const std::optional<Chosen> chosen = sizeUp(actor, shapes);
+        if (chosen.has_value() && (!largest.has_value() || sizeOf(*chosen) > sizeOf(*largest))) {
+            largest = chosen;
         }
     }
     return largest.has_value() ? largest : choose(WalkerSize::Person);
@@ -127,11 +131,11 @@ WalkerChoice::Content WalkerChoice::measure() {
         if (!chosen.has_value()) {
             continue;
         }
-        const std::tuple<float, float> size = sizeOf(chosen->mHalfExtents);
-        if (!found.mSmallest.has_value() || size < sizeOf(found.mSmallest->mHalfExtents)) {
+        const std::tuple<float, float> size = sizeOf(*chosen);
+        if (!found.mSmallest.has_value() || size < sizeOf(*found.mSmallest)) {
             found.mSmallest = chosen;
         }
-        if (!found.mLargest.has_value() || size > sizeOf(found.mLargest->mHalfExtents)) {
+        if (!found.mLargest.has_value() || size > sizeOf(*found.mLargest)) {
             found.mLargest = chosen;
         }
     }

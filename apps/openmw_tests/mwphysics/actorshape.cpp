@@ -12,6 +12,8 @@
 #include <components/esm3/cellref.hpp>
 #include <components/esm3/loadcrea.hpp>
 #include <components/esm3/loadnpc.hpp>
+#include <components/nav/types/agentbounds.hpp>
+#include <components/nav/types/collisionshapetype.hpp>
 #include <components/resource/bulletshape.hpp>
 
 namespace MWPhysics {
@@ -40,14 +42,47 @@ TEST(ActorShapeTest, aCreatureIsAsLargeAsItsBoxOrItsMesh) {
     const ActorBox ofMesh = getActorBox(creature, shape);
     EXPECT_EQ(ofMesh.mHalfExtents, osg::Vec3f(10.0f, 20.0f, 30.0f));
     EXPECT_EQ(ofMesh.mCentre, osg::Vec3f(0.0f, 0.0f, 30.0f));
-    EXPECT_EQ(getActorHalfExtents(creature, shape), osg::Vec3f(30.0f, 60.0f, 90.0f));
+    // Twice as long as wide, so it turns with the creature, whatever the player asks for.
+    EXPECT_EQ(
+        getActorBounds(creature, shape, Nav::CollisionShapeType::Aabb),
+        (Nav::AgentBounds{ Nav::CollisionShapeType::RotatingBox, osg::Vec3f(30.0f, 60.0f, 90.0f) })
+    );
 
     shape.mCollisionBox.mExtents = osg::Vec3f(1.0f, 2.0f, 3.0f);
     shape.mCollisionBox.mCenter = osg::Vec3f(4.0f, 5.0f, 6.0f);
     const ActorBox stated = getActorBox(creature, shape);
     EXPECT_EQ(stated.mHalfExtents, osg::Vec3f(1.0f, 2.0f, 3.0f));
     EXPECT_EQ(stated.mCentre, osg::Vec3f(4.0f, 5.0f, 6.0f));
-    EXPECT_EQ(getActorHalfExtents(creature, shape), osg::Vec3f(3.0f, 6.0f, 9.0f));
+    EXPECT_EQ(
+        getActorBounds(creature, shape, Nav::CollisionShapeType::Aabb).mHalfExtents, osg::Vec3f(3.0f, 6.0f, 9.0f)
+    );
+}
+
+/// **A box that turns is an oblong's or one's off its middle**: up to a tenth longer than wide, either way, an actor
+/// collides as the player asks.
+TEST(ActorShapeTest, onlyASquareBoxAboutItsMiddleIsWhatThePlayerAsks) {
+    using enum Nav::CollisionShapeType;
+
+    const struct {
+        const char* mName = nullptr;
+        ActorBox mBox;
+        bool mIsAsked = false;
+    } cases[] = {
+        { "square", { .mCentre = { 0, 0, 5 }, .mHalfExtents = { 10, 10, 30 } }, true },
+        { "a tenth wider", { .mCentre = {}, .mHalfExtents = { 11, 10, 30 } }, true },
+        { "wider still", { .mCentre = {}, .mHalfExtents = { 11.5f, 10, 30 } }, false },
+        { "longer", { .mCentre = {}, .mHalfExtents = { 10, 11.5f, 30 } }, false },
+        { "off its middle", { .mCentre = { 1, 0, 0 }, .mHalfExtents = { 10, 10, 30 } }, false },
+        { "off its middle the other way", { .mCentre = { 0, 1, 0 }, .mHalfExtents = { 10, 10, 30 } }, false },
+        { "flat", { .mCentre = {}, .mHalfExtents = { 10, 0, 30 } }, false },
+    };
+
+    for (const auto& [name, box, isAsked] : cases) {
+        SCOPED_TRACE(name);
+        for (const Nav::CollisionShapeType asked : { Aabb, RotatingBox, Cylinder }) {
+            EXPECT_EQ(getActorShapeType(box, asked), isAsked ? asked : RotatingBox);
+        }
+    }
 }
 
 /// A person is made of body parts, whose mesh says nothing of a size: one with no box has none.

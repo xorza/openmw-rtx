@@ -61,8 +61,21 @@ ActorBox getActorBox(const MWWorld::ConstPtr& ptr, const Resource::BulletShape& 
     return box;
 }
 
-osg::Vec3f getActorHalfExtents(const MWWorld::ConstPtr& ptr, const Resource::BulletShape& shape) {
-    return osg::componentMultiply(getActorBox(ptr, shape).mHalfExtents, getActorScale(ptr, false));
+Nav::CollisionShapeType getActorShapeType(const ActorBox& box, const Nav::CollisionShapeType asked) {
+    const float ratio = box.mHalfExtents.y() == 0.f ? 0.f : box.mHalfExtents.x() / box.mHalfExtents.y();
+    const bool isSquare = ratio >= 1.f / 1.1f && ratio <= 1.1f;
+    const bool isCentred = box.mCentre.x() == 0.f && box.mCentre.y() == 0.f;
+    return isSquare && isCentred ? asked : Nav::CollisionShapeType::RotatingBox;
+}
+
+Nav::AgentBounds getActorBounds(
+    const MWWorld::ConstPtr& ptr,
+    const Resource::BulletShape& shape,
+    const Nav::CollisionShapeType asked
+) {
+    const ActorBox box = getActorBox(ptr, shape);
+    return Nav::AgentBounds{ .mShapeType = getActorShapeType(box, asked),
+        .mHalfExtents = osg::componentMultiply(box.mHalfExtents, getActorScale(ptr, false)) };
 }
 
 osg::Vec3f getActorScale(const MWWorld::ConstPtr& ptr, const bool rendering) {

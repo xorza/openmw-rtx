@@ -241,7 +241,7 @@ merge that touches `components/resource`, `bsa`, `files` or `platform/file*` res
   found left its line standing. Gone: `updateActorPath` and `removeActorPath` of `World` and `RenderingManager`, and
   `sceneutil/agentpath`. Cost: a conflict with an upstream change to those calls in `aipackage.cpp` or to
   `PathFinder::buildPath`.
-- An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorHalfExtents`), which
+- An actor's shape and size are asked of `mwphysics/actorshape` (`loadActorShape`, `getActorBounds`), which
   `PhysicsSystem::addActor` and `Actor` worked out for themselves: the harness and the preparation of tiles need the size
   of a creature that stands nowhere. Cost: a conflict where upstream changes either.
 - The host says where stores are kept (`EngineHost::getStoresFolder`), and `World` takes that folder, or none, in place

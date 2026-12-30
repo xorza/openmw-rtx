@@ -7,6 +7,7 @@
 
 #include <apps/rtxtool/model/walk.hpp>
 #include <components/esm/refid.hpp>
+#include <components/nav/types/agentbounds.hpp>
 
 namespace RtxTool {
 /// Who walks as each `WalkerSize`: found in the content that is loaded, among what walks, carries no script and is of a
@@ -15,7 +16,9 @@ class WalkerChoice {
 public:
     struct Chosen {
         ESM::RefId mId;
-        osg::Vec3f mHalfExtents;
+
+        /// What it paths at indoors.
+        Nav::AgentBounds mBounds;
     };
 
     /// Who walks as `size`, or no one where the content has none. Not the largest of a place, which is asked with it.

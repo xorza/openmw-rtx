@@ -261,11 +261,7 @@ bool NavRun::askNext() {
     } else {
         for (const WalkerSize size : { WalkerSize::Smallest, WalkerSize::Person, WalkerSize::Largest }) {
             if (const std::optional<WalkerChoice::Chosen> chosen = mChoice.choose(size); chosen.has_value()) {
-                sizes.push_back(
-                    Size{ .mName = nameOf(size),
-                        .mBounds = { .mShapeType = Settings::game().mActorCollisionShapeType,
-                            .mHalfExtents = chosen->mHalfExtents } }
-                );
+                sizes.push_back(Size{ .mName = nameOf(size), .mBounds = chosen->mBounds });
             }
         }
     }
