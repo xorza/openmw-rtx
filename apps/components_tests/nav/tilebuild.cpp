@@ -265,11 +265,47 @@ std::vector<Span> getSpans(const rcHeightfield& field, const std::int32_t column
     return spans;
 }
 
+/// Of ground further apart than Recast counts, the lower is built and the higher is left out.
+TEST(NavTileBuildTest, aFloorIsBuiltUnderOneTooHighToCount) {
+    VoxelScene alone;
+    alone.addFloor(sFloor, sFloor, 0);
+    // The field's bottom, so that the floor is not at it.
+    alone.addFloor({ 0, 2 }, { 0, 2 }, -50);
+    for (const std::int32_t height : { 8191, 8192, 20000 }) {
+        VoxelScene scene = alone;
+        scene.addFloor(sFloor, sFloor, height);
+        const TileMesh mesh = build(scene);
+        EXPECT_EQ(Squares(mesh).count({ 18, 110 }, { 18, 110 }), sFloorOpen) << height;
+    }
+}
+
 void create(rcHeightfield& field, const std::int32_t width, const std::int32_t height) {
     rcContext context(false);
     const std::array least{ 0.0f, 0.0f, 0.0f };
     const std::array most{ static_cast<float>(width), 9000.0f, static_cast<float>(height) };
     ASSERT_TRUE(rcCreateHeightfield(&context, field, width, height, least.data(), most.data(), 1, 1));
+}
+
+/// Recast counts a span's ends in 13 bits: a face at the last voxel, whose upper end would be one past them, is left
+/// out as all above it is, and the column stays in order.
+TEST(NavRecastTest, aFaceAtTheTopOfTheFieldLeavesItsColumnInOrder) {
+    for (const float top : { 8190.0f, 8191.0f, 8192.0f, 8999.0f }) {
+        SCOPED_TRACE(top);
+        rcHeightfield field;
+        create(field, 4, 4);
+        rcContext context(false);
+        for (const float height : { 50.5f, top }) {
+            const std::array vertices{ 0.0f, height, 0.0f, 0.0f, height, 8.0f, 8.0f, height, 0.0f };
+            ASSERT_TRUE(rcRasterizeTriangle(
+                &context, vertices.data(), vertices.data() + 3, vertices.data() + 6, AreaType_ground, field, 5
+            ));
+        }
+        std::vector<Span> spans{ { 50, 51, AreaType_ground } };
+        if (top < 8191) {
+            spans.push_back({ 8190, 8191, AreaType_ground });
+        }
+        EXPECT_EQ(getSpans(field, 5), spans);
+    }
 }
 
 /// **A field copied is the field added span by span**, and takes more spans after: columns of none, one and many, and

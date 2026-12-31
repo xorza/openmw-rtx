@@ -2,9 +2,10 @@
 # `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97): each library's folder but for its CMakeLists.txt, and of
 # DetourTileCache the one header the debug drawing includes.
 #
-# Changed here, both in Detour, so that no tile makes it do what is undefined (`NavTileMeshTest`, `NavTileBytesTest`):
+# Changed here, so that no tile makes it do what is undefined (`NavTileMeshTest`, `NavTileBytesTest`, `NavRecastTest`):
 # - a coordinate of the bounding volume tree is clamped before its cast (`dtQuantize`), and not after;
-# - a polygon without detail triangles is measured by its outline, where it read a null pointer.
+# - a polygon without detail triangles is measured by its outline, where it read a null pointer;
+# - a face at a field's last voxel is left out (`rasterizeTri`), where its upper end wrapped to nought.
 #
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
