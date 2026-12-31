@@ -1,6 +1,6 @@
-# Recast, Detour and their debug drawing, as OpenMW's fork has them (github.com/OpenMW/recastnavigation, branch
-# `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97), cut down to what the navigator calls. An assert is the
-# standard's, and so on in every build but release.
+# Detour, and the debug drawing of it and of Recast (`components/nav/polygons`), as OpenMW's fork has them
+# (github.com/OpenMW/recastnavigation, branch `openmw-fixes`, at 03259f3287ff8330f0d66fcd98d022edddffaa97), cut down to
+# what the navigator calls. An assert is the standard's, and so on in every build but release.
 #
 # Changed here, so that no tile makes it do what is undefined (`NavTileMeshTest`, `NavTileBytesTest`, `NavRecastTest`):
 # - a coordinate of the bounding volume tree is clamped before its cast (`dtQuantize`), and not after;
@@ -19,22 +19,6 @@
 #
 # In the tree and not fetched, because the navigator's tiles are its output: `Nav::TileStore::sVersion` goes up with a
 # change here that moves one (`DetourNavigatorTileVersionTest`). Zlib, License.txt, which an install carries.
-add_library(Recast STATIC)
-target_sources(
-    Recast
-    PRIVATE
-        Recast/Source/Recast.cpp
-        Recast/Source/RecastAlloc.cpp
-        Recast/Source/RecastArea.cpp
-        Recast/Source/RecastContour.cpp
-        Recast/Source/RecastFilter.cpp
-        Recast/Source/RecastMesh.cpp
-        Recast/Source/RecastMeshDetail.cpp
-        Recast/Source/RecastRasterization.cpp
-        Recast/Source/RecastRegion.cpp
-        Recast/Include/Recast.h
-        Recast/Include/RecastAlloc.h
-)
 add_library(Detour STATIC)
 target_sources(
     Detour
@@ -65,7 +49,7 @@ target_sources(
 )
 target_link_libraries(DebugUtils PUBLIC Recast Detour)
 
-foreach(library Recast Detour DebugUtils)
+foreach(library Detour DebugUtils)
     add_library(RecastNavigation::${library} ALIAS ${library})
     target_include_directories(${library} SYSTEM PUBLIC ${library}/Include)
 endforeach()
