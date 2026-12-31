@@ -87,6 +87,7 @@ target_sources(
         misc/hashstate.cpp
         misc/job.cpp
         misc/monitor.cpp
+        misc/murmurhash3.cpp
         misc/parallel.cpp
         misc/presentation.cpp
         misc/progressreporter.cpp
