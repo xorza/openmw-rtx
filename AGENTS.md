@@ -57,6 +57,8 @@ the headers hold the detail.
 - The fork's code stands in folders by responsibility, a library each, which names the libraries it includes from
   (`cmake/Libraries.cmake`). `SourceTreeTest` and `omw build` hold the names, so a dependency that would close a cycle
   is a file in the wrong folder or a file to split.
+- `extern/` — what the fork takes as it is. A library the fork has to change becomes its own code in `components/`,
+  beside its user (`docs/build.md`).
 - `docs/` — the fork's design documents, a system each, and dated measurements in `docs/research/`. A decision is one
   bullet in its system's document, and the code cites it by document and title.
 - `.notes/` — working notes: `UPSTREAM.md`, `ISSUES.md` (open issues), `PERF.md`, `todo.md`, and a proposal while its

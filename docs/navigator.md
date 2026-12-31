@@ -2,8 +2,8 @@
 
 *(user)* marks a decision the user made.
 
-The navigator knows where actors can walk. It cuts the ground into square tiles and builds each with Recast, and
-Detour finds the paths over them. The tiles of the whole world are built on the first start's loading screen. Play
+The navigator knows where actors can walk. It cuts the ground into square tiles, works out the polygons to walk on
+in each, and finds paths over them. The tiles of the whole world are built on the first start's loading screen. Play
 builds the few those lack: where a script changed something, for a creature a script brought, and at the edge of the
 loaded cells.
 
@@ -12,11 +12,13 @@ Figures not cited below are in `research/2026-12-05-what-moves-under-the-navigat
 `research/2026-12-05-what-a-wait-for-the-navigator-holds.md`.
 
 ```
-types        what the settings, the AI and Lua name; below openmw-components
-  ↑
-tile         one tile, from plain values to the bytes Detour takes: Recast
+types                  what the settings, the AI and Lua name; below openmw-components
+  ↑    ↑
+polygons graph         triangles to voxels to polygons │ tiles joined, and the search over them
+  ↑    ↑
+tile                   one tile, from plain values, by way of both
   ↑    ↑    ↑
-scene store mesh       physics' shapes │ memory and disk │ Detour's queries
+scene store mesh       physics' shapes │ memory and disk │ the tiles round the player, over graph
   ↑    ↑    ↑
 navigator              the schedule, the threads, and what they keep in step
 debugdraw              the mesh and its ground as an overlay draws them
@@ -30,12 +32,24 @@ worker          TileGeometry ── triangles, water, links of one tile
                 VoxelField ── solid ground, no water
                   │ buildPolygons, for each size            water, headroom, width
                 TileMesh ── one block, the same in memory and on disk
-                  │ makeTileBytes                           doors and pathgrid links
+                  │ makeGraphTile                           doors and pathgrid links
                 NavMesh ── one a size, locked only to swap the tile in
 ```
 
-- **Each folder is a library, and knows one of the engines it stands on**, so a tile is built and tested with no
-  physics, and a scene with no Recast. The rules in `apps/components_tests/nav/sourcerules.cpp` hold it.
+- **Each folder is a library that names the others it uses**, so a tile is built and tested with no physics, and a
+  scene knows nothing of polygons. `SourceTreeTest` holds that, and a rule of
+  `apps/components_tests/nav/sourcerules.cpp` keeps physics in the scene.
+- **The polygons and the search are Recast and Detour, written again as the fork's own code** *(user)*, from OpenMW's
+  fork of them and cut to what the game calls. Building a tile is nearly all theirs, and as a library beside the tree
+  their stages could not be redesigned with the code that needs it. The cost: a later fix to either is read and written
+  again by hand. They are two libraries, named by what they do, and neither knows the other.
+- **The graph owns its tiles, each made of its `TileMesh` as it is put in.** Detour borrowed a block of bytes, as its
+  tiles may come from a file, and every load wrote that block only to parse it again. What the store keeps and what a
+  search walks may now change apart.
+- **Two polygons as near to a place are told apart by their numbers.** Detour left it to the C library's sort, so two
+  systems could start a path on two of them.
+- **A search looks at the tiles there are, not at every place its reach covers**, as a script says how far off a goal
+  may be, and may say anything.
 - **Each step is a function of what it is handed**, with no thread, lock or clock. Tests on plain values hold width,
   headroom, slope and the seam between two tiles.
 
@@ -57,7 +71,7 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Each tile's ground is gathered anew.** Refused: upstream's kept triangles a tile, which went stale where a change
   came as they were being made.
 - **A worker keeps the buffers it gathers a tile in, and not those it builds one in.** Gathering runs under the lock an
-  edit waits on, and a test holds it to no allocation. Refused: all of Recast's memory from a stack the worker keeps,
+  edit waits on, and a test holds it to no allocation. Refused: all of a build's memory from a stack the worker keeps,
   which saved nothing measurable of a build's 5 ms and held 3 MB a worker.
 - **The objects of a tile are found in Boost.Geometry's tree** *(user)*, upstream's choice too. The lookup runs under
   the lock an edit waits on. Refused: a plain list, 5 to 12 times slower at 900 and 5,000 objects; the 28 packages the
@@ -98,20 +112,20 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Land has no water under it.** Morrowind's land has no holes, so what lies below it is solid, and no path led to the
   water there. Under a bridge or a floor the water stays. The cost: content that puts a place to be reached under its
   land in an outdoor cell gets no water there. Refused: leaving the water out only where all of a tile's land is above
-  it, which keeps pockets under every shore; land voxels down to the field's bottom, where Recast would let water win
+  it, which keeps pockets under every shore; land voxels down to the field's bottom, where water would win
   over a steep slope.
 - **The voxels' bottom lies on a whole voxel of the world**, so a floor is cut the same whatever lies under it. Refused:
   the lowest point in the tile, by which rubble in a cellar moved the floor above it.
 - **A path may come nearer a wall than the body by the contour's error, 1.3 voxels**, and a test holds it to that. A
   smaller error means more polygons.
 - **A size too wide for a tile's border paths at the widest that fits.** Its tiles did not join before.
-- **A tile's block holds its arrays as Detour's builder reads them, and is checked once, when it is read.** A file that
-  rotted is then a miss and no crash inside Detour. Refused: narrower rows, a little less on disk for a second layout.
+- **A tile's block holds its arrays as `GraphTile` reads them, and is checked once, when it is read.** A file that
+  rotted is then a miss and no crash in the graph. Refused: narrower rows, a little less on disk for a second layout.
 - **A navigator tile with no mesh is kept as one** *(user)* (`Nav::TileMesh::isEmpty`), and a build that failed is
   not. Refused: writing whatever came back empty, which keeps one failed build for every session after; telling the two
-  apart by Recast's error log, which some failed allocations do not write.
+  apart by an error log.
 - **The mesh covers the widest circle of whole tiles it has room for** (`Nav::TileReach`), 1,009 of 1,024. Upstream's
-  circle held 1,033, and Detour refused the last nine.
+  circle held 1,033, and Detour, which searched it then, refused the last nine.
 - **A navigator's mesh is asked whether it holds a tile, and nothing beside it keeps count** *(user)*
   (`Nav::NavMesh::getState`). It tells a tile with nothing to walk on from one it was never given, and a wait stands on
   either where it has changed: ground may have come to it. Refused: upstream's set of present tiles, kept by hand, under
@@ -121,7 +135,7 @@ worker          TileGeometry ── triangles, water, links of one tile
 ## The store and the preparation
 
 - **The navigator's tiles in the content store** *(user)* (`Nav::TileStore`): a tile is keyed by
-  everything Recast builds it from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
+  everything it is built from, by value (`research/2026-11-10-navmesh-cache.md`). Refused: SQLite; a key of model
   paths and transforms.
 - **The world's tiles are built on the first start's loading screen** *(user)* (`MWWorld::NavMeshPreparation`), after
   the content, so play reads what it would have built. Vanilla takes 67 seconds on a laptop's fifteen threads,
@@ -204,7 +218,7 @@ worker          TileGeometry ── triangles, water, links of one tile
 - **Islands are numbered for each set of flags asked for.** The game asks for a path without the pathgrid's links first
   and with them second. One numbering would call a goal that only a link leads to joined, and the first search would run
   to its end.
-- **A search for a goal in reach may look at 65,535 polygons**, the most Detour counts to, so a path that is there is
+- **A search for a goal in reach may look at 65,535 polygons**, the most a node counts to, so a path that is there is
   found. At upstream's 2,048 one question in thirty on land went without its path, and 8,192 still lost some
   (`research/2026-12-31-islands-on-land.md`). The search for the nearest place to a goal out of reach stops at 1,024, as
   it would look at all there is.

@@ -58,6 +58,8 @@ What is read from the game's files, what is made of it, and where that is kept (
   (`research/2026-11-13-preparation-cpu-by-codec.md`), written again as the fork's own code. Their blocks come out as
   they were, but for one colour in BC7's mode 7, whose error bc7enc weighed without the lowest two bits a reader gives
   an end. Refused: a search of our own; encoding on the device.
+- **The block encoders' tables are `constexpr`.** Refused: a table the build makes (`openmw_rtx_table`), whose maker
+  would need BC7's weights from the library that waits on the table.
 - **A ground composite is made only of layers the device stands whole.** Refused: rebaking a chunk once a late layer
   lands.
 

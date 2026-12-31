@@ -21,10 +21,12 @@ files, `CMakePresets.json` and `driver` hold how; `.notes/UPSTREAM.md` holds wha
 - **Third-party code in one file**, `cmake/Dependencies.cmake`: the vcpkg set's packages, and what is compiled from a
   pinned archive with the tree's flags and sanitizer, as ThreadSanitizer sees a lock only in code it instrumented.
   Refused: `FIND_PACKAGE_ARGS`, which took a desk's own versions.
-- **Recast stands in `extern/`** *(user)*, as [Godot](https://github.com/godotengine/godot/tree/master/thirdparty) keeps
-  it. The navigator's stored tiles are its output and we change it, so a change to it is a commit here, tested with the
-  code that needs it. The cost: a later change of OpenMW's fork is merged by hand. Refused: a fork of ours, a second
-  repository to keep in step; patches put on at a fetch.
+- **`extern/` holds what the fork takes as it is.** A library the fork has to change for its own ends becomes its own
+  code *(user)*, beside the one part that uses it, or in `components/misc` where several do: cut to what is called, and
+  held to the tree's warnings, lints, asserts and tests like any other. Recast, Detour, rgbcx, MurmurHash3 and Base64
+  went that way. The cost: a later fix of theirs is read and written again by hand, as neither names nor files match.
+  Refused: a changed copy in `extern/`, which nothing checks; a fork of ours, a second repository to keep in step;
+  patches put on at a fetch.
 - **A third party's warnings are off, not fixed.**
 - **CMake's own warnings are errors**, by the presets.
 - **A loop the release link warns of is written by hand**: Clang cannot unroll libstdc++'s `std::find_if` over an
